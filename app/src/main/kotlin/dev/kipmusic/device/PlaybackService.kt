@@ -2,11 +2,16 @@ package dev.kipmusic.device
 
 import android.app.PendingIntent
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.view.KeyEvent
 import androidx.annotation.OptIn
+import androidx.core.content.IntentCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ControllerInfo
@@ -15,6 +20,8 @@ import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.ListenableFuture
 import dev.kipmusic.Graph
 import dev.kipmusic.MainActivity
+import dev.kipmusic.core.HeadsetAction
+import dev.kipmusic.core.HeadsetMap
 import dev.kipmusic.core.PlaybackSnapshot
 import dev.kipmusic.data.KipStore
 import dev.kipmusic.graph
@@ -59,6 +66,41 @@ class PlaybackService : MediaSessionService() {
             }
         }
         scope.launch { dropDeleted() }
+        scope.launch { graph.store.headset.collect { headsetMap = it } }
+    }
+
+    private var headsetMap = HeadsetMap()
+    private val headset by lazy { HeadsetKeys(Handler(Looper.getMainLooper()), { headsetMap }, ::perform) }
+
+    /** Servis kulaklık tuşuyla başlatıldı ve henüz çalmadı. */
+    private var mustPlay = false
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.isHeadsetKey() == true && !player.playWhenReady) mustPlay = true
+        return super.onStartCommand(intent, flags, startId)
+    }
+
+    /** Bildirimdeki tuşlar da tuş olayı olarak gelebilir, adresleri dolu olur ve Media3'e kalır. */
+    private fun Intent.isHeadsetKey() = action == Intent.ACTION_MEDIA_BUTTON && data == null
+
+    fun onHeadsetKey(intent: Intent): Boolean {
+        if (!intent.isHeadsetKey()) return false
+        val event = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
+        if (mustPlay && event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY) {
+            if (event.action == KeyEvent.ACTION_DOWN) perform(HeadsetAction.PlayPause)
+            return true
+        }
+        return headset.onKey(event)
+    }
+
+    fun perform(action: HeadsetAction): Job = scope.launch {
+        // Ayar ve sıra daha yüklenmeden basılmış olabilir.
+        restored.await()
+        HeadsetActions(player, graph.songs).perform(action)
+        if (mustPlay) {
+            mustPlay = false
+            Util.handlePlayButtonAction(player)
+        }
     }
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaSession = session
@@ -72,18 +114,12 @@ class PlaybackService : MediaSessionService() {
     }
 
     private suspend fun restore() {
-        val saved = usableSnapshot() ?: return
+        val saved = graph.usableSnapshot() ?: return
         val items = itemsOf(saved)
         if (player.mediaItemCount > 0) return
         player.setMediaItems(items, saved.index, saved.positionMs)
         player.restoreModes(saved)
         player.prepare()
-    }
-
-    /** Saklanan sıranın hâlâ kütüphanede olan kısmı. */
-    private suspend fun usableSnapshot(): PlaybackSnapshot? {
-        val saved = graph.store.snapshot.first() ?: return null
-        return saved.keepOnly(graph.songs.songs.first().mapTo(HashSet()) { it.id })
     }
 
     private suspend fun itemsOf(saved: PlaybackSnapshot): List<MediaItem> {
@@ -145,6 +181,16 @@ class PlaybackService : MediaSessionService() {
     }
 
     private inner class SessionCallback : MediaSession.Callback {
+        override fun onMediaButtonEvent(session: MediaSession, controllerInfo: ControllerInfo, intent: Intent): Boolean =
+            onHeadsetKey(intent)
+
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession, controller: ControllerInfo, isForPlayback: Boolean,
+        ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
+            val saved = graph.usableSnapshot() ?: throw UnsupportedOperationException("Saklanan sıra yok")
+            MediaItemsWithStartPosition(itemsOf(saved), saved.index, saved.positionMs)
+        }
+
         override fun onAddMediaItems(
             mediaSession: MediaSession, controller: ControllerInfo, mediaItems: List<MediaItem>,
         ): ListenableFuture<List<MediaItem>> = scope.future { resolve(mediaItems).filterNotNull() }

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import dev.kipmusic.core.PlaybackSnapshot
 import dev.kipmusic.data.KipDatabase
 import dev.kipmusic.data.KipStore
 import dev.kipmusic.data.SongRepository
@@ -16,6 +17,7 @@ import dev.kipmusic.device.TagReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class KipApp : Application() {
@@ -40,6 +42,12 @@ class Graph(context: Context) {
     )
     val songs = SongRepository(db.songs(), context.filesDir, scope)
     val importer = Importer(context, songs, TagReader(context), scope)
+
+    /** Saklanan sıranın hâlâ kütüphanede olan kısmı. */
+    suspend fun usableSnapshot(): PlaybackSnapshot? {
+        val saved = store.snapshot.first() ?: return null
+        return saved.keepOnly(songs.songs.first().mapTo(HashSet()) { it.id })
+    }
 
     init {
         scope.launch { importer.cleanLeftovers() }
