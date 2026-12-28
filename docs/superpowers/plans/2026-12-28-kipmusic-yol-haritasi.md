@@ -157,6 +157,8 @@ Durum: kod ve otomatik testler tamam, [telefon denemesi](../../denemeler/asama-1
 - Ekranlar: Kutuphane, Ekle, Calar, Kulaklik.
 - **Tamam:** Ürün belgesi doğrulama 1, 4, 5, 6, 22.
 
+Aşama 2-13 durumu: kod ve otomatik testler tamam, [telefon denemesi](../../denemeler/asama-2-13.md) bekliyor. Ayrı görev planı yazılmadı, bu belge ve onaylı ekranlar uygulandı.
+
 ### Aşama 2: YouTube
 - İndirme parçası tek arayüzün arkasındadır: `download(url) → ilerleme → dosya veya hata`. Bozulunca yalnızca bu parça değişir.
 - İndirici, uygulama yeniden kurulmadan güncellenir.

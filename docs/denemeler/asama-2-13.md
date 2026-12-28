@@ -1,0 +1,30 @@
+# Aşama 2-13: telefon denemesi
+
+Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
+
+- Tarih:
+- Telefon ve Android sürümü:
+- Kulaklık:
+- Sürüm (0.3.0):
+
+Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
+
+| No | Deneme | Beklenen | Sonuç |
+|---|---|---|---|
+| 2 | YouTube'dan "Paylaş" ile link gönderilir, iner, uçak modunda çalınır | Şarkı çalar | |
+| 7, 8 | İnternet kapatılır, hava elle seçilir. Sonra gün batımı beklenir | Sahne değişir | |
+| 9 | Durulur, yürünür, koşulur | Karakter birkaç saniyede uyar | |
+| 14, 33 | Koşuya başlanır, koşarken ana ekrana dönülür | Görüntü takılmaz | |
+| 16, 17 | Müziksiz başlanır, müzik eklenir, ayarlara girilir | Süre ve mesafe eksilmez | |
+| 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
+| 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |
+| Ek | Bilinen 1 km parkur koşulur | Sapma en çok %3 | |
+| Ek | Geri sayımda ekran kapatılır | Koşu başlar, konum alınır | |
+| Ek | Koşarken uygulama zorla durdurulur, yeniden açılır | "Sürdür" ve "Kaydet" gelir | |
+| Ek | 60 dakika koşulur, ekran çoğunlukla kapalı | Kayıt kesilmez, pil yeter | |
+| 26, 27 | Koşarken fotoğraf ve video çekilir | Müzik ve koşu sürer, seçilmeden anıya girmez | |
+| 29 | Podcast kaydedilir, ekran kapatılır, sonra müzik sesi değiştirilir | Kayıt eksiksizdir | |
+| 30 | Su hatırlatıcısı kurulur, uygulama kapatılır | Seçilen saatlerde gelir | |
+| Ek | Yedek alınır, uygulama silinip kurulur, geri yüklenir | Bütün anılar açılır | |
+
+Numaralar ürün belgesindeki doğrulama maddeleridir.
