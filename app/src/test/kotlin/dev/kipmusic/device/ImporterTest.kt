@@ -49,7 +49,7 @@ class ImporterTest {
     private val dir get() = folder.root
     private val scope = CoroutineScope(Dispatchers.Default)
     private val db = memoryDatabase(Dispatchers.IO)
-    private val repo = SongRepository(db.songs(), testContext.filesDir, scope)
+    private val repo = SongRepository(db.songs(), db.lists(), testContext.filesDir, scope)
     private val importer = Importer(testContext, repo, TagReader(testContext), scope)
 
     @After
@@ -166,7 +166,7 @@ class ImporterTest {
         val full = object : SongDao by db.songs() {
             override suspend fun insert(song: Song): Long = throw SQLiteFullException()
         }
-        val importer = Importer(testContext, SongRepository(full, testContext.filesDir, scope), TagReader(testContext), scope)
+        val importer = Importer(testContext, SongRepository(full, db.lists(), testContext.filesDir, scope), TagReader(testContext), scope)
         pump { importer.import(listOf(Uri.fromFile(mp3(dir, "a.mp3", "a", null, byteArrayOf(1))))).join() }
         assertEquals(Reason.NoSpace, assertIs<ImportItem.Failed>(importer.items.value.single()).reason)
         assertEquals(0, stored())

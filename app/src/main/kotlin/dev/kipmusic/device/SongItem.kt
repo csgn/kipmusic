@@ -33,6 +33,6 @@ fun SongRepository.playable(song: Song, list: ListRef): MediaItem = MediaItem.Bu
     .build()
 
 val MediaItem.listRef: ListRef
-    get() = mediaMetadata.extras?.getString(EXTRA_LIST).let { name -> ListRef.entries.find { it.name == name } } ?: ListRef.All
+    get() = ListRef.of(mediaMetadata.extras?.getString(EXTRA_LIST)) ?: ListRef.All
 
 private fun listExtras(list: ListRef) = Bundle().apply { putString(EXTRA_LIST, list.name) }

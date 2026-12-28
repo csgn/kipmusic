@@ -39,7 +39,7 @@ class HeadsetActions(private val player: Player, private val songs: SongReposito
 
     private suspend fun changeList(step: Int) {
         val current = player.currentMediaItem?.listRef ?: ListRef.All
-        val filled = ListRef.entries.associateWith { songs.list(it) }.filterValues { it.isNotEmpty() }
+        val filled = songs.allLists().associateWith { songs.list(it) }.filterValues { it.isNotEmpty() }
         val next = neighborList(current, filled.keys.toList(), step) ?: return
         player.setMediaItems(filled.getValue(next).map { songs.playable(it, next) }, /* resetPosition = */ true)
         player.prepare()

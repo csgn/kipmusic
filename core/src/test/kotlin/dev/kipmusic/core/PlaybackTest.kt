@@ -27,6 +27,17 @@ class PlaybackTest {
     }
 
     @Test
+    fun `album ve kip de gecise girer`() {
+        val lists = listOf(All, ListRef.Album(4), ListRef.Kip(4))
+        assertEquals(ListRef.Kip(4), neighborList(ListRef.Album(4), lists, 1))
+        assertEquals(ListRef.Kip(4), neighborList(All, lists, -1))
+        val text = saved.copy(list = ListRef.Album(12)).encode()
+        assertEquals(ListRef.Album(12), PlaybackSnapshot.decode(text)?.list)
+        assertNull(ListRef.of("Album:x"))
+        assertNull(ListRef.of(null))
+    }
+
+    @Test
     fun `tekrar uc durum arasinda doner`() {
         assertEquals(listOf(Repeat.All, Repeat.One, Repeat.Off), Repeat.entries.map { it.next() })
     }

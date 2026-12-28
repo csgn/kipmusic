@@ -41,7 +41,7 @@ class Graph(context: Context) {
             context.preferencesDataStoreFile("ayarlar")
         },
     )
-    val songs = SongRepository(db.songs(), context.filesDir, scope)
+    val songs = SongRepository(db.songs(), db.lists(), context.filesDir, scope)
     val importer = Importer(context, songs, TagReader(context), scope)
     val player = PlayerClient(context, songs, scope)
 

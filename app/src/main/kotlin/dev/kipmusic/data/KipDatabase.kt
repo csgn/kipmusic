@@ -1,15 +1,32 @@
 package dev.kipmusic.data
 
+import androidx.room3.AutoMigration
 import androidx.room3.Dao
 import androidx.room3.Database
 import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.RoomDatabase
+import androidx.room3.Update
 import kotlinx.coroutines.flow.Flow
 
-@Database(entities = [Song::class], version = 1)
+@Database(
+    entities = [
+        Song::class, Tag::class, SongTag::class, Album::class, AlbumSong::class, Kip::class, KipTag::class,
+        Download::class, Run::class, RunPoint::class, Breather::class, Play::class, Media::class,
+        Show::class, Episode::class, EpisodeMusic::class, Water::class,
+    ],
+    version = 2,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class KipDatabase : RoomDatabase() {
     abstract fun songs(): SongDao
+    abstract fun lists(): ListDao
+    abstract fun runs(): RunDao
+    abstract fun media(): MediaDao
+    abstract fun podcasts(): PodcastDao
+    abstract fun water(): WaterDao
+    abstract fun downloads(): DownloadDao
 }
 
 @Dao
@@ -30,5 +47,189 @@ interface SongDao {
     suspend fun setFavorite(id: Long, on: Boolean)
 
     @Query("DELETE FROM song WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface ListDao {
+    @Query("SELECT * FROM tag ORDER BY id")
+    fun tags(): Flow<List<Tag>>
+
+    @Query("SELECT * FROM song_tag")
+    fun songTags(): Flow<List<SongTag>>
+
+    @Query("SELECT * FROM album ORDER BY id")
+    fun albums(): Flow<List<Album>>
+
+    @Query("SELECT * FROM album_song ORDER BY position")
+    fun albumSongs(): Flow<List<AlbumSong>>
+
+    @Query("SELECT * FROM kip ORDER BY id")
+    fun kips(): Flow<List<Kip>>
+
+    @Query("SELECT * FROM kip_tag")
+    fun kipTags(): Flow<List<KipTag>>
+
+    @Query("SELECT * FROM tag WHERE name = :name")
+    suspend fun tagByName(name: String): Tag?
+
+    @Insert
+    suspend fun insert(tag: Tag): Long
+
+    @Insert
+    suspend fun insert(album: Album): Long
+
+    @Insert
+    suspend fun insert(kip: Kip): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(link: SongTag)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(link: AlbumSong)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insert(link: KipTag)
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM album_song WHERE albumId = :albumId")
+    suspend fun nextPosition(albumId: Long): Int
+
+    @Query("DELETE FROM song_tag WHERE songId = :songId AND tagId = :tagId")
+    suspend fun removeTag(songId: Long, tagId: Long)
+
+    @Query("DELETE FROM album_song WHERE albumId = :albumId AND songId = :songId")
+    suspend fun removeFromAlbum(albumId: Long, songId: Long)
+
+    @Query("DELETE FROM album WHERE id = :id")
+    suspend fun deleteAlbum(id: Long)
+
+    @Query("DELETE FROM kip WHERE id = :id")
+    suspend fun deleteKip(id: Long)
+}
+
+@Dao
+interface RunDao {
+    @Query("SELECT * FROM run WHERE state = 'Finished' ORDER BY startUtc DESC")
+    fun finished(): Flow<List<Run>>
+
+    @Query("SELECT * FROM run WHERE state != 'Finished' ORDER BY startUtc DESC LIMIT 1")
+    suspend fun open(): Run?
+
+    @Query("SELECT * FROM run WHERE id = :id")
+    suspend fun byId(id: Long): Run?
+
+    @Insert
+    suspend fun insert(run: Run): Long
+
+    @Update
+    suspend fun update(run: Run)
+
+    @Insert
+    suspend fun insert(point: RunPoint)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(breather: Breather)
+
+    @Insert
+    suspend fun insert(play: Play)
+
+    @Query("SELECT * FROM breather WHERE runId = :runId ORDER BY startSec")
+    suspend fun breathers(runId: Long): List<Breather>
+
+    @Query("SELECT * FROM run_point WHERE runId = :runId ORDER BY tSec")
+    suspend fun points(runId: Long): List<RunPoint>
+
+    @Query("SELECT * FROM play WHERE runId = :runId ORDER BY startUtc, id")
+    fun plays(runId: Long): Flow<List<Play>>
+
+    @Query("UPDATE run SET note = :note WHERE id = :id")
+    suspend fun setNote(id: Long, note: String)
+
+    @Query("DELETE FROM run WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface MediaDao {
+    @Query("SELECT * FROM media ORDER BY takenUtc DESC, id DESC")
+    fun all(): Flow<List<Media>>
+
+    @Query("SELECT * FROM media WHERE id = :id")
+    suspend fun byId(id: Long): Media?
+
+    @Insert
+    suspend fun insert(media: Media): Long
+
+    @Query("UPDATE media SET inMemory = :on WHERE id = :id")
+    suspend fun setInMemory(id: Long, on: Boolean)
+
+    @Query("DELETE FROM media WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface PodcastDao {
+    @Query("SELECT * FROM show ORDER BY id")
+    fun shows(): Flow<List<Show>>
+
+    @Query("SELECT * FROM episode ORDER BY recordedUtc DESC, id DESC")
+    fun episodes(): Flow<List<Episode>>
+
+    @Query("SELECT * FROM episode WHERE id = :id")
+    suspend fun episode(id: Long): Episode?
+
+    @Query("SELECT * FROM episode_music WHERE episodeId = :id ORDER BY offsetMs")
+    suspend fun music(id: Long): List<EpisodeMusic>
+
+    @Insert
+    suspend fun insert(show: Show): Long
+
+    @Insert
+    suspend fun insert(episode: Episode): Long
+
+    @Insert
+    suspend fun insert(music: EpisodeMusic): Long
+
+    @Update
+    suspend fun update(episode: Episode)
+
+    @Query("UPDATE episode_music SET durationMs = :ms WHERE id = :id")
+    suspend fun setMusicDuration(id: Long, ms: Long)
+
+    @Query("DELETE FROM episode WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface WaterDao {
+    @Query("SELECT * FROM water ORDER BY utc DESC, id DESC")
+    fun all(): Flow<List<Water>>
+
+    @Insert
+    suspend fun insert(water: Water): Long
+
+    @Query("DELETE FROM water WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface DownloadDao {
+    @Query("SELECT * FROM download ORDER BY id DESC")
+    fun all(): Flow<List<Download>>
+
+    @Query("SELECT * FROM download WHERE status = 'Queued' ORDER BY id LIMIT 1")
+    suspend fun nextQueued(): Download?
+
+    @Insert
+    suspend fun insert(download: Download): Long
+
+    @Update
+    suspend fun update(download: Download)
+
+    /** Uygulama kapanınca yarım kalan indirme yeniden sıraya girer. */
+    @Query("UPDATE download SET status = 'Queued', progress = 0 WHERE status = 'Running'")
+    suspend fun requeue()
+
+    @Query("DELETE FROM download WHERE id = :id")
     suspend fun delete(id: Long)
 }

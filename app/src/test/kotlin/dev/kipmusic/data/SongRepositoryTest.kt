@@ -29,7 +29,7 @@ class SongRepositoryTest {
     private val scope = TestScope(StandardTestDispatcher())
     private val io = StandardTestDispatcher(scope.testScheduler)
     private val db = memoryDatabase(io)
-    private val repo = SongRepository(db.songs(), testContext.filesDir, scope.backgroundScope, io = io)
+    private val repo = SongRepository(db.songs(), db.lists(), testContext.filesDir, scope.backgroundScope, io = io)
 
     @After
     fun close() = db.close()
@@ -113,5 +113,49 @@ class SongRepositoryTest {
         repo.delete(b)
         advanceTimeBy(6_100)
         assertNull(repo.undoable.value)
+    }
+
+    @Test
+    fun `sarki iki albumde durur birinden cikinca digerinde kalir`() = scope.runTest {
+        val a = repo.add(song("a.mp3"))
+        val b = repo.add(song("b.mp3"))
+        val x = repo.addAlbum("Kış", 0)
+        val y = repo.addAlbum("Yaz", 0)
+        repo.setInAlbum(b, x, true)
+        repo.setInAlbum(a, x, true)
+        repo.setInAlbum(a, y, true)
+        assertEquals(listOf(b, a), repo.list(ListRef.Album(x)).map { it.id })
+        repo.setInAlbum(a, x, false)
+        assertEquals(listOf(b), repo.list(ListRef.Album(x)).map { it.id })
+        assertEquals(listOf(a), repo.list(ListRef.Album(y)).map { it.id })
+    }
+
+    @Test
+    fun `kip etiketlerden birini tasiyan sarkilari alir`() = scope.runTest {
+        val a = repo.add(song("a.mp3"))
+        val b = repo.add(song("b.mp3"))
+        val tempo = repo.addTag("Tempo")
+        val night = repo.addTag("Gece")
+        assertEquals(tempo, repo.addTag(" Tempo "))
+        val kip = repo.addKip("Gece temposu", 0, setOf(tempo, night))
+        repo.setTag(a, tempo, true)
+        repo.setTag(a, night, true)
+        assertEquals(listOf(a), repo.list(ListRef.Kip(kip)).map { it.id })
+        repo.setTag(b, night, true)
+        assertEquals(listOf(a, b), repo.list(ListRef.Kip(kip)).map { it.id })
+        assertFails { repo.addKip("Boş", 0, emptySet()) }
+        assertEquals(listOf("All", "Favorites", "Kip:$kip"), repo.allLists().map { it.name })
+    }
+
+    @Test
+    fun `silinen sarki albumden ve etiketten duser`() = scope.runTest {
+        val a = repo.add(song("a.mp3"))
+        val x = repo.addAlbum("Kış", 0)
+        repo.setInAlbum(a, x, true)
+        repo.setTag(a, repo.addTag("Tempo"), true)
+        repo.delete(a)
+        advanceTimeBy(6_001)
+        val lists = repo.music.first().lists
+        assertEquals(0, lists.albumSongs.size + lists.songTags.size)
     }
 }

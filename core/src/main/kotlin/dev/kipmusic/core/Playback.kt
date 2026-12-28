@@ -1,7 +1,25 @@
 package dev.kipmusic.core
 
-/** Çalınabilen listeler. */
-public enum class ListRef { All, Favorites }
+/** Çalınabilen listeler. [name] kayıtta ve servise giden öğede kullanılır. */
+public sealed class ListRef(public val name: String) {
+    public data object All : ListRef("All")
+    public data object Favorites : ListRef("Favorites")
+    public data class Album(val id: Long) : ListRef("Album:$id")
+    public data class Kip(val id: Long) : ListRef("Kip:$id")
+
+    public companion object {
+        public fun of(name: String?): ListRef? {
+            val id = name?.substringAfter(':', "")?.toLongOrNull()
+            return when {
+                name == "All" -> All
+                name == "Favorites" -> Favorites
+                id != null && name.startsWith("Album:") -> Album(id)
+                id != null && name.startsWith("Kip:") -> Kip(id)
+                else -> null
+            }
+        }
+    }
+}
 
 public enum class Repeat {
     Off, All, One;
@@ -9,12 +27,11 @@ public enum class Repeat {
     public fun next(): Repeat = entries[(ordinal + 1) % entries.size]
 }
 
-/** Sıradaki dolu liste. Başka dolu liste yoksa `null`. */
+/** [nonEmpty] içinde [current] listesinden sonraki. Kalınan liste boşaldıysa baştan başlanır, başkası yoksa `null`. */
 public fun neighborList(current: ListRef, nonEmpty: List<ListRef>, step: Int): ListRef? {
-    val all = ListRef.entries
-    return (1..all.size)
-        .map { all[(current.ordinal + it * step).mod(all.size)] }
-        .firstOrNull { it != current && it in nonEmpty }
+    val at = nonEmpty.indexOf(current)
+    val next = if (at < 0) nonEmpty.firstOrNull() else nonEmpty[(at + step).mod(nonEmpty.size)]
+    return next.takeIf { it != current }
 }
 
 /** Uygulama kapanınca saklanan çalma durumu. [shuffleOrder] karışık çalmada sıra numaralarının dizilişidir. */
@@ -49,7 +66,7 @@ public data class PlaybackSnapshot(
         public fun decode(text: String): PlaybackSnapshot? {
             val parts = text.split(';')
             if (parts.size != 6) return null
-            val list = ListRef.entries.find { it.name == parts[0] } ?: return null
+            val list = ListRef.of(parts[0]) ?: return null
             val queue = parts[1].split(',').map { it.toLongOrNull() ?: return null }
             val index = parts[2].toIntOrNull()?.takeIf { it in queue.indices } ?: return null
             val position = parts[3].toLongOrNull()?.takeIf { it >= 0 } ?: return null

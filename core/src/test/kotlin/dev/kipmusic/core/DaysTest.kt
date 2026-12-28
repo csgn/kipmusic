@@ -1,0 +1,102 @@
+package dev.kipmusic.core
+
+import java.time.Instant
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class DaysTest {
+    private fun dec(vararg d: Int) = d.map { LocalDate.of(2026, 12, it) }
+    private fun utc(text: String) = Instant.parse(text).epochSecond
+
+    @Test
+    fun `seri dinlenmeyle bozulmaz`() {
+        assertEquals(4, streak(dec(1, 2, 4, 7), LocalDate.of(2026, 12, 9)))
+        assertEquals(4, streak(dec(1, 2, 4, 7), LocalDate.of(2026, 12, 10)))
+        assertEquals(0, streak(dec(1, 2, 4, 7), LocalDate.of(2026, 12, 11)))
+        assertEquals(2, streak(dec(1, 5, 6), LocalDate.of(2026, 12, 6)))
+        assertEquals(1, streak(dec(6, 6), LocalDate.of(2026, 12, 6)))
+        assertEquals(0, streak(emptyList(), LocalDate.of(2026, 12, 6)))
+        assertEquals(3, longestStreak(dec(1, 2, 3, 10, 11)))
+        assertEquals(1, streak(dec(6, 8), LocalDate.of(2026, 12, 8), maxRest = 0))
+    }
+
+    @Test
+    fun `gun kosunun kendi diliminden gelir`() {
+        assertEquals(LocalDate.of(2026, 12, 29), dayOf(utc("2026-12-28T22:30:00Z"), "Europe/Istanbul"))
+        assertEquals(LocalDate.of(2026, 12, 28), dayOf(utc("2026-12-28T22:30:00Z"), "Yok/Boyle"))
+    }
+
+    @Test
+    fun `yaz saati gecisi sureyi degistirmez`() {
+        val berlin = ZoneId.of("Europe/Berlin")
+        val a = LocalDateTime.of(2027, 3, 28, 1, 30).atZone(berlin).toEpochSecond()
+        val b = LocalDateTime.of(2027, 3, 28, 3, 30).atZone(berlin).toEpochSecond()
+        assertEquals(3600, b - a)
+    }
+
+    @Test
+    fun `hafta ilk gune gore baslar`() {
+        val monday = LocalDate.of(2026, 12, 28)
+        assertEquals(monday, weekStart(monday, mondayFirst = true))
+        assertEquals(LocalDate.of(2026, 12, 27), weekStart(monday, mondayFirst = false))
+    }
+
+    @Test
+    fun `su hatirlatma saatleri`() {
+        val r = WaterReminder(on = true, everyHours = 2, startHour = 9, endHour = 22)
+        assertEquals(listOf(9, 11, 13, 15, 17, 19, 21), r.hours())
+        assertEquals(LocalDateTime.of(2026, 12, 28, 11, 0), r.next(LocalDateTime.of(2026, 12, 28, 9, 0), false))
+        assertEquals(LocalDateTime.of(2026, 12, 29, 9, 0), r.next(LocalDateTime.of(2026, 12, 28, 21, 30), false))
+        assertEquals(LocalDateTime.of(2026, 12, 29, 9, 0), r.next(LocalDateTime.of(2026, 12, 28, 10, 0), true))
+        assertEquals(null, r.copy(on = false).next(LocalDateTime.of(2026, 12, 28, 10, 0), false))
+    }
+
+    @Test
+    fun `birimler yalniz gosterimde cevrilir`() {
+        val metric = Units()
+        val us = Units(DistanceUnit.Mile, speed = true, fahrenheit = true, pound = true, ounce = true)
+        assertEquals("6,40", metric.distance(6400.0))
+        assertEquals("3,98", us.distance(6400.0))
+        assertEquals("0,00", metric.distance(0.0))
+        assertEquals("5:42", metric.rate(6400.0, 2189))
+        assertEquals("6,5", us.rate(6400.0, 2189))
+        assertEquals("18°", metric.temperature(18.0))
+        assertEquals("64°", us.temperature(18.0))
+        assertEquals("154 lb", us.weight(70.0))
+        assertEquals("200 ml", metric.water(200))
+        assertEquals("7 fl oz", us.water(200))
+        assertEquals("km", metric.distanceName)
+        assertEquals("mi", us.distanceName)
+    }
+
+    @Test
+    fun `madalyalar`() {
+        fun run(km: Double, day: Int = 1, hour: Int = 9, weather: String = "clear") =
+            RunFacts(LocalDate.of(2026, 12, day), hour, km * 1000, (km * 360).toLong(), (km * 72.5).toInt(), weather)
+        assertTrue(medals(emptyList()).none { it.earned })
+        val one = medals(listOf(run(10.0))).filter { it.earned }.map { it.medal }.toSet()
+        assertEquals(setOf(Medal.FirstRun, Medal.Single10), one)
+        val week = medals(List(4) { run(1.0, day = 21 + it) })
+        assertTrue(week.first { it.medal == Medal.Week4 }.earned)
+        assertFalse(medals(List(4) { run(1.0, day = 18 + it) }).first { it.medal == Medal.Week4 }.earned)
+        val special = medals(listOf(run(1.0, hour = 19, weather = "rain"), run(1.0, hour = 18, weather = "snow")))
+        assertEquals(
+            setOf(Medal.FirstRun, Medal.Rain, Medal.Snow, Medal.Night),
+            special.filter { it.earned }.map { it.medal }.toSet(),
+        )
+        assertEquals(12, Medal.entries.size)
+        assertEquals(50, medals(listOf(run(50.0))).first { it.medal == Medal.Total100 }.percent)
+    }
+
+    @Test
+    fun `yeni madalya oncesi ve sonrasi farkidir`() {
+        val runs = List(10) { RunFacts(LocalDate.of(2026, 1, 1 + 7 * it.coerceAtMost(3)), 9, 9_900.0, 100, 700, "clear") }
+        val last = RunFacts(LocalDate.of(2026, 6, 1), 9, 1_100.0, 100, 70, "clear")
+        assertEquals(listOf(Medal.Total100), newMedals(runs, runs + last))
+    }
+}
