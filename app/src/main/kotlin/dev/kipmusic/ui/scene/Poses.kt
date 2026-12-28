@@ -27,16 +27,19 @@ class Scroll(private val distance: Double, private val time: Double) {
     val surf: Double get() = 3.5 + 3.5 * sin(time * 1.2)
 }
 
+/** The road lies farther from the runner than the path, so it passes more slowly. */
+const val ROAD_FLOW = .5
+
 /**
  * A lane of the road beside the runner. Cars come one after another, every camera shows the same ones.
  * [z] and [width] are the place of a car on the road, [speed] is seen from the runner.
  */
 enum class Lane(val sprite: String, val z: Double, val width: Double, private val speed: Double) {
     /** Goes the way of the runner and overtakes. */
-    Near("car", 52.0, 84.0, 200.0),
+    Near("car", 150.0, 100.0, 200.0),
 
     /** Comes towards the runner. */
-    Far("van", 136.0, 78.0, -420.0);
+    Far("van", 275.0, 100.0, -380.0);
 
     val ahead get() = speed > 0
 
@@ -50,7 +53,7 @@ enum class Lane(val sprite: String, val z: Double, val width: Double, private va
         const val GAP = 2600.0
 
         /** Size of the car drawings on the road. */
-        const val SIZE = 1.5
+        const val SIZE = 1.8
     }
 }
 
@@ -85,7 +88,7 @@ fun sidePose(m: Motion, weather: Weather, cars: Boolean, alpha: Float = 1f): Pos
     move("l0", s.at(.015, 5.0), 0.0)
     for ((name, factor) in listOf(
         "l1" to .02, "l3" to .32, "l4" to .32, "l5" to 1.0, "l6" to 1.4,
-        "o1" to .02, "o2" to .3, "o7" to .76, "o8" to .87, "o5" to 1.0, "o9" to 1.0, "o6" to 1.4,
+        "o1" to .02, "o2" to .3, "o7" to if (cars) ROAD_FLOW else .76, "o8" to .87, "o5" to 1.0, "o9" to 1.0, "o6" to 1.4,
     )) move(name, s.at(factor), 0.0)
     move("l2", s.at(.09, 8.0), 0.0)
     move("eb", 0.0, s.surf)

@@ -107,7 +107,7 @@ class SceneState {
     /** The colour of the ground nearest to the viewer in the side camera. The panel of the run goes on in it. */
     val floor: Color by derivedStateOf {
         val v = vals ?: return@derivedStateOf Color.Black
-        val key = when (stage.place) { Place.Beach -> "sand"; Place.Road -> "g7"; Place.Desert -> "g3"; else -> "g4" }
+        val key = when (stage.place) { Place.Beach -> "sand"; Place.Road -> "g7"; Place.Desert -> "g3"; Place.City -> "g5"; else -> "g4" }
         val fog = if (weather == Weather.Fog) v.num("oFog2").toDouble() else 0.0
         Color(mix(v.color(key), FOG, fog))
     }

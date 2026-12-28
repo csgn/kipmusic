@@ -236,7 +236,7 @@ class EyePainter(
         put(4, scroll.at(.32))
         put(5, scroll.at(1.0))
         put(6, scroll.at(1.4))
-        put(7, scroll.at(.76))
+        put(7, scroll.at(if (world.places[place]?.road == true) ROAD_FLOW else .76))
         put(8, scroll.at(.87))
     }
     private val waves = if (reversed) back(.09, 8.0) else scroll.at(.09, 8.0)
@@ -457,10 +457,10 @@ class EyePainter(
         if (sea && far > 0) {
             var x = 3510 - travel.mod(130.0)
             while (x > 60) {
-                val q = project(x, 222.0)
+                val q = project(x, 415.0)
                 if (q.depth > 25) {
                     val w = 3 * q.scale
-                    val top = q.y - 22 * q.scale
+                    val top = q.y - 44 * q.scale
                     pen.poly(doubleArrayOf(q.x - w, q.y, q.x + w, q.y, q.x + w, top, q.x - w, top), "g8", far)
                 }
                 x -= 130

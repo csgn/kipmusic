@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.4.5):
+- Sürüm (0.4.6):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -56,8 +56,9 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Koşarken yuvarlak müzik tuşlarına basılır | Tuşlar kolay tutulur, kenarındaki çizgiler müzikle oynar | |
 | Ek | Spotify çalarken koşu başlatılır, ana ekrana ve koşuya dönülür | Uygulama kapanmaz, koşu sürer | |
 | Ek | Sahil yolu ve şehirde arka kamera ve selfie açılır | Yoldan araba ve minibüs geçer | |
+| Ek | Şehirde koşu, arka kamera ve selfie açılır | Yol yalnızca bir yanda, arada ağaçlı yeşil şerit var, arabalar koşucuya gelmiyor | |
 | Ek | Her yerde koşu ekranına bakılır | Ağaç, lamba, bina ve dağ karakterden uzundur | |
-| Ek | Kurulu sürümün üstüne 0.4.5 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Kurulu sürümün üstüne 0.4.6 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

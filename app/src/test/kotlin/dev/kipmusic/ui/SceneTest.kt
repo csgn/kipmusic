@@ -159,6 +159,23 @@ class SceneTest : ScreenTestBase() {
         assertEquals(emptyList(), empty)
     }
 
+    /** The road once touched the path and a second one ran on the other side of it, so the cars seemed to come at the runner. */
+    @Test
+    fun `the road keeps away from the runner`() {
+        val runner = 303.0
+        for (place in listOf("road", "city")) {
+            val map = Kit.world.places.getValue(place)
+            val asphalt = if (place == "city") "g4" else "g2"
+            val from = map.bands.indexOfFirst { it.color == asphalt }
+            assertEquals(1, map.bands.count { it.color == asphalt }, "$place has one road")
+            // The path starts 48 units beside the runner. A strip of green lies between it and the road.
+            assertTrue(map.bands[from + 1].y < runner - 30, place)
+            assertTrue(map.bands.drop(from).any { it.color == "g7" && it.y < 270 }, place)
+            assertTrue(dev.kipmusic.ui.scene.Lane.entries.all { it.sideY > map.bands[from].y && it.sideY < map.bands[from + 1].y }, place)
+        }
+        assertTrue(Kit.world.places.getValue("city").walls.all { kotlin.math.abs(it.z) >= 300 })
+    }
+
     /** A tree, a lamp or a house is taller than the runner who passes it. */
     @Test
     fun `the scenery is taller than the runner`() {
