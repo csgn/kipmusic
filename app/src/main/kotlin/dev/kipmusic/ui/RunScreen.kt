@@ -18,17 +18,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -65,8 +61,8 @@ import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.PodcastNow
 import dev.kipmusic.device.RunNow
 import dev.kipmusic.ui.scene.SideView
-import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 enum class RunMode { Normal, Full, Locked }
 
@@ -86,8 +82,8 @@ fun RunScreen(
     run: RunNow, mode: RunMode, player: PlayerUi, listName: String, commands: PlayerCommands, weather: String, fix: String?,
     voice: PodcastNow?, duck: Int, does: RunActions,
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-    val top = max(12.dp, WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 4.dp)
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val top = max(12.dp, topBar() + 4.dp)
+    val bottom = bottomBar()
     val scene = LocalScene.current
     val size = sizeScale()
     if (mode != RunMode.Normal) return@BoxWithConstraints FullScreen(run, mode, player, commands, does, top, bottom, maxHeight)
@@ -393,8 +389,8 @@ private class Touching(private val real: PlayerCommands, private val touched: ()
 /** Üç, iki, bir. Koşu ekranının yerleşimiyle aynı yerde durur, koşan yerinden oynamaz. */
 @Composable
 fun Countdown(left: Int, onCancel: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val top = topBar()
+    val bottom = bottomBar()
     val scene = LocalScene.current
     val label = stringResource(R.string.geri_sayim, left)
     val size = sizeScale()

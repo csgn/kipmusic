@@ -14,12 +14,9 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -223,7 +220,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             end && starting != null -> Countdown(left.coerceAtLeast(1)) { starting = null }
             end && shownRun != null -> RunLayer(graph, settings, shownRun, mode, weather, tools, does, stack) { mode = it }
             else -> {
-                val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                val bottom = bottomBar()
                 val panelHeight = RUN_PANEL * sizeScale()
                 if (start) EyeView(scene, Modifier.fillMaxSize().cached())
                 else TurnView(scene, { turn.value }, Modifier.fillMaxSize(), (bottom + panelHeight - RUN_PANEL).value)

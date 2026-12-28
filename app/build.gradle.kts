@@ -19,7 +19,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.3.1"
+        versionName = "0.3.2"
         // İndirici yanında Python taşır. Her işlemci türü APK'yı 30 MB'tan çok büyütür.
         ndk { abiFilters += "arm64-v8a" }
     }
