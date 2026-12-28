@@ -1,0 +1,171 @@
+package dev.kipmusic.device
+
+import android.content.ComponentName
+import android.content.Context
+import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.google.common.util.concurrent.ListenableFuture
+import dev.kipmusic.core.ListRef
+import dev.kipmusic.core.Repeat
+import dev.kipmusic.data.Song
+import dev.kipmusic.data.SongRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/** Ekranların çizdiği çalma durumu. */
+data class PlayerUi(
+    val song: Song? = null,
+    val list: ListRef = ListRef.All,
+    val playing: Boolean = false,
+    val positionMs: Long = 0,
+    val durationMs: Long = 0,
+    val shuffle: Boolean = false,
+    val repeat: Repeat = Repeat.Off,
+)
+
+interface PlayerCommands {
+    fun play(list: ListRef, songId: Long)
+    fun toggle()
+    fun next()
+    fun previous()
+    fun seekTo(ms: Long)
+    fun setShuffle(on: Boolean)
+    fun setRepeat(repeat: Repeat)
+    fun toggleFavorite()
+}
+
+/** Arayüzün çalma servisiyle tek bağı. Ekran görünürken bağlıdır. */
+@OptIn(UnstableApi::class)
+class PlayerClient(
+    private val context: Context,
+    private val songs: SongRepository,
+    private val scope: CoroutineScope,
+    private val token: () -> SessionToken = {
+        SessionToken(context, ComponentName(context, PlaybackService::class.java))
+    },
+) : PlayerCommands {
+    private data class Now(val id: Long?, val ui: PlayerUi)
+
+    private val now = MutableStateFlow(Now(null, PlayerUi()))
+
+    val ui: StateFlow<PlayerUi> = combine(now, songs.songs) { now, all ->
+        val song = all.find { it.id == now.id }
+        now.ui.copy(
+            song = song,
+            durationMs = if (now.ui.durationMs > 0) now.ui.durationMs else (song?.durationSec ?: 0) * 1000,
+        )
+    }.stateIn(scope, SharingStarted.Eagerly, PlayerUi())
+
+    private var pending: ListenableFuture<MediaController>? = null
+    private var controller: MediaController? = null
+    private var ticking: Job? = null
+
+    /** Bağlantı kurulana kadar verilen komutlar. */
+    private val waiting = mutableListOf<(MediaController) -> Unit>()
+
+    fun connect() {
+        if (pending != null) return
+        val future = MediaController.Builder(context, token()).buildAsync()
+        pending = future
+        future.addListener({
+            if (pending !== future || future.isCancelled) return@addListener
+            val connected = runCatching { future.get() }.getOrElse {
+                pending = null
+                return@addListener
+            }
+            controller = connected
+            connected.addListener(listener)
+            read(connected)
+            tick(connected.isPlaying)
+            waiting.toList().also { waiting.clear() }.forEach { it(connected) }
+        }, ContextCompat.getMainExecutor(context))
+    }
+
+    fun release() {
+        ticking?.cancel()
+        controller?.removeListener(listener)
+        controller = null
+        pending?.let(MediaController::releaseFuture)
+        pending = null
+    }
+
+    private val listener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) = read(player)
+        override fun onIsPlayingChanged(isPlaying: Boolean) = tick(isPlaying)
+    }
+
+    private fun tick(on: Boolean) {
+        ticking?.cancel()
+        if (on) ticking = scope.launch {
+            while (true) {
+                delay(TICK_MS)
+                controller?.let(::read)
+            }
+        }
+    }
+
+    private fun read(player: Player) {
+        val item = player.currentMediaItem
+        now.value = Now(
+            id = item?.mediaId?.toLongOrNull(),
+            ui = PlayerUi(
+                list = item?.listRef ?: ListRef.All,
+                playing = !Util.shouldShowPlayButton(player),
+                positionMs = player.currentPosition.coerceAtLeast(0),
+                durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0,
+                shuffle = player.shuffleModeEnabled,
+                repeat = player.repeat,
+            ),
+        )
+    }
+
+    private fun send(command: (MediaController) -> Unit) {
+        controller?.let(command) ?: waiting.add(command)
+    }
+
+    override fun play(list: ListRef, songId: Long) = send { player ->
+        val current = player.currentMediaItem
+        if (current?.mediaId == songId.toString() && current.listRef == list) {
+            Util.handlePlayButtonAction(player)
+        } else scope.launch {
+            val ids = songs.list(list).map { it.id }
+            val index = ids.indexOf(songId)
+            if (index < 0) return@launch
+            player.setMediaItems(ids.map { songId(it, list) }, index, C.TIME_UNSET)
+            player.prepare()
+            player.play()
+        }
+    }
+
+    override fun toggle() = send { Util.handlePlayPauseButtonAction(it) }
+    override fun next() = send { it.seekToNext() }
+    override fun previous() = send { it.seekToPrevious() }
+
+    /** Yalnız konumla atlama, dosya açılana kadar Media3'te sessizce yok sayılır. */
+    override fun seekTo(ms: Long) = send { it.seekTo(it.currentMediaItemIndex, ms) }
+
+    override fun setShuffle(on: Boolean) = send { it.shuffleModeEnabled = on }
+    override fun setRepeat(repeat: Repeat) = send { it.repeat = repeat }
+
+    override fun toggleFavorite() {
+        val song = ui.value.song ?: return
+        scope.launch { songs.setFavorite(song.id, !song.favorite) }
+    }
+
+    private companion object {
+        const val TICK_MS = 500L
+    }
+}

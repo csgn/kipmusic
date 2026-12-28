@@ -13,6 +13,7 @@ import dev.kipmusic.data.KipDatabase
 import dev.kipmusic.data.KipStore
 import dev.kipmusic.data.SongRepository
 import dev.kipmusic.device.Importer
+import dev.kipmusic.device.PlayerClient
 import dev.kipmusic.device.TagReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,7 @@ class Graph(context: Context) {
     )
     val songs = SongRepository(db.songs(), context.filesDir, scope)
     val importer = Importer(context, songs, TagReader(context), scope)
+    val player = PlayerClient(context, songs, scope)
 
     /** Saklanan sıranın hâlâ kütüphanede olan kısmı. */
     suspend fun usableSnapshot(): PlaybackSnapshot? {
