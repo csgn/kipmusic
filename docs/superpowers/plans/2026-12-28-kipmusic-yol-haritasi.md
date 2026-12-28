@@ -1,12 +1,21 @@
 # kipmusic yol haritası
 
-> **Uygulayan için:** Bu belge teknolojiden bağımsız ana plandır. Teknoloji seçilince her aşama için `docs/superpowers/plans/` altında adım adım görev planı yazılır (dosya yolları, imzalar, testler, komutlar). Kod, ilgili aşama planı onaylanınca başlar. Görev planları superpowers:executing-plans veya superpowers:subagent-driven-development ile uygulanır.
+> **Uygulayan için:** Bu belge ana plandır. Her aşama için `docs/superpowers/plans/` altında adım adım görev planı yazılır (dosya yolları, imzalar, testler, komutlar). İlki: [Aşama 0 ve 1](2026-12-28-asama-0-1-iskelet-ve-muzik.md). Kod, ilgili aşama planı onaylanınca başlar. Görev planları superpowers:executing-plans veya superpowers:subagent-driven-development ile uygulanır.
 
 **Hedef:** Koşarken tek uygulamayla müzik dinlenen, koşu kaydedilen ve her koşunun anı olarak saklandığı kişisel Android uygulaması.
 
 **Mimari:** Dört katman. *Çekirdek* saf hesap ve kurallardır, telefon olmadan test edilir. *Veri* telefondaki kayıttır. *Cihaz* ses, konum, kamera, mikrofon, bildirim ve indirmeyi sarar. *Arayüz* yalnızca çekirdek ve veriyi gösterir. Koşu, müzik ve kayıt arka plan servisinde yaşar, arayüz kapansa da sürer.
 
-**Teknoloji:** Seçilecek. Seçenekler: [teknoloji belgesi](../specs/2026-12-28-teknoloji-secenekleri.md).
+**Teknoloji:** Kotlin + Jetpack Compose. Gerekçe: [teknoloji belgesi](../specs/2026-12-28-teknoloji-secenekleri.md).
+
+| Katman | Yer | Araç |
+|---|---|---|
+| Çekirdek | `:core` modülü, saf Kotlin | Android sınıfı göremez. iOS sonraya kalınca aynı kod taşınır |
+| Veri | `:app`, `data` paketi | Room, DataStore |
+| Cihaz | `:app`, `device` paketi | Media3 (ses, kulaklık), Aşama 2'de youtubedl-android |
+| Arayüz | `:app`, `ui` paketi | Jetpack Compose, sahne Compose Canvas ile |
+
+Kesin sürümler ilk görev planındadır. Konum, kamera ve podcast araçları kendi aşama planında seçilir.
 
 **Kaynaklar:** [Ürün belgesi](../specs/2026-12-28-kipmusic-design.md), [dizayn](../../../design/README.md).
 
@@ -19,7 +28,7 @@
 - Saklama birimleri: metre, saniye, °C, kg, ml. Çevrim yalnızca gösterimdedir.
 - Dokunma hedefi en az 44 dp, koşu ekranındaki ana tuşlar en az 100 dp yüksekliktedir.
 - Yazı zeminle en az 4,5:1 karşıtlık taşır. Tuş yazısı zemine göre siyah veya beyaz seçilir.
-- Uygulama zemini `#000000`, yazı tipi Geist. Renk ve tablolar `design/degerler.json`, metinler `design/metinler.json` dosyasından gelir.
+- Uygulama zemini `#000000`, yazı tipi Geist. Renk ve tabloların kaynağı `design/degerler.json`, metinlerin kaynağı `design/metinler.json` dosyasıdır. Koddaki karşılıkları test ile bu dosyalara bağlanır.
 - Geçiş ve sahne hedefi 60 kare/sn. Ekran kapalıyken hiçbir çizim çalışmaz.
 - Animasyon anahtarı seçilene kadar telefonun hareket ayarını izler.
 - Müzik, fotoğraf, koşu gibi kullanıcı verisi yalnızca kullanıcı isteğiyle silinir.
@@ -45,6 +54,7 @@ Adlar kodda aynen kullanılır.
 | `Water` | id, utc, zoneId, ml |
 | `Settings` | karakter, tema, birimler, dil, saat, konum, animasyon, kulaklık, hedefler, dinlenme sınırı, su hatırlatıcı, ağırlık |
 
+- `Song.file`, içeriğin SHA-256 özeti ve uzantısıdır, tekildir. Aynı dosya bu yolla tanınır.
 - `Play.title` ve `Play.artist` kopyadır. Şarkı silinse de eski koşunun listesi okunur.
 - Başarım, seri, toplam ve özet saklanmaz, `Run` kayıtlarından hesaplanır.
 - Şarkı silinince albüm ve etiket bağı silinir, `Play` kalır.
@@ -129,9 +139,12 @@ Her aşama telefona kurulabilen, tek başına işe yarayan bir sürüm üretir. 
 Sonraya kalanlar: aralıklı antrenman, harita, BPM eşleme, iOS. Her biri kendi planını alır.
 
 ### Aşama 0: İskelet
+
+Görev planı: [Aşama 0 ve 1](2026-12-28-asama-0-1-iskelet-ve-muzik.md).
+
 - Çekirdek ayrı modüldür, cihaz koduna bağlanamaz.
 - Her gönderimde testler çalışır, kurulabilir APK üretilir. İmza anahtarı depoya girmez.
-- Tasarım değerleri ve metinler `design/` dosyalarından okunan tek yerdedir.
+- Tasarım değerleri ve metinler kodda tek yerdedir, test `design/` dosyalarıyla karşılaştırır.
 - **Tamam:** APK telefona kurulur, siyah zeminde Geist yazı görünür.
 
 ### Aşama 1: Müzik

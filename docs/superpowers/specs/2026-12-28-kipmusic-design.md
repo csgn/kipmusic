@@ -1,6 +1,6 @@
 # kipmusic: ürün planı
 
-Durum: dizayn 28 Aralık 2026'da onaylandı. Ekranlar ve değerler: [design/](../../../design/README.md). Yapım sırası: [yol haritası](../plans/2026-12-28-kipmusic-yol-haritasi.md). Sıradaki karar: [teknoloji](2026-12-28-teknoloji-secenekleri.md).
+Durum: dizayn 28 Aralık 2026'da onaylandı. Ekranlar ve değerler: [design/](../../../design/README.md). Yapım sırası: [yol haritası](../plans/2026-12-28-kipmusic-yol-haritasi.md). Teknoloji: [Kotlin + Jetpack Compose](2026-12-28-teknoloji-secenekleri.md).
 
 ## Context
 
@@ -274,8 +274,8 @@ Hesap sistemi, bulut eşitleme, sosyal özellikler, mağaza yayını, reklam, Yo
 
 1. Ürün belgesi: tamamlandı.
 2. Görsel dizayn: tamamlandı, A "Sahil" yönü onaylandı.
-3. Teknoloji: seçenekler hazır, seçim kullanıcıda.
-4. Seçimden sonra yol haritası güncellenir, Aşama 0 ve 1 için uygulama planı yazılır. Kod plan onayından sonra başlar.
+3. Teknoloji: tamamlandı. Kotlin + Jetpack Compose seçildi.
+4. Uygulama planı: [Aşama 0 ve 1](../plans/2026-12-28-asama-0-1-iskelet-ve-muzik.md) yazıldı, onay bekliyor. Kod plan onayından sonra başlar.
 
 ## Doğrulama
 

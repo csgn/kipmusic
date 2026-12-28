@@ -1,6 +1,6 @@
 # kipmusic: teknoloji seçenekleri
 
-Durum: seçim bekliyor. Sürümler ve paket içerikleri 28 Aralık 2026'da kontrol edildi.
+Durum: **A. Kotlin + Jetpack Compose** seçildi (28 Aralık 2026). Sürümler ve paket içerikleri 28 Aralık 2026'da kontrol edildi.
 
 ## Seçimi belirleyen işler
 
@@ -38,6 +38,6 @@ iOS yakın zamanda isteniyorsa B daha uygundur.
 
 ## Seçimden sonra
 
-1. Yol haritasının teknoloji satırı ve mimarisi güncellenir.
-2. Aşama 0 ve 1 için görev görev uygulama planı yazılır: dosyalar, imzalar, testler, komutlar.
+1. [Yol haritası](../plans/2026-12-28-kipmusic-yol-haritasi.md) güncellendi.
+2. Aşama 0 ve 1 için [görev planı](../plans/2026-12-28-asama-0-1-iskelet-ve-muzik.md) yazıldı. Sürümler deneme projesinde birlikte derlendi.
 3. Plan onaylanınca kod başlar.
