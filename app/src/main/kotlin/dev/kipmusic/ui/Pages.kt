@@ -62,7 +62,7 @@ fun RunLayer(
         else -> null
     }
     RunScreen(
-        run, mode, player, if (player.list == ListRef.Other) other.name else music?.let { listName(it, player.list) }.orEmpty(), commands, place, fix?.let { stringResource(it) }, voice, settings.duck,
+        run, mode, player, if (player.list == ListRef.Other) stringResource(R.string.other_app) else music?.let { listName(it, player.list) }.orEmpty(), commands, place, fix?.let { stringResource(it) }, voice, settings.duck,
         RunActions(
             locate = { tools.turnOnLocation { RunService.start(context.applicationContext) } },
             menu = { stack.open(Screen.Home) }, music = { if (player.list == ListRef.Other) tools.openMusic(other.app) else stack.open(if (music?.songs.isNullOrEmpty()) Screen.Add else Screen.Library) },
@@ -127,15 +127,13 @@ fun Page(
             // No new run is started while one is in progress.
             if (run != null && stack.current == route) LaunchedEffect(Unit) { stack.openOnly(Screen.Run) }
             music?.let { all ->
-                val playing by graph.other.now.collectAsStateWithLifecycle()
                 val apps = remember(tools.seen) { tools.musicApps() }
-                val allowed = remember(tools.seen) { graph.other.allowed }
                 SetupScreen(
                     settings.goal, weather, all, if (settings.otherApp) ListRef.Other else player.list.takeIf { player.song != null } ?: ListRef.All.takeIf { all.songs.isNotEmpty() }, settings.theme,
                     { goal -> change { it.copy(goal = goal) } }, { theme -> change { it.copy(theme = theme) } },
                     { open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, { open(Screen.Wardrobe, WardrobeMode.Theme.ordinal.toLong()) },
                     if (tools.locationOn) null else ({ tools.turnOnLocation {} }),
-                    OtherMusic(allowed, playing.ui.song, apps, tools::allowOther, tools::openMusic),
+                    OtherMusic(apps, tools::openMusic),
                     settings.trail, { open(Screen.Trail) }, { change { it.copy(trail = emptyList()) } },
                 ) { list ->
                     val wanted = buildList {

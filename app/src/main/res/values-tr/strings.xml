@@ -445,9 +445,7 @@
     <string name="unfold_panel">Paneli büyüt</string>
     <string name="other_app">Başka uygulama</string>
     <string name="other_app_which">Spotify, YT Music ve diğerleri</string>
-    <string name="other_access">Diğer uygulamanın müziğini yönetmek için bildirim erişimi gerekir. Bildirimler okunmaz. Anahtar griyse: Uygulama bilgisi, üç nokta, \"Kısıtlanmış ayarlara izin ver\".</string>
-    <string name="give_access">Erişim ver</string>
-    <string name="other_how">Şarkı kendi uygulamasında başlatılır, sonra buraya dönülür.</string>
+    <string name="other_how">Müzik kendi uygulamasında başlatılır, sonra buraya dönülür. Koşuda duraklatma, sonraki ve önceki tuşları çalışır. Şarkı adı görünmez.</string>
     <string name="open_app">%s aç</string>
     <string name="open_music_app">Müzik uygulamasını aç</string>
     <string name="start_other_song">Şarkı kendi uygulamasında başlatılır</string>

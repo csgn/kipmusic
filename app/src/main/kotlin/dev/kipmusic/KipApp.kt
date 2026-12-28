@@ -115,7 +115,7 @@ class Graph(private val context: Context) {
     val songs = SongRepository(db.songs(), db.lists(), context.filesDir, scope)
     val importer = Importer(context, songs, TagReader(context), scope)
     val player = PlayerClient(context, songs, scope)
-    val other = OtherPlayer(context, scope)
+    val other = OtherPlayer(context, scope) { nowPlaying.value.playing }
 
     /** The drawings are read once, a rebuilt screen does not wait for them. */
     val scenes = scope.async(Dispatchers.Default, CoroutineStart.LAZY) { SceneKit.load(context) }

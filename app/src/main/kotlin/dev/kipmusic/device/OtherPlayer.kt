@@ -1,14 +1,9 @@
 package dev.kipmusic.device
 
-import android.app.NotificationManager
-import android.content.ComponentName
 import android.content.Context
-import android.media.MediaMetadata
-import android.media.session.MediaController
-import android.media.session.MediaSessionManager
-import android.media.session.PlaybackState
+import android.media.AudioManager
 import android.os.SystemClock
-import android.service.notification.NotificationListenerService
+import android.view.KeyEvent
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.data.Song
@@ -20,40 +15,25 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** Android lets only an app with notification access see what other apps play. This service reads no notification. */
-class MediaListener : NotificationListenerService()
-
-/** The keys another app listens to. */
-interface Remote {
-    fun play()
-    fun pause()
-    fun next()
-    fun previous()
-}
-
-private fun remoteOf(at: MediaController): Remote = object : Remote {
-    private val keys = at.transportControls
-    override fun play() = keys.play()
-    override fun pause() = keys.pause()
-    override fun next() = keys.skipToNext()
-    override fun previous() = keys.skipToPrevious()
-}
-
-/** What another app plays. [app] is the package of the last one seen, [name] what it is called. */
+/** What another app plays. [app] is the package of the one opened last from here, [name] what it is called. */
 data class OtherNow(val app: String = "", val name: String = "", val ui: PlayerUi = PlayerUi(list = ListRef.Other))
 
-/** Shows and controls the music of whichever app plays on the phone. Connected while the screen is visible. */
-class OtherPlayer(private val context: Context, private val scope: CoroutineScope, private val remote: (MediaController) -> Remote = ::remoteOf) : PlayerCommands {
-    private val me = ComponentName(context, MediaListener::class.java)
+/**
+ * Controls the music of whichever app played last, with the same key events as a headset. The song itself stays unknown:
+ * seeing it needs notification access, and Play Protect blocks the installation of an APK that can ask for it.
+ * Connected while the screen is visible. [own] tells whether the music of this app is what sounds.
+ */
+class OtherPlayer(context: Context, private val scope: CoroutineScope, private val own: () -> Boolean) : PlayerCommands {
+    private val audio = context.getSystemService(AudioManager::class.java)
     private val _now = MutableStateFlow(OtherNow())
     val now: StateFlow<OtherNow> = _now.asStateFlow()
 
-    private var at: MediaController? = null
     private var watching: Job? = null
 
-    val allowed: Boolean get() = context.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(me)
+    /** Until then a command that was just given counts, the sound follows a little later. */
+    private var trustUntil = 0L
+    private var sentAt = -BOUNCE_MS
 
-    /** The apps are asked again and again: not every one of them announces its changes. */
     fun connect() {
         look()
         watching?.cancel()
@@ -67,47 +47,53 @@ class OtherPlayer(private val context: Context, private val scope: CoroutineScop
 
     fun release() {
         watching?.cancel()
-        at = null
+    }
+
+    /** [app] was opened from here, so it is most likely the one that plays. */
+    fun opened(app: String, name: String) {
+        _now.value = _now.value.run { copy(app = app, name = name, ui = ui.copy(song = ui.song?.copy(title = name))) }
     }
 
     private fun look() {
-        val all = try {
-            if (allowed) context.getSystemService(MediaSessionManager::class.java).getActiveSessions(me) else emptyList()
-        } catch (_: SecurityException) {
-            // The access was taken away in between.
-            emptyList()
-        }.filter { it.packageName != context.packageName }
-        // An app that plays comes first, then the one shown so far. The phone lists the rest by importance.
-        at = all.firstOrNull { it.plays } ?: all.firstOrNull { it.packageName == _now.value.app && it.title != null } ?: all.firstOrNull { it.title != null }
-        val shown = at
-        _now.value = if (shown == null) _now.value.copy(ui = PlayerUi(list = ListRef.Other)) else read(shown)
+        if (SystemClock.elapsedRealtime() < trustUntil) return
+        show(audio.isMusicActive && !own())
     }
 
-    private fun read(from: MediaController): OtherNow {
-        val about = from.metadata
-        val state = from.playbackState
-        val length = about?.getLong(MediaMetadata.METADATA_KEY_DURATION)?.coerceAtLeast(0) ?: 0
-        val since = if (from.plays && state != null) ((SystemClock.elapsedRealtime() - state.lastPositionUpdateTime) * state.playbackSpeed).toLong() else 0
-        val position = ((state?.position ?: 0) + since).coerceAtLeast(0)
-        val artist = about?.getString(MediaMetadata.METADATA_KEY_ARTIST) ?: about?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
-        val name = if (from.packageName == _now.value.app) _now.value.name else nameOf(from.packageName)
-        val song = Song(OTHER_ID, "", from.title ?: name, artist.orEmpty(), length / 1000, addedAt = 0)
-        return OtherNow(from.packageName, name, PlayerUi(song, ListRef.Other, from.plays, if (length > 0) position.coerceAtMost(length) else position, length))
+    /** Once music was heard its keys stay, also while it is paused. */
+    private fun show(playing: Boolean) {
+        val at = _now.value
+        val song = at.ui.song ?: if (playing) Song(OTHER_ID, "", at.name, "", 0, addedAt = 0) else null
+        _now.value = at.copy(ui = at.ui.copy(song = song, playing = playing))
     }
 
-    private fun nameOf(app: String): String = runCatching {
-        context.packageManager.run { getApplicationLabel(getApplicationInfo(app, 0)).toString() }
-    }.getOrDefault(app)
+    private fun send(key: Int) {
+        val at = SystemClock.elapsedRealtime()
+        sentAt = at
+        for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) audio.dispatchMediaKeyEvent(KeyEvent(at, at, action, key, 0))
+    }
 
-    private fun send(command: Remote.() -> Unit) {
-        at?.let { remote(it).command() }
+    private fun set(playing: Boolean) {
+        send(if (playing) KeyEvent.KEYCODE_MEDIA_PLAY else KeyEvent.KEYCODE_MEDIA_PAUSE)
+        trustUntil = SystemClock.elapsedRealtime() + TRUST_MS
+        if (_now.value.ui.song != null) show(playing)
+    }
+
+    /**
+     * The phone hands a key to the app that played last. If that is this app, the key comes back and must not start its own music.
+     * True if the key that has just arrived is such a one. Then no other app is there to be controlled.
+     */
+    fun cameBack(): Boolean {
+        if (SystemClock.elapsedRealtime() - sentAt >= BOUNCE_MS) return false
+        trustUntil = 0
+        _now.value = _now.value.copy(ui = PlayerUi(list = ListRef.Other))
+        return true
     }
 
     /** Goes on with the music that was paused in the other app. */
-    fun play() = send { play() }
-    override fun toggle() = at?.let { if (it.plays) send { pause() } else send { play() } } ?: Unit
-    override fun next() = send { next() }
-    override fun previous() = send { previous() }
+    fun play() = set(true)
+    override fun toggle() = set(!_now.value.ui.playing)
+    override fun next() = send(KeyEvent.KEYCODE_MEDIA_NEXT)
+    override fun previous() = send(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
 
     // The run screen offers nothing more for another app.
     override fun play(list: ListRef, songId: Long) = Unit
@@ -118,12 +104,8 @@ class OtherPlayer(private val context: Context, private val scope: CoroutineScop
 
     private companion object {
         const val LOOK_MS = 1_000L
+        const val TRUST_MS = 2_500L
+        const val BOUNCE_MS = 700L
         const val OTHER_ID = -1L
     }
 }
-
-private val MediaController.plays: Boolean
-    get() = playbackState?.state.let { it == PlaybackState.STATE_PLAYING || it == PlaybackState.STATE_BUFFERING }
-
-private val MediaController.title: String?
-    get() = metadata?.run { getString(MediaMetadata.METADATA_KEY_TITLE) ?: getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE) }

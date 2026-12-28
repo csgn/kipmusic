@@ -1,10 +1,10 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.res.stringResource
+import dev.kipmusic.graph
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.PlayerCommands
-import dev.kipmusic.device.MediaListener
-import android.content.ComponentName
 import dev.kipmusic.device.shareIntent
 import android.Manifest
 import android.app.NotificationManager
@@ -100,16 +100,9 @@ class Tools(private val context: Context) {
 
     /** Opens the music app [app], or whichever there is. */
     fun openMusic(app: String = "") {
-        val wanted = app.ifEmpty { musicApps().firstOrNull()?.first } ?: return
+        val (wanted, name) = musicApps().run { find { it.first == app } ?: firstOrNull() } ?: return
+        context.graph.other.opened(wanted, name)
         context.packageManager.getLaunchIntentForPackage(wanted)?.let { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
-    }
-
-    /** The phone's page where notification access is given. */
-    fun allowOther() {
-        val me = ComponentName(context, MediaListener::class.java).flattenToString()
-        val own = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, me)
-        val pages = listOfNotNull(own.takeIf { android.os.Build.VERSION.SDK_INT >= 30 }, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-        pages.firstOrNull { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
     }
 
     fun openSettings() {
@@ -184,7 +177,10 @@ private val KnownMusicApps = listOf("com.spotify.music", "com.google.android.app
 fun heard(graph: Graph, settings: dev.kipmusic.data.Settings): Pair<PlayerUi, PlayerCommands> {
     val own by graph.player.ui.collectAsStateWithLifecycle()
     val other by graph.other.now.collectAsStateWithLifecycle()
-    return if (settings.otherApp && !own.playing) other.ui to graph.other else own to graph.player
+    // The song of another app is not known, the app itself stands in for it.
+    val music = stringResource(R.string.music)
+    val ui = other.ui.run { copy(song = song?.let { it.copy(title = it.title.ifEmpty { music }) }) }
+    return if (settings.otherApp && !own.playing) ui to graph.other else own to graph.player
 }
 
 /** Every message is a new object, so the same text can be shown twice in a row. */
@@ -209,7 +205,7 @@ class RunJobs(private val graph: Graph, private val context: Context, private va
         graph.scope.launch { graph.store.change { it.copy(otherApp = list == ListRef.Other) } }
         if (list == ListRef.Other) {
             if (graph.player.ui.value.playing) graph.player.toggle()
-            if (!graph.other.now.value.ui.playing) graph.other.play()
+            graph.other.play()
             return
         }
         if (list != null) graph.songs.music.first().songsIn(list).firstOrNull()?.let { graph.player.play(list, it.id) }

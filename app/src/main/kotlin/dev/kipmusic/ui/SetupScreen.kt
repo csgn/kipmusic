@@ -53,7 +53,6 @@ import dev.kipmusic.data.Breather
 import dev.kipmusic.core.trailMeters
 import dev.kipmusic.data.Music
 import dev.kipmusic.data.Run
-import dev.kipmusic.data.Song
 import dev.kipmusic.ui.scene.SelfieView
 import kotlin.math.roundToInt
 
@@ -157,19 +156,13 @@ private fun GoalRow(goal: Goal, unit: Double, onGoal: (Goal) -> Unit) {
 }
 
 /** The music apps of the phone. [song] is what one of them plays, [apps] are their packages and names. */
-class OtherMusic(val allowed: Boolean, val song: Song?, val apps: List<Pair<String, String>>, val onAllow: () -> Unit, val onOpen: (String) -> Unit)
+class OtherMusic(val apps: List<Pair<String, String>>, val onOpen: (String) -> Unit)
 
 @Composable
 private fun OtherRow(other: OtherMusic) = Column(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Kip.Card2).padding(14.dp), Arrangement.spacedBy(10.dp),
 ) {
-    if (!other.allowed) {
-        KipText(stringResource(R.string.other_access), 15.sp, 500, maxLines = 5)
-        Pill(stringResource(R.string.give_access), other.onAllow, background = Color.White, size = 16.sp)
-        return@Column
-    }
-    if (other.song != null) KipText(listOf(other.song.title, other.song.artist).filter { it.isNotEmpty() }.joinToString(), 16.sp, 700)
-    else KipText(stringResource(R.string.other_how), 15.sp, 500, maxLines = 3)
+    KipText(stringResource(R.string.other_how), 15.sp, 500, maxLines = 5)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         other.apps.forEach { (app, name) -> Pill(stringResource(R.string.open_app, name), { other.onOpen(app) }, background = Kip.Card3, size = 16.sp) }
     }

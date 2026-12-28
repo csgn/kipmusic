@@ -446,9 +446,7 @@
     <string name="unfold_panel">Make the panel large</string>
     <string name="other_app">Another app</string>
     <string name="other_app_which">Spotify, YT Music and more</string>
-    <string name="other_access">Controlling the music of another app needs notification access. No notification is read. If the switch is grey: App info, three dots, \"Allow restricted settings\".</string>
-    <string name="give_access">Give access</string>
-    <string name="other_how">Start a song in its own app, then come back here.</string>
+    <string name="other_how">Start the music in its own app, then come back here. Pause, next and previous work during the run. The song name is not shown.</string>
     <string name="open_app">Open %s</string>
     <string name="open_music_app">Open music app</string>
     <string name="start_other_song">Start a song in its own app</string>

@@ -445,9 +445,7 @@
     <string name="unfold_panel">Ampliar el panel</string>
     <string name="other_app">Otra app</string>
     <string name="other_app_which">Spotify, YT Music y más</string>
-    <string name="other_access">Para controlar la música de otra app hace falta el acceso a notificaciones. No se lee ninguna. Si el interruptor está gris: Información de la app, tres puntos, «Permitir ajustes restringidos».</string>
-    <string name="give_access">Dar acceso</string>
-    <string name="other_how">Inicia una canción en su app y vuelve aquí.</string>
+    <string name="other_how">Inicia la música en su app y vuelve aquí. Pausa, siguiente y anterior funcionan al correr. No se ve el nombre de la canción.</string>
     <string name="open_app">Abrir %s</string>
     <string name="open_music_app">Abrir app de música</string>
     <string name="start_other_song">Inicia una canción en su app</string>

@@ -351,7 +351,6 @@ class MainActivityTest {
         app("Run")
         see("Another app")
         rule.onNodeWithText("Another app").performScrollTo().performClick()
-        see("Give access")
         click("Start run")
         label("Open music app")
         assertTrue(runBlocking { testContext.graph.store.settings.first() }.otherApp)

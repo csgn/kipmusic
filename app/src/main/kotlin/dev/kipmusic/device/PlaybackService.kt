@@ -92,6 +92,10 @@ class PlaybackService : MediaSessionService() {
 
     fun onHeadsetKey(intent: Intent): Boolean {
         if (!intent.isHeadsetKey()) return false
+        if (graph.other.cameBack()) {
+            mustPlay = false
+            return true
+        }
         val event = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
         if (mustPlay && event.keyCode == KeyEvent.KEYCODE_MEDIA_PLAY) {
             if (event.action == KeyEvent.ACTION_DOWN) perform(HeadsetAction.PlayPause)

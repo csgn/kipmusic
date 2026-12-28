@@ -36,7 +36,9 @@ Sırlar yoksa derleme yine çalışır, fakat her seferinde farklı anahtarla im
 
 ## Başka uygulamanın müziği
 
-Spotify, YT Music gibi uygulamaların koşu ekranından yönetilmesi için bildirim erişimi gerekir. Bildirimler okunmaz.
+Spotify, YT Music gibi uygulamalar koşu ekranından duraklatılır, sonraki ve önceki şarkıya geçilir. İzin gerekmez.
 
-1. **Yeni koşu → Başka uygulama → Erişim ver** ile Android ayarı açılır, kipmusic anahtarı açılır.
-2. Anahtar griyse (Android 13 ve sonrası, APK ile kurulum): **Ayarlar → Uygulamalar → kipmusic → üç nokta → Kısıtlanmış ayarlara izin ver**. Sonra 1. adım yinelenir.
+1. **Yeni koşu → Başka uygulama** seçilir, müzik kendi uygulamasında başlatılır.
+2. kipmusic'e dönülür, koşu başlatılır.
+
+Şarkı adı ve kalan süre görünmez. Bunun için bildirim erişimi gerekir. Google Play Protect, bu erişimi isteyen APK dosyalarının telefondan kurulmasını engeller.

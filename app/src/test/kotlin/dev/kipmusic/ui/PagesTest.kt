@@ -146,21 +146,27 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the music of another app can be chosen for a run`() {
-        var allowed by mutableStateOf(false)
         phone {
             SetupScreen(
                 Goal(GoalType.Distance, 6000.0), "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {},
-                other = OtherMusic(allowed, null, listOf("com.spotify.music" to "Spotify"), { said += "allow" }, { said += it }),
+                other = OtherMusic(listOf("com.spotify.music" to "Spotify"), { said += it }),
             ) { said += "start ${it?.name}" }
         }
         rule.onNodeWithText("Another app").performScrollTo().performClick()
-        rule.shot("OtherAccess")
-        rule.onNodeWithText("Give access").performScrollTo().performClick()
-        rule.runOnUiThread { allowed = true }
         rule.onNodeWithText("Open Spotify").performScrollTo().performClick()
         rule.shot("OtherOpen")
         rule.onNodeWithText("Start run").performClick()
-        assertEquals(listOf("allow", "com.spotify.music", "start Other"), said)
+        assertEquals(listOf("com.spotify.music", "start Other"), said)
+    }
+
+    @Test
+    fun `another app has its keys without a song`() {
+        running(playing = PlayerUi(dev.kipmusic.data.Song(-1, "", "Spotify", "", 0, addedAt = 0), ListRef.Other, true))
+        rule.shot("RunOtherPlays")
+        rule.onNodeWithText("Spotify").assertIsDisplayed()
+        rule.onNodeWithText("left", substring = true).assertDoesNotExist()
+        listOf("Previous song", "Pause music", "Next song").forEach { label(it).performClick() }
+        assertEquals(listOf("previous", "toggle", "next"), commands.said)
     }
 
     @Test
