@@ -322,8 +322,11 @@ class MainActivityTest {
     private fun startRun() {
         app("Run")
         click("Start run")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause run").fetchSemanticsNodes().isNotEmpty() }
+        running()
     }
+
+    /** The turn and the countdown take longer than other steps. */
+    private fun running() = rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause run").fetchSemanticsNodes().isNotEmpty() }
 
     private fun gone(text: String) = rule.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isEmpty()
 
@@ -354,6 +357,24 @@ class MainActivityTest {
         click("Start run")
         label("Open music app")
         assertTrue(runBlocking { testContext.graph.store.settings.first() }.otherApp)
+    }
+
+    @Test
+    fun `home opens during a run while another app plays`() {
+        allow()
+        org.robolectric.Shadows.shadowOf(testContext.getSystemService(android.media.AudioManager::class.java)).setIsMusicActive(true)
+        app("Run")
+        see("Another app")
+        rule.onNodeWithText("Another app").performScrollTo().performClick()
+        click("Start run")
+        running()
+        label("Pause music")
+        label("Home screen").performClick()
+        home()
+        see("Back to run")
+        rule.onRoot().captureToImage()
+        click("Back to run")
+        label("Pause music")
     }
 
     @Test

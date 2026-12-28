@@ -1,5 +1,11 @@
 package dev.kipmusic.ui
 
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.PI
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.Shape
 import dev.kipmusic.ui.scene.Part
 import androidx.compose.runtime.rememberUpdatedState
@@ -13,15 +19,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import dev.kipmusic.ui.scene.panelGround
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -247,16 +247,32 @@ internal fun WeatherKey(weather: String, size: Dp, shape: Shape, onClick: () -> 
     }
 }
 
-/** Four seconds in, four seconds out. */
+private const val PETALS = 6
+private const val SMALL_BREATH = .45f
+
+/** Four seconds in, four seconds out: a flower opens and closes with the words beside it. */
 @Composable
-private fun Breathing(sec: Long) = Box(Modifier.size(128.dp).clip(CircleShape).background(Kip.Card2), Alignment.Center) {
-    val size = if (!LocalAnimated.current) 1f else rememberInfiniteTransition("breath").animateFloat(
-        .72f, 1f, infiniteRepeatable(tween(4_000), RepeatMode.Reverse), "breath",
-    ).value
-    Box(Modifier.padding(5.dp).fillMaxSize().scale(size).border(6.dp, Kip.Accent, CircleShape))
-    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
-        KipText(stringResource(if (sec % 8 < 4) R.string.breathe_in else R.string.breathe_out), 16.sp, 700)
-        KipText("${stringResource(R.string.run_break)} ${timeText(sec)}", 14.sp, 600)
+private fun Breathing(sec: Long) = Row(
+    Modifier.padding(start = 2.dp, top = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    val ink = Color(LocalScene.current.skyInk)
+    val inhale = sec % 8 < 4
+    val animated = LocalAnimated.current
+    val open = remember { Animatable(if (animated) SMALL_BREATH else 1f) }
+    LaunchedEffect(inhale, animated) { if (animated) open.animateTo(if (inhale) 1f else SMALL_BREATH, tween(4_000, easing = FastOutSlowInEasing)) else open.snapTo(1f) }
+    Canvas(Modifier.size(76.dp)) {
+        // Only the drawing reads the breath, the screen is not rebuilt.
+        val part = open.value
+        val petal = size.minDimension / 4 * (.55f + .45f * part)
+        val away = size.minDimension / 4 * part
+        for (i in 0 until PETALS) {
+            val angle = 2 * PI * i / PETALS + part * PI / 3
+            drawCircle(Color.White.copy(alpha = .38f), petal, center + Offset(cos(angle).toFloat(), sin(angle).toFloat()) * away)
+        }
+    }
+    Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+        KipText(stringResource(if (inhale) R.string.breathe_in else R.string.breathe_out), 24.sp, 700, ink)
+        KipText("${stringResource(R.string.run_break)} ${timeText(sec)}", 16.sp, 600, ink)
     }
 }
 
@@ -353,7 +369,7 @@ private fun FullKeys(
                     // The sound bars of the music key need the room between the keys.
                     if (!run.paused) Pill(
                         stringResource(R.string.pause_run), { does.pause(); does.mode(RunMode.Normal) },
-                        Modifier.align(Alignment.BottomCenter).padding(bottom = ROW_KEYS + BARS).heightIn(min = 56.dp), Kip.Accent, KipIcons.Pause,
+                        Modifier.align(Alignment.BottomCenter).padding(bottom = ROW_KEYS + BARS).heightIn(min = 56.dp), Kip.Accent, KipIcons.Hand,
                     )
                 }
             }

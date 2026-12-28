@@ -97,7 +97,8 @@ class OtherPlayerTest {
     @Test
     fun `a key that comes back does not start the own music`() {
         val other = testContext.graph.other
-        val service = Robolectric.buildService(PlaybackService::class.java).create().get()
+        val running = Robolectric.buildService(PlaybackService::class.java).create()
+        val service = running.get()
         fun key() = service.onHeadsetKey(Intent(Intent.ACTION_MEDIA_BUTTON).putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY)))
         assertFalse(other.cameBack())
         other.play()
@@ -107,6 +108,7 @@ class OtherPlayerTest {
         assertNull(other.now.value.ui.song)
         later(1_000)
         assertFalse(other.cameBack())
-        service.stopSelf()
+        // A session left open breaks the next test in the same process.
+        running.destroy()
     }
 }

@@ -58,7 +58,13 @@ object KipIcons {
     val Full = icon("M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5")
     val NotFull = icon("M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5")
     val Mic = icon("M12 3a3 3 0 0 0-3 3v5.5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.2M8.5 21.2h7")
-    val Stop = icon("M6 6h12v12H6z", filled = true)
+    // Keys of the run look nothing like the music keys, so the two are not mixed up.
+    val Runner = icon("M14.5 4.2a1 1 0 1 0 .01 0zM4 17l5 1 .8-1.6M15 21v-4l-4-3 1-6M7 12V9l5-1 3 3 3 1")
+    val Hand = icon(
+        "M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 5.5v-2a1.5 1.5 0 0 1 3 0V12M14 5.5a1.5 1.5 0 0 1 3 0V12M17 7.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2" +
+            "a6 6 0 0 1-5-2.7C6.6 18.8 5.4 16.9 3.5 13.5a1.5 1.5 0 0 1 .5-2a1.9 1.9 0 0 1 2.3 .3L8 13.5",
+    )
+    val Flag = icon("M5.5 21.5V3.5M5.5 4.5H19l-3 4.5 3 4.5H5.5")
     val Menu = icon(
         "M4 6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM13 6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z" +
             "M4 15a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM13 15a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z",

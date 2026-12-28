@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.4.3):
+- Sürüm (0.4.4):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -53,7 +53,8 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Saat 20.00 sonrası ana ekrana bakılır | "Gün raporu hazır" satırı görünür, bir kez açılınca kaybolur | |
 | Ek | Uygulama kapalıyken saat 20.00 beklenir | Gün raporu bildirimi bir kez gelir, dokununca rapor açılır. Koşu varsa bitince gelir | |
 | Ek | Koşarken yuvarlak müzik tuşlarına basılır | Tuşlar kolay tutulur, kenarındaki çizgiler müzikle oynar | |
-| Ek | Kurulu sürümün üstüne 0.4.3 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Spotify çalarken koşu başlatılır, ana ekrana ve koşuya dönülür | Uygulama kapanmaz, koşu sürer | |
+| Ek | Kurulu sürümün üstüne 0.4.4 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

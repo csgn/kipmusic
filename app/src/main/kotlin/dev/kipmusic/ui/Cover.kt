@@ -47,9 +47,10 @@ private val CoverColors = listOf(
 )
 private val CoverDark = Color(0xFF10131A)
 
+/** Any [id] works: a song of another app has a negative one. */
 private fun DrawScope.drawCover(id: Long) {
-    val (base, disc) = CoverColors[(id % 5).toInt()]
-    val turn = (id % 9).toInt()
+    val (base, disc) = CoverColors[id.mod(5)]
+    val turn = id.mod(9)
     val angle = Math.toRadians(turn * 40.0)
     val direction = Offset(sin(angle).toFloat(), -cos(angle).toFloat())
     val half = (abs(size.width * direction.x) + abs(size.height * direction.y)) / 2

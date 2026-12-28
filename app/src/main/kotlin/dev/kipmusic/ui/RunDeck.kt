@@ -154,7 +154,7 @@ private fun LargeNumbers(run: RunNow, onPause: () -> Unit) {
                 KipText(fmt.units.distanceName, 24.sp, 700, ink, modifier = Modifier.alignByBaseline())
             }
             if (run.paused) KipText(stringResource(R.string.time_paused), 17.sp, 700, ink)
-            else Pill(stringResource(R.string.pause_run), onPause, Modifier.widthIn(max = 156.dp).heightIn(min = 52.dp), Kip.Accent, KipIcons.Pause, size = 16.sp)
+            else Pill(stringResource(R.string.pause_run), onPause, Modifier.widthIn(max = 156.dp).heightIn(min = 52.dp), Kip.Accent, KipIcons.Hand, size = 16.sp)
         }
         val percent = run.percent
         Box(Modifier.padding(end = 4.dp, bottom = 10.dp)) { if (percent != null) Bar(percent / 100f, color = floorTint(), back = ink.copy(alpha = .28f)) else Box(Modifier.height(8.dp)) }
@@ -277,7 +277,7 @@ internal fun RunKeys(
     val aside = keyColor(Kip.Side)
     val ink = readableOn(aside)
     val (icon, text) = when {
-        paused -> KipIcons.Play to R.string.continue_run
+        paused -> KipIcons.Runner to R.string.continue_run
         !has && player.list == ListRef.Other -> KipIcons.Note to R.string.open_music_app
         !has -> KipIcons.Plus to R.string.add_music
         player.playing -> KipIcons.Pause to R.string.pause_music
@@ -305,7 +305,7 @@ internal fun RunKeys(
         }
         HoldKey(stringResource(R.string.hold_to_finish), does.finish, last, shape, aside, Recording, onEnd) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Glyph(KipIcons.Stop, 34.dp, ink)
+                Glyph(KipIcons.Flag, 34.dp, ink)
                 KipText(stringResource(R.string.finish), 14.sp, 700, ink)
             }
         }
