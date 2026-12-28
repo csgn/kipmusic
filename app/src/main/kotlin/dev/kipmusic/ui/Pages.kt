@@ -185,9 +185,8 @@ fun Page(
             DayScreen(day, allRuns.filter { it.day == day }, water.filter { dev.kipmusic.core.localOf(it.utc, it.zoneId).toLocalDate() == day }.sumOf { it.ml }, settings.dayReport && tools.canNotify, { on ->
                 change { it.copy(dayReport = on) }
                 if (on && !tools.canNotify) { if (android.os.Build.VERSION.SDK_INT >= 33) tools.requestOrSettings(Manifest.permission.POST_NOTIFICATIONS) else tools.openSettings() }
-            }, { open(Screen.Body) }, back)
+            }, { open(Screen.Wardrobe, WardrobeMode.Measures.ordinal.toLong()) }, back)
         }
-        Screen.Body -> BodyScreen(change, back)
         Screen.Medals -> MedalsScreen(allRuns, { open(Screen.WeekStory) }) { open(Screen.Goals) }
         // A review left open into a week without runs closes.
         Screen.WeekStory -> if (runs != null && !allRuns.map { it.facts }.ranIn(lastWeek)) LaunchedEffect(Unit) { back() } else if (runs != null) {
@@ -298,7 +297,7 @@ fun Page(
                 saving[0] = true
                 val (look, theme, stage) = Triple(scene.look, scene.theme, scene.stage)
                 val body = scene.body
-                change { it.copy(look = look, theme = theme, stage = stage, heightCm = body.heightCm, weightKg = body.weightKg) }
+                change { it.copy(look = look, theme = theme, stage = stage, heightCm = body.heightCm, weightKg = body.weightKg, age = body.age, sex = body.sex) }
                 back()
             }, back)
         }

@@ -461,8 +461,6 @@
     <string name="use_map">Anzeige der Karte</string>
     <string name="use_map_data">Kartendaten</string>
     <string name="body">Größe, Gewicht, Kalorien</string>
-    <string name="body_sub">Form der Figur und Kalorien pro Tag</string>
-    <string name="height_weight">Größe und Gewicht</string>
     <string name="height">Größe</string>
     <string name="age">Alter</string>
     <string name="sex_for_kcal">Geschlecht (für die Kalorien)</string>
@@ -480,8 +478,12 @@
     <string name="burned_running">Beim Laufen verbrannt</string>
     <string name="evening_note">Benachrichtigung am Abend</string>
     <string name="every_day_at">Jeden Tag um %s</string>
+    <string name="group_run">Lauf und Kopfhörer</string>
+    <string name="group_look">Darstellung</string>
+    <string name="group_region">Sprache und Region</string>
+    <string name="group_data">Daten</string>
 
-    <string-array name="modes"><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
+    <string-array name="modes"><item>Körper</item><item>Maße</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>
     <string-array name="skin"><item>Haut</item></string-array>
     <string-array name="place_weather_time"><item>Ort</item><item>Wetter</item><item>Tageszeit</item></string-array>

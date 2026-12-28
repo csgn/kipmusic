@@ -3,7 +3,6 @@ package dev.kipmusic.ui
 import dev.kipmusic.device.DAY_REPORT_HOUR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +13,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -23,8 +21,6 @@ import dev.kipmusic.core.Body
 import dev.kipmusic.core.Sex
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Run
-import dev.kipmusic.data.Settings
-import dev.kipmusic.ui.scene.SideView
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -77,38 +73,9 @@ private fun Sum(text: String, kcal: Int) = Row(Modifier.fillMaxWidth(), Arrangem
     KipText("${LocalFmt.current.whole(kcal)} kcal", 16.sp, 600)
 }
 
-/** The runner's measures. The character changes with them at once. */
+/** The runner's measures in their units. The character changes with them at once, the calories follow. */
 @Composable
-fun BodyScreen(change: ((Settings) -> Settings) -> Unit, onBack: () -> Unit) {
-    val fmt = LocalFmt.current
-    val s = fmt.settings
-    Page {
-        Title(stringResource(R.string.body), onBack, 28.sp)
-        Box(Modifier.fillMaxWidth().height(230.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2)) {
-            SideView(LocalScene.current, -72f, Modifier.fillMaxWidth().height(230.dp))
-        }
-        Card(gap = 2.dp) {
-            BodySteps(s.body, s.pound) { body -> change { it.copy(heightCm = body.heightCm, weightKg = body.weightKg) } }
-            StepRow(stringResource(R.string.age), s.age.toString(), "", s.age > 10, s.age < 100) { by -> change { it.copy(age = (it.age + by).coerceIn(10, 100)) } }
-            KipText(stringResource(R.string.sex_for_kcal), 16.sp, 600, modifier = Modifier.padding(top = 8.dp, bottom = 6.dp))
-            Segments(
-                listOf(Sex.Female to stringResource(R.string.female), Sex.Male to stringResource(R.string.male), Sex.Unsaid to stringResource(R.string.unsaid)),
-                s.sex, { v -> change { it.copy(sex = v) } }, background = Kip.Card3,
-            )
-        }
-        Card {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                KipText(stringResource(R.string.kcal_without_run), 16.sp, 600, maxLines = 2, modifier = Modifier.weight(1f))
-                KipText("${fmt.whole(s.body.dayKcal)} kcal", 20.sp, 700)
-            }
-            KipText(stringResource(R.string.calories_note), 14.sp, color = Kip.Dim, maxLines = 4)
-        }
-    }
-}
-
-/** Height and weight in the units of the runner. */
-@Composable
-fun BodySteps(body: Body, pound: Boolean, onChange: (Body) -> Unit) {
+fun Measures(body: Body, pound: Boolean, onChange: (Body) -> Unit) {
     val fmt = LocalFmt.current
     val inches = (body.heightCm / 2.54).roundToInt()
     StepRow(
@@ -118,6 +85,16 @@ fun BodySteps(body: Body, pound: Boolean, onChange: (Body) -> Unit) {
     val one = if (pound) 1 / 2.20462 else 1.0
     StepRow(stringResource(R.string.weight), number, unit, body.weightKg > 30, body.weightKg < 250) { by ->
         onChange(body.copy(weightKg = (((body.weightKg / one).roundToInt() + by) * one).coerceIn(30.0, 250.0)))
+    }
+    StepRow(stringResource(R.string.age), body.age.toString(), "", body.age > 10, body.age < 100) { by -> onChange(body.copy(age = (body.age + by).coerceIn(10, 100))) }
+    KipText(stringResource(R.string.sex_for_kcal), 16.sp, 600, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
+    Segments(
+        listOf(Sex.Female to stringResource(R.string.female), Sex.Male to stringResource(R.string.male), Sex.Unsaid to stringResource(R.string.unsaid)),
+        body.sex, { onChange(body.copy(sex = it)) }, background = Kip.Card3,
+    )
+    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        KipText(stringResource(R.string.kcal_without_run), 15.sp, color = Kip.Dim, maxLines = 2, modifier = Modifier.weight(1f))
+        KipText("${fmt.whole(body.dayKcal)} kcal", 17.sp, 700)
     }
 }
 

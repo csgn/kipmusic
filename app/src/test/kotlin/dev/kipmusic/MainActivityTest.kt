@@ -307,6 +307,18 @@ class MainActivityTest {
     }
 
     @Test
+    fun `the measures of the character are kept once saved`() {
+        app("Character")
+        click("Measures")
+        label("Increase: Height").performScrollTo().performClick()
+        label("Increase: Age").performScrollTo().performClick()
+        rule.onNodeWithText("Male").performScrollTo().performClick()
+        label("Save").performClick()
+        home()
+        rule.waitUntil(8_000) { runBlocking { testContext.graph.store.settings.first() }.body == dev.kipmusic.core.Body(173, 70.0, 31, dev.kipmusic.core.Sex.Male) }
+    }
+
+    @Test
     fun `water is added and deleted`() {
         app("Water")
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Glass", substring = true).fetchSemanticsNodes().isNotEmpty() }

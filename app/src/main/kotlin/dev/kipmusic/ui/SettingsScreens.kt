@@ -58,30 +58,37 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
     val s = LocalFmt.current.settings
     Page {
         Title(stringResource(R.string.settings))
-        LinkRow(stringResource(R.string.units), listOf(if (s.mile) "mi" else "km", if (s.fahrenheit) "°F" else "°C", if (s.pound) "lb" else "kg").joinToString(), { onOpen(Screen.Units) })
-        LinkRow(stringResource(R.string.time_place), "${worldName(world, s)}, ${stringResource(if (s.h12) R.string.clock_12 else R.string.clock_24)}", { onOpen(Screen.Time) })
-        val language = LanguageNames[s.language.ifEmpty { localeOf("").language }]
-        LinkRow(stringResource(R.string.language), if (s.language.isEmpty()) "${stringResource(R.string.phone_language)}, $language" else language.orEmpty(), { onOpen(Screen.Language) })
-        ToggleRow(stringResource(R.string.animations), stringResource(if (animated) R.string.on else R.string.off), animated) { on -> change { it.copy(animation = on) } }
-        ToggleRow(stringResource(R.string.first_person), stringResource(if (s.firstPerson) R.string.first_person_on else R.string.first_person_off), s.firstPerson) { on ->
-            change { it.copy(firstPerson = on) }
+        Group(stringResource(R.string.group_run)) {
+            LinkRow(stringResource(R.string.goals), stringResource(R.string.goals_sub), { onOpen(Screen.Goals) })
+            LinkRow(stringResource(R.string.headset_keys), stringResource(R.string.headset_keys_sub), { onOpen(Screen.Headset) })
         }
-        UnitRow(
-            stringResource(R.string.size),
-            listOf(ScreenSize.Small to stringResource(R.string.small), ScreenSize.Medium to stringResource(R.string.medium), ScreenSize.Large to stringResource(R.string.large)),
-            s.size,
-        ) { v -> change { it.copy(size = v) } }
-        // Without animations there is no turn to set.
-        if (animated) UnitRow(
-            stringResource(R.string.turn_pace),
-            listOf(TurnPace.Slow to stringResource(R.string.slow), TurnPace.Normal to stringResource(R.string.normal), TurnPace.Fast to stringResource(R.string.fast)),
-            s.turnPace,
-        ) { v -> change { it.copy(turnPace = v) } }
-        LinkRow(stringResource(R.string.character_theme), stringResource(R.string.character_theme_sub), { onOpen(Screen.Wardrobe) })
-        LinkRow(stringResource(R.string.body), stringResource(R.string.body_sub), { onOpen(Screen.Body) })
-        LinkRow(stringResource(R.string.goals), stringResource(R.string.goals_sub), { onOpen(Screen.Goals) })
-        LinkRow(stringResource(R.string.headset_keys), stringResource(R.string.headset_keys_sub), { onOpen(Screen.Headset) })
-        LinkRow(stringResource(R.string.backup), stringResource(R.string.backup_sub), { onOpen(Screen.Backup) })
+        Group(stringResource(R.string.group_look)) {
+            LinkRow(stringResource(R.string.character_theme), stringResource(R.string.character_theme_sub), { onOpen(Screen.Wardrobe) })
+            UnitRow(
+                stringResource(R.string.size),
+                listOf(ScreenSize.Small to stringResource(R.string.small), ScreenSize.Medium to stringResource(R.string.medium), ScreenSize.Large to stringResource(R.string.large)),
+                s.size,
+            ) { v -> change { it.copy(size = v) } }
+            ToggleRow(stringResource(R.string.first_person), stringResource(if (s.firstPerson) R.string.first_person_on else R.string.first_person_off), s.firstPerson) { on ->
+                change { it.copy(firstPerson = on) }
+            }
+            ToggleRow(stringResource(R.string.animations), stringResource(if (animated) R.string.on else R.string.off), animated) { on -> change { it.copy(animation = on) } }
+            // Without animations there is no turn to set.
+            if (animated) UnitRow(
+                stringResource(R.string.turn_pace),
+                listOf(TurnPace.Slow to stringResource(R.string.slow), TurnPace.Normal to stringResource(R.string.normal), TurnPace.Fast to stringResource(R.string.fast)),
+                s.turnPace,
+            ) { v -> change { it.copy(turnPace = v) } }
+        }
+        Group(stringResource(R.string.group_region)) {
+            val language = LanguageNames[s.language.ifEmpty { localeOf("").language }]
+            LinkRow(stringResource(R.string.language), if (s.language.isEmpty()) "${stringResource(R.string.phone_language)}, $language" else language.orEmpty(), { onOpen(Screen.Language) })
+            LinkRow(stringResource(R.string.time_place), "${worldName(world, s)}, ${stringResource(if (s.h12) R.string.clock_12 else R.string.clock_24)}", { onOpen(Screen.Time) })
+            LinkRow(stringResource(R.string.units), listOf(if (s.mile) "mi" else "km", if (s.fahrenheit) "°F" else "°C", if (s.pound) "lb" else "kg").joinToString(), { onOpen(Screen.Units) })
+        }
+        Group(stringResource(R.string.group_data)) {
+            LinkRow(stringResource(R.string.backup), stringResource(R.string.backup_sub), { onOpen(Screen.Backup) })
+        }
     }
 }
 
@@ -90,7 +97,7 @@ fun worldName(world: World, s: Settings) = s.city?.let { LocalResources.current.
 
 @Composable
 fun ToggleRow(name: String, text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2).padding(horizontal = 18.dp, vertical = 8.dp),
+    Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(LocalRowShape.current).background(Kip.Card2).padding(horizontal = 18.dp, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
@@ -102,7 +109,7 @@ fun ToggleRow(name: String, text: String, on: Boolean, onChange: (Boolean) -> Un
 
 @Composable
 private fun <T> UnitRow(name: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 66.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2).padding(start = 18.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
+    Modifier.fillMaxWidth().heightIn(min = 66.dp).clip(LocalRowShape.current).background(Kip.Card2).padding(start = 18.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     KipText(name, 17.sp, 600, maxLines = 2, modifier = Modifier.weight(1f), fit = true)

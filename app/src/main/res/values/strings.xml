@@ -462,8 +462,6 @@
     <string name="use_map">Showing the map</string>
     <string name="use_map_data">Map data</string>
     <string name="body">Height, weight, calories</string>
-    <string name="body_sub">Shape of the character and daily calories</string>
-    <string name="height_weight">Height and weight</string>
     <string name="height">Height</string>
     <string name="age">Age</string>
     <string name="sex_for_kcal">Sex (for the calories)</string>
@@ -481,8 +479,12 @@
     <string name="burned_running">Burned running</string>
     <string name="evening_note">Evening notification</string>
     <string name="every_day_at">Every day at %s</string>
+    <string name="group_run">Run and headset</string>
+    <string name="group_look">Appearance</string>
+    <string name="group_region">Language and region</string>
+    <string name="group_data">Data</string>
 
-    <string-array name="modes"><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
+    <string-array name="modes"><item>Body</item><item>Measures</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>
     <string-array name="skin"><item>Skin</item></string-array>
     <string-array name="place_weather_time"><item>Place</item><item>Weather</item><item>Time</item></string-array>

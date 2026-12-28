@@ -253,49 +253,51 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
-    fun `height and weight are entered and the character takes the shape`() {
+    fun `the measures are entered in the character editor and change its shape`() {
         var own by mutableStateOf(Settings())
         rule.setContent {
             CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
-                DesignSize {
-                    EyeView(scene, Modifier.fillMaxSize())
-                    PhoneFrame({}, false) { BodyScreen({ change -> own = change(own); scene.body = own.body }, {}) }
-                }
+                DesignSize { PhoneFrame(null, false) { WardrobeScreen(WardrobeMode.Measures, false, {}, {}) } }
             }
         }
         fun picture() = rule.onRoot().captureToImage().toPixelMap().buffer.copyOf()
-        rule.shot("Body")
+        rule.waitForIdle()
+        rule.shot("Measures")
         val before = picture()
         label("Increase: Height").performScrollTo().performClick()
-        assertEquals(173, own.heightCm)
+        assertEquals(173, scene.body.heightCm)
         // A held key goes on.
-        label("Increase: Weight").performTouchInput { down(center); advanceEventTime(2_000) }
+        label("Increase: Weight").performScrollTo().performTouchInput { down(center); advanceEventTime(2_000) }
         rule.mainClock.advanceTimeBy(2_000)
         label("Increase: Weight").performTouchInput { up() }
         rule.waitForIdle()
-        assertTrue(own.weightKg in 80.0..95.0, "${own.weightKg}")
-        rule.runOnUiThread { own = own.copy(weightKg = 110.0); scene.body = own.body }
-        rule.waitForIdle()
-        rule.shot("BodyBroad")
-        assertTrue(picture().zip(before).count { (a, b) -> a != b } > 3_000)
+        assertTrue(scene.body.weightKg in 80.0..95.0, "${scene.body.weightKg}")
+        label("Increase: Age").performScrollTo().performClick()
+        assertEquals(31, scene.body.age)
         rule.onNodeWithText("Male").performScrollTo().performClick()
-        assertEquals(Sex.Male, own.sex)
-        rule.runOnUiThread { own = own.copy(weightKg = 48.0, heightCm = 160, pound = true); scene.body = own.body }
+        assertEquals(Sex.Male, scene.body.sex)
+        rule.runOnUiThread { scene.body = scene.body.copy(weightKg = 110.0) }
+        rule.waitForIdle()
+        rule.shot("MeasuresBroad")
+        assertTrue(picture().zip(before).count { (a, b) -> a != b } > 3_000)
+        rule.runOnUiThread { own = own.copy(pound = true); scene.body = scene.body.copy(weightKg = 48.0, heightCm = 160) }
         rule.onNodeWithText("5′3″").performScrollTo().assertIsDisplayed()
-        rule.shot("BodySlim")
+        rule.shot("MeasuresSlim")
     }
 
     @Test
-    fun `the character editor changes height and weight too`() {
-        phone(bare = true) { WardrobeScreen(WardrobeMode.Body, false, {}, {}) }
-        label("Height and weight").performClick()
+    fun `the settings lie in groups`() {
+        phone { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), {}, { said += it.name }) }
         rule.waitForIdle()
-        label("Increase: Weight").performClick()
-        label("Decrease: Height").performClick()
-        assertEquals(171 to 71.0, scene.body.heightCm to scene.body.weightKg)
-        rule.runOnUiThread { scene.body = Body(185, 115.0) }
-        rule.waitForIdle()
-        rule.shot("Character-Broad")
+        rule.shot("SettingsGroups")
+        val order = listOf("Run and headset", "Goals", "Headphone buttons", "Appearance", "Character and theme", "Size", "Language and region", "Language", "Units", "Data", "Backup")
+        // Scrolling moves the page, so each is compared with the one right after it.
+        order.zipWithNext().forEach { (a, b) ->
+            rule.onNodeWithText(b).performScrollTo()
+            fun at(text: String) = rule.onNodeWithText(text).fetchSemanticsNode().positionInRoot.y
+            assertTrue(at(a) < at(b), "$a $b")
+        }
+        assertEquals(0, rule.onAllNodesWithText("Height, weight, calories").fetchSemanticsNodes().size)
     }
 
     @Test

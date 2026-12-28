@@ -1,5 +1,7 @@
 package dev.kipmusic.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
@@ -329,9 +331,21 @@ fun HoldKey(
 }
 
 /** Settings and list row: title, description, arrow on the right. */
+/** Corners of a settings row. In a [Group] the rows lie close together and only the group is round. */
+val LocalRowShape = compositionLocalOf<Shape> { RoundedCornerShape(26.dp) }
+
+/** Settings that belong together under one heading. */
+@Composable
+fun Group(name: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
+    KipText(name, 16.sp, 700, Kip.Accent, modifier = Modifier.padding(start = 18.dp).semantics { heading() })
+    CompositionLocalProvider(LocalRowShape provides RoundedCornerShape(6.dp)) {
+        Column(Modifier.clip(RoundedCornerShape(26.dp)), Arrangement.spacedBy(2.dp), content = content)
+    }
+}
+
 @Composable
 fun LinkRow(title: String, text: String, onClick: () -> Unit, background: Color = Kip.Card2) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 64.dp).key(null, RoundedCornerShape(26.dp), background, onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+    Modifier.fillMaxWidth().heightIn(min = 64.dp).key(null, LocalRowShape.current, background, onClick).padding(horizontal = 18.dp, vertical = 10.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {

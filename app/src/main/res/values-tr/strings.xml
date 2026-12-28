@@ -461,8 +461,6 @@
     <string name="use_map">Haritayı gösterme</string>
     <string name="use_map_data">Harita verisi</string>
     <string name="body">Boy, kilo, kalori</string>
-    <string name="body_sub">Karakterin şekli ve günlük kalori</string>
-    <string name="height_weight">Boy ve kilo</string>
     <string name="height">Boy</string>
     <string name="age">Yaş</string>
     <string name="sex_for_kcal">Cinsiyet (kalori hesabı için)</string>
@@ -480,8 +478,12 @@
     <string name="burned_running">Koşuda yakılan</string>
     <string name="evening_note">Akşam bildirimi</string>
     <string name="every_day_at">Her gün %s</string>
+    <string name="group_run">Koşu ve kulaklık</string>
+    <string name="group_look">Görünüm</string>
+    <string name="group_region">Dil ve bölge</string>
+    <string name="group_data">Veriler</string>
 
-    <string-array name="modes"><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
+    <string-array name="modes"><item>Vücut</item><item>Ölçüler</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>
     <string-array name="skin"><item>Ten</item></string-array>
     <string-array name="place_weather_time"><item>Yer</item><item>Hava</item><item>Gün</item></string-array>

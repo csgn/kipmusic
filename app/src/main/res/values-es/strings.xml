@@ -461,8 +461,6 @@
     <string name="use_map">Mostrar el mapa</string>
     <string name="use_map_data">Datos del mapa</string>
     <string name="body">Altura, peso, calorías</string>
-    <string name="body_sub">Forma del personaje y calorías diarias</string>
-    <string name="height_weight">Altura y peso</string>
     <string name="height">Altura</string>
     <string name="age">Edad</string>
     <string name="sex_for_kcal">Sexo (para las calorías)</string>
@@ -480,8 +478,12 @@
     <string name="burned_running">Quemadas corriendo</string>
     <string name="evening_note">Aviso por la noche</string>
     <string name="every_day_at">Cada día a las %s</string>
+    <string name="group_run">Carrera y auriculares</string>
+    <string name="group_look">Apariencia</string>
+    <string name="group_region">Idioma y región</string>
+    <string name="group_data">Datos</string>
 
-    <string-array name="modes"><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
+    <string-array name="modes"><item>Cuerpo</item><item>Medidas</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>
     <string-array name="skin"><item>Piel</item></string-array>
     <string-array name="place_weather_time"><item>Lugar</item><item>Tiempo</item><item>Hora</item></string-array>
