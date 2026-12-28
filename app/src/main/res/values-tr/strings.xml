@@ -424,6 +424,24 @@
     <string name="first_person_off">Uygulama bütün ekranda</string>
     <string name="wet_from_to">%1$s %2$s ile %3$s arası</string>
     <string name="dry_day">24 saat yağış beklenmiyor</string>
+    <string name="collage">Kolaj</string>
+    <string name="collage_make">Kolaj yap</string>
+    <string name="collage_preview">Kolaj önizlemesi</string>
+    <string name="collage_no_photos">Bu koşuda fotoğraf yok. Karakterin resmi kullanılır.</string>
+    <string name="collage_drag">Fotoğraf sürüklenerek ortalanır.</string>
+    <string name="collage_title">Başlık</string>
+    <string name="collage_place">Yer</string>
+    <string name="shape_post">Gönderi</string>
+    <string name="shape_story">Hikâye</string>
+    <string name="shape_square">Kare</string>
+    <string name="style_lead">İlki büyük</string>
+    <string name="style_even">Eşit</string>
+    <string name="photo_at">Fotoğraf, %s</string>
+    <string name="background_n">Arka plan %d</string>
+    <string name="share">Paylaş</string>
+    <string name="date">Tarih</string>
+    <string name="weather">Hava</string>
+    <string name="route">Rota çizgisi</string>
 
     <string-array name="modes"><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Beden</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

@@ -425,6 +425,24 @@
     <string name="first_person_off">The app fills the screen</string>
     <string name="wet_from_to">%1$s from %2$s to %3$s</string>
     <string name="dry_day">No rain or snow for 24 hours</string>
+    <string name="collage">Collage</string>
+    <string name="collage_make">Make a collage</string>
+    <string name="collage_preview">Collage preview</string>
+    <string name="collage_no_photos">No photos on this run. The character is shown instead.</string>
+    <string name="collage_drag">Drag a photo to centre it.</string>
+    <string name="collage_title">Title</string>
+    <string name="collage_place">Place</string>
+    <string name="shape_post">Post</string>
+    <string name="shape_story">Story</string>
+    <string name="shape_square">Square</string>
+    <string name="style_lead">First one large</string>
+    <string name="style_even">Equal</string>
+    <string name="photo_at">Photo, %s</string>
+    <string name="background_n">Background %d</string>
+    <string name="share">Share</string>
+    <string name="date">Date</string>
+    <string name="weather">Weather</string>
+    <string name="route">Route line</string>
 
     <string-array name="modes"><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Build</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

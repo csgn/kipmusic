@@ -424,6 +424,24 @@
     <string name="first_person_off">La app ocupa toda la pantalla</string>
     <string name="wet_from_to">%1$s de %2$s a %3$s</string>
     <string name="dry_day">Sin lluvia ni nieve en 24 horas</string>
+    <string name="collage">Collage</string>
+    <string name="collage_make">Crear un collage</string>
+    <string name="collage_preview">Vista previa del collage</string>
+    <string name="collage_no_photos">Sin fotos en esta carrera. Se muestra el personaje.</string>
+    <string name="collage_drag">Arrastra una foto para centrarla.</string>
+    <string name="collage_title">Título</string>
+    <string name="collage_place">Lugar</string>
+    <string name="shape_post">Publicación</string>
+    <string name="shape_story">Historia</string>
+    <string name="shape_square">Cuadrado</string>
+    <string name="style_lead">Primera grande</string>
+    <string name="style_even">Iguales</string>
+    <string name="photo_at">Foto, %s</string>
+    <string name="background_n">Fondo %d</string>
+    <string name="share">Compartir</string>
+    <string name="date">Fecha</string>
+    <string name="weather">Tiempo</string>
+    <string name="route">Trazado</string>
 
     <string-array name="modes"><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Talla</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

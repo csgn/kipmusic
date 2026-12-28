@@ -1,5 +1,12 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.performTextReplacement
+import kotlin.test.assertNotNull
+import android.content.Intent
+import dev.kipmusic.device.shareIntent
+import dev.kipmusic.core.routeLine
 import dev.kipmusic.device.SkyHour
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
@@ -271,12 +278,13 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `run summary`() {
-        phone { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, { said += "memory" }, { said += "new" }) { said += "home" } }
+        phone { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, { said += "memory" }, { said += "new" }, { said += "home" }) { said += "collage" } }
         rule.shot("Summary")
         click("Home")
         click("Open memory")
         click("New run")
-        assertEquals(listOf("home", "memory", "new"), said)
+        click("Make a collage")
+        assertEquals(listOf("home", "memory", "new", "collage"), said)
     }
 
     @Test
@@ -489,6 +497,77 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
+    fun `a collage is edited and shared in its full size`() {
+        val dir = File(testContext.filesDir, "media").apply { mkdirs() }
+        val colors = listOf(0xFF6E97FF, 0xFFFF7A59, 0xFF2FA39A).map { it.toInt() }
+        colors.forEachIndexed { i, color -> File(dir, "c$i.png").outputStream().use { Bitmap.createBitmap(600, 800, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }.compress(Bitmap.CompressFormat.PNG, 90, it) } }
+        val photos = colors.indices.map { Media(10L + it, 1, MediaType.Photo, "c$it.png", utc(28, 7) + 60 * it, ZONE, inMemory = true) }
+        val line = routeLine(listOf(41.0 to 29.0, 41.01 to 29.0, 41.01 to 29.01, 41.0 to 29.012))
+        val shared = mutableListOf<Bitmap>()
+        phone { CollageScreen(runs[0], photos, line, { shared += it }, {}) }
+        fun share(): Bitmap { click("Share"); return shared.last() }
+        fun Bitmap.has(color: Int): Boolean = (0 until height step 9).any { y -> (0 until width step 9).any { x -> getPixel(x, y) == color } }
+        // Reading the photos takes a moment.
+        rule.waitUntil(8_000) { rule.waitForIdle(); val now = share(); colors.all { now.has(it) } }
+        rule.shot("Collage")
+        assertEquals(1080 to 1350, shared.last().let { it.width to it.height })
+        fun keep(name: String) = File("build/shots/$name.png").outputStream().use { shared.last().compress(Bitmap.CompressFormat.PNG, 100, it) }
+        keep("CollagePost")
+        // A photo is taken out, the outline and the line of the run change.
+        label("Photo, 07:06").performClick()
+        click("Story")
+        rule.onNodeWithText("Route line").performScrollTo().performClick()
+        label("Background 2").performScrollTo().performClick()
+        val story = share()
+        assertEquals(1080 to 1920, story.width to story.height)
+        assertTrue(!story.has(colors[1]) && story.has(colors[0]) && story.has(colors[2]))
+        assertEquals(android.graphics.Color.WHITE, story.getPixel(4, 4))
+        keep("CollageStory")
+        // The words are the user's own.
+        val before = share()
+        label("Title").performScrollTo().performTextReplacement("My best morning")
+        assertTrue(!share().sameAs(before))
+    }
+
+    @Test
+    fun `a photo in the collage follows the finger`() {
+        val wide = Bitmap.createBitmap(3000, 600, Bitmap.Config.ARGB_8888).apply {
+            eraseColor(android.graphics.Color.RED)
+            android.graphics.Canvas(this).drawRect(1500f, 0f, 3000f, 600f, android.graphics.Paint().apply { color = android.graphics.Color.BLUE })
+        }
+        File(testContext.filesDir, "media").mkdirs()
+        File(testContext.filesDir, "media/wide.png").outputStream().use { wide.compress(Bitmap.CompressFormat.PNG, 90, it) }
+        val shared = mutableListOf<Bitmap>()
+        phone { CollageScreen(runs[0], listOf(Media(20, 1, MediaType.Photo, "wide.png", utc(28, 7), ZONE)), emptyList(), { shared += it }, {}) }
+        fun ends(): Pair<Int, Int> { click("Share"); return shared.last().let { it.getPixel(100, 300) to it.getPixel(980, 300) } }
+        rule.waitUntil(8_000) { rule.waitForIdle(); ends() == (android.graphics.Color.RED to android.graphics.Color.BLUE) }
+        label("Collage preview").performTouchInput { swipe(Offset(width * .1f, height * .25f), Offset(width * .95f, height * .25f)) }
+        assertEquals(android.graphics.Color.RED to android.graphics.Color.RED, ends())
+    }
+
+    @Test
+    fun `a run without photos still makes a collage`() {
+        val shared = mutableListOf<Bitmap>()
+        phone { CollageScreen(runs[1], emptyList(), emptyList(), { shared += it }, {}) }
+        rule.onNodeWithText("No photos on this run.", substring = true).assertExists()
+        rule.onNodeWithText("Route line").assertDoesNotExist()
+        click("Share")
+        File("build/shots/CollageNone.png").outputStream().use { shared.single().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test
+    fun `the picture is offered to other apps`() {
+        val offer = testContext.shareIntent(Bitmap.createBitmap(40, 50, Bitmap.Config.ARGB_8888), "kipmusic-1")
+        val send = assertNotNull(offer.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java))
+        assertEquals("image/jpeg", send.type)
+        assertTrue(send.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        val uri = assertNotNull(send.getParcelableExtra(Intent.EXTRA_STREAM, android.net.Uri::class.java))
+        assertEquals("dev.kipmusic.share", uri.authority)
+        val read = testContext.contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it) }
+        assertEquals(40 to 50, read.width to read.height)
+    }
+
+    @Test
     fun `the gallery is filtered`() {
         phone { GalleryScreen(media, runs, {}, { said += "photo $it" }, { said += "run $it" }) }
         rule.waitForIdle()
@@ -519,7 +598,7 @@ class PagesTest : ScreenTestBase() {
         phone {
             MemoryScreen(
                 runs[0], listOf(Breather(1, 600, 70)), media.filter { it.runId == 1L }, episodes.take(1), shows, plays,
-                { said += "photo $it" }, { said += "episode $it" }, { said += "note $it" }, { said += "delete" }, {},
+                { said += "photo $it" }, { said += "episode $it" }, { said += "note $it" }, { said += "delete" }, { said += "collage" }, {},
             )
         }
         rule.shot("Memory")
@@ -730,7 +809,7 @@ class PagesTest : ScreenTestBase() {
                     when (page) {
                         2 -> HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { _, _ -> }, {})
                         3 -> SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {}) {}
-                        4 -> SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {}, {})
+                        4 -> SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {}, {}, {})
                         5 -> MedalsScreen(runs, {}, {})
                         6 -> UnitsScreen({}, {})
                         7 -> GoalsScreen({}, {})

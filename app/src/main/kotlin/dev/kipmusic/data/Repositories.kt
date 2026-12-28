@@ -23,6 +23,7 @@ class RunRepository(private val dao: RunDao, scope: CoroutineScope, undoMs: Long
     fun undoDelete(id: Long) = deletes.undo(id)
     fun plays(runId: Long): Flow<List<Play>> = dao.plays(runId)
     suspend fun breathers(runId: Long): List<Breather> = dao.breathers(runId)
+    suspend fun points(runId: Long): List<RunPoint> = dao.points(runId)
     suspend fun setNote(runId: Long, note: String) = dao.setNote(runId, note)
 
     /** The most played songs of the range and in how many runs they played. */

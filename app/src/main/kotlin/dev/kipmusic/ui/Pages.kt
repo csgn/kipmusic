@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.core.routeLine
 import android.Manifest
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -134,7 +135,7 @@ fun Page(
         }
         Screen.Summary -> Found(allRuns.find { it.id == route.id }, runs != null, back) { one ->
             val breathers by produceState(emptyList<Breather>(), one.id) { value = graph.runs.breathers(one.id) }
-            SummaryScreen(one, allRuns, breathers, { open(Screen.Medals) }, { stack.replace(Screen.Memory, one.id) }, { stack.replace(Screen.Setup) }) { stack.open(Screen.Home) }
+            SummaryScreen(one, allRuns, breathers, { open(Screen.Medals) }, { stack.replace(Screen.Memory, one.id) }, { stack.replace(Screen.Setup) }, { stack.open(Screen.Home) }) { open(Screen.Collage, one.id) }
         }
         Screen.Library -> {
             val undoable by graph.songs.undoable.collectAsStateWithLifecycle()
@@ -216,7 +217,14 @@ fun Page(
             MemoryScreen(
                 one, breathers, allMedia.filter { it.runId == one.id }, episodes.orEmpty().filter { it.runId == one.id }, shows, plays,
                 { open(Screen.Photo, it) }, { open(Screen.Episode, it) }, { note -> graph.scope.launch { graph.runs.setNote(one.id, note) } },
-                { graph.runs.delete(one.id); stack.back() }, back,
+                { graph.runs.delete(one.id); stack.back() }, { open(Screen.Collage, one.id) }, back,
+            )
+        }
+        Screen.Collage -> Found(allRuns.find { it.id == route.id }, runs != null && media != null, back) { one ->
+            val line by produceState(emptyList<Pair<Float, Float>>(), one.id) { value = routeLine(graph.runs.points(one.id).map { it.lat to it.lon }) }
+            CollageScreen(
+                one, allMedia.filter { it.runId == one.id && it.type == MediaType.Photo }, line,
+                { picture -> graph.scope.launch { tools.share(picture, "kipmusic-${one.day}") } }, back,
             )
         }
         Screen.Camera -> {

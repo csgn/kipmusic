@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.3.4):
+- Sürüm (0.3.5):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -36,7 +36,9 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Ana ekranda hava kartına bakılır | Yer, şimdiki hava, 24 saat ve yağış saatleri görünür | |
 | Ek | Ayarlarda birinci şahıs görünümü kapatılır | El ve telefon kalkar, uygulama bütün ekranı kaplar, koşu solarak açılır | |
 | Ek | Hakkında açılır, bir araca dokunulur | Kullanım, geliştirici ve araçlar görünür, sayfa tarayıcıda açılır | |
-| Ek | Kurulu sürümün üstüne 0.3.4 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Koşu bitince "Kolaj yap" açılır, fotoğraf, yazı, renk değiştirilir, paylaşılır | Paylaşılan resim önizlemeyle aynıdır, seçilen uygulamada açılır | |
+| Ek | Kolajda rota çizgisi açılır | Koşunun çizgisi haritasız görünür | |
+| Ek | Kurulu sürümün üstüne 0.3.5 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

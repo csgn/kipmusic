@@ -110,7 +110,7 @@ class RecordingTest : ScreenTestBase() {
     @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-xhdpi")
     fun `a new medal is not cut off in the summary`() {
         val run = Run(1, utc, utc + 2400, zone, 6200.0, 2400, 2500, 400, "beach", "", null, GoalType.Distance, 7000.0, state = RunState.Finished)
-        phone { SummaryScreen(run, listOf(run), emptyList(), {}, {}, {}, {}) }
+        phone { SummaryScreen(run, listOf(run), emptyList(), {}, {}, {}, {}, {}) }
         rule.shot("TabletSummary")
         rule.onNodeWithText("New medal", substring = true).assertWhole()
     }

@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.device.shareIntent
 import android.Manifest
 import android.app.NotificationManager
 import android.content.Context
@@ -76,6 +77,12 @@ class Tools(private val context: Context) {
     fun turnOnLocation(then: () -> Unit) {
         if (!may(Manifest.permission.ACCESS_FINE_LOCATION)) return requestOrSettings(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) { if (it) then() }
         runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    /** Offers the picture to the other apps on the phone. */
+    suspend fun share(picture: android.graphics.Bitmap, name: String) {
+        val offer = withContext(Dispatchers.IO) { runCatching { context.shareIntent(picture, name) }.getOrNull() } ?: return
+        runCatching { context.startActivity(offer) }
     }
 
     fun openSettings() {

@@ -180,7 +180,7 @@ private fun ThemeSwatch(theme: KeyTheme, label: String, on: Boolean, onClick: ()
 
 /** Result of the finished run. [runs] is every run, streak and medals are computed from them. */
 @Composable
-fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals: () -> Unit, onMemory: () -> Unit, onNew: () -> Unit, onHome: () -> Unit) {
+fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals: () -> Unit, onMemory: () -> Unit, onNew: () -> Unit, onHome: () -> Unit, onCollage: () -> Unit) {
     val fmt = LocalFmt.current
     val before = runs.filter { it.id != run.id && it.startUtc <= run.startUtc }
     val fresh = newMedals(before.map { it.facts }, (before + run).map { it.facts })
@@ -197,10 +197,10 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         val picture = (maxHeight - 480.dp).coerceIn(120.dp, 250.dp / sizeScale())
         Column {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            SelfieView(
-                LocalScene.current, 1.12f, -30f, -52f, 342f,
-                Modifier.fillMaxWidth().height(picture).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)),
-            )
+            Box(Modifier.fillMaxWidth().height(picture).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
+                SelfieView(LocalScene.current, 1.12f, -30f, -52f, 342f, Modifier.fillMaxSize())
+                Pill(stringResource(R.string.collage_make), onCollage, Modifier.align(Alignment.BottomEnd).padding(12.dp).heightIn(min = 48.dp), Kip.Accent, KipIcons.Share, size = 16.sp)
+            }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(13.dp)) {
                 Column {
                     KipText(stringResource(R.string.run_saved), 36.sp, 700)

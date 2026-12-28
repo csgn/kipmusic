@@ -243,7 +243,7 @@ fun runTitle(run: Run): String = stringResource(
 @Composable
 fun MemoryScreen(
     run: Run, breathers: List<Breather>, media: List<Media>, episodes: List<Episode>, shows: List<Show>, plays: List<Play>,
-    onPhoto: (Long) -> Unit, onEpisode: (Long) -> Unit, onNote: (String) -> Unit, onDelete: () -> Unit, onBack: () -> Unit,
+    onPhoto: (Long) -> Unit, onEpisode: (Long) -> Unit, onNote: (String) -> Unit, onDelete: () -> Unit, onCollage: () -> Unit, onBack: () -> Unit,
 ) {
     val fmt = LocalFmt.current
     val inside = media.filter { it.inMemory }.sortedBy { it.takenUtc }
@@ -266,6 +266,7 @@ fun MemoryScreen(
             inside.chunked(2).forEach { Pair(it, onPhoto) }
             val others = media.filter { !it.inMemory }
             if (others.isNotEmpty()) BigPill(stringResource(R.string.add_photo), { onPhoto(others.first().id) }, background = Kip.Card2, height = 50.dp, icon = KipIcons.Plus)
+            BigPill(stringResource(R.string.collage_make), onCollage, height = 50.dp, icon = KipIcons.Share)
             if (episodes.isNotEmpty()) {
                 Heading(stringResource(R.string.podcast), Modifier.padding(top = 6.dp))
                 episodes.forEach { item -> EpisodeRow(item, shows.find { it.id == item.showId }, run) { onEpisode(item.id) } }

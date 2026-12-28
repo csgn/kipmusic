@@ -268,9 +268,11 @@ private fun DrawScope.turn(state: SceneState, progress: () -> Float, cut: Float)
 
 /** Picture of the front camera. [zoom], [x] and [y] are given for a width of 342 units. */
 @Composable
-fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, width: Float, modifier: Modifier) = Canvas(modifier) {
-    val kit = state.kit ?: return@Canvas
-    val vals = state.vals ?: return@Canvas
+fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, width: Float, modifier: Modifier) = Canvas(modifier) { selfie(state, zoom, x, y, width) }
+
+fun DrawScope.selfie(state: SceneState, zoom: Float, x: Float, y: Float, width: Float) {
+    val kit = state.kit ?: return
+    val vals = state.vals ?: return
     state.watch()
     val m = state.motion
     scaled(width) { c ->
