@@ -167,7 +167,7 @@ class PagesTest : ScreenTestBase() {
     fun `a run waits for the song of another app`() {
         running(playing = PlayerUi(list = ListRef.Other))
         rule.shot("RunOther")
-        click("Open music app")
+        label("Open music app").performClick()
         assertEquals(listOf("music"), said)
     }
 
@@ -234,7 +234,7 @@ class PagesTest : ScreenTestBase() {
     @Test
     fun `the report of a day tells the calories used and needed`() {
         val own = Settings(heightCm = 180, weightKg = 80.0, age = 30, sex = Sex.Male, waterGoal = 2_500)
-        phone(own) { DayScreen(LocalDate.of(2026, 12, 28), listOf(runs[0]), 750, { said += "body" }, { said += "back" }) }
+        phone(own) { DayScreen(LocalDate.of(2026, 12, 28), listOf(runs[0]), 750, true, { said += "remind $it" }, { said += "body" }, { said += "back" }) }
         rule.shot("Day")
         // 2450 for the body and light movement, 518 for the run.
         rule.onNodeWithText("2,968 kcal").assertIsDisplayed()
@@ -242,7 +242,8 @@ class PagesTest : ScreenTestBase() {
         rule.onNodeWithText("518 kcal").assertIsDisplayed()
         rule.onNodeWithText("750 ml / 2500 ml").performScrollTo().assertIsDisplayed()
         rule.onNodeWithText("Height, weight, calories").performScrollTo().performClick()
-        assertEquals(listOf("body"), said)
+        label("Evening notification").performScrollTo().performClick()
+        assertEquals(listOf("body", "remind false"), said)
     }
 
     @Test
@@ -413,6 +414,23 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
+    fun `the keys of a run are round`() {
+        var down by mutableStateOf(false)
+        var run by mutableStateOf(now)
+        design { RunScreen(run, RunMode.Normal, player, "All songs", commands, "Moda, Istanbul", null, null, 20, RunActions(), down) }
+        for (paused in listOf(false, true)) for (folded in listOf(false, true)) {
+            rule.runOnUiThread { down = folded; run = now.copy(paused = paused) }
+            rule.waitForIdle()
+            rule.shot("Round-$paused-$folded")
+            val names = if (paused) listOf("Pause music", "Continue run", "Hold to finish") else listOf("Previous song", "Pause music", "Next song")
+            val (first, main, last) = names.map { label(it).fetchSemanticsNode().boundsInRoot }
+            for (key in listOf(first, main, last)) assertEquals(key.width, key.height, 1f, "$names")
+            assertEquals(first.width, last.width, 1f)
+            assertTrue(main.width > first.width)
+        }
+    }
+
+    @Test
     fun `a pulled down panel leaves the keys in a column at the right`() {
         running(folded = true)
         rule.shot("RunFolded")
@@ -448,7 +466,7 @@ class PagesTest : ScreenTestBase() {
     fun `run without music`() {
         running(playing = PlayerUi())
         rule.shot("RunNoMusic")
-        click("Add music")
+        label("Add music").performClick()
         assertEquals(listOf("music"), said)
     }
 
@@ -456,7 +474,7 @@ class PagesTest : ScreenTestBase() {
     fun `during a break resuming takes one tap and finishing a long press`() {
         running(now.copy(paused = true, breakSec = 42))
         rule.shot("Break")
-        rule.onNodeWithText("Continue run", substring = true).performClick()
+        label("Continue run").performClick()
         assertEquals(listOf("resume"), said)
         label("Hold to finish").performTouchInput { click() }
         assertEquals(listOf("resume"), said)

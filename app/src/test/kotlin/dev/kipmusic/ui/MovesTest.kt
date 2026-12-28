@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.key
 import org.robolectric.annotation.Config
 import dev.kipmusic.data.ScreenSize
@@ -121,8 +122,8 @@ class MovesTest : ScreenTestBase() {
             rule.shot(if (paused) "BarsFullBreak" else "BarsFull")
             val above = rule.onNodeWithText(if (paused) "Time paused" else "Pause run", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val music = rule.onNodeWithContentDescription("Pause music").fetchSemanticsNode().boundsInRoot
-            // The key is 60 high and the bars rise up to 32 above it.
-            assertTrue(music.top - above.bottom >= music.height * 32 / 60, "$paused $above $music")
+            // The key is 76 high and the bars rise up to 15 above it.
+            assertTrue(music.top - above.bottom >= music.height * 15 / 76, "$paused $above $music")
         }
     }
 
@@ -191,7 +192,11 @@ class MovesTest : ScreenTestBase() {
     fun `bars grow out of the music key only while music plays`() {
         var playing by mutableStateOf(true)
         moving { RunScreen(now, RunMode.Normal, PlayerUi(a, ListRef.All, playing, 84_000, 217_000), "All songs", SaidCommands(), "Moda, Istanbul", null, null, 20, RunActions()) }
-        fun key(text: String) = rule.onNodeWithContentDescription(text).captureToImage().toPixelMap().buffer.copyOf()
+        // The corners outside the round key show the bars, its inside does not.
+        fun key(text: String) = rule.onNodeWithContentDescription(text).captureToImage().toPixelMap().let { map ->
+            val part = map.width / 5 until map.width * 4 / 5
+            IntArray(part.count() * part.count()) { map[part.first + it % part.count(), part.first + it / part.count()].toArgb() }
+        }
         val first = picture()
         val inside = key("Pause music")
         rule.mainClock.advanceTimeBy(300)

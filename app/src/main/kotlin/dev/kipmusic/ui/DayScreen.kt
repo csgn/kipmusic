@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.device.DAY_REPORT_HOUR
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,12 +28,9 @@ import dev.kipmusic.ui.scene.SideView
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
-/** From this hour on Home offers the report of the day. */
-const val DAY_REPORT_HOUR = 20
-
 /** What was run on [day], the calories used and needed, and the water. [runs] and [waterMl] are those of the day. */
 @Composable
-fun DayScreen(day: LocalDate, runs: List<Run>, waterMl: Int, onBody: () -> Unit, onBack: () -> Unit) {
+fun DayScreen(day: LocalDate, runs: List<Run>, waterMl: Int, remind: Boolean, onRemind: (Boolean) -> Unit, onBody: () -> Unit, onBack: () -> Unit) {
     val fmt = LocalFmt.current
     val s = fmt.settings
     val meters = runs.sumOf { it.distanceM }
@@ -62,6 +60,8 @@ fun DayScreen(day: LocalDate, runs: List<Run>, waterMl: Int, onBody: () -> Unit,
             KipText("${fmt.units.water(waterMl)} / ${fmt.units.water(s.waterGoal)}", 24.sp, 700)
             Bar(waterMl.toFloat() / s.waterGoal, height = 10.dp, back = Kip.Card3)
         }
+        val evening = fmt.clock(day.atTime(DAY_REPORT_HOUR, 0))
+        ToggleRow(stringResource(R.string.evening_note), if (remind) stringResource(R.string.every_day_at, evening) else stringResource(R.string.off), remind, onRemind)
     }
 }
 

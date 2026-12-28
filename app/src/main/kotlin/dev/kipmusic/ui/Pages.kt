@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.device.DAY_REPORT_HOUR
 import dev.kipmusic.device.lastPlace
 import dev.kipmusic.core.trailMeters
 import dev.kipmusic.core.GoalType
@@ -183,7 +184,10 @@ fun Page(
             val day = if (route.id == 0L) fmt.today else java.time.LocalDate.ofEpochDay(route.id)
             val water by graph.water.all.collectAsStateWithLifecycle(emptyList())
             if (day == fmt.today && fmt.now.hour >= DAY_REPORT_HOUR) LaunchedEffect(day) { change { it.copy(seenDay = day.toString()) } }
-            DayScreen(day, allRuns.filter { it.day == day }, water.filter { dev.kipmusic.core.localOf(it.utc, it.zoneId).toLocalDate() == day }.sumOf { it.ml }, { open(Screen.Body) }, back)
+            DayScreen(day, allRuns.filter { it.day == day }, water.filter { dev.kipmusic.core.localOf(it.utc, it.zoneId).toLocalDate() == day }.sumOf { it.ml }, settings.dayReport && tools.canNotify, { on ->
+                change { it.copy(dayReport = on) }
+                if (on && !tools.canNotify) { if (android.os.Build.VERSION.SDK_INT >= 33) tools.requestOrSettings(Manifest.permission.POST_NOTIFICATIONS) else tools.openSettings() }
+            }, { open(Screen.Body) }, back)
         }
         Screen.Body -> BodyScreen(change, back)
         Screen.Medals -> MedalsScreen(allRuns, { open(Screen.WeekStory) }) { open(Screen.Goals) }

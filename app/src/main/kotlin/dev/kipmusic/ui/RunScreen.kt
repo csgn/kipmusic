@@ -154,7 +154,7 @@ private fun RunView(
 
 @Composable
 private fun SideKey(icon: ImageVector, label: String, size: Dp, onClick: () -> Unit, modifier: Modifier = Modifier) = Box(
-    modifier.size(size).key(label, RoundedCornerShape(Kip.SmallCorner), Kip.Side, onClick), Alignment.Center,
+    modifier.size(size).key(label, if (Kip.BigCorner > 4.dp) CircleShape else RoundedCornerShape(Kip.SmallCorner), Kip.Side, onClick), Alignment.Center,
 ) { Glyph(icon, size * .47f, readableOn(Kip.Side)) }
 
 @Composable

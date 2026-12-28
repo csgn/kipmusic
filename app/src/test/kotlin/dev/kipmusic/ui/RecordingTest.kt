@@ -82,7 +82,7 @@ class RecordingTest : ScreenTestBase() {
         rule.mainClock.advanceTimeBy(HIDE_MS + 1_000)
         rule.shot("FullBreak")
         rule.onNodeWithText("Time paused").assertIsDisplayed()
-        rule.onNodeWithText("Continue run").performClick()
+        rule.onNodeWithContentDescription("Continue run").performClick()
         assertEquals(listOf("resume"), said)
     }
 
@@ -130,7 +130,7 @@ class RecordingTest : ScreenTestBase() {
         running(now, RunMode.Normal)
         rule.shot("RunNoMusic")
         rule.onNodeWithContentDescription("Next song").assertDoesNotExist()
-        rule.onNodeWithText("Add music").performClick()
+        rule.onNodeWithContentDescription("Add music").performClick()
         assertEquals(listOf("music"), said)
     }
 

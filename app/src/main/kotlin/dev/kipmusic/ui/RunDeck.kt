@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.graphics.drawscope.rotate
 import dev.kipmusic.core.contrast
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Shape
@@ -235,17 +236,23 @@ internal fun RowScope.RunNumbers(run: RunNow, ink: Color, tint: Color, size: Int
     Stat(KipIcons.Pace, fmt.units.rateOf(run.kmh), "$rate ${fmt.rateName}", Modifier.weight(1f), size.sp, ink, tint, icon)
 }
 
-/** Height of the keys while they stand in a row. */
-internal val ROW_KEYS = 60.dp
+/** The large round key in the middle, and with it the height of the row. */
+internal val ROW_KEYS = 76.dp
+
+/** The round keys at its sides. */
+private val SIDE_KEY = 60.dp
+
+/** Height of the keys while they stand in a column. */
+private val COLUMN = ROW_KEYS + (SIDE_KEY + 20.dp) * 2
 
 /** Place of a key. */
-private class Spot(val x: Dp, val y: Dp, val w: Dp, val h: Dp)
+private class Spot(val x: Dp, val y: Dp)
 
 /** On the way from [row] to [column] a key goes up first and then aside, so it does not run over its neighbours. */
 private fun Modifier.between(row: Spot, column: Spot, part: Float): Modifier {
     val aside = part * part * part
     val up = 1 - (1 - part) * (1 - part)
-    return offset(lerp(row.x, column.x, aside), lerp(row.y, column.y, up)).size(lerp(row.w, column.w, aside), lerp(row.h, column.h, up))
+    return offset(lerp(row.x, column.x, aside), lerp(row.y, column.y, up))
 }
 
 /** Previous, play and next. In a break they are music, continue and finish. The row ends at the height [low], the column at [columnLow]. */
@@ -254,21 +261,18 @@ internal fun RunKeys(
     paused: Boolean, player: PlayerUi, commands: PlayerCommands, does: RunActions, part: Float, wide: Dp, low: Dp, columnLow: Dp, clear: Dp, onEnd: () -> Unit,
 ) {
     val has = player.song != null
-    // On a tablet the row stays as wide as two hands reach.
-    val row = minOf(wide - 28.dp, 520.dp)
-    val left = (wide - row) / 2
     val top = low - ROW_KEYS
-    val side = 80.dp
-    val gap = 10.dp
+    val edge = (ROW_KEYS - SIDE_KEY) / 2
+    val apart = (ROW_KEYS + SIDE_KEY) / 2 + 26.dp
+    val middle = (wide - ROW_KEYS) / 2
     // On a short screen the column stands beside the keys above it.
-    val x = wide - 86.dp - if (columnLow - 260.dp < clear) 58.dp else 0.dp
+    val x = wide - 14.dp - ROW_KEYS - if (columnLow - COLUMN < clear) 58.dp else 0.dp
     val alone = !has && !paused
-    val first = Modifier.between(Spot(left, top, side, ROW_KEYS), Spot(x, columnLow - 64.dp, 72.dp, 64.dp), part)
-    val last = Modifier.between(Spot(left + row - side, top, side, ROW_KEYS), Spot(x, columnLow - 260.dp, 72.dp, 64.dp), part)
-    val main = Modifier.between(
-        if (alone) Spot(left, top, row, ROW_KEYS) else Spot(left + side + gap, top, row - (side + gap) * 2, ROW_KEYS), Spot(x, columnLow - 186.dp, 72.dp, 112.dp), part,
-    )
-    val shape = RoundedCornerShape(minOf(Kip.BigCorner, 28.dp))
+    val first = Modifier.between(Spot(middle + edge - apart, top + edge), Spot(x + edge, columnLow - SIDE_KEY), part).size(SIDE_KEY)
+    val last = Modifier.between(Spot(middle + edge + apart, top + edge), Spot(x + edge, columnLow - COLUMN), part).size(SIDE_KEY)
+    val main = Modifier.between(Spot(middle, top), Spot(x, columnLow - (COLUMN + ROW_KEYS) / 2), part).size(ROW_KEYS)
+    // Round, unless the runner has chosen square corners for everything.
+    val shape = if (Kip.BigCorner > 4.dp) CircleShape else RoundedCornerShape(Kip.BigCorner)
     val ink = readableOn(Kip.Side)
     val (icon, text) = when {
         paused -> KipIcons.Play to R.string.continue_run
@@ -279,14 +283,15 @@ internal fun RunKeys(
     }
     val color by animateColorAsState(if (paused) Kip.Accent else Kip.Main, if (LocalAnimated.current) tween(250) else snap(), label = "main key")
     val toggle: () -> Unit = { if (has) commands.toggle() else does.music() }
-    Row(
-        main.bars(!paused && has && player.playing, color, part).edged(color, shape, part).key(stringResource(text), shape, color) { if (paused) does.resume() else toggle() }.padding(horizontal = 10.dp),
-        Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
-    ) {
-        Glyph(icon, 36.dp, readableOn(color))
-        // Only the row has room for words.
-        if ((paused || !has) && part == 0f) KipText(stringResource(text), 17.sp, 700, readableOn(color), modifier = Modifier.weight(1f, false))
-    }
+    // Words do not fit into the round key, so what it does stands above it. The column has no room for them.
+    if (paused || !has) KipText(
+        stringResource(text), 14.sp, 700, LocalScene.current.floorInk, align = TextAlign.Center,
+        modifier = Modifier.offset(middle - 60.dp, top - 24.dp).width(ROW_KEYS + 120.dp).alpha((1 - 4 * part).coerceAtLeast(0f)).clearAndSetSemantics {},
+    )
+    Box(
+        main.bars(!paused && has && player.playing, color).edged(color, shape, part).key(stringResource(text), shape, color) { if (paused) does.resume() else toggle() },
+        Alignment.Center,
+    ) { Glyph(icon, 38.dp, readableOn(color)) }
     // Without music there is nothing to skip.
     if (alone) return
     if (paused) {
@@ -310,15 +315,15 @@ internal fun RunKeys(
 
 internal val Recording = Color(0xFFC73A3F)
 
-/** The most the sound bars rise out of their key. */
-internal val BARS = 32.dp
+/** Room above the row for the sound bars or the words of the large key. */
+internal val BARS = 28.dp
 
-/**
- * Sound bars growing out of a key of the colour [ink] while music plays, out of its upper edge and with [left] 1 out of its left one.
- * They are decoration and do not measure the music.
- */
+/** How many sound bars stand around the key. */
+private const val RAYS = 26
+
+/** Sound bars of the colour [ink] standing around a round key while music plays. They are decoration and do not measure the music. */
 @Composable
-private fun Modifier.bars(on: Boolean, ink: Color, left: Float): Modifier {
+private fun Modifier.bars(on: Boolean, ink: Color): Modifier {
     val animated = LocalAnimated.current
     val rise by animateFloatAsState(if (on) 1f else 0f, if (animated) tween(350) else snap(), label = "bars")
     var time by remember { mutableFloatStateOf(0f) }
@@ -329,26 +334,16 @@ private fun Modifier.bars(on: Boolean, ink: Color, left: Float): Modifier {
     }
     return drawBehind {
         if (rise <= 0) return@drawBehind
-        val step = 11.dp.toPx()
-        val wide = 5.dp.toPx()
-        // The foot goes on inside the edge, so the round corners of the key leave no gap.
-        val foot = 16.dp.toPx()
-        val corner = minOf(Kip.BigCorner, 28.dp).toPx() * .8f
-        for (aside in listOf(false, true)) {
-            val much = rise * if (aside) left else 1 - left
-            if (much <= 0) continue
-            // Only the straight part of the edge carries bars, not the round corners.
-            val edge = if (aside) size.height else size.width
-            val count = ((edge - 2 * corner + step - wide) / step).toInt()
-            val from = (edge - (count - 1) * step - wide) / 2
-            for (i in 0 until count) {
-                // Three waves of unlike speeds, so no bar repeats its neighbour.
-                val wave = sin(time * 5.2f + i * .7f) * .45f + sin(time * 8.3f + i * 2.1f) * .35f + sin(time * 3.1f - i * .33f) * .2f
-                // Lower towards both ends, so the row joins the key softly.
-                val hill = sin(PI.toFloat() * (i + 1) / (count + 1))
-                val tall = BARS.toPx() * (.15f + .85f * (.5f + wave / 2)) * (.35f + .65f * hill) * much
-                val at = from + i * step
-                drawRoundRect(ink, if (aside) Offset(-tall, at) else Offset(at, -tall), if (aside) Size(tall + foot, wide) else Size(wide, tall + foot), CornerRadius(wide / 2))
+        val wide = 4.5.dp.toPx()
+        // The foot goes on below the key, so no gap opens at its edge.
+        val foot = size.minDimension / 2 - 6.dp.toPx()
+        for (i in 0 until RAYS) {
+            // Whole waves around the key, so the last bar joins the first one. Unlike speeds keep it from repeating.
+            val turn = 2 * PI.toFloat() * i / RAYS
+            val wave = sin(time * 5.2f + turn * 3) * .45f + sin(time * 8.3f + turn * 7) * .35f + sin(time * 3.1f - turn * 2) * .2f
+            val tall = 6.dp.toPx() + 15.dp.toPx() * (.15f + .85f * (.5f + wave / 2)) * rise
+            rotate(360f * i / RAYS) {
+                drawRoundRect(ink, Offset(center.x - wide / 2, center.y - foot - tall), Size(wide, tall + wide), CornerRadius(wide / 2))
             }
         }
     }

@@ -142,6 +142,49 @@ class ServicesTest {
         assertNull(notes.getNotification(NOTE_WATER))
     }
 
+    private val dayNote get() = notes.getNotification(NOTE_DAY)
+
+    @Test
+    fun `the day report is announced once in the evening`() = runBlocking {
+        DayAlarm.schedule(testContext, at(10, 30), zone)
+        assertEquals(millis(at(20)), alarms.peekNextScheduledAlarm()?.triggerAtMs)
+        DayAlarm.remind(testContext, at(19, 59))
+        assertNull(dayNote)
+        DayAlarm.remind(testContext, at(20))
+        assertEquals("Today needs 2,130 kcal", assertNotNull(dayNote).extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(OPEN_DAY, shadowOf(dayNote!!.contentIntent).savedIntent.getStringExtra(EXTRA_OPEN))
+        testContext.getSystemService(NotificationManager::class.java).cancelAll()
+        DayAlarm.remind(testContext, at(20, 5))
+        assertNull(dayNote)
+        DayAlarm.schedule(testContext, at(20, 5), zone)
+        assertEquals(millis(at(20).plusDays(1)), alarms.peekNextScheduledAlarm()?.triggerAtMs)
+    }
+
+    @Test
+    fun `an opened or switched off day report is not announced`() = runBlocking {
+        graph.store.change { it.copy(seenDay = "2026-12-28") }
+        DayAlarm.remind(testContext, at(21))
+        assertNull(dayNote)
+        graph.store.change { it.copy(seenDay = "", dayReport = false) }
+        DayAlarm.remind(testContext, at(21))
+        assertNull(dayNote)
+        DayAlarm.schedule(testContext, at(10), zone)
+        assertNull(alarms.peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun `the day report waits for the end of a run`() {
+        val service = startRun()
+        until("the run is not on") { graph.run.now.value != null }
+        runBlocking {
+            DayAlarm.remind(testContext, at(20))
+            assertNull(dayNote)
+            DayAlarm.schedule(testContext, at(20), zone)
+        }
+        assertEquals(millis(at(20, 15)), alarms.peekNextScheduledAlarm()?.triggerAtMs)
+        service.destroy()
+    }
+
     @Test
     fun `the song playing in an episode is found`() {
         val pieces = listOf(EpisodeMusic(episodeId = 1, songId = 7, offsetMs = 1000, durationMs = 5000, songPositionMs = 60_000), EpisodeMusic(episodeId = 1, songId = 8, offsetMs = 9000, durationMs = 1000, songPositionMs = 0))

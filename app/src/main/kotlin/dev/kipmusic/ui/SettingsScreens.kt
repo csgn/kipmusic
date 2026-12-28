@@ -89,7 +89,7 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
 fun worldName(world: World, s: Settings) = s.city?.let { LocalResources.current.getStringArray(R.array.cities)[it.ordinal] } ?: world.name
 
 @Composable
-private fun ToggleRow(name: String, text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+fun ToggleRow(name: String, text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2).padding(horizontal = 18.dp, vertical = 8.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {

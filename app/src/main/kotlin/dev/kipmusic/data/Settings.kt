@@ -71,6 +71,10 @@ data class Settings(
     val trail: List<Pair<Double, Double>> = emptyList(),
     /** The day whose report was opened last. */
     val seenDay: String = "",
+    /** The day whose report was announced last. */
+    val toldDay: String = "",
+    /** The report of the day is announced in the evening. */
+    val dayReport: Boolean = true,
 ) {
     val body: Body get() = Body(heightCm, weightKg, age, sex)
 
@@ -87,7 +91,7 @@ data class Settings(
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
         .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trailText(trail))
-        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay)
+        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport)
         .toString()
 
     companion object {
@@ -120,7 +124,7 @@ data class Settings(
                 j.optString("seenWeek"), whole("duck", d.duck, 0..100),
                 ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size, j.optString("toldWeek"),
                 TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
-                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), trailOf(j.optString("trail")), j.optString("seenDay"),
+                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), trailOf(j.optString("trail")), j.optString("seenDay"), j.optString("toldDay"), j.optBoolean("dayReport", d.dayReport),
             )
         }
 

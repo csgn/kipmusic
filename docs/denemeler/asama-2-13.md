@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.4.0):
+- Sürüm (0.4.1):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -51,7 +51,9 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Farklı yer ve havada koşulur | Alt panel zeminle aynı renkte, yazılar okunur | |
 | Ek | Boy ve kilo değiştirilir | Karakterin şekli değişir, günlük kalori yenilenir | |
 | Ek | Saat 20.00 sonrası ana ekrana bakılır | "Gün raporu hazır" satırı görünür, bir kez açılınca kaybolur | |
-| Ek | Kurulu sürümün üstüne 0.4.0 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Uygulama kapalıyken saat 20.00 beklenir | Gün raporu bildirimi bir kez gelir, dokununca rapor açılır. Koşu varsa bitince gelir | |
+| Ek | Koşarken yuvarlak müzik tuşlarına basılır | Tuşlar kolay tutulur, kenarındaki çizgiler müzikle oynar | |
+| Ek | Kurulu sürümün üstüne 0.4.1 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

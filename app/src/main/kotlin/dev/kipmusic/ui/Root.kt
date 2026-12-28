@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.device.DayAlarm
 import dev.kipmusic.ui.scene.PANEL_FADE
 import dev.kipmusic.ui.scene.panelGround
 import android.app.Activity
@@ -81,6 +82,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 sealed interface Asked {
     data object Run : Asked
     data object Water : Asked
+    data object Day : Asked
 
     /** Text shared from another app. */
     data class Add(val text: String) : Asked
@@ -196,6 +198,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             null -> return@LaunchedEffect
             Asked.Run -> if (run != null) stack.openOnly(Screen.Run)
             Asked.Water -> stack.openOnly(Screen.Water)
+            Asked.Day -> stack.openOnly(Screen.Day)
             is Asked.Add -> { shared = asked.text; stack.open(Screen.Add) }
         }
         onAsked()
@@ -206,6 +209,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     }
     val water by graph.water.all.collectAsStateWithLifecycle(null)
     LaunchedEffect(settings.reminder, settings.waterGoal, water) { if (water != null) WaterAlarm.schedule(context.applicationContext) }
+    LaunchedEffect(settings.dayReport, settings.seenDay, settings.toldDay) { DayAlarm.schedule(context.applicationContext) }
 
     // The screen being left stays on the phone while it drops out of view.
     val kept = remember { arrayOf(stack.framed) }

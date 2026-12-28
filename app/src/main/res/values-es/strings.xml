@@ -480,6 +480,8 @@
     <string name="calories_needed">Calorías necesarias</string>
     <string name="body_and_day">Cuerpo y vida diaria</string>
     <string name="burned_running">Quemadas corriendo</string>
+    <string name="evening_note">Aviso por la noche</string>
+    <string name="every_day_at">Cada día a las %s</string>
 
     <string-array name="modes"><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

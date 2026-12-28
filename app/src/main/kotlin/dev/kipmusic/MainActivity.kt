@@ -1,5 +1,6 @@
 package dev.kipmusic
 
+import dev.kipmusic.device.OPEN_DAY
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -44,6 +45,7 @@ class MainActivity : ComponentActivity() {
         else -> when (intent.getStringExtra(EXTRA_OPEN)) {
             OPEN_RUN -> Asked.Run
             OPEN_WATER -> Asked.Water
+            OPEN_DAY -> Asked.Day
             else -> null
         }
     }
