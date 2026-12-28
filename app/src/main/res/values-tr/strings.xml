@@ -375,7 +375,7 @@
     <string name="percent">%%%d</string>
     <string name="speed_note">Koşuda hız kendiliğinden ölçülür. Burada yalnızca deneme yapılır.</string>
     <string name="unfinished_intro">%1$s, %2$s. Koşu sürdürülebilir veya bu haliyle kaydedilebilir.</string>
-    <string name="pause_run">Durdur</string>
+    <string name="pause_run">Koşuyu durdur</string>
     <string name="ask_finish_run">Koşu bitsin mi?</string>
     <string name="finish_run">Koşuyu bitir</string>
     <string name="size">Boyut</string>
@@ -442,6 +442,8 @@
     <string name="date">Tarih</string>
     <string name="weather">Hava</string>
     <string name="route">Rota çizgisi</string>
+    <string name="fold_panel">Paneli küçült</string>
+    <string name="unfold_panel">Paneli büyüt</string>
 
     <string-array name="modes"><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Beden</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

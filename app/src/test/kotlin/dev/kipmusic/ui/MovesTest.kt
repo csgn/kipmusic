@@ -1,5 +1,8 @@
 package dev.kipmusic.ui
 
+import androidx.compose.runtime.key
+import org.robolectric.annotation.Config
+import dev.kipmusic.data.ScreenSize
 import java.time.LocalDate
 import dev.kipmusic.core.weekOf
 import dev.kipmusic.core.Week
@@ -46,7 +49,7 @@ class MovesTest : ScreenTestBase() {
     }
 
     private fun running() = moving {
-        RunScreen(now, mode, PlayerUi(a, ListRef.All, true, 84_000, 217_000), "All songs", SaidCommands(), "14°C", null, null, 20, RunActions(mode = { mode = it }))
+        RunScreen(now, mode, PlayerUi(a, ListRef.All, true, 84_000, 217_000), "All songs", SaidCommands(), "Moda, Istanbul", null, null, 20, RunActions(mode = { mode = it }))
     }
 
     private fun change(block: () -> Unit) {
@@ -116,18 +119,79 @@ class MovesTest : ScreenTestBase() {
             if (!paused) { mode = RunMode.Full; running() }
             rule.mainClock.advanceTimeBy(1_000)
             rule.shot(if (paused) "BarsFullBreak" else "BarsFull")
-            val above = rule.onNodeWithText(if (paused) "Continue run" else "Pause").fetchSemanticsNode().boundsInRoot
-            val music = rule.onNodeWithText("Pause music").fetchSemanticsNode().boundsInRoot
-            // The key is 116 high and the bars rise up to 40 above it.
-            assertTrue(music.top - above.bottom >= music.height * 40 / 116, "$paused $above $music")
+            val above = rule.onNodeWithText(if (paused) "Time paused" else "Pause run", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val music = rule.onNodeWithContentDescription("Pause music").fetchSemanticsNode().boundsInRoot
+            // The key is 60 high and the bars rise up to 32 above it.
+            assertTrue(music.top - above.bottom >= music.height * 32 / 60, "$paused $above $music")
         }
+    }
+
+    @Test
+    fun `the keys travel between the panel and the column`() {
+        var folded by mutableStateOf(false)
+        moving { RunScreen(now, RunMode.Normal, PlayerUi(a, ListRef.All, false, 84_000, 217_000), "All songs", SaidCommands(), "Moda, Istanbul", null, null, 20, RunActions(fold = { folded = it }), folded) }
+        fun places() = listOf("Previous song", "Play music", "Next song").map { rule.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot }
+        for (to in listOf(true, false)) {
+            val before = places()
+            change { folded = to }
+            val seen = mutableListOf(before)
+            repeat(40) {
+                rule.mainClock.advanceTimeBy(16)
+                seen += places()
+                if (it == 11) rule.shot("Folding-$to")
+            }
+            val after = places()
+            assertTrue(before.zip(after).all { (a, b) -> (a.center - b.center).getDistance() > 100 }, "$before $after")
+            // No key jumps, and none runs over another one.
+            val jump = seen.zipWithNext().maxOf { (a, b) -> a.zip(b).maxOf { (k, l) -> (k.center - l.center).getDistance() } }
+            assertTrue(jump < rule.onRoot().fetchSemanticsNode().size.height / 8f, "a jump of $jump")
+            val worst = seen.maxOf { at -> listOf(0 to 1, 1 to 2, 0 to 2).maxOf { (i, j) -> at[i].intersect(at[j]).let { minOf(it.width, it.height) } } }
+            assertTrue(worst < 12, "$to: the keys overlap by $worst")
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h640dp-xhdpi")
+    fun `the keys stay apart on a short phone in every size`() {
+        var folded by mutableStateOf(false)
+        var size by mutableStateOf(ScreenSize.Large)
+        rule.setContent {
+            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, Settings(size = size), today)) {
+                // The size is chosen in the settings, so the run screen always opens anew with it.
+                key(size) {RunScreen(now, RunMode.Normal, PlayerUi(a), "All songs", SaidCommands(), "Moda, Istanbul", null, null, 20, RunActions(), folded) }
+            }
+        }
+        for (one in ScreenSize.entries) for (down in listOf(false, true)) {
+            change { size = one; folded = down }
+            rule.shot("Short-$one-$down")
+            val at = listOf("Take a photo or video", "Record podcast", "Next song", "Play music", "Previous song", if (down) "Make the panel large" else "Make the panel small")
+                .map { rule.onNodeWithContentDescription(it).fetchSemanticsNode().boundsInRoot }
+            for (i in at.indices) for (j in 0 until i) assertTrue(!at[i].deflate(2f).overlaps(at[j]), "$one $down: $i and $j overlap, $at")
+        }
+    }
+
+    @Test
+    fun `the panel follows the finger`() {
+        var folded by mutableStateOf(false)
+        moving { RunScreen(now, RunMode.Normal, PlayerUi(a), "All songs", SaidCommands(), "Moda, Istanbul", null, null, 20, RunActions(fold = { folded = it }), folded) }
+        fun handle() = rule.onNodeWithContentDescription("Make the panel", substring = true)
+        val first = handle().fetchSemanticsNode().boundsInRoot.top
+        handle().performTouchInput { down(center); repeat(4) { moveBy(Offset(0f, 30f)) } }
+        rule.mainClock.advanceTimeBy(32)
+        val held = handle().fetchSemanticsNode().boundsInRoot.top
+        assertTrue(held - first in 60f..121f, "$first $held")
+        // Let go before the middle, it goes back up.
+        handle().performTouchInput { moveBy(Offset(0f, -60f), 600); up() }
+        rule.mainClock.advanceTimeBy(1_000)
+        assertEquals(first, handle().fetchSemanticsNode().boundsInRoot.top)
+        assertEquals(false, folded)
     }
 
     @Test
     fun `bars grow out of the music key only while music plays`() {
         var playing by mutableStateOf(true)
-        moving { RunScreen(now, RunMode.Normal, PlayerUi(a, ListRef.All, playing, 84_000, 217_000), "All songs", SaidCommands(), "14°C", null, null, 20, RunActions()) }
-        fun key(text: String) = rule.onNodeWithText(text).captureToImage().toPixelMap().buffer.copyOf()
+        moving { RunScreen(now, RunMode.Normal, PlayerUi(a, ListRef.All, playing, 84_000, 217_000), "All songs", SaidCommands(), "Moda, Istanbul", null, null, 20, RunActions()) }
+        fun key(text: String) = rule.onNodeWithContentDescription(text).captureToImage().toPixelMap().buffer.copyOf()
         val first = picture()
         val inside = key("Pause music")
         rule.mainClock.advanceTimeBy(300)

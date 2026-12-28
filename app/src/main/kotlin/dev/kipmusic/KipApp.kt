@@ -44,6 +44,7 @@ import dev.kipmusic.device.TagReader
 import dev.kipmusic.device.WeatherClient
 import dev.kipmusic.device.YoutubeDownloader
 import dev.kipmusic.device.lastPlace
+import dev.kipmusic.device.placeName
 import dev.kipmusic.ui.scene.SceneKit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -119,7 +120,7 @@ class Graph(private val context: Context) {
 
     /** Written by the playback service. */
     val nowPlaying = MutableStateFlow(NowPlaying())
-    val surroundings = Surroundings(store.settings, scope, WeatherClient(), context::lastPlace)
+    val surroundings = Surroundings(store.settings, scope, WeatherClient(), context::lastPlace, context::placeName)
     val runs = RunRepository(db.runs(), scope)
     val run = RunRecorder(db.runs(), scope, SystemClock::elapsedRealtime, ::utcNow) { store.settings.first().weightKg }
     val media = MediaRepository(db.media(), context.filesDir, scope)

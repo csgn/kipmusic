@@ -3,12 +3,19 @@ package dev.kipmusic.device
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import android.os.Build
+import android.location.Address
+import android.location.Geocoder
 import android.location.LocationManager
 import androidx.core.content.ContextCompat
 import dev.kipmusic.core.World
 import dev.kipmusic.core.worldOf
 import dev.kipmusic.data.Settings
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -18,9 +25,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.io.IOException
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.ZoneId
+import java.util.Locale
+import kotlin.coroutines.resume
+import kotlin.math.abs
 
 fun Context.may(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
@@ -38,6 +49,7 @@ fun Context.lastPlace(): Pair<Double, Double>? {
 /** Time, sun and weather. They come from the location or the chosen city. */
 class Surroundings(
     settings: Flow<Settings>, scope: CoroutineScope, private val weather: WeatherClient, private val place: () -> Pair<Double, Double>?,
+    private val nameOf: suspend (Double, Double) -> String?,
     private val now: () -> Instant = Instant::now,
 ) {
     private val coords = MutableStateFlow<Pair<Double, Double>?>(null)
@@ -54,12 +66,28 @@ class Surroundings(
     /** When `null`, the weather is unknown. */
     val sky: StateFlow<Sky?> = _sky.asStateFlow()
 
+    private var named: Pair<Double, Double>? = null
+    private val _name = MutableStateFlow<String?>(null)
+
+    /** What the place is called. `null` when nobody could tell. */
+    val name: StateFlow<String?> = _name.asStateFlow()
+
     /** The weather was asked for at least once. */
     val asked: StateFlow<Boolean> = _asked.asStateFlow()
 
     fun localNow(): LocalDateTime = world.value.time(now())
 
     fun seen(lat: Double, lon: Double) { coords.value = lat to lon }
+
+    /** Asks what the place of the runner is called after about 300 metres. A chosen city does not count here, the runner is where the phone is. */
+    private suspend fun name() {
+        val at = coords.value ?: return
+        val old = named
+        if (old != null && abs(old.first - at.first) < .003 && abs(old.second - at.second) < .003) return
+        fun rough(v: Double) = Math.round(v * 1000) / 1000.0
+        _name.value = nameOf(rough(at.first), rough(at.second))
+        named = at.takeIf { _name.value != null }
+    }
 
     /** The weather of one place is asked for every half hour. Weather older than three hours is not shown. */
     suspend fun refresh() = lock.withLock {
@@ -68,7 +96,7 @@ class Surroundings(
         val city = chosen.value.city
         val at = city?.let { it.lat to it.lon } ?: coords.value
         val old = known
-        val moved = at == null || old == null || kotlin.math.abs(old.first - at.first) > .2 || kotlin.math.abs(old.second - at.second) > .2
+        val moved = at == null || old == null || abs(old.first - at.first) > .2 || abs(old.second - at.second) > .2
         val age = old?.let { now().epochSecond - it.third.epochSecond } ?: Long.MAX_VALUE
         if (moved || age > 3 * 3600) _sky.value = null
         if (at != null && (moved || age > 1800)) weather.now(at.first, at.second)?.let {
@@ -76,5 +104,28 @@ class Surroundings(
             known = Triple(at.first, at.second, now())
         }
         _asked.value = true
+        name()
     }
+}
+
+/** The two smallest places of an address, such as a district and its city. */
+fun placeText(at: Address): String? =
+    listOfNotNull(at.subLocality, at.locality, at.subAdminArea, at.adminArea).filter { it.isNotBlank() }.distinct().take(2).joinToString().ifEmpty { null }
+
+/** Asks the phone's own address service, which may ask its maker's server. `null` when there is none or it does not answer. */
+suspend fun Context.placeName(lat: Double, lon: Double): String? {
+    if (!Geocoder.isPresent()) return null
+    val coder = Geocoder(this, Locale.getDefault())
+    val found = withTimeoutOrNull(10_000) {
+        if (Build.VERSION.SDK_INT >= 33) suspendCancellableCoroutine { wait ->
+            coder.getFromLocation(lat, lon, 1, object : Geocoder.GeocodeListener {
+                override fun onGeocode(addresses: MutableList<Address>) { if (wait.isActive) wait.resume(addresses.firstOrNull()) }
+                override fun onError(errorMessage: String?) { if (wait.isActive) wait.resume(null) }
+            })
+        } else withContext(Dispatchers.IO) {
+            @Suppress("DEPRECATION")
+            try { coder.getFromLocation(lat, lon, 1)?.firstOrNull() } catch (_: IOException) { null }
+        }
+    }
+    return found?.let(::placeText)
 }

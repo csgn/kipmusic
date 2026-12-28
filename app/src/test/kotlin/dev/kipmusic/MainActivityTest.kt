@@ -167,7 +167,7 @@ class MainActivityTest {
         )
         app("Run")
         click("Start run")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause run").fetchSemanticsNodes().isNotEmpty() }
         rule.shot("FlowRun")
         assertEquals(RunService::class.java.name, generateSequence { shadowOf(testContext as Application).nextStartedService }.last().component?.className)
         // The run goes on after a visit to the settings.
@@ -177,7 +177,7 @@ class MainActivityTest {
         see("Back to run")
         rule.shot("FlowHome")
         click("Back to run")
-        click("Pause")
+        click("Pause run")
         label("Hold to finish").performTouchInput { down(center) }
         rule.mainClock.advanceTimeBy(1_000)
         rule.onRoot().performTouchInput { up() }
@@ -197,8 +197,8 @@ class MainActivityTest {
         app("Run")
         click("Free")
         click("Start run")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
-        click("Pause")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause run").fetchSemanticsNodes().isNotEmpty() }
+        click("Pause run")
         label("Hold to finish").performTouchInput { click() }
         see("Finish this run?")
         rule.shot("FlowFinish")
@@ -321,7 +321,7 @@ class MainActivityTest {
     private fun startRun() {
         app("Run")
         click("Start run")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause run").fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun gone(text: String) = rule.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isEmpty()
@@ -341,7 +341,7 @@ class MainActivityTest {
             assertTrue(awayFromHome(), "home was visible")
         }
         rule.mainClock.autoAdvance = true
-        see("Pause")
+        see("Pause run")
     }
 
     @Test
@@ -361,7 +361,7 @@ class MainActivityTest {
         rule.mainClock.advanceTimeBy(900)
         assertTrue(gone("Close"), "the transition took too long")
         rule.mainClock.autoAdvance = true
-        see("Pause")
+        see("Pause run")
     }
 
     @Test
@@ -378,7 +378,7 @@ class MainActivityTest {
             var steps = 0
             while (!gone("Close") && steps < 60) { rule.mainClock.advanceTimeBy(50); steps++ }
             rule.mainClock.autoAdvance = true
-            see("Pause")
+            see("Pause run")
             return steps * 50
         }
         val (fast, normal, slow) = listOf(TurnPace.Fast, TurnPace.Normal, TurnPace.Slow).map(::back)
@@ -416,7 +416,7 @@ class MainActivityTest {
         rule.shot("PlainTurn")
         rule.mainClock.advanceTimeBy(300)
         rule.mainClock.autoAdvance = true
-        see("Pause")
+        see("Pause run")
     }
 
     @Test
@@ -424,7 +424,7 @@ class MainActivityTest {
         allow()
         runBlocking { testContext.graph.store.change { it.copy(stage = it.stage.copy(weather = dev.kipmusic.core.Weather.Rain)) } }
         startRun()
-        click("Pause")
+        click("Pause run")
         label("Hold to finish").performTouchInput { click() }
         click("Finish run")
         see("Run saved")

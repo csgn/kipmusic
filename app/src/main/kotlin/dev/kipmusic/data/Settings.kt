@@ -13,10 +13,10 @@ import dev.kipmusic.core.WaterReminder
 import java.util.Locale
 import org.json.JSONObject
 
-/** Size of text and keys. [scale] multiplies the design's measure, the scene and the hand do not change. */
 /** How long the turn between the phone and the run takes, as a part of the usual time. */
 enum class TurnPace(val time: Float) { Slow(1.6f), Normal(1f), Fast(.5f) }
 
+/** Size of text and keys. [scale] multiplies the design's measure, the scene and the hand do not change. */
 enum class ScreenSize(val scale: Float) { Small(.78f), Medium(.88f), Large(1f) }
 
 /** The user's choices. Kept in metres, kg and ml. */
@@ -56,6 +56,8 @@ data class Settings(
     val turnPace: TurnPace = TurnPace.Normal,
     /** The app is on a phone in the hand. Otherwise it fills the screen. */
     val firstPerson: Boolean = true,
+    /** The panel of the run screen is pulled down. */
+    val runFolded: Boolean = false,
 ) {
     fun units(locale: Locale) = Units(if (mile) DistanceUnit.Mile else DistanceUnit.Km, speed, fahrenheit, pound, ounce, locale)
 
@@ -69,7 +71,7 @@ data class Settings(
         .put("remindTo", reminder.endHour).put("remindAfterRun", reminder.afterRun)
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
-        .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson)
+        .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded)
         .toString()
 
     companion object {
@@ -101,7 +103,7 @@ data class Settings(
                 j.optString("seenWeek"), whole("duck", d.duck, 0..100),
                 ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size, j.optString("toldWeek"),
                 TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
-                j.optBoolean("firstPerson", d.firstPerson),
+                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded),
             )
         }
 

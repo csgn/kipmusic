@@ -41,7 +41,7 @@ import kotlinx.coroutines.launch
 /** The run in the side camera and its keys. */
 @Composable
 fun RunLayer(
-    graph: Graph, settings: Settings, run: RunNow, mode: RunMode, weather: String, tools: Tools, jobs: RunJobs, stack: BackStack, onMode: (RunMode) -> Unit,
+    graph: Graph, settings: Settings, run: RunNow, mode: RunMode, place: String, tools: Tools, jobs: RunJobs, stack: BackStack, onMode: (RunMode) -> Unit,
 ) {
     val fmt = LocalFmt.current
     val context = LocalContext.current
@@ -56,16 +56,18 @@ fun RunLayer(
         else -> null
     }
     RunScreen(
-        run, mode, player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, weather, fix?.let { stringResource(it) }, voice, settings.duck,
+        run, mode, player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, place, fix?.let { stringResource(it) }, voice, settings.duck,
         RunActions(
             locate = { tools.turnOnLocation { RunService.start(context.applicationContext) } },
             menu = { stack.open(Screen.Home) }, music = { stack.open(if (music?.songs.isNullOrEmpty()) Screen.Add else Screen.Library) },
-            scene = { stack.open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, camera = { stack.open(Screen.Camera) },
+            camera = { stack.open(Screen.Camera) },
             pause = graph.run::pause, resume = graph.run::resume, finish = { jobs.finish() }, mode = onMode,
             record = { tools.requestOrSettings(Manifest.permission.RECORD_AUDIO) { if (it) jobs.record(title, show) } },
             pauseVoice = graph.podcast::pause, resumeVoice = graph.podcast::resume, finishVoice = { graph.scope.launch { jobs.finishVoice() } },
             duck = { value -> graph.scope.launch { graph.store.change { it.copy(duck = value) } } },
+            fold = { down -> graph.scope.launch { graph.store.change { it.copy(runFolded = down) } } },
         ),
+        settings.runFolded,
     )
 }
 

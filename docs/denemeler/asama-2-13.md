@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.3.6):
+- Sürüm (0.3.7):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -31,7 +31,7 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Koşarken 20 saniye ekrana dokunulmaz | Tam ekrana yumuşak geçilir, molada geçilmez | |
 | Ek | Tam ekran, kilit, menü ve uyarılar açılıp kapatılır | Hepsi kayarak ya da solarak girer ve çıkar | |
 | Ek | Koşu ekranında müzik çalar, sonra durur | Tuşun üst kenarından çubuklar yükselir, müzik durunca iner | |
-| Ek | Koşu ekranında hava tuşuna bakılır | Yazı yerine hava resmi görünür, dokununca sahne seçimi açılır | |
+| Ek | Koşu ekranının sol üstüne bakılır | Hava simgesi yok, bulunulan semt ve şehir yazar, internetsizse şehir kalır | |
 | Ek | Ayarlarda geçiş hızı Yavaş, Normal, Hızlı yapılır | Telefondan koşuya ve geri geçişin süresi değişir | |
 | Ek | Ana ekranda hava kartına bakılır | Yer, şimdiki hava, 24 saat ve yağış saatleri görünür | |
 | Ek | Ayarlarda birinci şahıs görünümü kapatılır | El ve telefon kalkar, uygulama bütün ekranı kaplar, koşu solarak açılır | |
@@ -40,7 +40,11 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Kolajda rota çizgisi açılır | Koşunun çizgisi haritasız görünür | |
 | Ek | Müzik çalarken tam ekrana geçilir | Çubuklar "Duraklat" tuşuna değmez | |
 | Ek | Yeni koşu ekranının sağ üstüne bakılır | Hava yazıyla değil resimle görünür, dokununca seçim açılır | |
-| Ek | Kurulu sürümün üstüne 0.3.6 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Koşu ekranında panel aşağı kaydırılır | Zemin sahneyle birlikte iner, tuşlar sağdaki sütuna geçer | |
+| Ek | Panel yarıda bırakılır | En yakın yere kendi gider, kenar çizgisi görünmez | |
+| Ek | Panel küçükken kamera açılıp geri dönülür | Panel küçük kalır | |
+| Ek | Küçük ve büyük panelde koşu durdurulur | Devam, müzik ve bitir tuşları çalışır | |
+| Ek | Kurulu sürümün üstüne 0.3.7 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

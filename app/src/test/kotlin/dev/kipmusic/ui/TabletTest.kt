@@ -59,8 +59,8 @@ class TabletTest : ScreenTestBase() {
     @Test
     @Config(qualifiers = "en-rUS-w800dp-h1280dp-xhdpi")
     fun `run on a tablet`() {
-        val none = RunActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
-        design { RunScreen(RunNow(1, Goal(GoalType.Free, null), 3420.0, 1180, 1200, kmh = 10.4), RunMode.Normal, PlayerUi(), "", SaidCommands(), "14°C", null, null, 20, none) }
+        val none = RunActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        design { RunScreen(RunNow(1, Goal(GoalType.Free, null), 3420.0, 1180, 1200, kmh = 10.4), RunMode.Normal, PlayerUi(), "", SaidCommands(), "Moda, Istanbul", null, null, 20, none) }
         rule.shot("TabletRun")
     }
 

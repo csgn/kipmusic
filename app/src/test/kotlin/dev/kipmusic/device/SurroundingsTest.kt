@@ -1,5 +1,6 @@
 package dev.kipmusic.device
 
+import android.location.Address
 import dev.kipmusic.core.Weather
 import dev.kipmusic.data.Settings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -11,6 +12,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.time.Instant
+import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -22,9 +24,44 @@ class SurroundingsTest {
     private var place: Pair<Double, Double>? = 41.01234 to 28.98765
     private var answer: String? = """{"current":{"temperature_2m":14.5,"weather_code":61}}"""
     private val asked = mutableListOf<String>()
+    private var name: String? = "Moda, Istanbul"
+    private val named = mutableListOf<Pair<Double, Double>>()
 
     private fun test(block: suspend TestScope.(Surroundings) -> Unit) = runTest(UnconfinedTestDispatcher()) {
-        block(Surroundings(MutableStateFlow(Settings()), backgroundScope, WeatherClient { asked += it; answer ?: throw java.io.IOException() }, { place }, { now }))
+        block(Surroundings(MutableStateFlow(Settings()), backgroundScope, WeatherClient { asked += it; answer ?: throw java.io.IOException() }, { place }, { lat, lon -> named += lat to lon; name }, { now }))
+    }
+
+    @Test
+    fun `the place gets its name and a new one after some hundred metres`() = test {
+        it.refresh()
+        assertEquals("Moda, Istanbul", it.name.value)
+        // Rounded to about a hundred metres before anyone is asked.
+        assertEquals(listOf(41.012 to 28.988), named)
+        it.refresh()
+        assertEquals(1, named.size)
+        name = "Fener, Istanbul"
+        it.seen(41.0163, 28.988)
+        place = null
+        it.refresh()
+        assertEquals("Fener, Istanbul", it.name.value)
+        // Without an answer the old name goes once the runner is somewhere else, and it is asked for again.
+        name = null
+        it.seen(41.03, 28.988)
+        it.refresh()
+        assertNull(it.name.value)
+        name = "Bebek, Istanbul"
+        it.refresh()
+        assertEquals("Bebek, Istanbul", it.name.value)
+    }
+
+    @Test
+    fun `an address is told by its two smallest places`() {
+        fun address(sub: String?, city: String?, county: String?, state: String?) =
+            Address(Locale.ROOT).apply { subLocality = sub; locality = city; subAdminArea = county; adminArea = state }
+        assertEquals("Mitte, Berlin", placeText(address("Mitte", "Berlin", null, "Berlin")))
+        assertEquals("Moda, Istanbul", placeText(address(null, null, "Moda", "Istanbul")))
+        assertEquals("Berlin", placeText(address(null, "Berlin", "Berlin", "Berlin")))
+        assertNull(placeText(address(null, null, null, " ")))
     }
 
     @Test

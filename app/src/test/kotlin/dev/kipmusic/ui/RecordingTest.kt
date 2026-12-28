@@ -43,7 +43,7 @@ class RecordingTest : ScreenTestBase() {
 
     private fun running(run: RunNow, mode: RunMode, player: PlayerUi = PlayerUi(), fix: String? = null) = design {
         RunScreen(
-            run, mode, player, "", SaidCommands(), "Rain", fix, null, 20,
+            run, mode, player, "", SaidCommands(), "Moda, Istanbul", fix, null, 20,
             RunActions(resume = { said += "resume" }, finish = { said += "finish" }, mode = { said += "$it" }, music = { said += "music" }),
         )
     }
@@ -120,9 +120,9 @@ class RecordingTest : ScreenTestBase() {
         Kip.apply(KeyTheme().copy(corner = 2))
         running(now, RunMode.Full, PlayerUi(a))
         rule.shot("SquareFull")
-        val box = rule.onNodeWithText("Pause").fetchSemanticsNode().boundsInRoot
+        val box = rule.onNodeWithText("Pause run").fetchSemanticsNode().boundsInRoot
         val map = rule.onRoot().captureToImage().toPixelMap()
-        assertEquals(Kip.Side, map[box.left.toInt() + 6, box.top.toInt() + 6])
+        assertEquals(Kip.Accent, map[box.left.toInt() + 6, box.top.toInt() + 6])
     }
 
     @Test

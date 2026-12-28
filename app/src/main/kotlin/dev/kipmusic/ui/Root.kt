@@ -17,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
@@ -42,8 +41,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
@@ -169,6 +166,9 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     val context = LocalContext.current
     val stack = rememberSaveable(saver = BackStack.Saver) { BackStack() }
     val run by graph.run.now.collectAsStateWithLifecycle()
+    val player by graph.player.ui.collectAsStateWithLifecycle()
+    val named by graph.surroundings.name.collectAsStateWithLifecycle()
+    val world by graph.surroundings.world.collectAsStateWithLifecycle()
     val sky by graph.surroundings.sky.collectAsStateWithLifecycle()
     var starting by remember { mutableStateOf<Starting?>(null) }
     var left by remember { mutableStateOf(3) }
@@ -250,14 +250,14 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
         val end by remember { derivedStateOf { turn.value >= 1f } }
         val shownRun = run
         when {
-            end && starting != null -> Countdown(left.coerceAtLeast(1)) { starting = null }
-            end && shownRun != null -> RunLayer(graph, settings, shownRun, mode, weather, tools, does, stack) { mode = it }
+            end && starting != null -> Countdown(left.coerceAtLeast(1), settings.runFolded) { starting = null }
+            end && shownRun != null -> RunLayer(graph, settings, shownRun, mode, named ?: worldName(world, settings), tools, does, stack) { mode = it }
             else -> {
                 val bottom = bottomBar()
-                val panelHeight = RUN_PANEL * sizeScale()
+                val small = RUN_PANEL * sizeScale()
                 val held = settings.firstPerson
                 if (start && held) EyeView(scene, Modifier.fillMaxSize().cached())
-                else if (!start) TurnView(scene, { if (held) turn.value else 1f }, Modifier.fillMaxSize(), (bottom + panelHeight - RUN_PANEL).value)
+                else if (!start) TurnView(scene, { if (held) turn.value else 1f }, Modifier.fillMaxSize(), (bottom + small - RUN_PANEL).value)
                 Box(
                     when {
                         start -> Modifier.fillMaxSize()
@@ -276,13 +276,18 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                     }
                 }
                 if (!start) {
-                    val panel = Modifier.align(Alignment.BottomCenter).graphicsLayer {
+                    val fold = if (settings.runFolded) 1f else 0f
+                    val ground = panelHeight(fold) * sizeScale() + bottom
+                    val deck = maxOf(ground + PANEL_FADE, DECK * sizeScale() + bottom)
+                    val panel = Modifier.fillMaxSize().leaving(true).graphicsLayer {
                         // It fades in under the app when there is no phone to drop.
                         if (!held) return@graphicsLayer
-                        translationY = (panelHeight + bottom + PANEL_FADE).toPx() * (1 - smooth((turn.value - .7) / .3).toFloat())
+                        translationY = deck.toPx() * (1 - smooth((turn.value - .7) / .3).toFloat())
                     }
-                    Box(panel.fillMaxWidth().height(panelHeight + bottom + PANEL_FADE).panelGround(scene, panelHeight + bottom).padding(top = PANEL_FADE)) {
-                        if (shownRun != null && starting == null) Sized { RunPanel(shownRun, {}, Modifier.height(RUN_PANEL)) }
+                    Box(panel.panelGround(scene, ground)) {
+                        if (shownRun != null && starting == null) CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) {
+                            Sized { RunDeck(shownRun, player, graph.player, RunActions(), fold, bottom / sizeScale(), clear = topBar() / sizeScale() + 316.dp) }
+                        }
                     }
                 }
             }

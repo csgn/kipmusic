@@ -375,7 +375,7 @@
     <string name="percent">%d %%</string>
     <string name="speed_note">Beim Laufen wird das Tempo gemessen. Hier ist es nur eine Probe.</string>
     <string name="unfinished_intro">%1$s, %2$s. Der Lauf kann fortgesetzt oder so gespeichert werden.</string>
-    <string name="pause_run">Pause</string>
+    <string name="pause_run">Lauf pausieren</string>
     <string name="ask_finish_run">Lauf beenden?</string>
     <string name="finish_run">Lauf beenden</string>
     <string name="size">Größe</string>
@@ -442,6 +442,8 @@
     <string name="date">Datum</string>
     <string name="weather">Wetter</string>
     <string name="route">Streckenlinie</string>
+    <string name="fold_panel">Leiste verkleinern</string>
+    <string name="unfold_panel">Leiste vergrößern</string>
 
     <string-array name="modes"><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Statur</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

@@ -76,7 +76,7 @@ class KipStoreTest {
         val chosen = Settings(
             mile = true, language = "de", h12 = true, city = City.Tokyo, dst = Dst.On, animation = false, weightKg = 82.5, weekMeters = 30_000.0,
             reminder = WaterReminder(true, 3, 8, 20, false), look = Look().with(Pick.Hair, 4), theme = KeyTheme.Ready[2],
-            stage = Stage(Place.City, Weather.Snow, DayPart.Night), goal = Goal(GoalType.Time, 1800.0), seenWeek = "2026-12-21", toldWeek = "2026-12-14", turnPace = TurnPace.Fast, firstPerson = false, duck = 0,
+            stage = Stage(Place.City, Weather.Snow, DayPart.Night), goal = Goal(GoalType.Time, 1800.0), seenWeek = "2026-12-21", toldWeek = "2026-12-14", turnPace = TurnPace.Fast, firstPerson = false, runFolded = true, duck = 0,
         )
         session { store -> store.change { chosen } }
         session { assertEquals(chosen, it.settings.first()) }

@@ -375,7 +375,7 @@
     <string name="percent">%d %%</string>
     <string name="speed_note">En la carrera la velocidad se mide sola. Aquí es solo una prueba.</string>
     <string name="unfinished_intro">%1$s, %2$s. Puedes seguir la carrera o guardarla así.</string>
-    <string name="pause_run">Pausar</string>
+    <string name="pause_run">Pausar carrera</string>
     <string name="ask_finish_run">¿Terminar la carrera?</string>
     <string name="finish_run">Terminar carrera</string>
     <string name="size">Tamaño</string>
@@ -442,6 +442,8 @@
     <string name="date">Fecha</string>
     <string name="weather">Tiempo</string>
     <string name="route">Trazado</string>
+    <string name="fold_panel">Reducir el panel</string>
+    <string name="unfold_panel">Ampliar el panel</string>
 
     <string-array name="modes"><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Talla</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

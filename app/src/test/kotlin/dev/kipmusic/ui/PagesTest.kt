@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performTextReplacement
@@ -156,17 +157,18 @@ class PagesTest : ScreenTestBase() {
     private val now = RunNow(1, Goal(GoalType.Distance, 6000.0), 3420.0, 1180, 1200, kmh = 10.4)
 
     private fun running(
-        run: RunNow = now, mode: RunMode = RunMode.Normal, fix: String? = null, voice: PodcastNow? = null, playing: PlayerUi = player,
+        run: RunNow = now, mode: RunMode = RunMode.Normal, fix: String? = null, voice: PodcastNow? = null, playing: PlayerUi = player, folded: Boolean = false,
     ) {
         scene.speed = 10.6
         scene.motion.snap(10.6)
         design {
             RunScreen(
-                run, mode, playing, "All songs", commands, "14°C Clear", fix, voice, 20,
+                run, mode, playing, "All songs", commands, "Moda, Istanbul", fix, voice, 20,
                 RunActions(
-                    { said += "menu" }, { said += "music" }, { said += "scene" }, { said += "camera" }, { said += "pause" }, { said += "resume" }, { said += "finish" },
-                    { said += "$it" }, { said += "record" }, {}, {}, { said += "voice" },
+                    { said += "menu" }, { said += "music" }, { said += "camera" }, { said += "pause" }, { said += "resume" }, { said += "finish" },
+                    { said += "$it" }, { said += "record" }, {}, {}, { said += "voice" }, fold = { said += "fold $it" },
                 ),
+                folded,
             )
         }
     }
@@ -178,7 +180,7 @@ class PagesTest : ScreenTestBase() {
         running(fix = "Waiting for location")
         rule.shot("Run")
         listOf("Lock screen", "Home screen", "Record podcast").forEach { label(it).performClick() }
-        click("Pause")
+        click("Pause run")
         assertEquals(listOf("Locked", "menu", "record", "pause"), said)
     }
 
@@ -187,30 +189,73 @@ class PagesTest : ScreenTestBase() {
         running()
         label("Next song").performClick()
         label("Previous song").performClick()
-        rule.onNodeWithText("Pause music").performClick()
+        label("Pause music").performClick()
         assertEquals(listOf("next", "previous", "toggle"), commands.said)
     }
 
     @Test
-    fun `the scene fades into the numbers of the run without an edge`() {
-        running()
-        val map = rule.onRoot().captureToImage().asAndroidBitmap()
-        val x = map.width / 100
-        // Below the towel on the sand.
-        val rows = (map.height * 73 / 100..map.height * 99 / 100).map { map.getPixel(x, it) }
-        val step = rows.zipWithNext().maxOf { (a, b) -> listOf(16, 8, 0).maxOf { kotlin.math.abs((a shr it and 0xFF) - (b shr it and 0xFF)) } }
-        assertTrue(step <= 12, "a step of $step")
-        // The writing below keeps a dark ground.
-        val low = map.getPixel(x, map.height * 845 / 1000) and 0xFFFFFF
-        assertTrue(contrast(low, 0xFFFFFF) > 7, low.toString(16))
+    fun `the scene fades into the panel without an edge`() {
+        var folded by mutableStateOf(false)
+        design { RunScreen(now, RunMode.Normal, player, "All songs", commands, "Moda, Istanbul", null, null, 20, RunActions(), folded) }
+        for (part in listOf(false, true)) {
+            rule.runOnUiThread { folded = part }
+            rule.waitForIdle()
+            val map = rule.onRoot().captureToImage().asAndroidBitmap()
+            // At the left edge, but above the towel on the sand the panel is still out of sight.
+            val x = map.width / 100
+            val rows = (map.height * 73 / 100..map.height * 99 / 100).map { map.getPixel(x, it) }
+            val step = rows.zipWithNext().maxOf { (a, b) -> listOf(16, 8, 0).maxOf { kotlin.math.abs((a shr it and 0xFF) - (b shr it and 0xFF)) } }
+            assertTrue(step <= 12, "a step of $step")
+            // The top of the panel is not a line from edge to edge either, whatever is drawn below it.
+            val lines = (map.height * 60 / 100 until map.height * 72 / 100).count { y ->
+                (0 until map.width step 7).count { at -> (map.getPixel(at, y) shr 8 and 0xFF) - (map.getPixel(at, y + 1) shr 8 and 0xFF) > 12 } > map.width / 7 / 2
+            }
+            assertEquals(0, lines)
+            // The writing below keeps a dark ground.
+            val low = map.getPixel(x, map.height * 845 / 1000) and 0xFFFFFF
+            assertTrue(contrast(low, 0xFFFFFF) > 7, low.toString(16))
+        }
     }
 
     @Test
-    fun `the weather key of a run shows a picture instead of a word`() {
+    fun `the panel of a run is pulled down and up`() {
         running()
-        rule.onNodeWithText("14°C Clear").assertDoesNotExist()
-        label("Choose place, weather and time: 14°C Clear").performClick()
-        assertEquals(listOf("scene"), said)
+        label("Make the panel small").performTouchInput { swipeDown(centerY, centerY + 300) }
+        assertEquals("fold true", said.single())
+        label("Make the panel large").performClick()
+        assertEquals(listOf("fold true", "fold false"), said)
+    }
+
+    @Test
+    fun `a pulled down panel leaves the keys in a column at the right`() {
+        running(folded = true)
+        rule.shot("RunFolded")
+        fun place(text: String) = label(text).fetchSemanticsNode().boundsInRoot
+        val (next, music, previous) = listOf("Next song", "Pause music", "Previous song").map(::place)
+        assertTrue(next.bottom < music.top && music.bottom < previous.top, "$next $music $previous")
+        assertTrue(next.left > rule.onRoot().fetchSemanticsNode().size.width * .7f)
+        label("Next song").performClick()
+        label("Make the panel large").performClick()
+        click("Pause run")
+        assertEquals(listOf("fold false", "pause"), said)
+    }
+
+    @Test
+    fun `a break keeps its three keys in the column too`() {
+        running(now.copy(paused = true, breakSec = 42), folded = true)
+        rule.shot("BreakFolded")
+        label("Continue run").performClick()
+        label("Pause music").performClick()
+        label("Hold to finish").assertIsDisplayed()
+        assertEquals(listOf("resume"), said)
+        assertEquals(listOf("toggle"), commands.said)
+    }
+
+    @Test
+    fun `a run tells where it is and has no weather key`() {
+        running()
+        rule.onNodeWithText("Moda, Istanbul").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Choose place, weather and time", substring = true).assertDoesNotExist()
     }
 
     @Test
@@ -254,7 +299,7 @@ class PagesTest : ScreenTestBase() {
     @Test
     fun `the run can be paused in full screen`() {
         running(mode = RunMode.Full)
-        click("Pause")
+        click("Pause run")
         assertEquals(listOf("pause", "Normal"), said)
     }
 
@@ -805,11 +850,11 @@ class PagesTest : ScreenTestBase() {
     @org.robolectric.annotation.Config(qualifiers = "de-rDE-w390dp-h844dp-xhdpi")
     fun `screens in german`() {
         var page by mutableStateOf(0)
-        val none = RunActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+        val none = RunActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         design {
             when (page) {
-                0 -> RunScreen(now, RunMode.Normal, player, "Alle Titel", commands, "14°C", null, PodcastNow(1, 65, true, emptyList()), 20, none)
-                1 -> RunScreen(now.copy(paused = true, breakSec = 42), RunMode.Normal, player, "Alle Titel", commands, "14°C", null, null, 20, none)
+                0 -> RunScreen(now, RunMode.Normal, player, "Alle Titel", commands, "Moda, Istanbul", null, PodcastNow(1, 65, true, emptyList()), 20, none)
+                1 -> RunScreen(now.copy(paused = true, breakSec = 42), RunMode.Normal, player, "Alle Titel", commands, "Moda, Istanbul", null, null, 20, none)
                 else -> PhoneFrame(null, false) {
                     when (page) {
                         2 -> HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { _, _ -> }, {})
