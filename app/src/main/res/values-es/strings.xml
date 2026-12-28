@@ -444,6 +444,14 @@
     <string name="route">Trazado</string>
     <string name="fold_panel">Reducir el panel</string>
     <string name="unfold_panel">Ampliar el panel</string>
+    <string name="other_app">Otra app</string>
+    <string name="other_app_which">Spotify, YT Music y más</string>
+    <string name="other_access">Para controlar la música de otra app hace falta el acceso a notificaciones. No se lee ninguna. Si el interruptor está gris: Información de la app, tres puntos, «Permitir ajustes restringidos».</string>
+    <string name="give_access">Dar acceso</string>
+    <string name="other_how">Inicia una canción en su app y vuelve aquí.</string>
+    <string name="open_app">Abrir %s</string>
+    <string name="open_music_app">Abrir app de música</string>
+    <string name="start_other_song">Inicia una canción en su app</string>
 
     <string-array name="modes"><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Talla</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

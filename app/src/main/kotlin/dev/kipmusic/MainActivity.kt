@@ -51,12 +51,14 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         graph.player.connect()
+        graph.other.connect()
         // Started again so the measuring goes on if the service was closed.
         if (graph.run.now.value != null) RunService.start(this)
     }
 
     override fun onStop() {
         graph.player.release()
+        graph.other.release()
         super.onStop()
     }
 }

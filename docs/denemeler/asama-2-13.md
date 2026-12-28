@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.3.7):
+- Sürüm (0.3.8):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -44,7 +44,9 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Panel yarıda bırakılır | En yakın yere kendi gider, kenar çizgisi görünmez | |
 | Ek | Panel küçükken kamera açılıp geri dönülür | Panel küçük kalır | |
 | Ek | Küçük ve büyük panelde koşu durdurulur | Devam, müzik ve bitir tuşları çalışır | |
-| Ek | Kurulu sürümün üstüne 0.3.7 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Yeni koşuda "Başka uygulama" seçilir, erişim verilir | Android ayarı açılır, dönünce şarkı adı görünür | |
+| Ek | Spotify ve YT Music ile ayrı ayrı koşulur | Şarkı adı doğru, duraklat, sonraki, önceki çalışır | |
+| Ek | Kurulu sürümün üstüne 0.3.8 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

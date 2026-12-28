@@ -137,6 +137,33 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
+    fun `the music of another app can be chosen for a run`() {
+        var allowed by mutableStateOf(false)
+        phone {
+            SetupScreen(
+                Goal(GoalType.Distance, 6000.0), "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {},
+                other = OtherMusic(allowed, null, listOf("com.spotify.music" to "Spotify"), { said += "allow" }, { said += it }),
+            ) { said += "start ${it?.name}" }
+        }
+        rule.onNodeWithText("Another app").performScrollTo().performClick()
+        rule.shot("OtherAccess")
+        rule.onNodeWithText("Give access").performScrollTo().performClick()
+        rule.runOnUiThread { allowed = true }
+        rule.onNodeWithText("Open Spotify").performScrollTo().performClick()
+        rule.shot("OtherOpen")
+        rule.onNodeWithText("Start run").performClick()
+        assertEquals(listOf("allow", "com.spotify.music", "start Other"), said)
+    }
+
+    @Test
+    fun `a run waits for the song of another app`() {
+        running(playing = PlayerUi(list = ListRef.Other))
+        rule.shot("RunOther")
+        click("Open music app")
+        assertEquals(listOf("music"), said)
+    }
+
+    @Test
     fun `new run`() {
         var goal by mutableStateOf(Goal(GoalType.Distance, 6000.0))
         phone { SetupScreen(goal, "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, { said += "scene" }, {}) { said += "start ${it?.name}" } }

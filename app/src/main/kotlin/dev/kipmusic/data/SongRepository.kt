@@ -120,6 +120,7 @@ data class Music(val songs: List<Song> = emptyList(), val lists: Lists = Lists()
     fun songsIn(ref: ListRef): List<Song> = when (ref) {
         ListRef.All -> songs
         ListRef.Favorites -> songs.filter { it.favorite }
+        ListRef.Other -> emptyList()
         is ListRef.Album -> lists.albumSongs.filter { it.albumId == ref.id }.mapNotNull { byId[it.songId] }
         is ListRef.Mood -> songsWithAny(tagsOfMood(ref.id))
     }

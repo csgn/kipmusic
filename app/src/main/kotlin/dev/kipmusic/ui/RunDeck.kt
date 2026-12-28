@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
 import dev.kipmusic.core.GoalType
+import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.timeText
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
@@ -250,6 +251,7 @@ internal fun RunKeys(
     val ink = readableOn(Kip.Side)
     val (icon, text) = when {
         paused -> KipIcons.Play to R.string.continue_run
+        !has && player.list == ListRef.Other -> KipIcons.Note to R.string.open_music_app
         !has -> KipIcons.Plus to R.string.add_music
         player.playing -> KipIcons.Pause to R.string.pause_music
         else -> KipIcons.Play to R.string.play_music

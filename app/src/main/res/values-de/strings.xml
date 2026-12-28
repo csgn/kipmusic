@@ -444,6 +444,14 @@
     <string name="route">Streckenlinie</string>
     <string name="fold_panel">Leiste verkleinern</string>
     <string name="unfold_panel">Leiste vergrößern</string>
+    <string name="other_app">Andere App</string>
+    <string name="other_app_which">Spotify, YT Music und mehr</string>
+    <string name="other_access">Um die Musik einer anderen App zu steuern, ist der Benachrichtigungszugriff nötig. Benachrichtigungen werden nicht gelesen. Ist der Schalter grau: App-Info, drei Punkte, „Eingeschränkte Einstellungen zulassen“.</string>
+    <string name="give_access">Zugriff geben</string>
+    <string name="other_how">Einen Song in seiner App starten, dann hierher zurückkehren.</string>
+    <string name="open_app">%s öffnen</string>
+    <string name="open_music_app">Musik-App öffnen</string>
+    <string name="start_other_song">Song in seiner App starten</string>
 
     <string-array name="modes"><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Statur</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

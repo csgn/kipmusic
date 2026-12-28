@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +52,7 @@ import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Breather
 import dev.kipmusic.data.Music
 import dev.kipmusic.data.Run
+import dev.kipmusic.data.Song
 import dev.kipmusic.ui.scene.SelfieView
 import kotlin.math.roundToInt
 
@@ -65,7 +67,8 @@ fun Goal.step(by: Int, unitMeters: Double): Goal = when (type) {
 @Composable
 fun SetupScreen(
     goal: Goal, weather: String, music: Music, list: ListRef?, theme: KeyTheme,
-    onGoal: (Goal) -> Unit, onTheme: (KeyTheme) -> Unit, onScene: () -> Unit, onEdit: () -> Unit, onLocate: (() -> Unit)? = null, onStart: (ListRef?) -> Unit,
+    onGoal: (Goal) -> Unit, onTheme: (KeyTheme) -> Unit, onScene: () -> Unit, onEdit: () -> Unit, onLocate: (() -> Unit)? = null,
+    other: OtherMusic? = null, onStart: (ListRef?) -> Unit,
 ) {
     val fmt = LocalFmt.current
     var chosen by rememberSaveable { mutableStateOf(list?.name.orEmpty()) }
@@ -92,7 +95,8 @@ fun SetupScreen(
             }
             GoalRow(goal, unit, onGoal)
             Heading(stringResource(R.string.music), Modifier.padding(top = 6.dp))
-            MusicCards(music, ListRef.of(chosen), stringResource(R.string.add_later), stringResource(R.string.start_without_music)) { chosen = it?.name.orEmpty() }
+            MusicCards(music, ListRef.of(chosen), stringResource(R.string.add_later), stringResource(R.string.start_without_music), other != null) { chosen = it?.name.orEmpty() }
+            if (other != null && chosen == ListRef.Other.name) OtherRow(other)
             Heading(stringResource(R.string.look), Modifier.padding(top = 6.dp))
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 val names = LocalResources.current.getStringArray(R.array.theme_names)
@@ -133,12 +137,32 @@ private fun GoalRow(goal: Goal, unit: Double, onGoal: (Goal) -> Unit) {
     }
 }
 
+/** The music apps of the phone. [song] is what one of them plays, [apps] are their packages and names. */
+class OtherMusic(val allowed: Boolean, val song: Song?, val apps: List<Pair<String, String>>, val onAllow: () -> Unit, val onOpen: (String) -> Unit)
+
+@Composable
+private fun OtherRow(other: OtherMusic) = Column(
+    Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(Kip.Card2).padding(14.dp), Arrangement.spacedBy(10.dp),
+) {
+    if (!other.allowed) {
+        KipText(stringResource(R.string.other_access), 15.sp, 500, maxLines = 5)
+        Pill(stringResource(R.string.give_access), other.onAllow, background = Color.White, size = 16.sp)
+        return@Column
+    }
+    if (other.song != null) KipText(listOf(other.song.title, other.song.artist).filter { it.isNotEmpty() }.joinToString(), 16.sp, 700)
+    else KipText(stringResource(R.string.other_how), 15.sp, 500, maxLines = 3)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        other.apps.forEach { (app, name) -> Pill(stringResource(R.string.open_app, name), { other.onOpen(app) }, background = Kip.Card3, size = 16.sp) }
+    }
+}
+
 /** Moods, all songs and the option without music. Empty lists are hidden. */
 @Composable
-fun MusicCards(music: Music, chosen: ListRef?, noneTitle: String, noneText: String, onChoose: (ListRef?) -> Unit) {
+fun MusicCards(music: Music, chosen: ListRef?, noneTitle: String, noneText: String, other: Boolean = false, onChoose: (ListRef?) -> Unit) {
     val lists = music.lists.moods.map { ListRef.Mood(it.id) } + ListRef.All + ListRef.Favorites
     val cards = lists.map { it to music.songsIn(it).size }.filter { it.second > 0 }
-        .map { (ref, count) -> Triple(ref as ListRef?, listName(music, ref), stringResource(R.string.n_songs, count)) } + Triple(null, noneTitle, noneText)
+        .map { (ref, count) -> Triple(ref as ListRef?, listName(music, ref), stringResource(R.string.n_songs, count)) } +
+        listOfNotNull(Triple(ListRef.Other, stringResource(R.string.other_app), stringResource(R.string.other_app_which)).takeIf { other }, Triple(null, noneTitle, noneText))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         cards.chunked(2).forEach { line ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {

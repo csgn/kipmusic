@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
+import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.timeText
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
@@ -170,15 +171,15 @@ private fun RunOverlay(
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Row(Modifier.weight(1f).heightIn(min = 52.dp).key(onClick = does.music), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 Glyph(KipIcons.Note, 20.dp, ink)
-                KipText(if (song == null) stringResource(R.string.no_list) else listName, 17.sp, 600, ink)
+                KipText(if (song == null && listName.isEmpty()) stringResource(R.string.no_list) else listName, 17.sp, 600, ink)
             }
             SideKey(KipIcons.Menu, stringResource(R.string.home_screen), 52.dp, does.menu)
             SideKey(KipIcons.Lock, stringResource(R.string.lock_screen), 52.dp, { does.mode(RunMode.Locked) })
         }
         KipText(song?.title ?: stringResource(R.string.no_music), 40.sp, 700, ink, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.SpaceBetween) {
-            KipText(song?.artist ?: stringResource(R.string.running_without_music), 17.sp, 500, ink, modifier = Modifier.weight(1f, false))
-            if (song != null) KipText(leftText(player), 17.sp, 700, ink)
+            KipText(song?.artist ?: stringResource(if (player.list == ListRef.Other) R.string.start_other_song else R.string.running_without_music), 17.sp, 500, ink, modifier = Modifier.weight(1f, false))
+            if (song != null && player.durationMs > 0) KipText(leftText(player), 17.sp, 700, ink)
         }
     }
     val side = top + 152.dp
@@ -336,7 +337,7 @@ private fun FullKeys(
                         SideKey(KipIcons.NotFull, stringResource(R.string.exit_full_screen), 60.dp, { does.mode(RunMode.Normal) })
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                             KipText(player.song?.title ?: stringResource(R.string.no_music), 19.sp, 700, ink)
-                            if (player.song != null) KipText(leftText(player), 16.sp, 500, ink)
+                            if (player.song != null && player.durationMs > 0) KipText(leftText(player), 16.sp, 500, ink)
                         }
                         SideKey(KipIcons.Lock, stringResource(R.string.lock_screen), 60.dp, { does.mode(RunMode.Locked) })
                     }

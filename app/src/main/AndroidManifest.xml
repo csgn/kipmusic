@@ -20,6 +20,16 @@
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- Lets kipmusic see and open the music apps of the phone -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.APP_MUSIC" />
+        </intent>
+        <package android:name="com.spotify.music" />
+        <package android:name="com.google.android.apps.youtube.music" />
+    </queries>
+
     <application
         android:name=".KipApp"
         android:allowBackup="false"
@@ -61,6 +71,20 @@
             android:name=".device.EpisodeService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <!-- Needed to control the music of other apps. It asks for no notification. -->
+        <service
+            android:name=".device.MediaListener"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.notification.disabled_filter_types"
+                android:value="conversations|alerting|ongoing|silent" />
+        </service>
 
         <receiver
             android:name=".device.WaterReceiver"

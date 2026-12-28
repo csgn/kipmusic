@@ -4,6 +4,8 @@ package dev.kipmusic.core
 public sealed class ListRef(public val name: String) {
     public data object All : ListRef("All")
     public data object Favorites : ListRef("Favorites")
+    /** The music of another app on the phone. */
+    public data object Other : ListRef("Other")
     public data class Album(val id: Long) : ListRef("Album:$id")
     public data class Mood(val id: Long) : ListRef("Mood:$id")
 
@@ -13,6 +15,7 @@ public sealed class ListRef(public val name: String) {
             return when {
                 name == "All" -> All
                 name == "Favorites" -> Favorites
+                name == "Other" -> Other
                 id != null && name.startsWith("Album:") -> Album(id)
                 id != null && name.startsWith("Mood:") -> Mood(id)
                 else -> null

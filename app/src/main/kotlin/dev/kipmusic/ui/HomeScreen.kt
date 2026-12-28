@@ -93,7 +93,7 @@ fun skyText(sky: Sky?): String? = sky?.let { "${LocalFmt.current.units.temperatu
 /** [onOpen] gets the screen to open and the point it grows from. */
 @Composable
 fun HomeScreen(
-    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, onOpen: (Screen, Offset?) -> Unit, onToggle: () -> Unit,
+    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, onOpen: (Screen, Offset?) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null,
 ) {
     val fmt = LocalFmt.current
     Column(
@@ -128,7 +128,7 @@ fun HomeScreen(
             recap != null -> RecapBanner(recap) { onOpen(Screen.WeekStory, null) }
         }
         SkyCard(sky, world) { onOpen(Screen.Time, null) }
-        NowCard(player, { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle)
+        NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle)
         // The return key takes room during a run, the icons move up to stay whole.
         Column(Modifier.padding(top = if (run != null) 4.dp else 12.dp), Arrangement.spacedBy(10.dp)) {
             App.entries.chunked(4).forEach { line ->

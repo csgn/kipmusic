@@ -445,6 +445,14 @@
     <string name="route">Route line</string>
     <string name="fold_panel">Make the panel small</string>
     <string name="unfold_panel">Make the panel large</string>
+    <string name="other_app">Another app</string>
+    <string name="other_app_which">Spotify, YT Music and more</string>
+    <string name="other_access">Controlling the music of another app needs notification access. No notification is read. If the switch is grey: App info, three dots, \"Allow restricted settings\".</string>
+    <string name="give_access">Give access</string>
+    <string name="other_how">Start a song in its own app, then come back here.</string>
+    <string name="open_app">Open %s</string>
+    <string name="open_music_app">Open music app</string>
+    <string name="start_other_song">Start a song in its own app</string>
 
     <string-array name="modes"><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Build</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

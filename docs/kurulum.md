@@ -33,3 +33,10 @@ Sırlar yoksa derleme yine çalışır, fakat her seferinde farklı anahtarla im
 1. APK telefonda açılır.
 2. Android, dosyayı açan uygulama için "bilinmeyen uygulama yükleme" izni ister. İzin verilir.
 3. Bilgisayar varsa diğer yol: `adb install -r app-release.apk`.
+
+## Başka uygulamanın müziği
+
+Spotify, YT Music gibi uygulamaların koşu ekranından yönetilmesi için bildirim erişimi gerekir. Bildirimler okunmaz.
+
+1. **Yeni koşu → Başka uygulama → Erişim ver** ile Android ayarı açılır, kipmusic anahtarı açılır.
+2. Anahtar griyse (Android 13 ve sonrası, APK ile kurulum): **Ayarlar → Uygulamalar → kipmusic → üç nokta → Kısıtlanmış ayarlara izin ver**. Sonra 1. adım yinelenir.

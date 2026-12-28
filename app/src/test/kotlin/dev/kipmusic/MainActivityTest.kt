@@ -24,6 +24,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.view.WindowCompat
@@ -342,6 +343,18 @@ class MainActivityTest {
         }
         rule.mainClock.autoAdvance = true
         see("Pause run")
+    }
+
+    @Test
+    fun `a run can wait for the music of another app and the next one offers it again`() {
+        allow()
+        app("Run")
+        see("Another app")
+        rule.onNodeWithText("Another app").performScrollTo().performClick()
+        see("Give access")
+        click("Start run")
+        see("Open music app")
+        assertTrue(runBlocking { testContext.graph.store.settings.first() }.otherApp)
     }
 
     @Test

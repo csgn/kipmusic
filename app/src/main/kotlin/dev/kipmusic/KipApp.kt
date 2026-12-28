@@ -35,6 +35,7 @@ import dev.kipmusic.device.ImportItem
 import dev.kipmusic.device.Importer
 import dev.kipmusic.device.Microphone
 import dev.kipmusic.device.NowPlaying
+import dev.kipmusic.device.OtherPlayer
 import dev.kipmusic.device.PlayerClient
 import dev.kipmusic.device.PodcastRecorder
 import dev.kipmusic.device.Reason
@@ -114,6 +115,7 @@ class Graph(private val context: Context) {
     val songs = SongRepository(db.songs(), db.lists(), context.filesDir, scope)
     val importer = Importer(context, songs, TagReader(context), scope)
     val player = PlayerClient(context, songs, scope)
+    val other = OtherPlayer(context, scope)
 
     /** The drawings are read once, a rebuilt screen does not wait for them. */
     val scenes = scope.async(Dispatchers.Default, CoroutineStart.LAZY) { SceneKit.load(context) }

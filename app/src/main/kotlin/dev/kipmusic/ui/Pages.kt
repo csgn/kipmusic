@@ -46,7 +46,8 @@ fun RunLayer(
     val fmt = LocalFmt.current
     val context = LocalContext.current
     val music by graph.songs.music.collectAsStateWithLifecycle(null)
-    val player by graph.player.ui.collectAsStateWithLifecycle()
+    val (player, commands) = heard(graph, settings)
+    val other by graph.other.now.collectAsStateWithLifecycle()
     val voice by graph.podcast.now.collectAsStateWithLifecycle()
     val title = stringResource(R.string.episode_title, fmt.day(fmt.today))
     val show = stringResource(R.string.first_podcast)
@@ -56,10 +57,10 @@ fun RunLayer(
         else -> null
     }
     RunScreen(
-        run, mode, player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, place, fix?.let { stringResource(it) }, voice, settings.duck,
+        run, mode, player, if (player.list == ListRef.Other) other.name else music?.let { listName(it, player.list) }.orEmpty(), commands, place, fix?.let { stringResource(it) }, voice, settings.duck,
         RunActions(
             locate = { tools.turnOnLocation { RunService.start(context.applicationContext) } },
-            menu = { stack.open(Screen.Home) }, music = { stack.open(if (music?.songs.isNullOrEmpty()) Screen.Add else Screen.Library) },
+            menu = { stack.open(Screen.Home) }, music = { if (player.list == ListRef.Other) tools.openMusic(other.app) else stack.open(if (music?.songs.isNullOrEmpty()) Screen.Add else Screen.Library) },
             camera = { stack.open(Screen.Camera) },
             pause = graph.run::pause, resume = graph.run::resume, finish = { jobs.finish() }, mode = onMode,
             record = { tools.requestOrSettings(Manifest.permission.RECORD_AUDIO) { if (it) jobs.record(title, show) } },
@@ -103,12 +104,13 @@ fun Page(
             val days = remember(runs) { allRuns.filter { it.counts }.map { it.day } }
             val facts = remember(runs) { allRuns.map { it.facts } }
             val ready = settings.reviewReady(facts, lastWeek)
+            val (heard, keys) = heard(graph, settings)
             HomeScreen(
-                streak(days, fmt.today, settings.maxRest), sky, world, run, if (ready) weekOf(facts, lastWeek) else null, player,
+                streak(days, fmt.today, settings.maxRest), sky, world, run, if (ready) weekOf(facts, lastWeek) else null, heard,
                 { screen, at ->
                     onOpen(screen, at)
                     if (screen == Screen.Setup && run != null) stack.openOnly(Screen.Run) else open(screen)
-                }, graph.player::toggle,
+                }, keys::toggle, if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null,
             )
             Popup(settings.reviewNews(facts, lastWeek) && run == null && route.screen == Screen.Home && LocalBooted.current) {
                 val told = { change { it.copy(toldWeek = lastWeek.toString()) } }
@@ -119,11 +121,15 @@ fun Page(
             // No new run is started while one is in progress.
             if (run != null && stack.current == route) LaunchedEffect(Unit) { stack.openOnly(Screen.Run) }
             music?.let { all ->
+                val playing by graph.other.now.collectAsStateWithLifecycle()
+                val apps = remember(tools.seen) { tools.musicApps() }
+                val allowed = remember(tools.seen) { graph.other.allowed }
                 SetupScreen(
-                    settings.goal, weather, all, player.list.takeIf { player.song != null } ?: ListRef.All.takeIf { all.songs.isNotEmpty() }, settings.theme,
+                    settings.goal, weather, all, if (settings.otherApp) ListRef.Other else player.list.takeIf { player.song != null } ?: ListRef.All.takeIf { all.songs.isNotEmpty() }, settings.theme,
                     { goal -> change { it.copy(goal = goal) } }, { theme -> change { it.copy(theme = theme) } },
                     { open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, { open(Screen.Wardrobe, WardrobeMode.Theme.ordinal.toLong()) },
                     if (tools.locationOn) null else ({ tools.turnOnLocation {} }),
+                    OtherMusic(allowed, playing.ui.song, apps, tools::allowOther, tools::openMusic),
                 ) { list ->
                     val wanted = buildList {
                         add(Manifest.permission.ACCESS_FINE_LOCATION)

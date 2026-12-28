@@ -166,7 +166,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     val context = LocalContext.current
     val stack = rememberSaveable(saver = BackStack.Saver) { BackStack() }
     val run by graph.run.now.collectAsStateWithLifecycle()
-    val player by graph.player.ui.collectAsStateWithLifecycle()
+    val (player, commands) = heard(graph, settings)
     val named by graph.surroundings.name.collectAsStateWithLifecycle()
     val world by graph.surroundings.world.collectAsStateWithLifecycle()
     val sky by graph.surroundings.sky.collectAsStateWithLifecycle()
@@ -286,7 +286,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                     }
                     Box(panel.panelGround(scene, ground)) {
                         if (shownRun != null && starting == null) CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) {
-                            Sized { RunDeck(shownRun, player, graph.player, RunActions(), fold, bottom / sizeScale(), clear = topBar() / sizeScale() + 316.dp) }
+                            Sized { RunDeck(shownRun, player, commands, RunActions(), fold, bottom / sizeScale(), clear = topBar() / sizeScale() + 316.dp) }
                         }
                     }
                 }

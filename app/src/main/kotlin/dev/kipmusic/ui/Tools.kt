@@ -1,5 +1,10 @@
 package dev.kipmusic.ui
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kipmusic.device.PlayerUi
+import dev.kipmusic.device.PlayerCommands
+import dev.kipmusic.device.MediaListener
+import android.content.ComponentName
 import dev.kipmusic.device.shareIntent
 import android.Manifest
 import android.app.NotificationManager
@@ -85,6 +90,28 @@ class Tools(private val context: Context) {
         runCatching { context.startActivity(offer) }
     }
 
+    /** Installed music apps: package and name. The two best known ones do not all answer to the general question. */
+    fun musicApps(): List<Pair<String, String>> {
+        val all = context.packageManager
+        val said = all.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC), 0).map { it.activityInfo.packageName }
+        return (KnownMusicApps + said).distinct().filter { it != context.packageName && all.getLaunchIntentForPackage(it) != null }
+            .map { it to all.getApplicationLabel(all.getApplicationInfo(it, 0)).toString() }
+    }
+
+    /** Opens the music app [app], or whichever there is. */
+    fun openMusic(app: String = "") {
+        val wanted = app.ifEmpty { musicApps().firstOrNull()?.first } ?: return
+        context.packageManager.getLaunchIntentForPackage(wanted)?.let { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
+    }
+
+    /** The phone's page where notification access is given. */
+    fun allowOther() {
+        val me = ComponentName(context, MediaListener::class.java).flattenToString()
+        val own = Intent(Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS).putExtra(Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME, me)
+        val pages = listOfNotNull(own.takeIf { android.os.Build.VERSION.SDK_INT >= 30 }, Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+        pages.firstOrNull { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
+    }
+
     fun openSettings() {
         val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         runCatching { context.startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -150,6 +177,16 @@ private suspend fun read(context: Context, uri: Uri, tools: Tools) {
     Runtime.getRuntime().exit(0)
 }
 
+private val KnownMusicApps = listOf("com.spotify.music", "com.google.android.apps.youtube.music")
+
+/** The player that is heard: another app if the runs use one, unless the own player was started since. */
+@Composable
+fun heard(graph: Graph, settings: dev.kipmusic.data.Settings): Pair<PlayerUi, PlayerCommands> {
+    val own by graph.player.ui.collectAsStateWithLifecycle()
+    val other by graph.other.now.collectAsStateWithLifecycle()
+    return if (settings.otherApp && !own.playing) other.ui to graph.other else own to graph.player
+}
+
 /** Every message is a new object, so the same text can be shown twice in a row. */
 class Notice(val text: Int)
 
@@ -168,6 +205,13 @@ class RunJobs(private val graph: Graph, private val context: Context, private va
         val weather = sky?.weather
         graph.run.start(settings.goal, settings.stage.place.key, weather?.name?.lowercase().orEmpty(), sky?.tempC, graph.surroundings.world.value.zone.id)
         RunService.start(app)
+        // The start does not wait for the disk.
+        graph.scope.launch { graph.store.change { it.copy(otherApp = list == ListRef.Other) } }
+        if (list == ListRef.Other) {
+            if (graph.player.ui.value.playing) graph.player.toggle()
+            if (!graph.other.now.value.ui.playing) graph.other.play()
+            return
+        }
         if (list != null) graph.songs.music.first().songsIn(list).firstOrNull()?.let { graph.player.play(list, it.id) }
     }
 

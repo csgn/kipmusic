@@ -444,6 +444,14 @@
     <string name="route">Rota çizgisi</string>
     <string name="fold_panel">Paneli küçült</string>
     <string name="unfold_panel">Paneli büyüt</string>
+    <string name="other_app">Başka uygulama</string>
+    <string name="other_app_which">Spotify, YT Music ve diğerleri</string>
+    <string name="other_access">Diğer uygulamanın müziğini yönetmek için bildirim erişimi gerekir. Bildirimler okunmaz. Anahtar griyse: Uygulama bilgisi, üç nokta, \"Kısıtlanmış ayarlara izin ver\".</string>
+    <string name="give_access">Erişim ver</string>
+    <string name="other_how">Şarkı kendi uygulamasında başlatılır, sonra buraya dönülür.</string>
+    <string name="open_app">%s aç</string>
+    <string name="open_music_app">Müzik uygulamasını aç</string>
+    <string name="start_other_song">Şarkı kendi uygulamasında başlatılır</string>
 
     <string-array name="modes"><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Beden</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>
