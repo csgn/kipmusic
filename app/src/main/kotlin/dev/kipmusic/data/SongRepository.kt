@@ -7,8 +7,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -32,7 +35,12 @@ class SongRepository(
     /** Ada göre sıralı. Silinmeyi bekleyen şarkılar görünmez. */
     val songs: Flow<List<Song>> = combine(dao.all(), deleting) { all, gone ->
         all.filter { it.id !in gone }.sortedWith(order)
-    }
+    }.flowOn(io)
+
+    private val _undoable = MutableStateFlow<Long?>(null)
+
+    /** Geri alınabilecek son silme. Ekran değişse de durur. */
+    val undoable: StateFlow<Long?> = _undoable.asStateFlow()
 
     suspend fun list(ref: ListRef): List<Song> = songs.first().inList(ref)
 
@@ -53,18 +61,26 @@ class SongRepository(
             delay(undoMs)
             val song = dao.byIds(listOf(id)).firstOrNull()
             dao.delete(id)
-            if (song != null) withContext(io) {
-                fileOf(song).delete()
-                song.coverFile?.let { File(coversDir, it).delete() }
-            }
-            deleting.update { it - id }
+            if (song != null) withContext(io) { deleteFiles(song) }
+            forget(id)
         }
         deleting.update { it + (id to job) }
+        _undoable.value = id
     }
 
     fun undoDelete(id: Long) {
         deleting.value[id]?.cancel()
+        forget(id)
+    }
+
+    private fun forget(id: Long) {
         deleting.update { it - id }
+        _undoable.update { if (it == id) null else it }
+    }
+
+    fun deleteFiles(song: Song) {
+        fileOf(song).delete()
+        song.coverFile?.let { File(coversDir, it).delete() }
     }
 
     val musicDir: File get() = File(filesDir, "music")

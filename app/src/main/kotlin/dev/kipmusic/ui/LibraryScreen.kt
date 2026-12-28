@@ -23,7 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,12 +50,12 @@ import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Song
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
-import kotlinx.coroutines.delay
 
-/** Bütün şarkılar. [songs] yüklenene kadar `null`. */
+/** Bütün şarkılar. [songs] yüklenene kadar `null`. [undoable] geri alınabilecek son silmedir. */
 @Composable
 fun LibraryScreen(
     songs: List<Song>?,
+    undoable: Long?,
     player: PlayerUi,
     commands: PlayerCommands,
     onAdd: () -> Unit,
@@ -66,13 +65,6 @@ fun LibraryScreen(
     onFavorite: (Long, Boolean) -> Unit,
 ) {
     var menu by remember { mutableStateOf<Song?>(null) }
-    var deleted by remember { mutableStateOf<Long?>(null) }
-    LaunchedEffect(deleted) {
-        if (deleted != null) {
-            delay(UNDO_MS)
-            deleted = null
-        }
-    }
 
     Box(Modifier.fillMaxSize().background(Kip.Bg)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -90,12 +82,7 @@ fun LibraryScreen(
                     }
                 }
             }
-            deleted?.let { id ->
-                UndoBar {
-                    onUndo(id)
-                    deleted = null
-                }
-            }
+            undoable?.let { id -> UndoBar { onUndo(id) } }
             player.song?.let { MiniPlayer(it, player.playing, onOpenPlayer, commands::toggle) }
         }
         menu?.let { song ->
@@ -108,15 +95,12 @@ fun LibraryScreen(
                 },
                 onDelete = {
                     onDelete(song.id)
-                    deleted = song.id
                     menu = null
                 },
             )
         }
     }
 }
-
-private const val UNDO_MS = 6_000L
 
 @Composable
 private fun Header(count: Int?, onAdd: () -> Unit) {

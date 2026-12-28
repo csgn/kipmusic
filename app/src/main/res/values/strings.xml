@@ -28,6 +28,8 @@
     <string name="hazir">Hazır</string>
     <string name="zaten_var">Zaten kütüphanede</string>
     <string name="ses_degil">Eklenemedi. Bu bir ses dosyası değil.</string>
+    <string name="desteklenmiyor">Eklenemedi. Telefon bu ses türünü çalamıyor.</string>
+    <string name="acik_kalmali">Bitene kadar uygulama açık kalmalı.</string>
     <string name="okunamadi">Eklenemedi. Dosya okunamadı.</string>
     <string name="yer_yok">Eklenemedi. Telefonda yer kalmadı.</string>
 

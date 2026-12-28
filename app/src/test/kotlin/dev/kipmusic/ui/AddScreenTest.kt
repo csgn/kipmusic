@@ -25,6 +25,7 @@ class AddScreenTest : ScreenTestBase() {
             "Ekleniyor", "Eklenemedi. Bu bir ses dosyası değil.", "Hazır", "Zaten kütüphanede",
             "Eklenemedi. Dosya okunamadı.", "Eklenemedi. Telefonda yer kalmadı.",
         ).forEach { rule.onNodeWithText(it).assertIsDisplayed() }
+        rule.onNodeWithText("Bitene kadar uygulama açık kalmalı.").assertIsDisplayed()
         rule.shot("Ekle")
     }
 

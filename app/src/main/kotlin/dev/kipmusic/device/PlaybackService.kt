@@ -163,6 +163,7 @@ class PlaybackService : MediaSessionService() {
                     Player.EVENT_MEDIA_ITEM_TRANSITION,
                     Player.EVENT_POSITION_DISCONTINUITY,
                     Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                    Player.EVENT_PLAYBACK_STATE_CHANGED,
                     Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
                     Player.EVENT_REPEAT_MODE_CHANGED,
                 )
@@ -187,8 +188,11 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackResumption(
             mediaSession: MediaSession, controller: ControllerInfo, isForPlayback: Boolean,
         ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
-            val saved = graph.usableSnapshot() ?: throw UnsupportedOperationException("Saklanan sıra yok")
-            MediaItemsWithStartPosition(itemsOf(saved), saved.index, saved.positionMs)
+            // Sırayı, karıştırmayı ve tekrarı restore() kurar, burada yalnız onun kurduğu verilir.
+            restored.await()
+            val items = List(player.mediaItemCount, player::getMediaItemAt)
+            if (items.isEmpty()) throw UnsupportedOperationException("Saklanan sıra yok")
+            MediaItemsWithStartPosition(items, player.currentMediaItemIndex, player.currentPosition)
         }
 
         override fun onAddMediaItems(

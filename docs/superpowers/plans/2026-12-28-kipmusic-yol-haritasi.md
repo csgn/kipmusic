@@ -148,6 +148,9 @@ Görev planı: [Aşama 0 ve 1](2026-12-28-asama-0-1-iskelet-ve-muzik.md).
 - **Tamam:** APK telefona kurulur, siyah zeminde Geist yazı görünür.
 
 ### Aşama 1: Müzik
+
+Durum: kod ve otomatik testler tamam, [telefon denemesi](../../denemeler/asama-1.md) bekliyor.
+
 - Dosyalar uygulama klasörüne kopyalanır, etiket bilgisi ve kapak okunur. Aynı dosya ikinci kez eklenmez.
 - Çalma sırası, karıştırma, tekrar, kaldığı yer kapanınca korunur.
 - Arama gelince durur, bitince sürer. Kulaklık çıkınca durur, kendiliğinden başlamaz.

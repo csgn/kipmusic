@@ -31,12 +31,13 @@ public data class PlaybackSnapshot(
         val kept = queue.indices.filter { queue[it] in existing }
         if (kept.isEmpty()) return null
         val survived = index in kept
+        val newIndex = kept.withIndex().associate { (new, old) -> old to new }
         val target = kept.firstOrNull { it >= index } ?: kept.first()
         return copy(
             queue = kept.map { queue[it] },
             index = kept.indexOf(target),
             positionMs = if (survived) positionMs else 0,
-            shuffleOrder = shuffleOrder?.map { kept.indexOf(it) }?.filter { it >= 0 },
+            shuffleOrder = shuffleOrder?.mapNotNull(newIndex::get),
         )
     }
 

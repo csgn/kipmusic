@@ -4,6 +4,7 @@ import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import dev.kipmusic.core.ListRef
@@ -122,5 +123,19 @@ class PlaybackServiceTest {
         store(null)
         start().stop()
         assertNull(stored())
+    }
+
+    @Test
+    fun `sira bitince saklanan yer sifirlanir`() {
+        val ids = listOf("a", "b", "c").map { add(it).id }
+        store(PlaybackSnapshot(ListRef.All, ids, 0, 0, listOf(1, 2, 0), Repeat.Off))
+        val service = start()
+        val player = service.get().player
+        pumpUntil("hazır") { player.playbackState == Player.STATE_READY }
+        player.seekTo(player.duration)
+        player.play()
+        pumpUntil("son") { player.playbackState == Player.STATE_ENDED }
+        service.stop()
+        pumpUntil("saklama", 3_000) { stored().let { it?.index == 1 && it.positionMs == 0L } }
     }
 }

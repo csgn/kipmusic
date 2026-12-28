@@ -1,5 +1,8 @@
 package dev.kipmusic.device
 
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.test.utils.robolectric.ShadowMediaCodecConfig
 import dev.kipmusic.junk
 import dev.kipmusic.mp3
 import dev.kipmusic.pump
@@ -17,9 +20,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
+@OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class TagReaderTest {
+    @get:Rule
+    val codecs = ShadowMediaCodecConfig.withAllDefaultSupportedCodecs()
+
     @get:Rule
     val folder = TemporaryFolder()
     private val dir get() = folder.root

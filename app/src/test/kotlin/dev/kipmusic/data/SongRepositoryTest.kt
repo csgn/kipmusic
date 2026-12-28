@@ -97,4 +97,21 @@ class SongRepositoryTest {
         assertFalse(file.exists())
         assertFalse(cover.exists())
     }
+
+    @Test
+    fun `geri alinabilen silme sure boyunca bilinir`() = scope.runTest {
+        val (a, b) = listOf("a", "b").map { repo.add(song(it)) }
+        repo.delete(a)
+        assertEquals(a, repo.undoable.value)
+        advanceTimeBy(3_000)
+        repo.delete(b)
+        assertEquals(b, repo.undoable.value)
+        advanceTimeBy(3_100)
+        assertEquals(b, repo.undoable.value)
+        repo.undoDelete(b)
+        assertNull(repo.undoable.value)
+        repo.delete(b)
+        advanceTimeBy(6_100)
+        assertNull(repo.undoable.value)
+    }
 }

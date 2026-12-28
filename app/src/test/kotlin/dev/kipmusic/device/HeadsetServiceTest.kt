@@ -173,4 +173,16 @@ class HeadsetServiceTest {
         assertFalse(player.playWhenReady)
         pumpUntil("saklama") { pump { graph.store.snapshot.first() }?.list == ListRef.Favorites }
     }
+
+    @Test
+    fun `yukleme bitmeden gelen oynat karistirma ve tekrari korur`() {
+        val ids = addSongs("a", "b", "c")
+        pump { graph.store.setSnapshot(PlaybackSnapshot(ListRef.All, ids, 1, 0, listOf(1, 2, 0), Repeat.All)) }
+        val button = key(KeyEvent.KEYCODE_MEDIA_PLAY, Uri.parse("androidx://media3.session/1"))
+        running = Robolectric.buildService(PlaybackService::class.java, button).create().startCommand(0, 1)
+        pumpUntil("çalma") { player.playWhenReady && service.restored.isCompleted && player.mediaItemCount == 3 }
+        val now = assertNotNull(player.takeSnapshot(ListRef.All))
+        assertNotNull(now.shuffleOrder)
+        assertEquals(Repeat.All to 1, now.repeat to now.index)
+    }
 }

@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -27,6 +29,13 @@ import dev.kipmusic.device.Reason
 
 @Composable
 fun AddScreen(items: List<ImportItem>, onPick: () -> Unit, onBack: () -> Unit) {
+    // Android arka plandaki uygulamayı durdurabilir, ekleme yarım kalırdı.
+    val working = items.any { it is ImportItem.Working }
+    val view = LocalView.current
+    DisposableEffect(working) {
+        view.keepScreenOn = working
+        onDispose { view.keepScreenOn = false }
+    }
     LazyColumn(
         Modifier.fillMaxSize().background(Kip.Bg).windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 16.dp),
@@ -45,6 +54,7 @@ fun AddScreen(items: List<ImportItem>, onPick: () -> Unit, onBack: () -> Unit) {
                 modifier = Modifier.padding(top = 12.dp).semantics { heading() },
             )
         }
+        if (working) item { KipText(stringResource(R.string.acik_kalmali), 15.sp, color = Kip.Dim, maxLines = 3) }
         items(items) { ItemRow(it) }
     }
 }
@@ -57,6 +67,7 @@ private fun ItemRow(item: ImportItem) {
         is ImportItem.Exists -> R.string.zaten_var
         is ImportItem.Failed -> when (item.reason) {
             Reason.NotAudio -> R.string.ses_degil
+            Reason.Unsupported -> R.string.desteklenmiyor
             Reason.Unreadable -> R.string.okunamadi
             Reason.NoSpace -> R.string.yer_yok
         }

@@ -1,5 +1,8 @@
 package dev.kipmusic.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +17,7 @@ import kotlin.test.assertTrue
 
 class LibraryScreenTest : ScreenTestBase() {
     private val commands = SaidCommands()
+    private var undoable by mutableStateOf<Long?>(null)
     private val events = mutableListOf<String>()
     private val songs = listOf(
         a, song("b", "Uzun Yol", "Deniz Kolektif", 254, id = 2), song("c", "Son Kilometre", "Ara Sokak", 198, id = 3),
@@ -23,9 +27,9 @@ class LibraryScreenTest : ScreenTestBase() {
 
     private fun show(songs: List<Song>?, playing: Song? = null) = rule.setContent {
         LibraryScreen(
-            songs, PlayerUi(song = playing, playing = playing != null), commands,
+            songs, undoable, PlayerUi(song = playing, playing = playing != null), commands,
             onAdd = { events += "add" }, onOpenPlayer = { events += "player" },
-            onDelete = { events += "delete $it" }, onUndo = { events += "undo $it" },
+            onDelete = { events += "delete $it"; undoable = it }, onUndo = { events += "undo $it"; undoable = null },
             onFavorite = { id, on -> events += "favorite $id $on" },
         )
     }

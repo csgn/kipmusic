@@ -1,12 +1,14 @@
 package dev.kipmusic.device
 
 import android.content.Context
+import android.database.sqlite.SQLiteFullException
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
 import dev.kipmusic.data.Song
 import dev.kipmusic.data.SongRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,9 +37,9 @@ sealed interface ImportItem {
     data class Failed(override val name: String, val reason: Reason) : ImportItem
 }
 
-enum class Reason { NotAudio, Unreadable, NoSpace }
+enum class Reason { NotAudio, Unsupported, Unreadable, NoSpace }
 
-/** Seçilen dosyaları uygulama klasörüne kopyalar ve kütüphaneye ekler. Ekran kapansa da sürer. */
+/** Seçilen dosyaları uygulama klasörüne kopyalar ve kütüphaneye ekler. Ekran değişse de sürer. */
 class Importer(
     private val context: Context,
     private val songs: SongRepository,
@@ -51,12 +53,13 @@ class Importer(
     private val lock = Mutex()
 
     fun import(uris: List<Uri>): Job = scope.launch {
+        val working = withContext(Dispatchers.IO) { uris.map { ImportItem.Working(nameOf(it)) } }
+        _items.update { old -> working + old }
         lock.withLock {
-            val names = withContext(Dispatchers.IO) { uris.map(::nameOf) }
-            _items.update { old -> names.map { ImportItem.Working(it) } + old }
             uris.forEachIndexed { i, uri ->
-                val result = withContext(Dispatchers.IO) { importOne(uri, names[i]) }
-                _items.update { old -> old.toMutableList().also { it[i] = result } }
+                val result = withContext(Dispatchers.IO) { importOne(uri, working[i].name) }
+                // Aynı adda iki dosya olabilir, satır kimliğiyle bulunur.
+                _items.update { old -> old.map { if (it === working[i]) result else it } }
             }
         }
     }
@@ -78,6 +81,7 @@ class Importer(
                 return ImportItem.Exists(name)
             }
             val found = tags.read(temp) ?: return ImportItem.Failed(name, Reason.NotAudio)
+            if (!found.playable) return ImportItem.Failed(name, Reason.Unsupported)
             val cover = found.cover?.let { bytes ->
                 songs.coversDir.mkdirs()
                 File(songs.coversDir, hash).writeBytes(bytes)
@@ -92,11 +96,18 @@ class Importer(
                 addedAt = System.currentTimeMillis() / 1000,
             )
             if (!temp.renameTo(songs.fileOf(song))) throw IOException("Dosya yerine taşınamadı")
-            return ImportItem.Added(name, songs.add(song))
-        } catch (e: IOException) {
+            val id = try {
+                songs.add(song)
+            } catch (e: Exception) {
+                songs.deleteFiles(song)
+                throw e
+            }
+            return ImportItem.Added(name, id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Dosyayı veren uygulama her tür hatayı atabilir, diğer dosyalar yine de eklenir.
             return ImportItem.Failed(name, if (e.isNoSpace()) Reason.NoSpace else Reason.Unreadable)
-        } catch (_: SecurityException) {
-            return ImportItem.Failed(name, Reason.Unreadable)
         } finally {
             temp.delete()
         }
@@ -131,7 +142,9 @@ class Importer(
     }
 
     private fun Throwable.isNoSpace(): Boolean =
-        generateSequence(this) { it.cause }.any { it is ErrnoException && it.errno == OsConstants.ENOSPC }
+        generateSequence(this) { it.cause }.any {
+            it is SQLiteFullException || it is ErrnoException && it.errno == OsConstants.ENOSPC
+        }
 
     private companion object {
         const val TMP = ".tmp"

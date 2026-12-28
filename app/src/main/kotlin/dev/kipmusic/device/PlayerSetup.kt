@@ -3,6 +3,7 @@ package dev.kipmusic.device
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -37,15 +38,34 @@ fun buildPlayer(builder: ExoPlayer.Builder): ExoPlayer {
     return player
 }
 
-/** Açılamayan şarkıyı atlar. Arka arkaya bütün sıra bozuksa durur. */
+/** Açılamayan veya telefonun çözemediği şarkıyı atlar. Arka arkaya bütün sıra bozuksa durur. */
 class SkipBroken(private val player: Player) : Player.Listener {
     private var inARow = 0
 
-    override fun onIsPlayingChanged(isPlaying: Boolean) {
-        if (isPlaying) inARow = 0
+    /** Kendi atlaması dışındaki her geçişte sayım baştan başlar. */
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) inARow = 0
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        if (player.currentPosition > PLAYED_MS) inARow = 0
+        skip()
+    }
+
+    /** Aynı türde iki şarkı arka arkaya gelince onTracksChanged çağrılmaz, bu yüzden her durumda bakılır. */
+    override fun onEvents(player: Player, events: Player.Events) {
+        val changed = events.containsAny(
+            Player.EVENT_TRACKS_CHANGED,
+            Player.EVENT_MEDIA_ITEM_TRANSITION,
+            Player.EVENT_PLAYBACK_STATE_CHANGED,
+            Player.EVENT_PLAY_WHEN_READY_CHANGED,
+        )
+        if (!changed || !player.playWhenReady || player.playbackState != Player.STATE_READY) return
+        val tracks = player.currentTracks
+        if (tracks.containsType(C.TRACK_TYPE_AUDIO) && !tracks.isTypeSupported(C.TRACK_TYPE_AUDIO, true)) skip()
+    }
+
+    private fun skip() {
         inARow++
         if (inARow < player.mediaItemCount && player.hasNextMediaItem()) {
             player.seekToNextMediaItem()
@@ -55,9 +75,14 @@ class SkipBroken(private val player: Player) : Player.Listener {
             player.pause()
         }
     }
+
+    private companion object {
+        /** Bu kadar çalmış şarkı baştan bozuk sayılmaz. */
+        const val PLAYED_MS = 3_000L
+    }
 }
 
-/** Sıra boşsa `null`. */
+/** Sıra boşsa `null`. Sonuna kadar çalınmış sıra, sonraki açılışta baştan başlar. */
 fun Player.takeSnapshot(list: ListRef): PlaybackSnapshot? {
     if (mediaItemCount == 0) return null
     val order = if (!shuffleModeEnabled) null else {
@@ -65,11 +90,12 @@ fun Player.takeSnapshot(list: ListRef): PlaybackSnapshot? {
             currentTimeline.getNextWindowIndex(it, Player.REPEAT_MODE_OFF, true)
         }.takeWhile { it != C.INDEX_UNSET }.toList()
     }
+    val ended = playbackState == Player.STATE_ENDED
     return PlaybackSnapshot(
         list = list,
         queue = List(mediaItemCount) { getMediaItemAt(it).mediaId.toLong() },
-        index = currentMediaItemIndex,
-        positionMs = currentPosition.coerceAtLeast(0),
+        index = if (ended) order?.first() ?: 0 else currentMediaItemIndex,
+        positionMs = if (ended) 0 else currentPosition.coerceAtLeast(0),
         shuffleOrder = order,
         repeat = repeat,
     )
