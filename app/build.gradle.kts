@@ -1,0 +1,91 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room3)
+}
+
+val keystore: String? = System.getenv("KIP_KEYSTORE_FILE")
+
+android {
+    namespace = "dev.kipmusic"
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
+
+    defaultConfig {
+        applicationId = "dev.kipmusic"
+        minSdk = 29
+        targetSdk = 36
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
+        versionName = "0.1.0"
+    }
+
+    signingConfigs {
+        if (keystore != null) {
+            create("kisisel") {
+                storeFile = file(keystore)
+                storePassword = System.getenv("KIP_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KIP_KEY_ALIAS")
+                keyPassword = System.getenv("KIP_KEYSTORE_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("kisisel")
+        }
+    }
+
+    buildFeatures { compose = true }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.testLogging.exceptionFormat = TestExceptionFormat.FULL
+            it.maxHeapSize = "2g"
+            it.maxParallelForks = 3
+            it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
+            it.systemProperty(
+                "robolectric.dependency.repo.url",
+                "https://maven-central.storage-download.googleapis.com/maven2",
+            )
+        }
+    }
+}
+
+room3 { schemaDirectory("$projectDir/schemas") }
+
+dependencies {
+    implementation(project(":core"))
+
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.compose)
+    implementation(libs.coil)
+
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.session)
+    implementation(libs.media3.inspector)
+
+    implementation(libs.room3.runtime)
+    ksp(libs.room3.compiler)
+    implementation(libs.datastore)
+    implementation(libs.coroutines.android)
+
+    debugImplementation(libs.compose.ui.test.manifest)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test)
+    testImplementation(kotlin("test"))
+    testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.test.core)
+    testImplementation(libs.test.junit)
+    testImplementation(libs.media3.test)
+    testImplementation(libs.media3.test.core)
+    testImplementation(libs.coroutines.test)
+}

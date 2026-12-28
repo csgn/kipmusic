@@ -1,0 +1,47 @@
+name: APK
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Testler
+        run: ./gradlew :core:test :app:testDebugUnitTest
+      - name: APK
+        env:
+          KIP_KEYSTORE_BASE64: ${{ secrets.KIP_KEYSTORE_BASE64 }}
+          KIP_KEYSTORE_PASSWORD: ${{ secrets.KIP_KEYSTORE_PASSWORD }}
+          KIP_KEY_ALIAS: ${{ secrets.KIP_KEY_ALIAS }}
+        run: |
+          if [ -n "$KIP_KEYSTORE_BASE64" ]; then
+            export KIP_KEYSTORE_FILE="$RUNNER_TEMP/kipmusic.jks"
+            echo "$KIP_KEYSTORE_BASE64" | base64 -d > "$KIP_KEYSTORE_FILE"
+            ./gradlew :app:assembleRelease --no-configuration-cache
+          else
+            echo "::warning::İmza anahtarı yok. Deneme APK'sı üretiliyor, sonraki sürüm bunun üstüne kurulamaz."
+            ./gradlew :app:assembleDebug
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: kipmusic-apk
+          path: app/build/outputs/apk/*/*.apk
+          if-no-files-found: error
+      - name: Test raporu
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-raporu
+          path: "*/build/reports/tests"
