@@ -52,7 +52,7 @@ class TabletTest : ScreenTestBase() {
     @Test
     @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-xhdpi")
     fun `home screen on a tablet`() {
-        phone(bare = true) { HomeScreen(5, null, null, false, PlayerUi(), { _, _ -> }, {}) }
+        phone(bare = true) { HomeScreen(5, null, HERE, null, null, PlayerUi(), { _, _ -> }, {}) }
         rule.shot("Tablet")
     }
 

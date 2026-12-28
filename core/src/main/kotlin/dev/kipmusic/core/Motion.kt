@@ -146,7 +146,7 @@ public class Motion {
         private set
 
     /** Distance covered in scene units. */
-    public var distance: Double = 140.0
+    public var distance: Double = START
         private set
     public var time: Double = 0.0
         private set
@@ -175,4 +175,9 @@ public class Motion {
 
     /** The ground flowing in one second. */
     public val groundPerSec: Double get() = table(kmh, StrideLength) * 1.12 * table(kmh, Cadence) / 120
+
+    public companion object {
+        /** The distance at the first picture. */
+        public const val START: Double = 140.0
+    }
 }

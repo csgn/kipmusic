@@ -23,6 +23,24 @@ class WeatherTest {
     }
 
     @Test
+    fun `the coming hours are read`() = runTest {
+        var asked = ""
+        val sky = WeatherClient {
+            asked = it
+            """{"current":{"temperature_2m":14,"weather_code":0},"hourly":{"time":[3600,7200,10800],"temperature_2m":[14.2,null,9],"weather_code":[0,3,61]}}"""
+        }.now(41.0, 29.0)
+        assertEquals(listOf(SkyHour(3600, Weather.Clear, 14.2), SkyHour(10800, Weather.Rain, 9.0)), sky?.hours)
+        assertTrue("hourly=temperature_2m,weather_code" in asked && "timeformat=unixtime" in asked, asked)
+    }
+
+    @Test
+    fun `the next wet stretch is found`() {
+        fun hours(vararg w: Weather) = w.mapIndexed { i, it -> SkyHour(i * 3600L, it, 10.0) }
+        assertEquals(Wet(Weather.Rain, 3600, 10800), hours(Weather.Clear, Weather.Rain, Weather.Storm, Weather.Cloud, Weather.Snow).nextWet())
+        assertNull(hours(Weather.Clear, Weather.Fog).nextWet())
+    }
+
+    @Test
     fun `without internet or with a broken answer the weather is unknown`() = runTest {
         assertNull(WeatherClient { throw IOException() }.now(41.0, 29.0))
         assertNull(WeatherClient { "<html>" }.now(41.0, 29.0))

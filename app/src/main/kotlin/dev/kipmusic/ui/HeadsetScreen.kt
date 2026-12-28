@@ -35,7 +35,7 @@ fun HeadsetScreen(map: HeadsetMap, onChange: (HeadsetMap) -> Unit, onBack: () ->
     Column(
         Modifier
             .fillMaxSize()
-            .background(Kip.Bg)
+            .ground()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 14.dp),

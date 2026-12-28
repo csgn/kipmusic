@@ -180,7 +180,7 @@ private fun ThemeSwatch(theme: KeyTheme, label: String, on: Boolean, onClick: ()
 
 /** Result of the finished run. [runs] is every run, streak and medals are computed from them. */
 @Composable
-fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals: () -> Unit, onMemory: () -> Unit, onNew: () -> Unit) {
+fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals: () -> Unit, onMemory: () -> Unit, onNew: () -> Unit, onHome: () -> Unit) {
     val fmt = LocalFmt.current
     val before = runs.filter { it.id != run.id && it.startUtc <= run.startUtc }
     val fresh = newMedals(before.map { it.facts }, (before + run).map { it.facts })
@@ -192,7 +192,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         else -> stringResource(R.string.goal_part, percent)
     }
     val pauses = if (breathers.isEmpty()) null else stringResource(R.string.breaks_n, breathers.size, timeText(breathers.sumOf { it.durationSec }))
-    BoxWithConstraints(Modifier.fillMaxSize().background(Kip.Bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground()) {
         // On a short screen the picture gives way, so the medal below it is never cut.
         val picture = (maxHeight - 480.dp).coerceIn(120.dp, 250.dp / sizeScale())
         Column {
@@ -212,8 +212,11 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
             }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp)) {
-            BigPill(stringResource(R.string.open_memory), onMemory, height = 64.dp)
-            BigPill(stringResource(R.string.new_run), onNew, background = Kip.Card2, height = 56.dp)
+            BigPill(stringResource(R.string.go_home), onHome, height = 64.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                BigPill(stringResource(R.string.open_memory), onMemory, Modifier.weight(1f), Kip.Card2, 56.dp)
+                BigPill(stringResource(R.string.new_run), onNew, Modifier.weight(1f), Kip.Card2, 56.dp)
+            }
         }
         }
     }

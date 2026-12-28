@@ -1,5 +1,15 @@
 package dev.kipmusic.ui
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -80,7 +90,8 @@ fun MedalsScreen(runs: List<Run>, onStory: () -> Unit, onGoals: () -> Unit) {
             }
         }
         StreakCard(facts.filter { it.counts }.map { it.day })
-        Row(
+        // A week without a run has nothing to review.
+        if (facts.ranIn(fmt.thisWeek.minusWeeks(1))) Row(
             Modifier.fillMaxWidth().heightIn(min = 58.dp).key(background = Kip.Warm, onClick = onStory).padding(horizontal = 16.dp),
             Arrangement.SpaceBetween, Alignment.CenterVertically,
         ) {
@@ -211,7 +222,57 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.medal(color: Color)
 
 private val PageColors = listOf(Kip.Warm, Color(0xFF6E97FF), Color.Black, Kip.Yellow, Kip.Card)
 
-/** Last week in review, five pages. */
+/** There is something to review in the week starting on [start]. */
+fun List<dev.kipmusic.core.RunFacts>.ranIn(start: LocalDate): Boolean = any { it.counts && it.day >= start && it.day < start.plusWeeks(1) }
+
+/** The review of [week] was not opened yet. */
+fun dev.kipmusic.data.Settings.reviewReady(facts: List<dev.kipmusic.core.RunFacts>, week: LocalDate) = seenWeek != week.toString() && facts.ranIn(week)
+
+/** The review of [week] was not announced yet. */
+fun dev.kipmusic.data.Settings.reviewNews(facts: List<dev.kipmusic.core.RunFacts>, week: LocalDate) = toldWeek != week.toString() && reviewReady(facts, week)
+
+/** Announces last week's review when the app opens. The distance counts up. */
+@Composable
+fun RecapCard(week: Week, onSee: () -> Unit, onLater: () -> Unit) {
+    val fmt = LocalFmt.current
+    val animated = LocalAnimated.current
+    val opening = LocalOpening.current
+    val count = remember { Animatable(if (animated) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        if (!animated) return@LaunchedEffect
+        delay(250)
+        count.animateTo(1f, tween(1_100, easing = FastOutSlowInEasing))
+    }
+    BackHandler(!opening.leaving, onLater)
+    val ink = readableOn(Kip.Warm)
+    // Taking the touches is enough to keep them from the home screen below.
+    Box(Modifier.fillMaxSize().leaving(opening.leaving).graphicsLayer { translationY = size.height * (1 - opening.part()).coerceAtLeast(0f) }.background(Kip.Warm).pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }) {
+        Column(Modifier.fillMaxSize().padding(horizontal = 18.dp, vertical = 16.dp)) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).semantics(true) { liveRegion = LiveRegionMode.Polite }) {
+                KipText(fmt.week(week.start), 17.sp, 600, ink, modifier = Modifier.padding(top = 10.dp))
+                KipText(stringResource(R.string.recap_here), 44.sp, 700, ink, maxLines = 3, modifier = Modifier.padding(top = 6.dp).semantics { heading() })
+                val number = fmt.distance(week.meters * count.value)
+                KipText(number, if (fmt.distance(week.meters).length > 4) 92.sp else 116.sp, 700, ink, modifier = Modifier.padding(top = 26.dp))
+                KipText(fmt.units.distanceName, 34.sp, 700, ink)
+                KipText(stringResource(R.string.runs_distance, week.count, fmt.duration(week.seconds)), 20.sp, 600, ink, maxLines = 2, modifier = Modifier.padding(top = 16.dp))
+                val most = week.days.max()
+                Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 12.dp).height(96.dp).clearAndSetSemantics {}, Arrangement.spacedBy(8.dp), Alignment.Bottom) {
+                    week.days.forEachIndexed { i, meters ->
+                        Column(Modifier.weight(1f), Arrangement.Bottom, Alignment.CenterHorizontally) {
+                            Box(Modifier.fillMaxWidth().height((meters / most * 66 * count.value).dp.coerceAtLeast(4.dp)).clip(RoundedCornerShape(6.dp)).background(ink.copy(alpha = if (meters > 0) 1f else .3f)))
+                            KipText(fmt.weekday(week.start.plusDays(i.toLong())), 15.sp, 700, ink, modifier = Modifier.padding(top = 6.dp))
+                        }
+                    }
+                }
+            }
+            BigPill(stringResource(R.string.recap_see), onSee, background = Color.White)
+            BigPill(stringResource(R.string.later), onLater, Modifier.padding(top = 8.dp), Color.Black)
+        }
+        if (animated) Splash(week.start.dayOfYear)
+    }
+}
+
+/** Last week in review. Pages with nothing to show are left out. */
 @Composable
 fun WeekStoryScreen(
     week: Week, photo: Media?, photoRun: Run?, songs: List<Pair<Play, Int>>, weekMeters: Double,
@@ -219,10 +280,12 @@ fun WeekStoryScreen(
 ) {
     val fmt = LocalFmt.current
     var page by rememberSaveable { mutableIntStateOf(0) }
+    val pages = PageColors.indices.filter { (it != 2 || photo != null) && (it != 3 || songs.isNotEmpty()) }
+    val place = pages.indexOfLast { it <= page }
     val back = PageColors[page]
     val ink = readableOn(back)
-    val last = page == PageColors.lastIndex
-    fun move(by: Int) { page = (page + by).coerceIn(0, PageColors.lastIndex) }
+    val last = place == pages.lastIndex
+    fun move(by: Int) { page = pages[(place + by).coerceIn(pages.indices)] }
     val swipe by rememberUpdatedState(::move)
     Box(
         Modifier.fillMaxSize().background(back).pointerInput(Unit) {
@@ -233,7 +296,7 @@ fun WeekStoryScreen(
         if (page == 2 && photo != null) MediaImage(photo, Modifier.fillMaxWidth().padding(bottom = 230.dp).fillMaxSize())
         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 13.dp).clearAndSetSemantics {}, Arrangement.spacedBy(4.dp)) {
-                repeat(5) { Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(ink.copy(alpha = if (it <= page) 1f else .3f))) }
+                repeat(pages.size) { Box(Modifier.weight(1f).height(4.dp).clip(CircleShape).background(ink.copy(alpha = if (it <= place) 1f else .3f))) }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Box(Modifier.heightIn(min = 34.dp).clip(CircleShape).background(Kip.Card2).padding(horizontal = 14.dp), Alignment.Center) { KipText(fmt.week(week.start), 15.sp, 600) }

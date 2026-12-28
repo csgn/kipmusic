@@ -1,5 +1,7 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clipToBounds
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -94,7 +96,7 @@ fun Modifier.key(label: String? = null, shape: Shape = CircleShape, background: 
 /** Main column of a screen, scrolls when it does not fit. */
 @Composable
 fun Page(modifier: Modifier = Modifier, gap: Dp = 8.dp, content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxSize().background(Kip.Bg).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 16.dp)
+    Modifier.fillMaxSize().ground().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 16.dp)
         .then(modifier),
     Arrangement.spacedBy(gap), content = content,
 )
@@ -238,15 +240,18 @@ fun Stat(icon: ImageVector, value: String, label: String, modifier: Modifier = M
 /** Panel opening from the bottom. Closes by touching outside or with the back key. [below] is the room left under it. [footer] stays in place while the rest scrolls. */
 @Composable
 fun Sheet(title: String, onClose: () -> Unit, below: Dp = 0.dp, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    BackHandler(onBack = onClose)
+    val opening = LocalOpening.current
+    BackHandler(!opening.leaving, onClose)
     val close = stringResource(R.string.close)
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().clipToBounds().leaving(opening.leaving)) {
         Box(
-            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .6f))
+            Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = .6f * opening.part().coerceIn(0f, 1f)) }
                 .clickable(remember { MutableInteractionSource() }, null, onClick = onClose).semantics { contentDescription = close },
         )
         Column(
-            Modifier.align(Alignment.BottomCenter).padding(top = 48.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+            Modifier.align(Alignment.BottomCenter).padding(top = 48.dp).fillMaxWidth()
+                // The spring may pass its end a little, the panel does not leave the lower edge then.
+                .graphicsLayer { translationY = size.height * (1 - opening.part()).coerceAtLeast(0f) }.clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(Kip.Card).clickable(remember { MutableInteractionSource() }, null) {}
                 .padding(bottom = below),
         ) {
@@ -264,7 +269,7 @@ fun Sheet(title: String, onClose: () -> Unit, below: Dp = 0.dp, footer: (@Compos
 
 @Composable
 fun UndoBar(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) = Row(
-    modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Kip.Card3)
+    modifier.popped().padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Kip.Card3)
         .padding(start = 18.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {

@@ -1,5 +1,25 @@
 package dev.kipmusic.ui
 
+import kotlin.math.PI
+import androidx.compose.ui.zIndex
+import dev.kipmusic.ui.scene.Part
+import kotlin.math.sin
+import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.util.lerp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import dev.kipmusic.ui.scene.panelGround
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -92,19 +112,24 @@ fun RunScreen(
 private fun RunView(
     run: RunNow, mode: RunMode, player: PlayerUi, listName: String, commands: PlayerCommands, weather: String, fix: String?,
     voice: PodcastNow?, duck: Int, does: RunActions,
-) = BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val top = max(12.dp, topBar() + 4.dp)
     val bottom = bottomBar()
     val scene = LocalScene.current
     val size = sizeScale()
-    if (mode != RunMode.Normal) return@BoxWithConstraints FullScreen(run, mode, player, commands, does, top, bottom, maxHeight)
-    val stage = maxHeight - RUN_PANEL * size - bottom
-    Column {
-        Box(Modifier.fillMaxWidth().height(stage).clip(RoundedCornerShape(bottomStart = 44.dp, bottomEnd = 44.dp))) {
-            SideView(scene, 150f + (stage.value - 702f), Modifier.fillMaxSize())
-            Sized { RunOverlay(run, player, listName, commands, weather, fix, voice, duck, does, top / size) }
+    // The panel below sinks out of sight, the keys of the two layouts fade into each other.
+    val full by animateFloatAsState(if (mode == RunMode.Normal) 0f else 1f, if (LocalAnimated.current) tween(420, easing = FastOutSlowInEasing) else snap(), label = "full")
+    val tall = maxHeight
+    val stage = tall - RUN_PANEL * size - bottom
+    var touch by remember { mutableIntStateOf(0) }
+    Box(Modifier.fillMaxSize().clipToBounds().pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); touch++ } } }) {
+        SideView(scene, lerp(150f + (stage.value - 702f), 200f + (tall.value - 844f), full), Modifier.fillMaxSize())
+        Box(Modifier.fillMaxSize().panelGround(scene, tall - stage, full))
+        if (full < 1) Box(Modifier.offset(y = lerp(stage, tall, full)).leaving(mode != RunMode.Normal)) { Sized { RunPanel(run, does.pause, Modifier.height(RUN_PANEL)) } }
+        Box(Modifier.fillMaxWidth().height(lerp(stage, tall, full))) {
+            Popup(mode == RunMode.Normal) { Box(Modifier.popped(0f)) { Sized { RunOverlay(run, player, listName, commands, weather, fix, voice, duck, does, top / size, touch) } } }
+            Popup(mode.takeIf { it != RunMode.Normal }) { Box(Modifier.popped(0f)) { FullScreen(run, it, player, commands, does, top, bottom) } }
         }
-        Sized { RunPanel(run, does.pause, Modifier.height(RUN_PANEL)) }
     }
 }
 
@@ -112,7 +137,7 @@ private fun RunView(
 @Composable
 fun RunPanel(run: RunNow, onPause: () -> Unit, modifier: Modifier) {
     val fmt = LocalFmt.current
-    Column(modifier.fillMaxWidth().background(Color.Black).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(10.dp)) {
         val percent = run.percent
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             KipText(goalText(run), 16.sp, 600)
@@ -163,7 +188,7 @@ private fun SideKey(icon: ImageVector, label: String, size: Dp, onClick: () -> U
 @Composable
 private fun RunOverlay(
     run: RunNow, player: PlayerUi, listName: String, commands: PlayerCommands, weather: String, fix: String?, voice: PodcastNow?, duck: Int,
-    does: RunActions, top: Dp,
+    does: RunActions, top: Dp, touch: Int,
 ) = Box(Modifier.fillMaxSize()) {
     val ink = Color(LocalScene.current.skyInk)
     val song = player.song
@@ -171,6 +196,14 @@ private fun RunOverlay(
     // The finish key stays visible during a break.
     LaunchedEffect(voice == null, run.paused) { panel = voice != null && !run.paused }
     var ending by remember(run.paused) { mutableStateOf(false) }
+    val mode by rememberUpdatedState(does.mode)
+    val leaving = LocalOpening.current.leaving
+    // Left alone, the run fills the screen. A break or an open panel waits for an answer.
+    LaunchedEffect(touch, run.paused, panel, ending, leaving) {
+        if (run.paused || panel || ending || leaving) return@LaunchedEffect
+        delay(IDLE_MS)
+        mode(RunMode.Full)
+    }
     val full = stringResource(R.string.full_screen)
     // Touching an empty spot switches to full screen.
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { does.mode(RunMode.Full) }.semantics { contentDescription = full })
@@ -193,8 +226,10 @@ private fun RunOverlay(
     val side = top + 152.dp
     val change = stringResource(R.string.edit_scene, weather)
     Column(Modifier.padding(start = 14.dp).offset(y = side), Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.height(44.dp).key(change, RoundedCornerShape(Kip.SmallCorner), Kip.Side, does.scene).padding(horizontal = 16.dp), Alignment.Center) {
-            KipText(weather, 16.sp, 600, readableOn(Kip.Side))
+        val scene = LocalScene.current
+        // The weather pictures are drawn for this gray and not for the colour of the theme.
+        Box(Modifier.size(44.dp).key(change, RoundedCornerShape(Kip.SmallCorner), Color(0xFF4A4F5B), does.scene), Alignment.Center) {
+            Part(scene, "i-wx-${scene.weather.name.lowercase()}", ICON_BOX, Modifier.size(38.dp))
         }
         // Opens whatever is missing, so the run can still be measured from here on.
         if (fix != null) Row(
@@ -219,16 +254,14 @@ private fun RunOverlay(
         }
     }
     Box(Modifier.align(Alignment.BottomCenter).padding(14.dp)) {
-        when {
-            panel && voice != null -> VoicePanel(voice, duck, does) { panel = false }
-            run.paused -> BreakKeys(player, commands::toggle, { ending = true }, does)
-            else -> MusicKeys(player, commands, does.music, 92.dp, 108.dp)
-        }
+        Popup(voice.takeIf { panel }) { Box(Modifier.popped()) { VoicePanel(it, duck, does) { panel = false } } }
+        Popup(run.paused && !(panel && voice != null)) { Box(Modifier.popped()) { BreakKeys(player, commands::toggle, { ending = true }, does) } }
+        Popup(!run.paused && !(panel && voice != null)) { Box(Modifier.popped()) { MusicKeys(player, commands, does.music, 92.dp, 108.dp) } }
     }
-    if (ending) Sheet(stringResource(R.string.ask_finish_run), { ending = false }) {
+    Popup(ending) { Sheet(stringResource(R.string.ask_finish_run), { ending = false }) {
         BigPill(stringResource(R.string.finish_run), does.finish)
         BigPill(stringResource(R.string.cancel), { ending = false }, background = Kip.Card3)
-    }
+    } }
 }
 
 /** Fades the rain and snow behind the writing at the top. */
@@ -254,7 +287,7 @@ private fun MusicKeys(player: PlayerUi, commands: PlayerCommands, onAdd: () -> U
         player.playing -> KipIcons.Pause to R.string.pause_music
         else -> KipIcons.Play to R.string.play_music
     }
-    WideKey(icon, stringResource(text), main, Kip.Main) { if (has) commands.toggle() else onAdd() }
+    WideKey(icon, stringResource(text), main, Kip.Main, has && player.playing) { if (has) commands.toggle() else onAdd() }
     // Without music there is nothing to skip.
     if (has) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         for ((key, label, act) in listOf(
@@ -266,8 +299,8 @@ private fun MusicKeys(player: PlayerUi, commands: PlayerCommands, onAdd: () -> U
 }
 
 @Composable
-private fun WideKey(icon: ImageVector, text: String, height: Dp, background: Color, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().height(height).key(shape = RoundedCornerShape(Kip.BigCorner), background = background, onClick = onClick).padding(horizontal = 14.dp),
+private fun WideKey(icon: ImageVector, text: String, height: Dp, background: Color, dancing: Boolean = false, onClick: () -> Unit) = Row(
+    Modifier.fillMaxWidth().height(height).bars(dancing, background).key(shape = RoundedCornerShape(Kip.BigCorner), background = background, onClick = onClick).padding(horizontal = 14.dp),
     Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
 ) {
     val ink = readableOn(background)
@@ -275,11 +308,45 @@ private fun WideKey(icon: ImageVector, text: String, height: Dp, background: Col
     KipText(text, 26.sp, 700, ink, maxLines = 2, modifier = Modifier.weight(1f, false))
 }
 
+/** The most the sound bars rise above their key. */
+private val BARS = 40.dp
+
+/** Sound bars growing out of the upper edge of a key of the colour [ink] while music plays. They are decoration and do not measure the music. */
+@Composable
+private fun Modifier.bars(on: Boolean, ink: Color): Modifier {
+    val animated = LocalAnimated.current
+    val rise by animateFloatAsState(if (on) 1f else 0f, if (animated) tween(350) else snap(), label = "bars")
+    var time by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(on, animated) {
+        if (!on || !animated) return@LaunchedEffect
+        val start = withInfiniteAnimationFrameMillis { it } - (time * 1_000).toLong()
+        while (true) withInfiniteAnimationFrameMillis { time = (it - start) / 1_000f }
+    }
+    return drawBehind {
+        if (rise <= 0) return@drawBehind
+        val step = 11.dp.toPx()
+        val wide = 5.dp.toPx()
+        // Only the straight part of the edge carries bars, not the round corners.
+        val corner = Kip.BigCorner.toPx() * .8f
+        val count = ((size.width - 2 * corner + step - wide) / step).toInt()
+        val left = (size.width - (count - 1) * step - wide) / 2
+        for (i in 0 until count) {
+            // Three waves of unlike speeds, so no bar repeats its neighbour.
+            val wave = sin(time * 5.2f + i * .7f) * .45f + sin(time * 8.3f + i * 2.1f) * .35f + sin(time * 3.1f - i * .33f) * .2f
+            // Lower towards both ends, so the row joins the key softly.
+            val hill = sin(PI.toFloat() * (i + 1) / (count + 1))
+            val tall = BARS.toPx() * (.15f + .85f * (.5f + wave / 2)) * (.35f + .65f * hill) * rise
+            // The foot goes on below the edge, so the round corners of the key leave no gap.
+            drawRoundRect(ink, Offset(left + i * step, -tall), Size(wide, tall + 16.dp.toPx()), CornerRadius(wide / 2))
+        }
+    }
+}
+
 @Composable
 private fun BreakKeys(player: PlayerUi, onToggle: () -> Unit, onEnd: () -> Unit, does: RunActions) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val ink = readableOn(Kip.Side)
     val shape = RoundedCornerShape(Kip.BigCorner)
-    WideKey(KipIcons.Play, stringResource(R.string.continue_run), 92.dp, Kip.Accent, does.resume)
+    WideKey(KipIcons.Play, stringResource(R.string.continue_run), 92.dp, Kip.Accent, onClick = does.resume)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         val label = stringResource(if (player.playing) R.string.pause_music else R.string.play_music)
         Column(
@@ -348,7 +415,7 @@ fun RowScope.VolumeRow(label: String, value: Int, onChange: (Int) -> Unit) {
 }
 
 @Composable
-private fun FullScreen(run: RunNow, mode: RunMode, player: PlayerUi, commands: PlayerCommands, does: RunActions, top: Dp, bottom: Dp, height: Dp) {
+private fun FullScreen(run: RunNow, mode: RunMode, player: PlayerUi, commands: PlayerCommands, does: RunActions, top: Dp, bottom: Dp) {
     val ink = Color(LocalScene.current.skyInk)
     val locked = mode == RunMode.Locked
     var shown by remember(mode) { mutableStateOf(true) }
@@ -366,7 +433,6 @@ private fun FullScreen(run: RunNow, mode: RunMode, player: PlayerUi, commands: P
         Modifier.fillMaxSize()
             .clickable(remember { MutableInteractionSource() }, null) { shown = run.paused || !shown }.semantics { contentDescription = label },
     ) {
-        SideView(LocalScene.current, 200f + (height.value - 844f), Modifier.fillMaxSize())
         Sized { FullKeys(run, locked, shown, player, commands, does, top / sizeScale(), bottom / sizeScale(), ink) { touch++ } }
     }
 }
@@ -403,8 +469,8 @@ private fun FullKeys(
                         SideKey(KipIcons.Lock, stringResource(R.string.lock_screen), 60.dp, { does.mode(RunMode.Locked) })
                     }
                     Column(Modifier.align(Alignment.BottomCenter), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                        if (run.paused) WideKey(KipIcons.Play, stringResource(R.string.continue_run), 92.dp, Kip.Accent, does.resume)
-                        else Pill(stringResource(R.string.pause_run), { does.pause(); does.mode(RunMode.Normal) }, Modifier.heightIn(min = 60.dp), Kip.Side, KipIcons.Pause)
+                        if (run.paused) WideKey(KipIcons.Play, stringResource(R.string.continue_run), 92.dp, Kip.Accent, onClick = does.resume)
+                        else Pill(stringResource(R.string.pause_run), { does.pause(); does.mode(RunMode.Normal) }, Modifier.zIndex(1f).heightIn(min = 60.dp), Kip.Side, KipIcons.Pause)
                         MusicKeys(player, Touching(commands, onTouch), does.music, 116.dp, 124.dp)
                     }
                 }
@@ -414,6 +480,9 @@ private fun FullKeys(
 }
 
 const val HIDE_MS = 4_000L
+
+/** An untouched run goes to full screen after this long. */
+const val IDLE_MS = 20_000L
 
 /** Pressing a key restarts the time until hiding. */
 private class Touching(private val real: PlayerCommands, private val touched: () -> Unit) : PlayerCommands by real {
@@ -430,16 +499,17 @@ fun Countdown(left: Int, onCancel: () -> Unit) = CompositionLocalProvider(LocalP
 private const val HEAD = 105f
 
 @Composable
-private fun CountdownView(left: Int, onCancel: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+private fun CountdownView(left: Int, onCancel: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val top = topBar()
     val bottom = bottomBar()
     val scene = LocalScene.current
     val label = stringResource(R.string.countdown, left)
     val size = sizeScale()
     val stage = maxHeight - RUN_PANEL * size - bottom
-    Box(Modifier.fillMaxWidth().height(stage).clip(RoundedCornerShape(bottomStart = 44.dp, bottomEnd = 44.dp))) {
-        val offset = 150f + (stage.value - 702f)
-        SideView(scene, offset, Modifier.fillMaxSize())
+    val offset = 150f + (stage.value - 702f)
+    SideView(scene, offset, Modifier.fillMaxSize())
+    Box(Modifier.fillMaxSize().panelGround(scene, maxHeight - stage))
+    Box(Modifier.fillMaxWidth().height(stage)) {
         // On a short screen the runner stands higher, the digit shrinks to stay above the head.
         val digit = ((HEAD + offset - top.value - 16f) / 1.02f / LocalDensity.current.fontScale).coerceIn(60f, 230f)
         Box(

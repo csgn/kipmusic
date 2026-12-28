@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.data.TurnPace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -61,21 +62,21 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
         LinkRow(stringResource(R.string.time_place), "${worldName(world, s)}, ${stringResource(if (s.h12) R.string.clock_12 else R.string.clock_24)}", { onOpen(Screen.Time) })
         val language = LanguageNames[s.language.ifEmpty { localeOf("").language }]
         LinkRow(stringResource(R.string.language), if (s.language.isEmpty()) "${stringResource(R.string.phone_language)}, $language" else language.orEmpty(), { onOpen(Screen.Language) })
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2).padding(horizontal = 18.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) {
-                KipText(stringResource(R.string.animations), 17.sp, 600)
-                KipText(stringResource(if (animated) R.string.on else R.string.off), 14.sp, color = Kip.Dim)
-            }
-            Toggle(animated, stringResource(R.string.animations)) { on -> change { it.copy(animation = on) } }
+        ToggleRow(stringResource(R.string.animations), stringResource(if (animated) R.string.on else R.string.off), animated) { on -> change { it.copy(animation = on) } }
+        ToggleRow(stringResource(R.string.first_person), stringResource(if (s.firstPerson) R.string.first_person_on else R.string.first_person_off), s.firstPerson) { on ->
+            change { it.copy(firstPerson = on) }
         }
         UnitRow(
             stringResource(R.string.size),
             listOf(ScreenSize.Small to stringResource(R.string.small), ScreenSize.Medium to stringResource(R.string.medium), ScreenSize.Large to stringResource(R.string.large)),
             s.size,
         ) { v -> change { it.copy(size = v) } }
+        // Without animations there is no turn to set.
+        if (animated) UnitRow(
+            stringResource(R.string.turn_pace),
+            listOf(TurnPace.Slow to stringResource(R.string.slow), TurnPace.Normal to stringResource(R.string.normal), TurnPace.Fast to stringResource(R.string.fast)),
+            s.turnPace,
+        ) { v -> change { it.copy(turnPace = v) } }
         LinkRow(stringResource(R.string.character_theme), stringResource(R.string.character_theme_sub), { onOpen(Screen.Wardrobe) })
         LinkRow(stringResource(R.string.goals), stringResource(R.string.goals_sub), { onOpen(Screen.Goals) })
         LinkRow(stringResource(R.string.headset_keys), stringResource(R.string.headset_keys_sub), { onOpen(Screen.Headset) })
@@ -84,7 +85,19 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
 }
 
 @Composable
-private fun worldName(world: World, s: Settings) = s.city?.let { LocalResources.current.getStringArray(R.array.cities)[it.ordinal] } ?: world.name
+fun worldName(world: World, s: Settings) = s.city?.let { LocalResources.current.getStringArray(R.array.cities)[it.ordinal] } ?: world.name
+
+@Composable
+private fun ToggleRow(name: String, text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2).padding(horizontal = 18.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        KipText(name, 17.sp, 600, maxLines = 2)
+        KipText(text, 14.sp, color = Kip.Dim, maxLines = 2)
+    }
+    Toggle(on, name, onChange)
+}
 
 @Composable
 private fun <T> UnitRow(name: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) = Row(
@@ -252,9 +265,9 @@ fun BackupScreen(state: BackupState, running: Boolean, onWrite: () -> Unit, onRe
         if (busy) Hint(stringResource(R.string.keep_app_open))
         if (running) Hint(stringResource(R.string.not_during_run))
     }
-    if (asking) Sheet(stringResource(R.string.restore_backup), { asking = false }) {
+    Popup(asking) { Sheet(stringResource(R.string.restore_backup), { asking = false }) {
         Hint(stringResource(R.string.restore_question))
         BigPill(stringResource(R.string.replace_restore), { asking = false; onRestore() }, background = Kip.Error)
         BigPill(stringResource(R.string.cancel), { asking = false }, background = Kip.Card3)
-    }
+    } }
 }

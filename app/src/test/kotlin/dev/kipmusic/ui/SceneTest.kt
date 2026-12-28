@@ -25,6 +25,7 @@ import dev.kipmusic.ui.scene.SideView
 import dev.kipmusic.ui.scene.TurnView
 import dev.kipmusic.ui.scene.vals
 import org.junit.Test
+import kotlin.test.assertTrue
 import kotlin.test.assertEquals
 
 /** The drawings are compared with the design by eye. Here every place is checked to draw without errors. */
@@ -72,7 +73,6 @@ class SceneTest : ScreenTestBase() {
         rule.shot("Selfie")
         state.look = Look().with(Pick.Top, 8).with(Dye.Top, 0xFFD23F).with(Pick.Hair, 3).with(Pick.Head, 0).with(Pick.Sex, 0).with(Pick.Glass, 1)
         state.stage = Stage(Place.Forest)
-        state.running = true
         state.motion.snap(10.6)
         rule.waitForIdle()
         rule.shot("Selfie-2")
@@ -89,6 +89,56 @@ class SceneTest : ScreenTestBase() {
         repeat(4) { state.step(.05) }
         val after = picture()
         return before.indices.count { before[it] != after[it] }
+    }
+
+    /** Behind the phone only the shore once moved in the speed trial, the palms and the trees stood still. */
+    @Test
+    fun `everything beside the road passes by at any speed`() {
+        state.stage = Stage(Place.City, Weather.Clear, DayPart.Day)
+        val camera = androidx.compose.runtime.mutableStateOf<@androidx.compose.runtime.Composable () -> Unit>({})
+        rule.setContent { camera.value() }
+        state.speed = 12.0
+        state.motion.snap(12.0)
+        val still = mutableListOf<String>()
+        for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
+            "eye" to { EyeView(state, Modifier.fillMaxSize()) }, "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
+        )) for (place in listOf(Place.City, Place.Forest, Place.Desert)) {
+            camera.value = view
+            state.stage = Stage(place, Weather.Clear, DayPart.Day)
+            val moving = change()
+            if (moving < 3000) still += "$name $place $moving"
+        }
+        assertEquals(emptyList(), still)
+    }
+
+    @Test
+    fun `the view does not jump when the runner stops`() {
+        state.stage = Stage(Place.Beach, Weather.Clear, DayPart.Day)
+        rule.setContent { EyeView(state, Modifier.fillMaxSize()) }
+        state.speed = 12.0
+        state.motion.snap(12.0)
+        repeat(60) { state.step(.05) }
+        val before = picture()
+        rule.shot("Eye-running")
+        state.speed = 0.0
+        state.motion.snap(0.0)
+        state.step(0.0)
+        val after = picture()
+        // The bob of the steps ends, the palms stay where they were.
+        val changed = before.indices.count { before[it] != after[it] }
+        assertTrue(changed < before.size / 12, "$changed of ${before.size}")
+    }
+
+    @Test
+    fun `clouds ahead drift`() {
+        state.stage = Stage(Place.Desert, Weather.Cloud, DayPart.Day)
+        state.speed = 0.0
+        state.motion.snap(0.0)
+        rule.setContent { BackView(state, 400f, Modifier.fillMaxSize()) }
+        val before = picture()
+        repeat(20) { state.step(.05) }
+        val after = picture()
+        assertTrue(before.indices.count { before[it] != after[it] } > 200)
     }
 
     /** The rain behind the phone once stood still while the rain of the side camera fell. */

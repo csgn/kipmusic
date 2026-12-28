@@ -1,5 +1,7 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.ui.scene.SceneState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -44,16 +46,18 @@ class LibraryScreenTest : ScreenTestBase() {
     ) + List(5) { song("x$it", "Shoreline $it", "Sea Collective", 200, id = 8L + it) }
 
     private fun show(songs: List<Song>?, playing: Song? = null) = rule.setContent {
-        LibraryScreen(
-            songs?.let { Music(it, lists) }, undoable, PlayerUi(song = playing, playing = playing != null), commands,
-            LibraryActions(
-                add = { events += "add" }, openPlayer = { events += "player" }, openList = { events += "open ${it.name}" },
-                delete = { events += "delete $it"; undoable = it }, undo = { events += "undo $it"; undoable = null },
-                favorite = { id, on -> events += "favorite $id $on" }, setTag = { song, tag, on -> events += "tag $song $tag $on" },
-                newTag = { song, name -> events += "newtag $song $name" }, setAlbum = { song, album, on -> events += "album $song $album $on" },
-                newAlbum = { name, _, song -> events += "newalbum $name $song" }, newMood = { name, _, tags -> events += "newmood $name $tags" },
-            ),
-        )
+        CompositionLocalProvider(LocalScene provides SceneState()) {
+            LibraryScreen(
+                songs?.let { Music(it, lists) }, undoable, PlayerUi(song = playing, playing = playing != null), commands,
+                LibraryActions(
+                    add = { events += "add" }, openPlayer = { events += "player" }, openList = { events += "open ${it.name}" },
+                    delete = { events += "delete $it"; undoable = it }, undo = { events += "undo $it"; undoable = null },
+                    favorite = { id, on -> events += "favorite $id $on" }, setTag = { song, tag, on -> events += "tag $song $tag $on" },
+                    newTag = { song, name -> events += "newtag $song $name" }, setAlbum = { song, album, on -> events += "album $song $album $on" },
+                    newAlbum = { name, _, song -> events += "newalbum $name $song" }, newMood = { name, _, tags -> events += "newmood $name $tags" },
+                ),
+            )
+        }
     }
 
     private fun openMenu(song: Song) = rule.onNodeWithContentDescription("Options: ${song.title}").performClick()

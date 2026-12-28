@@ -1,0 +1,152 @@
+package dev.kipmusic.ui
+
+import java.time.LocalDate
+import dev.kipmusic.core.weekOf
+import dev.kipmusic.core.Week
+import dev.kipmusic.core.RunFacts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.graphics.toPixelMap
+import dev.kipmusic.core.Goal
+import dev.kipmusic.core.GoalType
+import dev.kipmusic.core.ListRef
+import dev.kipmusic.data.Settings
+import dev.kipmusic.device.PlayerUi
+import dev.kipmusic.device.RunNow
+import dev.kipmusic.shot
+import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** What moves between two states of a screen, with animations on and the clock moved by hand. */
+class MovesTest : ScreenTestBase() {
+    private var mode by mutableStateOf(RunMode.Normal)
+    private var now by mutableStateOf(RunNow(1, Goal(GoalType.Distance, 6000.0), 3420.0, 1180, 1200, kmh = 10.4))
+
+    private fun moving(content: @Composable () -> Unit) {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(LocalResources.current, Settings(), today)) { DesignSize(content) }
+        }
+        rule.mainClock.advanceTimeBy(1_000)
+    }
+
+    private fun running() = moving {
+        RunScreen(now, mode, PlayerUi(a, ListRef.All, true, 84_000, 217_000), "All songs", SaidCommands(), "14°C", null, null, 20, RunActions(mode = { mode = it }))
+    }
+
+    private fun change(block: () -> Unit) {
+        rule.runOnUiThread(block)
+        rule.waitForIdle()
+    }
+
+    private fun picture() = rule.onRoot().captureToImage().toPixelMap().buffer.copyOf()
+    private fun apart(a: IntArray, b: IntArray) = a.indices.count { a[it] != b[it] }
+
+    @Test
+    fun `an untouched run goes to full screen by itself`() {
+        running()
+        rule.mainClock.advanceTimeBy(IDLE_MS - 3_000)
+        assertEquals(RunMode.Normal, mode)
+        // A touch starts the wait again.
+        rule.onRoot().performTouchInput { click(percentOffsetOf(.3f, .97f)) }
+        rule.mainClock.advanceTimeBy(IDLE_MS - 3_000)
+        assertEquals(RunMode.Normal, mode)
+        rule.mainClock.advanceTimeBy(4_000)
+        assertEquals(RunMode.Full, mode)
+    }
+
+    @Test
+    fun `a waiting recap catches the eye until it is opened`() {
+        val week = LocalDate.of(2026, 12, 21)
+        var recap by mutableStateOf<Week?>(weekOf(listOf(RunFacts(week, 7, 5000.0, 1800, 300, "clear")), week))
+        moving { HomeScreen(5, null, HERE, null, recap, PlayerUi(), { _, _ -> }, {}) }
+        val first = picture()
+        rule.mainClock.advanceTimeBy(700)
+        assertTrue(apart(first, picture()) > 500)
+        change { recap = null }
+        rule.mainClock.advanceTimeBy(1_000)
+        val still = picture()
+        rule.mainClock.advanceTimeBy(700)
+        assertEquals(0, apart(still, picture()))
+    }
+
+    @Test
+    fun `a break keeps its keys on the screen`() {
+        now = now.copy(paused = true)
+        running()
+        rule.mainClock.advanceTimeBy(IDLE_MS * 2)
+        assertEquals(RunMode.Normal, mode)
+    }
+
+    @Test
+    fun `full screen opens and closes in steps`() {
+        running()
+        for (to in listOf(RunMode.Full, RunMode.Normal)) {
+            val before = picture()
+            change { mode = to }
+            rule.mainClock.advanceTimeBy(130)
+            val middle = picture()
+            rule.shot("Moves-$to")
+            rule.mainClock.advanceTimeBy(1_000)
+            val after = picture()
+            assertTrue(apart(before, middle) > 5_000 && apart(middle, after) > 5_000, "$to ${apart(before, middle)} ${apart(middle, after)}")
+        }
+        rule.onNodeWithContentDescription("Lock screen").assertIsDisplayed()
+    }
+
+    @Test
+    fun `bars grow out of the music key only while music plays`() {
+        var playing by mutableStateOf(true)
+        moving { RunScreen(now, RunMode.Normal, PlayerUi(a, ListRef.All, playing, 84_000, 217_000), "All songs", SaidCommands(), "14°C", null, null, 20, RunActions()) }
+        fun key(text: String) = rule.onNodeWithText(text).captureToImage().toPixelMap().buffer.copyOf()
+        val first = picture()
+        val inside = key("Pause music")
+        rule.mainClock.advanceTimeBy(300)
+        rule.shot("Bars")
+        assertTrue(apart(first, picture()) > 500)
+        assertEquals(0, apart(inside, key("Pause music")))
+        change { playing = false }
+        rule.mainClock.advanceTimeBy(1_000)
+        val still = picture()
+        rule.mainClock.advanceTimeBy(300)
+        assertEquals(0, apart(still, picture()))
+    }
+
+    @Test
+    fun `a panel slides in and out`() {
+        var open by mutableStateOf(false)
+        moving { Popup(open) { Sheet("Panel", { open = false }) { KipText("Inside", androidx.compose.ui.unit.TextUnit(20f, androidx.compose.ui.unit.TextUnitType.Sp), 600) } } }
+        rule.onNodeWithText("Panel").assertDoesNotExist()
+        change { open = true }
+        rule.mainClock.advanceTimeBy(64)
+        val first = rule.onNodeWithText("Panel").getUnclippedBoundsInRoot().top
+        rule.mainClock.advanceTimeBy(1_000)
+        val rest = rule.onNodeWithText("Panel").getUnclippedBoundsInRoot().top
+        assertTrue(first > rest, "$first $rest")
+        rule.onNodeWithContentDescription("Close").performClick()
+        rule.waitForIdle()
+        val full = picture()
+        rule.mainClock.advanceTimeBy(100)
+        assertTrue(apart(full, picture()) > 1_000)
+        assertEquals(false, open)
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onNodeWithText("Panel").assertDoesNotExist()
+    }
+
+    private fun androidx.compose.ui.test.TouchInjectionScope.percentOffsetOf(x: Float, y: Float) = Offset(width * x, height * y)
+}

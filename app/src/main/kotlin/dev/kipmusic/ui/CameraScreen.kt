@@ -87,7 +87,7 @@ fun CameraScreen(
     val sec = camera.recordingSec
     BackHandler(sec != null) { camera.stopVideo() }
     HeldHigh(allowed && camera.front)
-    Box(Modifier.fillMaxSize().background(Kip.Bg)) {
+    Box(Modifier.fillMaxSize().ground()) {
         Column {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card), Alignment.Center) {
                 if (allowed) camera.Preview(Modifier.fillMaxSize()) else Column(Modifier.padding(28.dp), Arrangement.spacedBy(14.dp)) {
@@ -136,7 +136,7 @@ fun CameraScreen(
             }
         }
         val shot = camera.shot
-        if (shot != null) ShotSheet(shot, inRun, { memory -> onKeep(shot, memory); camera.done(true) }) { camera.done(false) }
+        Popup(shot) { ShotSheet(it, inRun, { memory -> onKeep(it, memory); camera.done(true) }) { camera.done(false) } }
     }
 }
 

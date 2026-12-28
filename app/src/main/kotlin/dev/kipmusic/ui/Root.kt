@@ -1,5 +1,7 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.ui.scene.PANEL_FADE
+import dev.kipmusic.ui.scene.panelGround
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
@@ -111,8 +113,9 @@ fun Root(graph: Graph, asked: Asked?, onAsked: () -> Unit) {
     val base = LocalContext.current
     val animated = now?.animation ?: remember(phone) { Global.getFloat(base.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) != 0f }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        if (now != null) App(graph, scene, now, animated, asked, onAsked)
-        Boot(now != null && scene.kit != null, animated)
+        var booted by remember { mutableStateOf(false) }
+        CompositionLocalProvider(LocalBooted provides booted) { if (now != null) App(graph, scene, now, animated, asked, onAsked) }
+        Boot(now != null && scene.kit != null, animated) { booted = true }
     }
 }
 
@@ -152,6 +155,9 @@ const val TURN_MS = 2_100
 
 /** Trips to the phone and back in the middle of a run. */
 const val QUICK_TURN_MS = 900
+
+/** Without the first person view the app only fades into the run. */
+private const val FADE_MS = 450
 private const val NOTICE_MS = 3_000L
 const val OPEN_MS = 300
 private val Bare = setOf(Screen.Home, Screen.Camera, Screen.WeekStory, Screen.Wardrobe, Screen.Photo)
@@ -174,7 +180,12 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     val animated = LocalAnimated.current
     LaunchedEffect(outside) {
         val to = if (outside) 1f else 0f
-        if (animated) turn.animateTo(to, tween(if (starting == null && run != null) QUICK_TURN_MS else TURN_MS, easing = LinearEasing)) else turn.snapTo(to)
+        val time = when {
+            !settings.firstPerson -> FADE_MS
+            starting == null && run != null -> QUICK_TURN_MS
+            else -> TURN_MS
+        }
+        if (animated) turn.animateTo(to, tween((time * settings.turnPace.time).toInt(), easing = LinearEasing)) else turn.snapTo(to)
         if (!outside) mode = RunMode.Normal
     }
 
@@ -213,7 +224,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                 // The service can only be started while the screen is on. It opens now, so the phone can go into a pocket during the countdown.
                 RunService.start(context.applicationContext)
                 // Drawing stops when the screen turns off. Counting starts even if the transition has not ended.
-                withTimeoutOrNull(TURN_MS + 400L) { snapshotFlow { turn.value }.first { it >= 1f } }
+                withTimeoutOrNull((TURN_MS * settings.turnPace.time).toLong() + 400) { snapshotFlow { turn.value }.first { it >= 1f } }
                 repeat(3) { delay(1_000); left-- }
                 // The goal may have changed right before the start.
                 does.start(start.list, graph.store.settings.first())
@@ -244,27 +255,35 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             else -> {
                 val bottom = bottomBar()
                 val panelHeight = RUN_PANEL * sizeScale()
-                if (start) EyeView(scene, Modifier.fillMaxSize().cached())
-                else TurnView(scene, { turn.value }, Modifier.fillMaxSize(), (bottom + panelHeight - RUN_PANEL).value)
+                val held = settings.firstPerson
+                if (start && held) EyeView(scene, Modifier.fillMaxSize().cached())
+                else if (!start) TurnView(scene, { if (held) turn.value else 1f }, Modifier.fillMaxSize(), (bottom + panelHeight - RUN_PANEL).value)
                 Box(
-                    if (start) Modifier.fillMaxSize() else Modifier.fillMaxSize().dropped { turn.value }.ignoring(outside),
+                    when {
+                        start -> Modifier.fillMaxSize()
+                        held -> Modifier.fillMaxSize().dropped { turn.value }.ignoring(outside)
+                        else -> Modifier.fillMaxSize().graphicsLayer { alpha = 1f - smooth(turn.value.toDouble()).toFloat() }.ignoring(outside)
+                    },
                 ) {
                     val screen = framed.screen
                     PhoneFrame(if (screen in Bare) null else ({ stack.open(Screen.Home) }), bleed = screen == Screen.Water) {
                         Apps(framed) { route, onOpen ->
                             Page(route, graph, settings, tools, stack, run, sky, weather, shared, onOpen, does) { starting = it }
                         }
-                        unfinished?.let { old ->
+                        Popup(unfinished) { old ->
                             Unfinished(old, { unfinished = null; does.carryOn(old) }) { unfinished = null; does.save(old) }
                         }
                     }
                 }
                 if (!start) {
                     val panel = Modifier.align(Alignment.BottomCenter).graphicsLayer {
-                        translationY = (190.dp + bottom).toPx() * (1 - smooth((turn.value - .7) / .3).toFloat())
+                        // It fades in under the app when there is no phone to drop.
+                        if (!held) return@graphicsLayer
+                        translationY = (panelHeight + bottom + PANEL_FADE).toPx() * (1 - smooth((turn.value - .7) / .3).toFloat())
                     }
-                    if (shownRun != null && starting == null) Box(panel.padding(bottom = bottom)) { Sized { RunPanel(shownRun, {}, Modifier.height(RUN_PANEL)) } }
-                    else Box(panel.fillMaxWidth().height(panelHeight + bottom).background(Color.Black))
+                    Box(panel.fillMaxWidth().height(panelHeight + bottom + PANEL_FADE).panelGround(scene, panelHeight + bottom).padding(top = PANEL_FADE)) {
+                        if (shownRun != null && starting == null) Sized { RunPanel(shownRun, {}, Modifier.height(RUN_PANEL)) }
+                    }
                 }
             }
         }
@@ -307,7 +326,6 @@ private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean) {
     val falls = scene.weather in Falling
     val live = going || editing || moving || falls
     LaunchedEffect(going, kmh, editing) {
-        scene.running = going
         // With an unknown speed the runner does not stop but runs at a medium pace.
         if (!editing) scene.speed = if (going) kmh ?: 9.0 else 0.0
         if (!live) scene.motion.snap(scene.speed)
@@ -356,30 +374,25 @@ private fun Apps(route: Route, page: @Composable (Route, (Screen, Offset?) -> Un
                 alpha = (v * 6f).coerceAtMost(1f)
                 clip = true
                 shape = RectangleShape
-            }.background(Kip.Bg).ignoring(home),
+            }.ground().ignoring(home),
         ) { saved.SaveableStateProvider("${top.screen} ${top.id}") { page(top, note) } }
     }
-}
-
-/** A screen on its way out takes no touches. */
-private fun Modifier.ignoring(leaving: Boolean) = pointerInput(leaving) {
-    if (leaving) awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
 }
 
 /** Over the scenery: above the keys during a run, above the phone otherwise. */
 @Composable
 private fun BoxScope.NoticeText(jobs: RunJobs, running: Boolean) {
-    val notice = jobs.notice ?: return
-    LaunchedEffect(notice) {
+    LaunchedEffect(jobs.notice) {
+        if (jobs.notice == null) return@LaunchedEffect
         delay(NOTICE_MS)
         jobs.notice = null
     }
     val place = if (running) Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBar() + 384.dp * sizeScale()) else Modifier.align(Alignment.TopCenter).padding(top = topBar() + 28.dp)
-    Sized {
-        Box(place.padding(horizontal = 20.dp).clip(CircleShape).background(Color.Black).padding(horizontal = 18.dp, vertical = 10.dp)) {
+    Popup(jobs.notice) { notice -> Sized {
+        Box(place.popped(if (running) 60f else -60f).padding(horizontal = 20.dp).clip(CircleShape).background(Color.Black).padding(horizontal = 18.dp, vertical = 10.dp)) {
             KipText(stringResource(notice.text), 16.sp, 600, maxLines = 2, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
-    }
+    } }
 }
 
 @Composable

@@ -1,5 +1,7 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.ui.scene.SceneState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -19,7 +21,9 @@ class AddScreenTest : ScreenTestBase() {
     private var downloads = emptyList<Download>()
     private var shared = ""
     private fun show(vararg items: ImportItem) = rule.setContent {
-        AddScreen(items.toList(), downloads, shared, { events += "download $it" }, { events += "retry $it" }, { events += "remove $it" }, { events += "pick" }, { events += "back" })
+        CompositionLocalProvider(LocalScene provides SceneState()) {
+            AddScreen(items.toList(), downloads, shared, { events += "download $it" }, { events += "retry $it" }, { events += "remove $it" }, { events += "pick" }, { events += "back" })
+        }
     }
 
     @Test

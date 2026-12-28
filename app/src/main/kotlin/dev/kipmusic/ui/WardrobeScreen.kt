@@ -143,7 +143,7 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
     }
     fun go(by: Int) { mode = WardrobeMode.entries[(mode.ordinal + by).coerceIn(0, 5)] }
     val swipe by rememberUpdatedState(::go)
-    Column(Modifier.fillMaxSize().background(Kip.Bg)) {
+    Column(Modifier.fillMaxSize().ground()) {
         Box(
             Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card).pointerInput(Unit) {
                 var moved = 0f
@@ -222,6 +222,9 @@ private fun View(mode: WardrobeMode, scene: SceneState) {
     }
 }
 
+/** Places and times of day are whole pictures and fill their key, the others are signs with room around them. */
+private fun String.isPicture() = startsWith("i-place-") || startsWith("i-time-") && this != "i-time-auto"
+
 @Composable
 private fun ToolRow(tools: List<Tool>, chosen: Int, scene: SceneState, onChoose: (Int) -> Unit) = Row(
     Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
@@ -231,7 +234,7 @@ private fun ToolRow(tools: List<Tool>, chosen: Int, scene: SceneState, onChoose:
             Modifier.size(50.dp).clip(CircleShape).background(Color(0xFF4A4F5B)).border(3.dp, if (i == chosen) Kip.Accent else Color.Transparent, CircleShape)
                 .clickable(role = Role.Tab) { onChoose(i) }.semantics { contentDescription = tool.name; selected = i == chosen },
             Alignment.Center,
-        ) { Part(scene, tool.icon, ICON_BOX, Modifier.size(40.dp).alpha(if (tool.dim) .55f else 1f)) }
+        ) { Part(scene, tool.icon, ICON_BOX, Modifier.size(if (tool.icon.isPicture()) 50.dp else 40.dp).alpha(if (tool.dim) .55f else 1f)) }
     }
 }
 
@@ -267,7 +270,7 @@ private fun Colors(paint: Paint) {
             Alignment.Center,
         ) { Box(Modifier.size(34.dp).clip(CircleShape).background(if (own) rgb(paint.now) else Color(0xFF4A4F5B)), Alignment.Center) { Glyph(KipIcons.Plus, 18.dp, if (own) readableOn(rgb(paint.now)) else Color.White) } }
     }
-    if (mixing) androidx.compose.ui.window.Dialog({ mixing = false }) { Mixer(paint.now, paint.choose) { mixing = false } }
+    Popup(mixing) { androidx.compose.ui.window.Dialog({ mixing = false }) { Box(Modifier.popped(90f)) { Mixer(paint.now, paint.choose) { mixing = false } } } }
 }
 
 /** Mixing one's own colour. */

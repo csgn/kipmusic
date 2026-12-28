@@ -62,7 +62,7 @@ fun AddScreen(
         onDispose { view.keepScreenOn = false }
     }
     LazyColumn(
-        Modifier.fillMaxSize().background(Kip.Bg).windowInsetsPadding(WindowInsets.safeDrawing),
+        Modifier.fillMaxSize().ground().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

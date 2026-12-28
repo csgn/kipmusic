@@ -1,5 +1,19 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.device.SkyHour
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import dev.kipmusic.core.contrast
+import dev.kipmusic.core.DayPart
+import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.graphics.asAndroidBitmap
@@ -96,9 +110,11 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `home screen`() {
-        phone(bare = true) { HomeScreen(5, sky, null, true, player, { screen, _ -> said += screen.name }, { said += "toggle" }) }
+        phone(bare = true) { HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { screen, _ -> said += screen.name }, { said += "toggle" }) }
         rule.shot("Main")
         rule.onNodeWithText("18:40").assertIsDisplayed()
+        // The recap shows what is in it.
+        rule.onNodeWithText("21.7 km", substring = true).assertIsDisplayed()
         click("Weekly recap is ready")
         click("Gallery")
         assertEquals(listOf("WeekStory", "Gallery"), said)
@@ -106,7 +122,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `home leads back to the run in progress`() {
-        phone(bare = true) { HomeScreen(5, null, now, false, PlayerUi(), { screen, _ -> said += screen.name }, {}) }
+        phone(bare = true) { HomeScreen(5, null, HERE, now, null, PlayerUi(), { screen, _ -> said += screen.name }, {}) }
         rule.shot("MainRun")
         rule.onNodeWithText("Back to run", substring = true).performClick()
         assertEquals(listOf("Run"), said)
@@ -161,6 +177,28 @@ class PagesTest : ScreenTestBase() {
         label("Previous song").performClick()
         rule.onNodeWithText("Pause music").performClick()
         assertEquals(listOf("next", "previous", "toggle"), commands.said)
+    }
+
+    @Test
+    fun `the scene fades into the numbers of the run without an edge`() {
+        running()
+        val map = rule.onRoot().captureToImage().asAndroidBitmap()
+        val x = map.width / 100
+        // Below the towel on the sand.
+        val rows = (map.height * 73 / 100..map.height * 99 / 100).map { map.getPixel(x, it) }
+        val step = rows.zipWithNext().maxOf { (a, b) -> listOf(16, 8, 0).maxOf { kotlin.math.abs((a shr it and 0xFF) - (b shr it and 0xFF)) } }
+        assertTrue(step <= 12, "a step of $step")
+        // The writing below keeps a dark ground.
+        val low = map.getPixel(x, map.height * 845 / 1000) and 0xFFFFFF
+        assertTrue(contrast(low, 0xFFFFFF) > 7, low.toString(16))
+    }
+
+    @Test
+    fun `the weather key of a run shows a picture instead of a word`() {
+        running()
+        rule.onNodeWithText("14°C Clear").assertDoesNotExist()
+        label("Choose place, weather and time: 14°C Clear").performClick()
+        assertEquals(listOf("scene"), said)
     }
 
     @Test
@@ -233,10 +271,12 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `run summary`() {
-        phone { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, { said += "memory" }, {}) }
+        phone { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, { said += "memory" }, { said += "new" }) { said += "home" } }
         rule.shot("Summary")
+        click("Home")
         click("Open memory")
-        assertEquals(listOf("memory"), said)
+        click("New run")
+        assertEquals(listOf("home", "memory", "new"), said)
     }
 
     @Test
@@ -253,6 +293,123 @@ class PagesTest : ScreenTestBase() {
     fun `achievements`() {
         phone { MedalsScreen(runs, {}, {}) }
         rule.shot("Awards")
+    }
+
+    @Test
+    fun `a week without runs has no review to open`() {
+        var shown by mutableStateOf(runs)
+        phone { MedalsScreen(shown, {}, {}) }
+        rule.onNodeWithText("Last week in review").assertIsDisplayed()
+        shown = listOf(runs[0], runs[5])
+        rule.waitForIdle()
+        rule.onNodeWithText("Last week in review").assertDoesNotExist()
+        // A run too short to count is no reason either.
+        shown = listOf(runs[0], run(20, 24, 40.0).copy(activeSec = 30))
+        rule.waitForIdle()
+        rule.onNodeWithText("Last week in review").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the review skips pages with nothing to show`() {
+        val week = weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21))
+        phone(bare = true) { WeekStoryScreen(week, null, null, emptyList(), 20_000.0, {}, {}, { said += "close" }) }
+        repeat(2) { click("Continue") }
+        rule.onNodeWithText("This week’s goal", substring = true).assertExists()
+        rule.onNodeWithText("Continue").assertDoesNotExist()
+        rule.onNodeWithText("Close").performClick()
+        assertEquals(listOf("close"), said)
+    }
+
+    @Test
+    fun `the review is announced once and only with runs`() {
+        val facts = runs.map { it.facts }
+        val week = LocalDate.of(2026, 12, 21)
+        assertTrue(Settings().reviewNews(facts, week))
+        val told = Settings(toldWeek = "$week")
+        assertEquals(listOf(false, true), listOf(told.reviewNews(facts, week), told.reviewReady(facts, week)))
+        val seen = Settings(seenWeek = "$week")
+        assertEquals(listOf(false, false), listOf(seen.reviewNews(facts, week), seen.reviewReady(facts, week)))
+        // The next week is news again, an empty one is not.
+        assertTrue(Settings(toldWeek = "2026-12-14").reviewNews(facts, week))
+        assertEquals(false, Settings().reviewNews(facts, LocalDate.of(2026, 12, 7)))
+    }
+
+    /** The lower part of the screens was plain black in every weather. */
+    @Test
+    fun `the lower part of the screen takes the colour of the weather`() {
+        phone { HomeScreen(5, sky, HERE, null, null, player, { _, _ -> }, {}) }
+        val seen = mutableSetOf<Int>()
+        for (part in listOf(DayPart.Day, DayPart.Dusk, DayPart.Night)) for (weather in Weather.entries) {
+            scene.stage = scene.stage.copy(weather = weather, part = part)
+            rule.waitForIdle()
+            val map = rule.onRoot().captureToImage().asAndroidBitmap()
+            assertEquals(0xFF000000.toInt(), map.getPixel(map.width / 2, map.height * 14 / 100), "top $part $weather")
+            val low = map.getPixel(map.width / 2, map.height * 93 / 100) and 0xFFFFFF
+            assertTrue(low != 0, "$part $weather")
+            seen += low
+            // Every text stays readable on it.
+            for (ink in listOf(Kip.Dim, Color.White)) assertTrue(contrast(low, ink.toArgb() and 0xFFFFFF) >= 4.5, "$part $weather ${low.toString(16)}")
+            assertTrue(contrast(low, Kip.Accent.toArgb() and 0xFFFFFF) >= 3.0, "accent $part $weather ${low.toString(16)}")
+            if (weather in listOf(Weather.Rain, Weather.Snow, Weather.Clear)) rule.shot("Low-$part-$weather")
+        }
+        assertTrue(seen.size >= 9, "$seen")
+    }
+
+    @Test
+    fun `an opened screen fades without a step at the home line`() {
+        phone { MedalsScreen(emptyList(), {}, {}) }
+        val map = rule.onRoot().captureToImage().asAndroidBitmap()
+        // Along the free left edge the colour changes only a little from row to row.
+        val x = map.width * 125 / 1000
+        val rows = (map.height * 60 / 100..map.height * 92 / 100).map { map.getPixel(x, it) and 0xFF }
+        assertTrue(rows.zipWithNext().maxOf { (a, b) -> kotlin.math.abs(a - b) } <= 3, "$rows")
+        assertTrue(rows.last() > 20, "$rows")
+    }
+
+    @Test
+    fun `a picture fills its round tool`() {
+        phone(bare = true) { WardrobeScreen(WardrobeMode.Scene, false, {}, {}) }
+        scene.stage = scene.stage.copy(part = dev.kipmusic.core.DayPart.Day)
+        rule.waitForIdle()
+        for (name in testContext.resources.getStringArray(dev.kipmusic.R.array.place_weather_time).let { listOf(it[0], it[2]) }) {
+            val map = rule.onNodeWithContentDescription(name).captureToImage().asAndroidBitmap()
+            val at = map.getPixel(map.width / 2, map.height / 14)
+            val off = listOf(16, 8, 0).maxOf { kotlin.math.abs((at shr it and 0xFF) - (0x7CCBF6 shr it and 0xFF)) }
+            assertTrue(off < 8, "$name ${at.toUInt().toString(16)}")
+        }
+        rule.shot("Tools")
+    }
+
+    @Test
+    fun `home tells the place and the weather of the coming hours`() {
+        val from = utc(28, 15) - 300
+        val hours = List(30) { SkyHour(from + it * 3600L - 7200, if (it in 5..6) Weather.Rain else Weather.Cloud, 12.0 - it / 3) }
+        phone(bare = true) { HomeScreen(5, sky.copy(hours = hours), HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { screen, _ -> said += screen.name }, {}) }
+        rule.shot("MainHours")
+        rule.onNodeWithText("Istanbul").assertIsDisplayed()
+        rule.onNodeWithText("Rain from 18:00 to 20:00").assertIsDisplayed()
+        // Hours that are over do not show, one day is enough.
+        fun left(text: String) = rule.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().positionInRoot.x
+        assertTrue(left("18:00") < left("19:00") && left("23:00") < left("17:00"), "${left("17:00")}")
+        rule.onNodeWithText("Istanbul").performClick()
+        assertEquals(listOf("Time"), said)
+    }
+
+    @Test
+    fun `the review is announced`() {
+        val week = weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21))
+        phone(bare = true) {
+            HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { screen, _ -> said += screen.name }, { said += "toggle" })
+            RecapCard(week, { said += "see" }, { said += "later" })
+        }
+        rule.shot("Recap-Card")
+        rule.onNodeWithText("Here is your week!").assertIsDisplayed()
+        // A touch on the card does not reach the home screen below.
+        rule.onNodeWithText("Here is your week!").performTouchInput { click() }
+        rule.onRoot().performTouchInput { click(percentOffset(.3f, .75f)) }
+        click("See the recap")
+        click("Later")
+        assertEquals(listOf("see", "later"), said)
     }
 
     @Test
@@ -305,6 +462,30 @@ class PagesTest : ScreenTestBase() {
         assertTrue(said.isEmpty())
         click("Replace and restore")
         assertEquals(listOf("restore"), said)
+    }
+
+    @Test
+    fun `about tells the use, the developer and the tools`() {
+        val opened = mutableListOf<String>()
+        phone { CompositionLocalProvider(LocalUriHandler provides object : UriHandler { override fun openUri(uri: String) { opened += uri } }) { AboutScreen() } }
+        rule.waitForIdle()
+        rule.shot("About")
+        for (text in listOf("What is it for?", "How do I use it?")) rule.onNodeWithText(text).assertExists()
+        rule.onNodeWithText("csgn").performScrollTo().performClick()
+        rule.onNodeWithText("youtubedl-android").performScrollTo()
+        rule.shot("AboutTools")
+        rule.onNodeWithText("GPL 3.0", substring = true).assertExists()
+        rule.onNodeWithText("yt-dlp").performScrollTo().performClick()
+        assertEquals(listOf("https://github.com/csgn", "https://github.com/yt-dlp/yt-dlp"), opened)
+    }
+
+    @Test
+    fun `the phone in the hand is slim`() {
+        phone { Box(Modifier.fillMaxSize().testTag("inside")) }
+        val inside = rule.onNodeWithTag("inside").fetchSemanticsNode().boundsInRoot
+        val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        assertTrue(inside.width < all.width * .8f, "$inside $all")
+        assertEquals(all.center.x, inside.center.x, 1f)
     }
 
     @Test
@@ -436,7 +617,7 @@ class PagesTest : ScreenTestBase() {
     private fun surface(): Int {
         rule.waitForIdle()
         val map = rule.onRoot().captureToImage().asAndroidBitmap()
-        return (0 until map.height).first { map.getPixel(64, it).let { c -> c and 0xFF > 0x90 && c shr 16 and 0xFF < 0x40 && it > 250 } }
+        return (0 until map.height).first { map.getPixel(100, it).let { c -> c and 0xFF > 0x90 && c shr 16 and 0xFF < 0x40 && it > 250 } }
     }
 
     private var drunk by mutableStateOf(listOf<Water>())
@@ -547,9 +728,9 @@ class PagesTest : ScreenTestBase() {
                 1 -> RunScreen(now.copy(paused = true, breakSec = 42), RunMode.Normal, player, "Alle Titel", commands, "14°C", null, null, 20, none)
                 else -> PhoneFrame(null, false) {
                     when (page) {
-                        2 -> HomeScreen(5, sky, null, true, player, { _, _ -> }, {})
+                        2 -> HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { _, _ -> }, {})
                         3 -> SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {}) {}
-                        4 -> SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {})
+                        4 -> SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {}, {})
                         5 -> MedalsScreen(runs, {}, {})
                         6 -> UnitsScreen({}, {})
                         7 -> GoalsScreen({}, {})

@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.ui.scene.SceneState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,7 +22,7 @@ class HeadsetScreenTest : ScreenTestBase() {
     private var map by mutableStateOf(HeadsetMap())
 
     private fun show(fontScale: Float = 1f) = rule.setContent {
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
+        CompositionLocalProvider(LocalScene provides SceneState(), LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
             HeadsetScreen(map, { map = it }, {})
         }
     }

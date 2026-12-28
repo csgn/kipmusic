@@ -100,6 +100,8 @@ class PlayerSetupTest {
     private fun playReal() {
         open { buildPlayer(ExoPlayer.Builder(testContext).setClock(FakeClock(true))) }
         player.setMediaItem(MediaItem.fromUri(Uri.fromFile(wav(dir, "1", 60))))
+        // The test clock runs ahead of a busy main thread. A song played once could be over before the first look.
+        player.repeatMode = Player.REPEAT_MODE_ONE
         player.prepare()
         player.play()
         val audio = shadowOf(testContext.getSystemService(AudioManager::class.java))

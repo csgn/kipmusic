@@ -1,5 +1,11 @@
 package dev.kipmusic.ui.scene
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.drawBehind
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Matrix
@@ -67,8 +73,6 @@ class SceneState {
     var hour by mutableDoubleStateOf(12.0)
     var speed by mutableDoubleStateOf(0.0)
 
-    /** A run is in progress. Only then the eye view flows. */
-    var running by mutableStateOf(false)
     var animated by mutableStateOf(true)
 
     /** The phone is held up for a selfie, so the eyes look at the sky behind it. */
@@ -87,6 +91,16 @@ class SceneState {
     /** Text colour readable on the sky. */
     val skyInk: Int by derivedStateOf { 0xFF000000.toInt() or textOn((vals?.color("sky") ?: 0) and 0xFFFFFF) }
 
+    /** The tone of the sky, dark enough for text. The lower part of the screens fades into it. */
+    val ground: Color by derivedStateOf {
+        val hsv = FloatArray(3)
+        val v = vals ?: return@derivedStateOf Color.Black
+        android.graphics.Color.colorToHSV(mix(v.color("sky"), v.color("sky2"), .5), hsv)
+        // A night sky is darker than a day sky but not black.
+        hsv[2] = .18f + .1f * hsv[2]
+        Color(android.graphics.Color.HSVToColor(hsv))
+    }
+
     /** The drawing reads this value and is redrawn every frame. */
     fun watch(): Long = frame
 
@@ -96,6 +110,33 @@ class SceneState {
     }
 
     val bob: Double get() = if (animated && motion.kmh > 1) 2.2 * cos(4 * PI * motion.phase) else 0.0
+}
+
+/**
+ * Black that fades into the colour of the weather in its lowest [part], or in its lower half.
+ * [below] pixels of the same fade are drawn by whatever lies under it.
+ */
+fun Modifier.weatherGround(state: SceneState, part: Dp? = null, below: Float = 0f): Modifier = drawBehind {
+    val end = size.height + below
+    val from = if (part == null) end * .45f else end - part.toPx()
+    drawRect(Brush.verticalGradient(listOf(Color.Black, state.ground), from, end))
+}
+
+/** Height over which the scenery fades into the panel below it. */
+val PANEL_FADE = 130.dp
+
+/** The dark ground of a [panel] at the lower edge. The scenery above it fades into it. With [away] 1 it is out of sight. */
+fun Modifier.panelGround(state: SceneState, panel: Dp, away: Float = 0f): Modifier = drawBehind {
+    val fade = PANEL_FADE.toPx()
+    val tall = panel.toPx() + fade
+    val top = size.height - tall * (1 - away)
+    // An eased rise has no visible start or end, a straight one would show both as lines.
+    val ground = state.ground
+    val stops = Array(11) { i ->
+        val t = i / 10f
+        t * fade / tall to ground.copy(alpha = t * t * (3 - 2 * t))
+    }
+    drawRect(Brush.verticalGradient(*stops, 1f to ground, startY = top, endY = top + tall), Offset(0f, top), Size(size.width, tall))
 }
 
 /** Runs the clock while the scene is on screen. No frames arrive with the screen off, so drawing stops. */
@@ -157,8 +198,8 @@ fun EyeView(state: SceneState, modifier: Modifier) {
 private fun eye(c: Canvas, kit: SceneKit, vals: Vals, state: SceneState, side: Double, up: Double) {
     val m = state.motion
     EyePainter(
-        kit.world, state.stage.place.key, vals, CanvasPen(c, vals), Camera.between(side, up, if (state.running) state.bob else 0.0), side,
-        if (state.running) m.distance else null, m.distance, m.time, inTurn = side > 0,
+        kit.world, state.stage.place.key, vals, CanvasPen(c, vals), Camera.between(side, up, state.bob), side,
+        m.distance, m.time, inTurn = side > 0,
     ).draw()
     kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
 }
@@ -240,7 +281,7 @@ fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, width: Float,
         c.scale(-1.12f, 1.12f)
         EyePainter(
             kit.world, state.stage.place.key, vals, TiltedPen(CanvasPen(c, vals)), Camera(0.0, 0.0, 215.0, 66.0), 0.0,
-            if (state.running) m.distance else null, m.distance, m.time, inTurn = false, reversed = true,
+            m.distance, m.time, inTurn = false, reversed = true,
         ).draw()
         kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
         c.restoreToCount(saved)
@@ -276,15 +317,16 @@ fun Part(state: SceneState, id: String, box: Float, modifier: Modifier) = Canvas
     }
 }
 
-/** The hand holding the phone. Drawn for 390x844, stretched to the screen. */
+/** The hand holding the phone. Drawn for 390x844, stretched to the screen and moved sideways by [shift] units. */
 @Composable
-fun HandPart(state: SceneState, id: String, modifier: Modifier) = Canvas(modifier) {
+fun HandPart(state: SceneState, id: String, shift: Float, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
     val vals = state.vals ?: return@Canvas
     drawIntoCanvas {
         val c = it.nativeCanvas
         val saved = c.save()
         c.scale(size.width / 390f, size.height / 844f)
+        c.translate(shift, 0f)
         kit.drawings.drawPart(c, id, vals)
         c.restoreToCount(saved)
     }

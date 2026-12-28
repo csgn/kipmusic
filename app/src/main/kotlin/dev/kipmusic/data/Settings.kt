@@ -14,6 +14,9 @@ import java.util.Locale
 import org.json.JSONObject
 
 /** Size of text and keys. [scale] multiplies the design's measure, the scene and the hand do not change. */
+/** How long the turn between the phone and the run takes, as a part of the usual time. */
+enum class TurnPace(val time: Float) { Slow(1.6f), Normal(1f), Fast(.5f) }
+
 enum class ScreenSize(val scale: Float) { Small(.78f), Medium(.88f), Large(1f) }
 
 /** The user's choices. Kept in metres, kg and ml. */
@@ -48,6 +51,11 @@ data class Settings(
     /** Music volume while recording a podcast, 0-100. */
     val duck: Int = 20,
     val size: ScreenSize = ScreenSize.Medium,
+    /** First day of the last week whose review was announced. */
+    val toldWeek: String = "",
+    val turnPace: TurnPace = TurnPace.Normal,
+    /** The app is on a phone in the hand. Otherwise it fills the screen. */
+    val firstPerson: Boolean = true,
 ) {
     fun units(locale: Locale) = Units(if (mile) DistanceUnit.Mile else DistanceUnit.Km, speed, fahrenheit, pound, ounce, locale)
 
@@ -61,7 +69,7 @@ data class Settings(
         .put("remindTo", reminder.endHour).put("remindAfterRun", reminder.afterRun)
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
-        .put("seenWeek", seenWeek).put("duck", duck).put("size", size.name)
+        .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson)
         .toString()
 
     companion object {
@@ -91,7 +99,9 @@ data class Settings(
                 Look.decode(j.optString("look")), KeyTheme.decode(j.optString("theme")), Stage.decode(j.optString("stage")),
                 if (type == null) d.goal else Goal(type, j.optDouble("goalValue").takeIf { it > 0 }),
                 j.optString("seenWeek"), whole("duck", d.duck, 0..100),
-                ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size,
+                ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size, j.optString("toldWeek"),
+                TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
+                j.optBoolean("firstPerson", d.firstPerson),
             )
         }
 

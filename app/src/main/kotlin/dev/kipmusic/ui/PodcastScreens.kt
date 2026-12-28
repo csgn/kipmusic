@@ -57,7 +57,7 @@ fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, o
     val fmt = LocalFmt.current
     var only by rememberSaveable { mutableStateOf<Long?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().background(Kip.Bg)) {
+    Box(Modifier.fillMaxSize().ground()) {
         Page(gap = 6.dp) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 KipText(stringResource(R.string.podcast), 34.sp, 700, modifier = Modifier.semantics { heading() })
@@ -88,7 +88,7 @@ fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, o
             if (shown.isEmpty()) Hint(stringResource(R.string.podcast_empty))
             shown.forEach { item -> EpisodeRow(item, shows.find { it.id == item.showId }, runs.find { it.id == item.runId }) { onOpen(item.id) } }
         }
-        if (adding) AlbumSheet({ adding = false }, stringResource(R.string.new_podcast), onNew)
+        Popup(adding) { AlbumSheet({ adding = false }, stringResource(R.string.new_podcast), onNew) }
     }
 }
 
@@ -127,7 +127,7 @@ fun EpisodeScreen(episode: Episode, show: Show?, run: Run?, photo: Media?, now: 
     var naming by rememberSaveable { mutableStateOf(false) }
     val length = episode.durationSec * 1000
     val position = now?.positionMs ?: 0
-    Box(Modifier.fillMaxSize().background(Kip.Bg)) {
+    Box(Modifier.fillMaxSize().ground()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(252.dp).clip(RoundedCornerShape(38.dp))) {
                 if (photo != null) MediaImage(photo, Modifier.fillMaxSize()) else SelfieView(LocalScene.current, 1f, 0f, 0f, 342f, Modifier.fillMaxSize())
@@ -173,7 +173,7 @@ fun EpisodeScreen(episode: Episode, show: Show?, run: Run?, photo: Media?, now: 
                 if (run != null) BigPill(stringResource(R.string.open_run_memory), does.memory, background = Kip.Card2, height = 52.dp)
             }
         }
-        if (naming) {
+        Popup(naming) {
             var name by rememberSaveable { mutableStateOf(episode.title) }
             fun save() {
                 if (name.isNotBlank()) does.rename(name.trim())

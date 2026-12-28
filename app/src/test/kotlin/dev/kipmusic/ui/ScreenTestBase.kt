@@ -1,5 +1,9 @@
 package dev.kipmusic.ui
 
+import java.time.Instant
+import java.time.ZoneId
+import dev.kipmusic.core.Dst
+import dev.kipmusic.core.worldOf
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -60,6 +64,9 @@ abstract class ScreenTestBase {
 
     protected fun click(text: String) = rule.onNodeWithText(text).performClick()
 }
+
+/** Time and place without a known location. */
+val HERE = worldOf(null, Dst.Auto, ZoneId.of("Europe/Istanbul"), null, Instant.EPOCH)
 
 /** Writes down the commands in order. */
 class SaidCommands : PlayerCommands {

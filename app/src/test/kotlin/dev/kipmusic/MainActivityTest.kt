@@ -1,5 +1,7 @@
 package dev.kipmusic
 
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import android.Manifest
 import android.app.Application
 import android.content.ComponentName
@@ -29,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.Pick
 import dev.kipmusic.data.ScreenSize
+import dev.kipmusic.data.TurnPace
 import dev.kipmusic.device.PlaybackService
 import dev.kipmusic.device.RunService
 import kotlin.test.assertEquals
@@ -62,8 +65,10 @@ class MainActivityTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Before
-    fun booted() = rule.waitUntil(20_000) { rule.onAllNodesWithText("kipmusic").fetchSemanticsNodes().isEmpty() && rule.onAllNodesWithContentDescription("Character").fetchSemanticsNodes().isNotEmpty() }
+    fun booted() = rule.waitUntil(20_000) { rule.onAllNodesWithText("kipmusic").fetchSemanticsNodes().isEmpty() && !awayFromHome() }
 
+    private fun awayFromHome() = rule.onAllNodesWithTag("home").fetchSemanticsNodes().isEmpty()
+    private fun home() = rule.waitUntil(8_000) { !awayFromHome() }
     private fun see(text: String) = rule.waitUntil(8_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     private fun label(text: String): SemanticsNodeInteraction {
         rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty() }
@@ -83,9 +88,9 @@ class MainActivityTest {
 
     /** An icon on Home. The same text can be on the page too, the icon is last. */
     private fun app(name: String) {
-        label("Character")
+        home()
         rule.onAllNodesWithText(name).onLast().performClick()
-        rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription("Character").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(8_000) { awayFromHome() }
     }
 
     private fun back() = rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
@@ -97,12 +102,12 @@ class MainActivityTest {
 
     @Test
     fun `home comes first and every icon opens`() {
-        val ids = listOf("Run", "Music", "Player", "Calendar", "Gallery", "Awards", "Podcast", "Water", "Settings")
+        val ids = listOf("Run", "Music", "Player", "Calendar", "Gallery", "Awards", "Podcast", "Water", "Settings", "About")
         for (name in ids) {
             app(name)
-            rule.onNodeWithContentDescription("Character").assertDoesNotExist()
+            assertTrue(awayFromHome())
             label("Home screen").performClick()
-            label("Character").assertExists()
+            home()
         }
     }
 
@@ -178,7 +183,7 @@ class MainActivityTest {
         rule.onRoot().performTouchInput { up() }
         see("Run saved")
         rule.shot("FlowSummary")
-        label("Home screen").performClick()
+        click("Home")
         app("Calendar")
         rule.waitForIdle()
         assertEquals(1, runBlocking { testContext.graph.runs.runs.first() }.size)
@@ -209,7 +214,7 @@ class MainActivityTest {
         shadowOf(testContext as Application).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
         )
-        label("Character")
+        home()
         val built = HashMap<String, Int>()
         Composer.setTracer(object : CompositionTracer {
             override fun isTraceInProgress() = true
@@ -287,11 +292,11 @@ class MainActivityTest {
     fun `a cancelled character goes back and a chosen one is kept`() {
         val before = runBlocking { testContext.graph.store.settings.first().look }
         val other = rule.activity.resources.getStringArray(R.array.o_Sex)[(Pick.Sex.options.indexOf(before[Pick.Sex]) + 1) % 3]
-        label("Character").performClick()
+        app("Character")
         click(other)
         click("Cancel")
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Cancel").fetchSemanticsNodes().isEmpty() }
-        label("Character").performClick()
+        app("Character")
         see("Cancel")
         assertEquals(before, runBlocking { testContext.graph.store.settings.first().look })
         click(other)
@@ -333,7 +338,7 @@ class MainActivityTest {
         repeat(12) {
             rule.mainClock.advanceTimeBy(50)
             assertTrue(rule.onAllNodesWithText("Start run").fetchSemanticsNodes().isEmpty(), "the new run screen opened")
-            assertTrue(gone("Character"), "home was visible")
+            assertTrue(awayFromHome(), "home was visible")
         }
         rule.mainClock.autoAdvance = true
         see("Pause")
@@ -350,11 +355,66 @@ class MainActivityTest {
         label("Close").performClick()
         repeat(8) {
             rule.mainClock.advanceTimeBy(50)
-            assertTrue(gone("Character"), "home was visible")
+            assertTrue(awayFromHome(), "home was visible")
         }
         // In the middle of a run the transition is short.
         rule.mainClock.advanceTimeBy(900)
         assertTrue(gone("Close"), "the transition took too long")
+        rule.mainClock.autoAdvance = true
+        see("Pause")
+    }
+
+    @Test
+    fun `the turn between phone and run follows the chosen speed`() {
+        allow()
+        startRun()
+        fun back(pace: TurnPace): Int {
+            runBlocking { testContext.graph.store.change { it.copy(turnPace = pace) } }
+            label("Take a photo or video").performClick()
+            label("Close")
+            rule.waitForIdle()
+            rule.mainClock.autoAdvance = false
+            label("Close").performClick()
+            var steps = 0
+            while (!gone("Close") && steps < 60) { rule.mainClock.advanceTimeBy(50); steps++ }
+            rule.mainClock.autoAdvance = true
+            see("Pause")
+            return steps * 50
+        }
+        val (fast, normal, slow) = listOf(TurnPace.Fast, TurnPace.Normal, TurnPace.Slow).map(::back)
+        assertTrue(fast < normal - 200 && normal < slow - 200, "$fast $normal $slow")
+    }
+
+    @Test
+    fun `the turn speed is chosen in the settings`() {
+        app("Settings")
+        click("Fast")
+        settle("speed not kept") { runBlocking { testContext.graph.store.settings.first().turnPace } == TurnPace.Fast }
+    }
+
+    @Test
+    fun `without the first person view the app fills the screen`() {
+        app("Settings")
+        label("First person view").performClick()
+        settle("not kept") { !runBlocking { testContext.graph.store.settings.first().firstPerson } }
+        label("Home screen").performClick()
+        home()
+        rule.waitForIdle()
+        val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val app = rule.onNodeWithTag("home").fetchSemanticsNode().boundsInRoot
+        assertTrue(app.width > all.width * .98f, "$app $all")
+        rule.shot("Plain")
+        // The run opens without the long turn.
+        allow()
+        startRun()
+        label("Take a photo or video").performClick()
+        label("Close")
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        label("Close").performClick()
+        rule.mainClock.advanceTimeBy(300)
+        rule.shot("PlainTurn")
+        rule.mainClock.advanceTimeBy(300)
         rule.mainClock.autoAdvance = true
         see("Pause")
     }
@@ -373,7 +433,7 @@ class MainActivityTest {
 
     @Test
     fun `nothing shows through an opening screen`() {
-        label("Character")
+        home()
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
         rule.onAllNodesWithText("Run").onLast().performClick()

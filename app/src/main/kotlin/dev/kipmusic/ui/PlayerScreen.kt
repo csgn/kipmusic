@@ -55,7 +55,7 @@ import dev.kipmusic.ui.scene.Part
 fun PlayerScreen(
     ui: PlayerUi, listName: String, commands: PlayerCommands, onLibrary: () -> Unit, onHeadset: () -> Unit, empty: Boolean = false, onAdd: () -> Unit = {},
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().background(Kip.Bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().ground()) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight),
             Arrangement.SpaceBetween,

@@ -98,14 +98,19 @@ fun Page(
     when (route.screen) {
         Screen.Home, Screen.Run -> {
             val days = remember(runs) { allRuns.filter { it.counts }.map { it.day } }
-            val ready = settings.seenWeek != lastWeek.toString() && days.any { it >= lastWeek && it < fmt.thisWeek }
+            val facts = remember(runs) { allRuns.map { it.facts } }
+            val ready = settings.reviewReady(facts, lastWeek)
             HomeScreen(
-                streak(days, fmt.today, settings.maxRest), sky, run, ready, player,
+                streak(days, fmt.today, settings.maxRest), sky, world, run, if (ready) weekOf(facts, lastWeek) else null, player,
                 { screen, at ->
                     onOpen(screen, at)
                     if (screen == Screen.Setup && run != null) stack.openOnly(Screen.Run) else open(screen)
                 }, graph.player::toggle,
             )
+            Popup(settings.reviewNews(facts, lastWeek) && run == null && route.screen == Screen.Home && LocalBooted.current) {
+                val told = { change { it.copy(toldWeek = lastWeek.toString()) } }
+                RecapCard(weekOf(facts, lastWeek), { told(); open(Screen.WeekStory) }, told)
+            }
         }
         Screen.Setup -> {
             // No new run is started while one is in progress.
@@ -129,7 +134,7 @@ fun Page(
         }
         Screen.Summary -> Found(allRuns.find { it.id == route.id }, runs != null, back) { one ->
             val breathers by produceState(emptyList<Breather>(), one.id) { value = graph.runs.breathers(one.id) }
-            SummaryScreen(one, allRuns, breathers, { open(Screen.Medals) }, { stack.replace(Screen.Memory, one.id) }) { stack.replace(Screen.Setup) }
+            SummaryScreen(one, allRuns, breathers, { open(Screen.Medals) }, { stack.replace(Screen.Memory, one.id) }, { stack.replace(Screen.Setup) }) { stack.open(Screen.Home) }
         }
         Screen.Library -> {
             val undoable by graph.songs.undoable.collectAsStateWithLifecycle()
@@ -151,7 +156,8 @@ fun Page(
         }
         Screen.Calendar -> CalendarScreen(allRuns, allMedia, ::newRun, { open(Screen.Memory, it) }) { open(Screen.Goals) }
         Screen.Medals -> MedalsScreen(allRuns, { open(Screen.WeekStory) }) { open(Screen.Goals) }
-        Screen.WeekStory -> {
+        // A review left open into a week without runs closes.
+        Screen.WeekStory -> if (runs != null && !allRuns.map { it.facts }.ranIn(lastWeek)) LaunchedEffect(Unit) { back() } else if (runs != null) {
             LaunchedEffect(lastWeek) { graph.store.change { it.copy(seenWeek = lastWeek.toString()) } }
             val from = lastWeek.atStartOfDay(world.zone).toEpochSecond()
             val to = fmt.thisWeek.atStartOfDay(world.zone).toEpochSecond()
@@ -187,6 +193,7 @@ fun Page(
             { edit -> graph.scope.launch { graph.store.change(edit); graph.surroundings.refresh() } }, back,
         )
         Screen.Language -> LanguageScreen(change, back)
+        Screen.About -> AboutScreen()
         Screen.Goals -> GoalsScreen(change, back)
         Screen.Backup -> {
             // The result of finished work does not show when the page is opened again.
@@ -276,9 +283,9 @@ private fun Undo(graph: Graph, modifier: Modifier) {
     val episode by graph.podcasts.undoable.collectAsStateWithLifecycle()
     val run by graph.runs.undoable.collectAsStateWithLifecycle()
     val below = modifier.padding(bottom = 6.dp)
-    media?.let { UndoBar(stringResource(R.string.media_deleted), { graph.media.undoDelete(it) }, below) }
-        ?: episode?.let { UndoBar(stringResource(R.string.episode_deleted), { graph.podcasts.undoDelete(it) }, below) }
-        ?: run?.let { UndoBar(stringResource(R.string.run_deleted), { graph.runs.undoDelete(it) }, below) }
+    Popup(media) { UndoBar(stringResource(R.string.media_deleted), { graph.media.undoDelete(it) }, below) }
+    Popup(episode.takeIf { media == null }) { UndoBar(stringResource(R.string.episode_deleted), { graph.podcasts.undoDelete(it) }, below) }
+    Popup(run.takeIf { media == null && episode == null }) { UndoBar(stringResource(R.string.run_deleted), { graph.runs.undoDelete(it) }, below) }
 }
 
 private fun libraryActions(graph: Graph, stack: BackStack): LibraryActions {

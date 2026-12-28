@@ -24,6 +24,18 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Uygulama kapatılıp açılır | Logo ve çubuk görünür, takılmadan ana ekrana geçilir | |
 | Ek | Karakter ekranında ve kamerada ön kamera seçilir | Arkadaki manzara gökyüzüne kalkar, arka kamerada geri iner | |
 | Ek | Hedef dolana kadar su eklenir | Su her eklemede yükselir, hedefte kutlama çıkar | |
+| Ek | Koşulu bir haftadan sonra uygulama açılır | "İşte haftanın özeti!" bir kez çıkar, koşusuz haftada çıkmaz | |
+| Ek | Hız denemesinde Koş seçilir | Telefonun arkasında ağaçlar, binalar ve bulutlar da akar | |
+| Ek | Hava ve gün saati değiştirilir | Ekranların altı siyahtan havanın rengine geçer, yazılar okunur | |
+| Ek | Koşu bitirilir | Özet ekranında "Ana ekran" tuşu vardır | |
+| Ek | Koşarken 20 saniye ekrana dokunulmaz | Tam ekrana yumuşak geçilir, molada geçilmez | |
+| Ek | Tam ekran, kilit, menü ve uyarılar açılıp kapatılır | Hepsi kayarak ya da solarak girer ve çıkar | |
+| Ek | Koşu ekranında müzik çalar, sonra durur | Tuşun üst kenarından çubuklar yükselir, müzik durunca iner | |
+| Ek | Koşu ekranında hava tuşuna bakılır | Yazı yerine hava resmi görünür, dokununca sahne seçimi açılır | |
+| Ek | Ayarlarda geçiş hızı Yavaş, Normal, Hızlı yapılır | Telefondan koşuya ve geri geçişin süresi değişir | |
+| Ek | Ana ekranda hava kartına bakılır | Yer, şimdiki hava, 24 saat ve yağış saatleri görünür | |
+| Ek | Ayarlarda birinci şahıs görünümü kapatılır | El ve telefon kalkar, uygulama bütün ekranı kaplar, koşu solarak açılır | |
+| Ek | Hakkında açılır, bir araca dokunulur | Kullanım, geliştirici ve araçlar görünür, sayfa tarayıcıda açılır | |
 | Ek | Kurulu sürümün üstüne 0.3.4 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |

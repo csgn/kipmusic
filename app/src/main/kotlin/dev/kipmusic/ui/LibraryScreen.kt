@@ -79,7 +79,7 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
     var sheet by rememberSaveable { mutableStateOf(false) }
     val songs = music?.songs
 
-    Box(Modifier.fillMaxSize().background(Kip.Bg)) {
+    Box(Modifier.fillMaxSize().ground()) {
         Column(Modifier.fillMaxSize()) {
             Header(songs?.size, does.add)
             if (music != null && songs!!.isEmpty()) KipText(
@@ -100,15 +100,13 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
                     }
                 }
             }
-            undoable?.let { id -> UndoBar(stringResource(R.string.song_deleted), { does.undo(id) }) }
+            Popup(undoable) { id -> UndoBar(stringResource(R.string.song_deleted), { does.undo(id) }) }
             player.song?.let { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) }
         }
         val song = songs?.find { it.id == menu }
-        when {
-            sheet && tab == LibraryTab.Moods -> music?.let { MoodSheet(it, { sheet = false }, does.newMood) }
-            sheet -> AlbumSheet({ sheet = false }) { name, color -> does.newAlbum(name, color, menu) }
-            song != null -> SongSheet(song, music, does, { sheet = true }) { menu = null }
-        }
+        Popup(song.takeIf { !sheet }) { SongSheet(it, music!!, does, { sheet = true }) { menu = null } }
+        Popup(sheet && tab != LibraryTab.Moods) { AlbumSheet({ sheet = false }) { name, color -> does.newAlbum(name, color, menu) } }
+        Popup(music.takeIf { sheet && tab == LibraryTab.Moods }) { MoodSheet(it, { sheet = false }, does.newMood) }
     }
 }
 
@@ -361,7 +359,7 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
     var sure by remember { mutableStateOf(false) }
     val back = rgb(color)
     val ink = readableOn(back)
-    Column(Modifier.fillMaxSize().background(Kip.Bg)) {
+    Column(Modifier.fillMaxSize().ground()) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)).background(back).padding(12.dp), Arrangement.spacedBy(8.dp),
         ) {

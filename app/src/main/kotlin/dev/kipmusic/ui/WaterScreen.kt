@@ -90,7 +90,7 @@ fun WaterScreen(
         delay(UNDO_MS)
         added = null
     }
-    Box(Modifier.fillMaxSize().background(Kip.Bg)) {
+    Box(Modifier.fillMaxSize().ground()) {
         Waves(today / goal.toFloat(), stringResource(R.string.goal_n, "${fmt.water(goal)} ${fmt.waterUnit}"))
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = BAR)) {
             Title(stringResource(R.string.water)) {
@@ -112,7 +112,7 @@ fun WaterScreen(
                 )
             }
             val undo = added
-            if (undo != null) UndoBar(stringResource(R.string.water_added), { added = null; onDelete(undo) }, Modifier.padding(bottom = 8.dp))
+            Popup(undo) { id -> UndoBar(stringResource(R.string.water_added), { added = null; onDelete(id) }, Modifier.padding(bottom = 8.dp)) }
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 for ((icon, name, ml) in listOf(
                     Triple(KipIcons.Glass, R.string.glass, 200), Triple(KipIcons.Mug, R.string.mug, 300), Triple(KipIcons.Bottle, R.string.bottle, 500),
@@ -128,8 +128,8 @@ fun WaterScreen(
             BigPill(stringResource(R.string.water_history), { history = true }, Modifier.padding(vertical = 10.dp), Color.Black, 56.dp)
         }
         if (parties > 0 && LocalAnimated.current) Splash(parties)
-        if (history) HistorySheet(all, goal, onDelete) { history = false }
-        if (reminder) ReminderSheet(fmt.settings.reminder, goal, blocked, onReminder, onGoal, onAllow) { reminder = false }
+        Popup(history) { HistorySheet(all, goal, onDelete) { history = false } }
+        Popup(reminder) { ReminderSheet(fmt.settings.reminder, goal, blocked, onReminder, onGoal, onAllow) { reminder = false } }
     }
 }
 
@@ -155,9 +155,9 @@ private fun Waves(part: Float, goal: String) {
 
 private val SplashColors = listOf(Color.White, Color(0xFF9FD0FF), Color(0xFFFFD23F), Color(0xFFFF7A59))
 
-/** Drops thrown up from the water when the goal is passed. */
+/** Drops thrown up to celebrate. */
 @Composable
-private fun Splash(time: Int) {
+fun Splash(time: Int) {
     val t = remember(time) { Animatable(0f) }
     LaunchedEffect(time) { t.animateTo(1f, tween(2_400, easing = LinearEasing)) }
     val drops = remember(time) { Random(time).let { r -> List(46) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } } }

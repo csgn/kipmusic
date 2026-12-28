@@ -6,7 +6,7 @@ import androidx.compose.runtime.saveable.listSaver
 
 enum class Screen {
     Home, Setup, Run, Summary, Library, Album, Mood, Player, Add, Headset, Calendar, Medals, WeekStory, Water, Settings, Units, Time, Language,
-    Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe,
+    Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe, About,
 }
 
 /** The open screen and the record it shows. [id] is 0 for a screen that needs no record. */

@@ -1,5 +1,6 @@
 package dev.kipmusic.ui.scene
 
+import dev.kipmusic.core.Motion
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Matrix
@@ -202,8 +203,8 @@ private inline fun map(q: Poly, to: (Double, Double, Int) -> Unit) {
 private const val NEAR = 6.0
 
 /**
- * Draws the place through [camera]. [side] 0 is the eye view, 1 the side view. [moved] is the distance run,
- * `null` in a still picture. With [reversed] the ground flows backwards for a selfie.
+ * Draws the place through [camera]. [side] 0 is the eye view, 1 the side view. Everything flows with [distance],
+ * so nothing jumps when the runner starts or stops. With [reversed] the ground flows backwards for a selfie.
  */
 class EyePainter(
     private val world: World,
@@ -212,7 +213,6 @@ class EyePainter(
     private val pen: WorldPen,
     private val camera: Camera,
     private val side: Double,
-    private val moved: Double?,
     distance: Double,
     time: Double,
     private val inTurn: Boolean,
@@ -222,7 +222,7 @@ class EyePainter(
     private val cs = cos(camera.angle)
     private val far = 1 - smooth(min(1.0, side / .45))
     private val near = if (inTurn) smooth(((side - .4) / .3).coerceIn(0.0, 1.0)) else 0.0
-    private val travel = (moved ?: 0.0) * if (reversed) -1 else 1
+    private val travel = (distance - Motion.START) * if (reversed) -1 else 1
     private val scroll = Scroll(distance, time)
     private fun back(factor: Double, drift: Double) = (distanceNow * factor - timeNow * drift) % LOOP
     private val distanceNow = distance
@@ -281,7 +281,7 @@ class EyePainter(
 
     /** Position of an object flowing through the eye view. Repeats over [period]. */
     private fun flow(x: Double, period: Double, margin: Double = 90.0) =
-        if (moved == null) x else margin + (((x - margin - travel) % period) + period) % period
+        margin + (((x - margin - travel) % period) + period) % period
 
     private fun fromLine(z: Double, color: String) =
         pen.poly(flat(doubleArrayOf(-60000.0, z, 0.0, z, 60000.0, z, 60000.0, -60000.0, -60000.0, -60000.0)), color, 1.0)
@@ -351,7 +351,7 @@ class EyePainter(
             }
             pen.poly(o, "cloud", alpha, "oCloud")
         }
-        if (far > 0) for ((az, up, s) in EyeClouds) sky(az, up)?.let { cloud(it, s, far) }
+        if (far > 0) for ((az, up, s) in EyeClouds) sky((az - timeNow * .015 + 1).mod(2.0) - 1, up)?.let { cloud(it, s, far) }
         if (near > 0) for ((x, y, s) in SideClouds) {
             val u = mod(x + layer(0))
             sky(azimuth(if (u > 560) u - LOOP else u), y - 169)?.let { cloud(it, s, near) }
@@ -392,7 +392,7 @@ class EyePainter(
     private fun shore() {
         fromLine(1308.0, "sea2")
         fromLine(395.0, "sea3")
-        val surf = if (moved != null || inTurn) scroll.surf else 3.5
+        val surf = scroll.surf
         fun calm(x: Double) = 1 + (max(0.0, abs(x - 195) - 240) / 420).pow(2)
         fun edge(dy: Double): Poly {
             val xs = (-700..1700 step 13).toList()
@@ -465,9 +465,9 @@ class EyePainter(
         puddlesAhead(if (map.road) "road" else "trail")
         decals(map, 7)
         puddles(map.road, 7)
-        val near = if (moved == null) map.near else map.near.map { Near(it.name, flow(it.x, 2700.0), it.z, it.scale) }
+        val near = map.near.map { Near(it.name, flow(it.x, 2700.0), it.z, it.scale) }
         for (n in near.sortedByDescending { it.x }) {
-            val alpha = (if (n.z > 0) far else 1.0) * if (moved == null) 1.0 else ((2790 - n.x) / 300).coerceIn(0.0, 1.0)
+            val alpha = (if (n.z > 0) far else 1.0) * ((2790 - n.x) / 300).coerceIn(0.0, 1.0)
             val q = project(n.x, n.z)
             if (alpha > 0 && q.depth > 25) sprite(n.name, q.x, q.y, q.scale * n.scale, 1.0, alpha)
         }
@@ -486,7 +486,7 @@ class EyePainter(
             val xs = row.map { it.points[0] }.sorted()
             val period = if (row.size > 1) row.size * (xs[1] - xs[0]) else 0.0
             for (d in row) {
-                val shift = if (moved == null || row.size < 3) 0.0 else flow(d.points[0], period, -160.0) - d.points[0]
+                val shift = if (row.size < 3) 0.0 else flow(d.points[0], period, -160.0) - d.points[0]
                 pen.poly(flat(DoubleArray(d.points.size) { d.points[it] + if (it % 2 == 0) shift else 0.0 }), d.color, far)
             }
         }
@@ -495,7 +495,7 @@ class EyePainter(
     private fun facades(map: PlaceMap) {
         if (far <= 0) return
         class Front(val from: Double, val to: Double, val seed: Double, val wall: Wall)
-        val fronts = if (moved == null) map.walls.map { Front(it.from, it.to, it.from, it) } else listOf(-1.0, 1.0).flatMap { sg ->
+        val fronts = listOf(-1.0, 1.0).flatMap { sg ->
             val row = map.walls.filter { sign(it.z) == sg }
             val low = row.minOf { it.from }
             val period = row.maxOf { it.to } - low + 40
@@ -600,9 +600,9 @@ class EyePainter(
                 pen.line(o, if (n == 0) "trunk" else "frond", 8 * k, alpha)
             }
         }
-        val palms = EyePalms.map { if (moved == null) it else doubleArrayOf(flow(it[0], 2400.0), it[1], it[2], it[3]) }
+        val palms = EyePalms.map { doubleArrayOf(flow(it[0], 2400.0), it[1], it[2], it[3]) }
         for ((x, z, s, m) in palms.sortedByDescending { it[0] }) {
-            palm(x, z, s, if (moved == null) 1.0 else far * ((2490 - x) / 250).coerceIn(0.0, 1.0), m)
+            palm(x, z, s, far * ((2490 - x) / 250).coerceIn(0.0, 1.0), m)
         }
         if (near <= 0) return
         for ((x, y, s) in SidePalms) {

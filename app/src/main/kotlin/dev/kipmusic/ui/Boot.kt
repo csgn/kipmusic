@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,10 +42,14 @@ import kotlinx.coroutines.flow.first
 /** Shown at least this long, so it does not flash by. */
 private const val BOOT_MS = 900
 
+/** The start screen is gone. Announcements wait for it. */
+val LocalBooted = staticCompositionLocalOf { true }
+
 /** The start screen, like a phone turning on. Covers the app until it is [ready], then fades away. Comes back only when the app starts again. */
 @Composable
-fun Boot(ready: Boolean, animated: Boolean) {
+fun Boot(ready: Boolean, animated: Boolean, onOver: () -> Unit = {}) {
     var over by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(over) { if (over) onOver() }
     if (over) return
     val done by rememberUpdatedState(ready)
     val bar = remember { Animatable(0f) }

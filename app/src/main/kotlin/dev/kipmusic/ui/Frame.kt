@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.ui.scene.weatherGround
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -101,30 +102,61 @@ fun Sized(content: @Composable () -> Unit) {
 @ReadOnlyComposable
 fun sizeScale(): Float = LocalFmt.current.settings.size.scale
 
-/** The phone held in the hand. Its screen does not see the phone's own bars. With [onHome] the home line is at the bottom. */
+/** Pixels of the phone's screen below the opened screen. */
+private val LocalGroundBelow = staticCompositionLocalOf { 0f }
+
+/** Background of an opened screen. It goes on in the strip of the home line below without a step. */
+@Composable
+fun Modifier.ground(): Modifier = weatherGround(LocalScene.current, below = LocalGroundBelow.current)
+
+/** Room left on each side of the phone in the hand, so it looks as slim as a real one. The hand moves in with it. */
+private val SIDE = 34.dp
+private const val HAND = 18f
+
+/** The screens are drawn 342 units wide and shrink to the glass between the edges. */
+private val FIT = (390f - 2 * (SIDE.value + 8f)) / 342f
+
+/** The app on the phone held in the hand, or on the whole screen when the first person view is off. With [onHome] the home line is at the bottom. */
 @Composable
 fun PhoneFrame(onHome: (() -> Unit)?, bleed: Boolean = false, content: @Composable () -> Unit) {
     val scene = LocalScene.current
+    if (!LocalFmt.current.settings.firstPerson) {
+        Glass(onHome, bleed, bottomBar(), 1f, Modifier.fillMaxSize().weatherGround(scene).padding(top = topBar(), bottom = bottomBar()), content)
+        return
+    }
     val bottom = max(16.dp, bottomBar())
-    val keyboard = keyboard() - bottom - 8.dp
     Box(Modifier.fillMaxSize()) {
-        HandPart(scene, "palm", Modifier.fillMaxSize().cached())
+        HandPart(scene, "palm", -HAND, Modifier.fillMaxSize().cached())
         Box(
-            Modifier.padding(start = 16.dp, end = 16.dp, top = 92.dp, bottom = bottom).fillMaxSize()
+            Modifier.padding(start = SIDE, end = SIDE, top = 92.dp, bottom = bottom).fillMaxSize()
                 .clip(RoundedCornerShape(46.dp)).background(Color.Black).border(2.dp, Color(0xFF5B616C), RoundedCornerShape(46.dp)),
         )
-        Box(
-            Modifier.padding(start = 24.dp, end = 24.dp, top = 100.dp, bottom = bottom + 8.dp).fillMaxSize()
-                .clip(RoundedCornerShape(38.dp)).background(Kip.Bg).consumeWindowInsets(WindowInsets.safeDrawing),
-        ) {
-            val under = if (keyboard > 0.dp) keyboard else if (onHome != null && !bleed) BAR else 0.dp
-            Box(Modifier.padding(bottom = under).fillMaxSize()) { Sized(content) }
-            if (onHome != null && keyboard <= 0.dp) Box(
-                Modifier.align(Alignment.BottomCenter).size(180.dp, BAR).key(stringResource(R.string.home_screen), onClick = onHome),
-                Alignment.Center,
-            ) { Box(Modifier.padding(top = 14.dp).size(128.dp, 5.dp).clip(CircleShape).background(Color.White)) }
+        Glass(
+            onHome, bleed, bottom + 8.dp, FIT,
+            Modifier.padding(start = SIDE + 8.dp, end = SIDE + 8.dp, top = 100.dp, bottom = bottom + 8.dp).fillMaxSize()
+                .clip(RoundedCornerShape(38.dp)).weatherGround(scene),
+            content,
+        )
+        HandPart(scene, "fingers", HAND, Modifier.fillMaxSize().cached())
+        HandPart(scene, "thumb", -HAND, Modifier.fillMaxSize().cached())
+    }
+}
+
+/** The screen of the phone with the home line. It does not see the phone's own bars. [below] is the room under it, [fit] the size of its content. */
+@Composable
+private fun Glass(onHome: (() -> Unit)?, bleed: Boolean, below: Dp, fit: Float, modifier: Modifier, content: @Composable () -> Unit) {
+    val keyboard = keyboard() - below
+    Box(modifier.consumeWindowInsets(WindowInsets.safeDrawing)) {
+        val real = LocalDensity.current
+        val under = if (keyboard > 0.dp) keyboard else if (onHome != null && !bleed) BAR else 0.dp
+        val ground = with(real) { under.toPx() }
+        Box(Modifier.padding(bottom = under).fillMaxSize()) {
+            CompositionLocalProvider(LocalGroundBelow provides ground, LocalDensity provides Density(real.density * fit, real.fontScale)) { Sized(content) }
         }
-        HandPart(scene, "fingers", Modifier.fillMaxSize().cached())
+        if (onHome != null && keyboard <= 0.dp) Box(
+            Modifier.align(Alignment.BottomCenter).size(180.dp, BAR).key(stringResource(R.string.home_screen), onClick = onHome),
+            Alignment.Center,
+        ) { Box(Modifier.padding(top = 14.dp).size(128.dp, 5.dp).clip(CircleShape).background(Color.White)) }
     }
 }
 
