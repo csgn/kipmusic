@@ -2,7 +2,9 @@
 
 ## Context
 
-Koşu için kişisel müzik uygulaması. Tek kullanıcı, mağaza yayını yok. Depo şu an boş.
+Koşu için kişisel müzik uygulaması. Tek kullanıcı, mağaza yayını yok. Depoda henüz kod yok.
+
+Uygulama her koşuyu bir anı olarak saklar: mesafe, müzik, fotoğraf, video, podcast.
 
 Çözülen iki sorun:
 - Koşarken müzik kontrolü zor.
@@ -30,11 +32,20 @@ Bu planın onayı kod yazımını başlatmaz.
 | Tam ekran | Koşu ekranında sahneye dokununca açılır. Tuşlar gizlidir, dokununca görünür |
 | Kilit | Tam ekranda bulunur |
 | Karakter hareketi | Gerçek hıza uyar: durur, yürür, koşar. Hareket akıcıdır |
-| Kamera | Menüler karakterin gözünden, elindeki telefonda. Koşu yandan görünür. Arada 3B kamera geçişi |
+| Kamera | Menüler karakterin gözünden, sağ elindeki telefonda. Koşu yandan görünür. Arada 3B kamera geçişi |
 | Karakter ve çevre düzenleme | Klasik kamera uygulaması düzeni: giyside selfie, çevrede dış çekim. Kayıt tuşu alt ortada deklanşör |
 | Çalar görseli | Albüm kapağı. Karakterin uzaktan görünümü yalnızca koşuda ve koşu önizlemesinde |
 | Animasyonlar | Bütün uygulamada. Açılıp kapanır, başlangıçta telefonun ayarını izler |
 | Takvim ve hedef | Koşular kaydedilir, takvimde gün gün görünür. Hedef girilir |
+| Ana ekran | Telefonun ana ekranı gibi: her bölüm ayrı uygulama simgesi. Alt çubuk yok |
+| Kendi fotoğraf ve videosu | Telefonun gerçek kamerasıyla çekilir. Karakter görünmez. Anıya eklemeye kullanıcı karar verir, sonradan siler |
+| Galeri ve takvim | Fotoğraf hangi koşuya ait olduğunu, takvim o günün anılarını gösterir. Takvim haftalık, aylık, yıllık |
+| Işık | Güneş, ay ve gölge saatle eş zamanlı |
+| Nefes molası | Koşuyu bitirmez. Ara verir, kaldığı yerden sürer |
+| Seri | Dinlenme günleri seriyi bozmaz |
+| Podcast | Koşarken ses kaydı, istenirse arkada müzik. Müzik sesi ayarlanır, sonra podcast bölümünden dinlenir |
+| Müzik düzeni | Albüm, etiket ve kip. Bir şarkı birden çok albüme girer |
+| Ayarlar | Ölçü birimleri, diller, saat dilimi, yaz saati, konuma göre ayar |
 | Koşu başlangıcı | "Yeni koşu": hedef, müzik, görünüm seçilir, sonra başlar. Müzik sonra da eklenir |
 
 ## Aşama 1: Müzik çekirdeği
@@ -93,8 +104,10 @@ Bu planın onayı kod yazımını başlatmaz.
   - Dağ: karlı zirveler, çit, çayır.
   - Şehir: binalar, sokak lambası, geçen araçlar. Gece pencereler yanar.
   - Çöl: kaya tepeler, kaktüs, kum.
-- Güneş, şarkı ilerledikçe gökyüzünü geçer. Gece güneşin yerini hilal alır.
-- Gün: sabah 05-09, gündüz 09-17, gün batımı 17-20, gece 20-05. Telefon saatinden gelir, elle sabitlenebilir. Saat aralıkları öneridir.
+- Güneş ve ay gerçek saate göre yer değiştirir. Gece güneşin yerini hilal alır.
+- Gölgenin yönü ve boyu ışığın açısına uyar: sabah ve akşam uzun, öğlen kısa. Karakter, ağaç ve nesneler aynı ışığı kullanır.
+- Doğuş ve batış saati konumdan hesaplanır. Bulut ve siste gölge zayıflar.
+- Gün renkleri sabah, gündüz, gün batımı ve gece arasında yumuşak geçer. Telefon saatinden gelir, elle sabitlenebilir.
 - Hava: açık, bulutlu, yağmurlu, fırtınalı, karlı, sisli. Konuma göre otomatik gelir.
 - Yağmur ve fırtınada zemin koyulaşır, su birikintisi oluşur, damlalar halka bırakır.
 - Karda zemin ve bitkiler kar tutar. Asfaltta tekerlek izi, koşucunun arkasında ayak izi kalır.
@@ -102,9 +115,9 @@ Bu planın onayı kod yazımını başlatmaz.
 - Öneri: Son bilinen hava kısa süre kullanılır, sonra bilinmiyor sayılır.
 
 **7. Karakter**
-- Vücut: ten, beden, saç, saç rengi, sakal.
-- Giysi: üst, alt, ayakkabı ve renkleri.
-- Aksesuar: başlık, kulaklık, gözlük ve renkleri.
+- Vücut: cinsiyet, ten, beden, saç, saç rengi, sakal.
+- Giysi: tişört, atlet, uzun kollu, mont, şort, pantolon, tayt, çorap, eldiven, ayakkabı ve renkleri.
+- Aksesuar: şapka ve bantlar, gözlük, çanta, takı, kulaklık. Kulaklık kulak üstü veya kulak içi, kablolu veya Bluetooth.
 - Her renkte hazır tonlar ve serbest renk seçimi bulunur. Seçimler telefonda saklanır.
 
 **8. Hıza göre hareket**
@@ -123,6 +136,8 @@ Bu planın onayı kod yazımını başlatmaz.
 
 **10. Kamera**
 - Koşu dışındaki bütün ekranlar göz kamerasıdır: karakterin elindeki telefon ve arkasında seçilen yer görünür. El rengi karakterin ten rengidir.
+- Telefon sağ elle, tek elle tutulur: başparmak sağ kenar boyunca, dört parmak ucu sol kenarda. Parmaklar ekrana neredeyse hiç girmez.
+- Koşu sürerken ana ekrana dönülünce telefonun arkasındaki yer koşu hızıyla akmaya devam eder. Molada durur.
 - Koşu başlarken telefon aşağı iner, bakış ufka kalkar. Kamera yana çıkıp döner ve koşan karakterde durur.
 - Geçiş gerçek derinlik verir: yol, ağaç, bina ve dalga aynı 3B düzende döner. Kesme veya daire efekti yoktur.
 - Koşudayken ayarlara girince aynı yol tersine izlenir. Koşu kaydı sürer, "Koşuya dön" ile geri gelinir.
@@ -131,6 +146,9 @@ Bu planın onayı kod yazımını başlatmaz.
 
 **11. Kamerayla düzenleme**
 - Vücut, giysi ve aksesuar: ön kamera, selfie. Karakter telefonu tek elle, yüksekten ve açılı tutar. Baştan ayakkabıya bütün vücut görünür.
+- Selfiede telefon yukarı kalktığı için iki manzara da değişir: ekranda zemin yukarıdan görünür, telefonun arkasında bakış gökyüzüne kalkar.
+- Koşu sürerken selfiede karakter de koşar: bacaklar, gövde ve kollar hıza uyar, yer arkada uzaklaşır. Durunca ve molada poz verir.
+- Ön ve arka kamera arası geçiş telefonlardaki gibi dönerek ve bulanıklaşarak olur.
 - Ayar simgeleri görüntünün üstünde, seçenekler küçük resim olarak altında durur. Altta kaydırılan bölümler: Vücut, Giysi, Aksesuar, Sahne, Tema, Hız.
 - Çevre (yer, hava ve gün): arka kamera, dış görünüm.
 - Alt ortadaki deklanşör seçimi kaydeder. Öneri: "Vazgeç" açılıştaki haline döndürür, yandaki tuş kamerayı çevirir.
@@ -140,19 +158,91 @@ Bu planın onayı kod yazımını başlatmaz.
 - Hedef: mesafe, süre veya serbest. Müzik: liste veya "Sonra ekle". Görünüm: hazır tema veya düzenleme.
 - "Koşuya başla" geçişi başlatır. Öneri: ardından 3, 2, 1 sayılır.
 - Koşu sırasında hedefin yüzdesi görünür. Müzik koşu ekranından eklenir veya değiştirilir.
-- Öneri: "Bitir" yaklaşık 1 saniye basılı tutulur. Koşu kaydedilir, özet açılır. Özetin üstünde karakterin selfiesi durur.
+- Öneri: "Bitir" Mola ekranındadır ve yaklaşık 1 saniye basılı tutulur. Koşu kaydedilir, özet açılır. Özetin üstünde karakterin selfiesi durur.
 - "Müziği duraklat" yalnızca müziği durdurur. Süre ve mesafe devam eder.
 - Ayarlara girip çıkarken süre ve mesafe kesilmez.
 - Bir saati geçen süre saat:dakika:saniye olarak yazılır. Uzun adlar tek satırda kısalır.
 
 **13. Takvim ve hedef**
 - Her koşu mesafe, süre, tempo, saat ve müzik listesiyle telefona kaydedilir.
-- Ay görünümü: halka koşu yapılan gün, dolu daire günlük hedefi tamamlanan gün. Güne dokununca o günün koşuları açılır.
+- Üç görünüm: hafta (günlük mesafe çubukları), ay (koşu, hedef, anı ve dinlenme işaretleri), yıl (12 küçük ay). Aya dokununca o ay açılır.
+- Güne dokununca o günün koşuları, oradan koşunun anısı açılır.
 - Öneri: Günlük ve haftalık mesafe hedefi ayrı ayarlanır.
 
 **14. Animasyonlar**
 - Ayarlardaki anahtar, seçilene kadar telefonun hareket ayarını izler. Elle seçim korunur, telefon ayarına dönülebilir.
 - Öneri: Kapalıyken geçişler anında olur, karakter ve sahne sabit durur.
+
+**15. Ana ekran**
+- On uygulama: Koşu, Müzik, Çalar, Takvim, Galeri, Başarımlar, Podcast, Su, Karakter, Ayarlar.
+- Uygulama simgesinden büyüyerek açılır, aynı simgeye küçülerek kapanır.
+- Saat, tarih, hava ve seri üstte durur. Koşu sürerken "Koşuya dön" görünür.
+
+**16. Nefes molası**
+- "Mola" süreyi ve mesafeyi durdurur, koşuyu bitirmez. Nefes al, nefes ver ritmi ve mola süresi görünür.
+- "Koşuya devam et" aynı koşuyu sürdürür. Mola sayısı ve toplam süresi koşuya yazılır.
+- Öneri: Müzik molada çalmaya devam eder.
+
+**17. Kamera, galeri ve anılar**
+- Koşu ekranındaki kamera tuşu telefonun gerçek kamerasını uygulama içinde açar. Dizayn taslağındaki karakter yalnızca yer tutucudur.
+- Her çekimden sonra sorulur: "Anıya ekle", "Galeride kalsın" veya "Sil". Öneri: Karar verilmeden kapatılırsa görüntü galeride kalır, anıya eklenmez.
+- Fotoğraf sayfasında "Koşunun anısında göster" anahtarı bulunur. Karar sonradan değiştirilir.
+- Fotoğraf ve video her zaman silinir. Öneri: 6 saniye "Geri al" görünür.
+- Fotoğraf sayfası koşunun tarihini, mesafesini, süresini ve o an çalan şarkıyı gösterir.
+- Koşu anısı: ölçüler, molalar, fotoğraf ve videolar, podcast bölümleri, dinlenen şarkılar, not.
+- Karakter ekranı bundan ayrıdır. Oradaki deklanşör yalnızca karakterin görünümünü kaydeder.
+
+**18. Başarımlar ve hedefler**
+- Toplam mesafe, süre, kalori ve koşu sayısı. Mesafe ve koşu madalyaları.
+- Haftalık hedefler: mesafe, koşu sayısı, su. Hafta bitince beş sayfalık özet açılır ve yeni hedef seçilir.
+- Kalori tahmindir: ağırlık ve mesafeden hesaplanır.
+
+**19. Seri**
+- Koşu yapılan günler sayılır. Dinlenme günü sayıyı artırmaz ve bozmaz.
+- Öneri: Art arda en fazla 2 dinlenme günü. Sınır ayarlanır, aşılınca seri baştan başlar.
+
+**20. Su**
+- Bardak, kupa ve şişe tek dokunuşla eklenir. Yanlış kayıt geri alınır veya silinir.
+- Günlük hedef, son 7 gün ve hatırlatıcı bulunur. Hatırlatıcının aralığı ve saatleri seçilir, hedef dolunca durur.
+
+**21. Albüm, etiket, kip**
+- Albüm oluşturulur, ad ve kapak rengi verilir. Bir şarkı birden çok albüme eklenir.
+- Şarkıya hazır veya yeni etiket atanır. Şarkılar etikete göre süzülür.
+- Kip, etiketlerden oluşan çalma biçimidir (varsayım). Etiketi alan yeni şarkı kendiliğinden girer. "Bu kiple koş" koşuyu o müzikle açar.
+
+**22. Podcast**
+- Koşu ekranındaki mikrofon kaydı başlatır. Kayıt duraklatılır, küçültülür, tam ekranda da sürer.
+- Arkadaki müziğin sesi kayıt sırasında ve sonradan ayarlanır. Bunun için ses ve müzik ayrı saklanır.
+- Bölümler podcast başlıkları altında toplanır. Her bölüm koşusuna bağlıdır, adı değişir, silinir, geri alınır.
+- Öneri: Koşu bitince açık kayıt kendiliğinden kaydedilir.
+- Sınır: Kulaklık takılı değilse mikrofon hoparlördeki müziği de duyar.
+
+**23. Birim, dil, saat ve konum**
+- Birimler: km veya mil, tempo veya hız, °C veya °F, kg veya lb, ml veya fl oz.
+- Dil telefondan gelir, elle değişir. Taslakta Türkçe, İngilizce, Almanca, İspanyolca örnektir.
+- 24 veya 12 saat biçimi ve haftanın ilk günü seçilir.
+- Saat dilimi konumdan gelir veya şehir seçilir. Yaz saati otomatiktir, sıradaki geçiş tarihi yazılır. Elle açılıp kapanır.
+
+## Saklanan veriler
+
+Hepsi telefonda durur. Hesap veya sunucu yoktur.
+
+| Veri | İçerik |
+|---|---|
+| Koşu | UTC başlangıç ve bitiş, saat dilimi, mesafe, süre, tempo, kalori, yer, hava, molalar, hedef, not |
+| Dinlenenler | Koşu, şarkı, başlama anı |
+| Şarkı | Dosya, ad, sanatçı, süre, kapak, etiketler |
+| Albüm ve kip | Ad, renk, şarkı sırası. Kipte etiket listesi |
+| Fotoğraf ve video | Dosya, koşu, çekim anı, anıda görünme durumu |
+| Podcast | Ses dosyası, çalan müziğin zamanları, müzik sesi, başlık, koşu |
+| Su | Saat ve miktar, günlük hedef, hatırlatıcı |
+| Başarım ve seri | Koşulardan hesaplanır. Yalnızca hedefler, dinlenme sınırı ve ağırlık saklanır |
+| Ayarlar | Karakter, tema, birim, dil, saat, animasyon, kulaklık tuşları |
+
+- Koşu saati UTC ve kendi saat dilimiyle saklanır. Yaz saati veya seyahat eski koşunun gününü değiştirmez.
+- Mesafe, sıcaklık, ağırlık ve su tek birimle saklanır, yalnızca gösterimde çevrilir.
+- Şarkı silinince eski koşuların şarkı adı kalır.
+- Öneri: Bütün veri tek dosya olarak dışa aktarılır ve geri yüklenir. Telefon değişince anılar kaybolmaz.
 
 ## Sonraki aşamalar (sırası açık)
 
@@ -173,7 +263,10 @@ Hesap sistemi, bulut eşitleme, sosyal özellikler, mağaza yayını, reklam, Yo
 - **Android kurulum kuralı:** Google geliştirici doğrulaması Ocak 2027'den itibaren kademeli olarak dünyaya yayılıyor. Kişisel kullanım yolları açık: ücretsiz sınırlı dağıtım hesabı, bilgisayardan ADB ile kurulum veya tek seferlik gelişmiş akış (24 saat bekleme). Yol, teknoloji aşamasında seçilir.
 - **Pil:** Sürekli animasyon ve hız ölçümü pil tüketir. Öneri: ekran kapalıyken animasyon tamamen durur.
 - **Tam ekranda duraklatma:** Tuşlar gizliyken iki dokunuş gerekir. Hızlı kontrol için kulaklık kullanılır.
-- **Konum izni:** Hava ve hız için istenir. İzin verilmezse hava elle seçilir, müzik etkilenmez.
+- **İzinler:** Konum hava, hız ve saat dilimi için; kamera, mikrofon ve bildirim ilk kullanımda istenir. Verilmeyen izin yalnızca kendi özelliğini kapatır.
+- **Depolama:** Video ve podcast çok yer kaplar. Öneri: Ayarlarda kullanılan alan görünür.
+- **Koşarken kamera:** Ekrana bakmak tehlikelidir. Öneri: Kamera açılınca mola önerilir.
+- **Kapsam:** Özellik sayısı arttı. Aşama 1 teknoloji adımından sonra parçalara bölünür.
 
 ## Onay sonrası adımlar
 
@@ -211,3 +304,12 @@ Aşama 1, gerçek telefonda şu senaryolarla tamamlanmış sayılır:
 22. Uzun şarkı adı, bir saati geçen koşu ve en koyu ten rengi ekranda okunur kalır.
 23. Yer seçimi koşuya, menü arkasına ve selfieye uygulanır, uygulama yeniden açılınca korunur.
 24. Yağmur ve kar altı yerin hepsinde zemini değiştirir.
+25. Mola verilince süre ve mesafe durur, devam edince aynı koşu sürer.
+26. Çekilen fotoğraf seçilmeden anıya girmez. Silinen fotoğraf galeriden ve anıdan kalkar.
+27. Takvimdeki günden anıya, galerideki fotoğraftan koşuya geçilir.
+28. Dinlenme günü seriyi bozmaz, sınır aşılınca seri yeniden başlar.
+29. Podcast kaydı ekran kapalıyken sürer, müzik sesi sonradan değişir.
+30. Su hatırlatıcısı uygulama kapalıyken gelir, seçilen saatlerin dışında gelmez.
+31. Bir şarkı iki albümde görünür, birinden çıkarılınca diğerinde kalır.
+32. Saat dilimi veya yaz saati değişince eski koşular aynı günde kalır.
+33. Koşu sürerken ana ekranın arkasındaki yer akar, takılmaz.
