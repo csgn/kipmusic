@@ -48,14 +48,24 @@ class RunService : Service() {
         var type = if (fine) ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION else 0
         if (graph.podcast.now.value != null || intent?.getBooleanExtra(MIC, false) == true) type = type or ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
         if (type == 0) type = ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH
-        ServiceCompat.startForeground(this, NOTE_RUN, note(this, ""), type)
+        try {
+            ServiceCompat.startForeground(this, NOTE_RUN, note(this, ""), type)
+        } catch (_: RuntimeException) {
+            // Telefon arka planda izin vermedi. Ölçüm uygulama açıkken sürer, dönünce yeniden denenir.
+            stopSelf()
+            return START_NOT_STICKY
+        }
         if (fine) listen()
         if (ticking == null) ticking = scope.launch {
             var words: Context = this@RunService
             var text = ""
-            while (graph.run.now.value != null) {
+            while (graph.run.now.value != null || graph.run.starting.value) {
                 graph.run.tick()
-                val now = graph.run.now.value ?: break
+                val now = graph.run.now.value
+                if (now == null) {
+                    delay(200)
+                    continue
+                }
                 val settings = graph.store.settings.first()
                 words = localized(settings.language)
                 val units = settings.units(words.resources.configuration.locales[0])
@@ -99,7 +109,8 @@ class RunService : Service() {
 
         /** Uygulama görünürken çağrılır. [mic] podcast kaydı için mikrofonu da açık tutar. */
         fun start(context: Context, mic: Boolean = false) {
-            context.startForegroundService(Intent(context, RunService::class.java).putExtra(MIC, mic))
+            // Uygulama o an arkaya geçtiyse telefon izin vermez, uygulama kapanmamalıdır.
+            runCatching { context.startForegroundService(Intent(context, RunService::class.java).putExtra(MIC, mic)) }
         }
     }
 }

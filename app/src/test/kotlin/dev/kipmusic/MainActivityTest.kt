@@ -20,6 +20,7 @@ import androidx.core.view.WindowCompat
 import dev.kipmusic.core.Pick
 import dev.kipmusic.device.PlaybackService
 import dev.kipmusic.device.RunService
+import androidx.lifecycle.Lifecycle
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -57,6 +58,12 @@ class MainActivityTest {
     private fun click(text: String) {
         see(text)
         rule.onNodeWithText(text).performClick()
+    }
+
+    /** Hem çizim saatini hem ana döngüyü ilerletir. */
+    private fun settle(what: String, done: () -> Boolean) = pumpUntil(what) {
+        rule.mainClock.advanceTimeBy(50)
+        done()
     }
 
     /** Ana ekrandaki simge. Aynı yazı sayfada da geçebilir, simge sondadır. */
@@ -176,6 +183,22 @@ class MainActivityTest {
     }
 
     @Test
+    fun `geri sayimda ekran kapansa da kosu baslar`() {
+        shadowOf(testContext as Application).grantPermissions(
+            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
+        )
+        app("Koşu")
+        click("Koşuya başla")
+        // Arka plandan servis açılamaz, bu yüzden tuşa basıldığı an açılır.
+        rule.waitUntil(8_000) { shadowOf(testContext as Application).peekNextStartedService()?.component?.className == RunService::class.java.name }
+        assertNull(testContext.graph.run.now.value)
+        rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        // Ekran kapalıyken çizim durur, süre akar.
+        settle("koşu başlamadı") { testContext.graph.run.now.value != null }
+        assertFalse(testContext.graph.run.starting.value)
+    }
+
+    @Test
     fun `dil degisince butun yazilar degisir`() {
         app("Ayarlar")
         click("Dil")
@@ -190,15 +213,14 @@ class MainActivityTest {
         label("Karakter").performClick()
         click(other)
         click("Vazgeç")
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Vazgeç").fetchSemanticsNodes().isEmpty() }
         label("Karakter").performClick()
         see("Vazgeç")
         assertEquals(before, runBlocking { testContext.graph.store.settings.first().look })
         click(other)
-        rule.shot("AkisKarakter")
         label("Kaydet").performClick()
         rule.waitForIdle()
-        rule.shot("AkisKarakter2")
-        rule.waitUntil(8_000) { runBlocking { testContext.graph.store.settings.first().look } != before }
+        settle("karakter saklanmadı") { runBlocking { testContext.graph.store.settings.first().look } != before }
     }
 
     @Test
@@ -206,7 +228,7 @@ class MainActivityTest {
         app("Su")
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Bardak", substring = true).fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("Bardak", substring = true).performClick()
-        rule.waitUntil(8_000) { runBlocking { testContext.graph.water.all.first() }.size == 1 }
+        settle("su eklenmedi") { runBlocking { testContext.graph.water.all.first() }.size == 1 }
         see("Su eklendi")
     }
 }

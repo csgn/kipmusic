@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
@@ -55,20 +57,22 @@ import dev.kipmusic.Graph
 import dev.kipmusic.R
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Weather
+import dev.kipmusic.core.smooth
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Run
 import dev.kipmusic.data.Settings
+import dev.kipmusic.device.RunService
 import dev.kipmusic.device.WaterAlarm
 import dev.kipmusic.localeOf
 import dev.kipmusic.ui.scene.EyeView
 import dev.kipmusic.ui.scene.SceneClock
 import dev.kipmusic.ui.scene.SceneState
 import dev.kipmusic.ui.scene.TurnView
-import dev.kipmusic.core.smooth
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import java.time.Instant
 import java.time.LocalDateTime
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Uygulama dışından gelen istek. */
 sealed interface Asked {
@@ -183,9 +187,17 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     starting?.let { start ->
         LaunchedEffect(start) {
             left = 3
-            snapshotFlow { turn.value }.first { it >= 1f }
-            repeat(3) { delay(1_000); left-- }
-            does.start(start.list, settings)
+            graph.run.starting.value = true
+            try {
+                // Servis yalnız ekran açıkken başlatılabilir. Şimdi açılır, geri sayımda telefon cebe konabilir.
+                RunService.start(context.applicationContext)
+                // Ekran kapanınca çizim durur, geçiş bitmese de sayım başlar.
+                withTimeoutOrNull(TURN_MS + 400L) { snapshotFlow { turn.value }.first { it >= 1f } }
+                repeat(3) { delay(1_000); left-- }
+                does.start(start.list, settings)
+            } finally {
+                graph.run.starting.value = false
+            }
             stack.openOnly(Screen.Run)
             starting = null
         }
@@ -322,6 +334,9 @@ private fun Apps(route: Route, page: @Composable (Route, (Screen, Offset?) -> Un
                 alpha = (v * 2.5f).coerceAtMost(1f)
                 clip = true
                 shape = RectangleShape
+            }.pointerInput(home) {
+                // Kapanan ekran dokunma almaz.
+                if (home) awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
             },
         ) { saved.SaveableStateProvider("${top.screen} ${top.id}") { page(top, note) } }
     }

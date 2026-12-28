@@ -45,6 +45,9 @@ class RunRecorder(
     private val utc: () -> Long,
     private val weightKg: suspend () -> Double,
 ) {
+    /** Geri sayım sürüyor. Servis o sırada açık kalır, ekran kapansa da koşu başlar. */
+    val starting = MutableStateFlow(false)
+
     private class Live(var run: Run, val tracker: RunTracker, val zeroMs: Long) {
         var fixAt = run.elapsedSec
         var savedAt = run.elapsedSec

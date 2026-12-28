@@ -10,7 +10,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -33,6 +32,7 @@ import dev.kipmusic.data.utcNow
 import dev.kipmusic.device.RunNow
 import dev.kipmusic.device.Sky
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.time.Instant
 
@@ -74,7 +74,6 @@ fun Page(
     route: Route, graph: Graph, settings: Settings, tools: Tools, stack: BackStack, run: RunNow?, sky: Sky?, weather: String, shared: String,
     onOpen: (Screen, Offset?) -> Unit, jobs: RunJobs, onStart: (Starting) -> Unit,
 ) = Box(Modifier.fillMaxSize()) {
-    val scope = rememberCoroutineScope()
     val scene = LocalScene.current
     val fmt = LocalFmt.current
     val context = LocalContext.current
@@ -163,7 +162,7 @@ fun Page(
         Screen.Water -> {
             val water by graph.water.all.collectAsStateWithLifecycle(emptyList())
             WaterScreen(
-                water, !tools.canNotify, { graph.water.add(it, utcNow(), world.zone.id) }, { graph.scope.launch { graph.water.delete(it) } },
+                water, !tools.canNotify, { ml -> graph.scope.async { graph.water.add(ml, utcNow(), world.zone.id) }.await() }, { graph.scope.launch { graph.water.delete(it) } },
                 { next ->
                     change { it.copy(reminder = next) }
                     if (next.on && !settings.reminder.on && !tools.canNotify && android.os.Build.VERSION.SDK_INT >= 33) tools.request(Manifest.permission.POST_NOTIFICATIONS)

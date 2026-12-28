@@ -99,6 +99,18 @@ class ServicesTest {
         service.destroy()
     }
 
+    @Test
+    fun `servis geri sayimi bekler vazgecilince kapanir`() {
+        graph.run.starting.value = true
+        val service = Robolectric.buildService(RunService::class.java, Intent()).create().startCommand(0, 1)
+        repeat(3) { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS) }
+        assertTrue(!shadowOf(service.get()).isStoppedBySelf)
+        graph.run.starting.value = false
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+        until("servis kapanmadı") { shadowOf(service.get()).isStoppedBySelf }
+        service.destroy()
+    }
+
     private fun remindEvery(hours: Int) = runBlocking { graph.store.change { it.copy(reminder = WaterReminder(on = true, everyHours = hours)) } }
     private fun at(hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, 28, hour, minute)
     private fun millis(time: LocalDateTime) = time.atZone(zone).toInstant().toEpochMilli()
