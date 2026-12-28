@@ -79,7 +79,7 @@ fun MedalsScreen(runs: List<Run>, onStory: () -> Unit, onGoals: () -> Unit) {
                 Total(KipIcons.Shoe, fmt.whole(facts.size), stringResource(R.string.kosu_sozu), Modifier.weight(1f))
             }
         }
-        StreakCard(facts.map { it.day })
+        StreakCard(facts.filter { it.counts }.map { it.day })
         Row(
             Modifier.fillMaxWidth().heightIn(min = 58.dp).key(background = Kip.Warm, onClick = onStory).padding(horizontal = 16.dp),
             Arrangement.SpaceBetween, Alignment.CenterVertically,
@@ -89,10 +89,11 @@ fun MedalsScreen(runs: List<Run>, onStory: () -> Unit, onGoals: () -> Unit) {
         }
         Heading(stringResource(R.string.bu_hafta_hedef), Modifier.padding(top = 8.dp)) { TextKey(stringResource(R.string.degistir), onGoals) }
         val week = weekOf(facts, fmt.thisWeek)
+        val counted = week.runs.count { it.counts }
         val s = fmt.settings
         val burn = (kcal(s.weekMeters, s.weightKg) / 10.0).roundToInt() * 10
         GoalLine(stringResource(R.string.mesafe), "${fmt.distance(week.meters)} / ${fmt.distanceUnit(s.weekMeters)}", week.meters / s.weekMeters)
-        GoalLine(stringResource(R.string.kosu_sayisi), "${week.count} / ${s.weekRuns} ${stringResource(R.string.kosu_sozu)}", week.count.toDouble() / s.weekRuns)
+        GoalLine(stringResource(R.string.kosu_sayisi), "$counted / ${s.weekRuns} ${stringResource(R.string.kosu_sozu)}", counted.toDouble() / s.weekRuns)
         GoalLine(stringResource(R.string.kalori), "${fmt.whole(week.kcal)} / ${fmt.whole(burn)} kcal", week.kcal.toDouble() / burn)
         val all = medals(facts)
         Heading(stringResource(R.string.madalyalar), Modifier.padding(top = 10.dp)) { KipText("${all.count { it.earned }} / ${all.size}", 15.sp, color = Kip.Dim) }

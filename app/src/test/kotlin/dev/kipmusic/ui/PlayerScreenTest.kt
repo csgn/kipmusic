@@ -28,13 +28,14 @@ import kotlin.test.assertTrue
 class PlayerScreenTest : ScreenTestBase() {
     private val commands = SaidCommands()
     private val events = mutableListOf<String>()
+    private var empty = false
     private var ui by mutableStateOf(PlayerUi())
 
     private fun ui(song: Song) = PlayerUi(song, ListRef.All, true, 84_000, song.durationSec * 1000)
 
     private fun show(first: PlayerUi = ui(a)) {
         ui = first
-        rule.setContent { PlayerScreen(ui, "Tüm şarkılar", commands, { events += "library" }, { events += "headset" }) }
+        design { PlayerScreen(ui, "Tüm şarkılar", commands, { events += "library" }, { events += "headset" }, empty) { events += "add" } }
     }
 
     private fun key(label: String) = rule.onNodeWithContentDescription(label)
@@ -107,6 +108,16 @@ class PlayerScreenTest : ScreenTestBase() {
         show(PlayerUi())
         key("Kütüphaneyi aç, çalan liste: Tüm şarkılar").performClick()
         assertEquals(listOf("library"), events)
+    }
+
+    @Test
+    fun `hic muzik yokken tek yol muzik eklemektir`() {
+        empty = true
+        show(PlayerUi())
+        rule.shot("CalarBos")
+        key("Müziği çal").assertDoesNotExist()
+        click("Müzik ekle")
+        assertEquals(listOf("add"), events)
     }
 
     @Test

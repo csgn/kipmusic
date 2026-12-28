@@ -1,9 +1,12 @@
 package dev.kipmusic.ui
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -34,6 +37,10 @@ object Kip {
     /** Koşu ekranındaki büyük ve küçük tuşların köşesi. */
     val BigCorner: Dp get() = listOf(44.dp, 22.dp, 4.dp)[chosen.corner]
     val SmallCorner: Dp get() = listOf(26.dp, 14.dp, 3.dp)[chosen.corner]
+
+    /** Shape of the smaller keys and panels of the run screen. */
+    val KeyShape: Shape get() = if (chosen.corner == 0) CircleShape else RoundedCornerShape(SmallCorner)
+    val PanelShape: Shape get() = RoundedCornerShape(minOf(BigCorner, 34.dp))
 
     fun apply(theme: KeyTheme) { chosen = theme }
 

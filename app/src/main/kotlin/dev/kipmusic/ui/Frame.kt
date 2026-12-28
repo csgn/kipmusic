@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -36,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import dev.kipmusic.R
+import dev.kipmusic.core.smooth
 import dev.kipmusic.ui.scene.HandPart
 import dev.kipmusic.ui.scene.SceneState
 
@@ -128,3 +130,15 @@ fun PhoneFrame(onHome: (() -> Unit)?, bleed: Boolean = false, content: @Composab
 
 /** Çizim değişmedikçe hazır resmi kullanılır. Üstünde ekran açılırken yüzlerce parça yeniden boyanmaz. */
 fun Modifier.cached(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+
+/** Telefon öne eğilerek aşağı iner. [turn] geçişin bütünüdür, telefon ilk yarısında gözden çıkar. */
+fun Modifier.dropped(turn: () -> Float): Modifier = graphicsLayer {
+    compositingStrategy = CompositingStrategy.Offscreen
+    val down = smooth(turn() / .42).toFloat()
+    transformOrigin = TransformOrigin(.5f, 1f)
+    translationY = down * 960.dp.toPx()
+    // The top edge tips away from the eye, so the phone shrinks out of view.
+    rotationX = down * 38f
+    // Taslaktaki 900 birimlik bakış uzaklığı. Buradaki değer inç başına 72 birimdir.
+    cameraDistance = 900.dp.toPx() / 72f
+}

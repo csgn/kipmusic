@@ -382,6 +382,11 @@
     <string name="kucuk">Klein</string>
     <string name="orta">Mittel</string>
     <string name="buyuk">Groß</string>
+    <string name="no_distance">Standort ist aus. Die Distanz wird nicht gemessen.</string>
+    <string name="turn_on">Einschalten</string>
+    <string name="no_distance_short">Distanz wird nicht gemessen</string>
+    <string name="too_short">Kurzer Lauf, zählt nicht zur Serie</string>
+    <string name="pick_song">Titel wählen</string>
 
     <string-array name="modlar"><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="araclar"><item>Geschlecht</item><item>Statur</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

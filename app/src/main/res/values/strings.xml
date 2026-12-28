@@ -383,6 +383,11 @@
     <string name="kucuk">Küçük</string>
     <string name="orta">Orta</string>
     <string name="buyuk">Büyük</string>
+    <string name="no_distance">Konum kapalı. Mesafe ölçülmez.</string>
+    <string name="turn_on">Aç</string>
+    <string name="no_distance_short">Mesafe ölçülmüyor</string>
+    <string name="too_short">Kısa koşu seriye sayılmaz</string>
+    <string name="pick_song">Şarkı seç</string>
 
     <string-array name="modlar"><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="araclar"><item>Cinsiyet</item><item>Beden</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

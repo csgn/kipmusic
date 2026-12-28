@@ -109,7 +109,10 @@ public data class RunFacts(
     val activeSec: Long,
     val kcal: Int,
     val weather: String,
-)
+) {
+    /** A record that ended before any real running is kept, but earns no streak day and no medal. */
+    val counts: Boolean get() = meters >= 100 || activeSec >= 300
+}
 
 public enum class Medal {
     FirstRun, Total100, Total500, Total1000, Single10, SingleHalf, Week4, Runs200, Kcal100k, Rain, Snow, Night
@@ -119,7 +122,8 @@ public data class MedalState(val medal: Medal, val percent: Int) {
     val earned: Boolean get() = percent >= 100
 }
 
-public fun medals(runs: List<RunFacts>): List<MedalState> {
+public fun medals(all: List<RunFacts>): List<MedalState> {
+    val runs = all.filter { it.counts }
     val total = runs.sumOf { it.meters }
     val longest = runs.maxOfOrNull { it.meters } ?: 0.0
     val bestWeek = runs.groupingBy { weekStart(it.day, true) }.eachCount().values.maxOrNull() ?: 0

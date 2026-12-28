@@ -111,7 +111,8 @@ fun HomeScreen(
             )
             NowCard(player, Modifier.weight(1f).fillMaxSize(), { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle)
         }
-        Column(Modifier.padding(top = 36.dp), Arrangement.spacedBy(10.dp)) {
+        // The return key takes room during a run, the icons move up to stay whole.
+        Column(Modifier.padding(top = if (run != null) 4.dp else 36.dp), Arrangement.spacedBy(10.dp)) {
             App.entries.chunked(4).forEach { line ->
                 Row(Modifier.fillMaxWidth()) {
                     line.forEach { app -> AppIcon(app, Modifier.weight(1f)) { onOpen(app.screen, it) } }

@@ -150,17 +150,7 @@ private fun DrawScope.wave(y: Float, shift: Float, color: Color) {
 @Composable
 private fun HistorySheet(all: List<Water>, goal: Int, onDelete: (Long) -> Unit, onClose: () -> Unit) {
     val fmt = LocalFmt.current
-    Sheet(stringResource(R.string.su_gecmis), onClose) {
-        val today = all.on(fmt.today)
-        if (today.isEmpty()) Hint(stringResource(R.string.su_bos))
-        today.sortedByDescending { it.utc }.forEach { drink ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-                val at = fmt.clock(localOf(drink.utc, drink.zoneId))
-                KipText(at, 17.sp, 600, modifier = Modifier.width(84.dp))
-                KipText(fmt.units.water(drink.ml), 17.sp, modifier = Modifier.weight(1f))
-                IconKey(KipIcons.Trash, stringResource(R.string.kaydi_sil, "$at ${fmt.units.water(drink.ml)}"), { onDelete(drink.id) }, iconSize = 22.dp)
-            }
-        }
+    Sheet(stringResource(R.string.su_gecmis), onClose, BAR / sizeScale(), { BigPill(stringResource(R.string.tamam), onClose) }) {
         val days = List(7) { fmt.today.minusDays(6L - it) }
         val sums = days.map { all.total(it) }
         val most = max(goal * 1.1, sums.max().toDouble())
@@ -181,7 +171,16 @@ private fun HistorySheet(all: List<Water>, goal: Int, onDelete: (Long) -> Unit, 
             KipText(stringResource(R.string.ortalama, "${fmt.water(if (known.isEmpty()) 0 else (known.average() / 10).roundToInt() * 10)} ${fmt.waterUnit}"), 15.sp, 600)
             KipText(stringResource(R.string.hedef_n, "${fmt.water(goal)} ${fmt.waterUnit}"), 15.sp, color = Kip.Dim)
         }
-        BigPill(stringResource(R.string.tamam), onClose)
+        val today = all.on(fmt.today)
+        if (today.isEmpty()) Hint(stringResource(R.string.su_bos))
+        today.sortedByDescending { it.utc }.forEach { drink ->
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                val at = fmt.clock(localOf(drink.utc, drink.zoneId))
+                KipText(at, 17.sp, 600, modifier = Modifier.width(84.dp))
+                KipText(fmt.units.water(drink.ml), 17.sp, modifier = Modifier.weight(1f))
+                IconKey(KipIcons.Trash, stringResource(R.string.kaydi_sil, "$at ${fmt.units.water(drink.ml)}"), { onDelete(drink.id) }, iconSize = 22.dp)
+            }
+        }
     }
 }
 
@@ -190,7 +189,7 @@ private fun ReminderSheet(
     r: WaterReminder, goal: Int, blocked: Boolean, onChange: (WaterReminder) -> Unit, onGoal: (Int) -> Unit, onAllow: () -> Unit, onClose: () -> Unit,
 ) {
     val fmt = LocalFmt.current
-    Sheet(stringResource(R.string.hatirlatici), onClose) {
+    Sheet(stringResource(R.string.hatirlatici), onClose, BAR / sizeScale()) {
         ToggleRow(stringResource(R.string.hatirlat), r.on) { onChange(r.copy(on = it)); if (it && blocked) onAllow() }
         ToggleRow(stringResource(R.string.kosudan_sonra), r.afterRun) { onChange(r.copy(afterRun = it)) }
         StepRow(stringResource(R.string.aralik), r.everyHours.toString(), stringResource(R.string.saat_sozu), r.everyHours > 1, r.everyHours < 6) { onChange(r.copy(everyHours = r.everyHours + it)) }

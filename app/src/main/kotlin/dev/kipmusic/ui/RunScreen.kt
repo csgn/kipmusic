@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -39,8 +40,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -70,7 +73,7 @@ enum class RunMode { Normal, Full, Locked }
 class RunActions(
     val menu: () -> Unit = {}, val music: () -> Unit = {}, val scene: () -> Unit = {}, val camera: () -> Unit = {}, val pause: () -> Unit = {},
     val resume: () -> Unit = {}, val finish: () -> Unit = {}, val mode: (RunMode) -> Unit = {}, val record: () -> Unit = {},
-    val pauseVoice: () -> Unit = {}, val resumeVoice: () -> Unit = {}, val finishVoice: () -> Unit = {}, val duck: (Int) -> Unit = {},
+    val pauseVoice: () -> Unit = {}, val resumeVoice: () -> Unit = {}, val finishVoice: () -> Unit = {}, val duck: (Int) -> Unit = {}, val locate: () -> Unit = {},
 )
 
 /** Alttaki siyah şeridin yüksekliği, telefonun kendi çubuğu dışında. */
@@ -79,6 +82,14 @@ val RUN_PANEL = 142.dp
 /** Süren koşu, yan kamerayla. [fix] konum durumunun yazısıdır, sorun yoksa `null`. */
 @Composable
 fun RunScreen(
+    run: RunNow, mode: RunMode, player: PlayerUi, listName: String, commands: PlayerCommands, weather: String, fix: String?,
+    voice: PodcastNow?, duck: Int, does: RunActions,
+) = CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) {
+    RunView(run, mode, player, listName, commands, weather, fix, voice, duck, does)
+}
+
+@Composable
+private fun RunView(
     run: RunNow, mode: RunMode, player: PlayerUi, listName: String, commands: PlayerCommands, weather: String, fix: String?,
     voice: PodcastNow?, duck: Int, does: RunActions,
 ) = BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
@@ -113,7 +124,7 @@ fun RunPanel(run: RunNow, onPause: () -> Unit, modifier: Modifier) {
             if (run.paused) KipText(
                 stringResource(R.string.sure_durdu), 16.sp, 600, maxLines = 2, align = TextAlign.Center, modifier = Modifier.width(68.dp),
             ) else Column(
-                Modifier.size(68.dp, 60.dp).key(shape = RoundedCornerShape(30.dp), background = Kip.Card2, onClick = onPause),
+                Modifier.size(68.dp, 60.dp).key(shape = Kip.KeyShape, background = Kip.Card2, onClick = onPause),
                 Arrangement.Center, Alignment.CenterHorizontally,
             ) {
                 Glyph(KipIcons.Pause, 26.dp)
@@ -163,6 +174,7 @@ private fun RunOverlay(
     val full = stringResource(R.string.tam_ekran)
     // Boş yere dokunmak tam ekrana geçer.
     Box(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null) { does.mode(RunMode.Full) }.semantics { contentDescription = full })
+    Behind(top + 175.dp)
     Column(Modifier.padding(start = 20.dp, end = 16.dp, top = top)) {
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             Row(Modifier.weight(1f).heightIn(min = 52.dp).key(onClick = does.music), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -184,8 +196,13 @@ private fun RunOverlay(
         Box(Modifier.height(44.dp).key(change, RoundedCornerShape(Kip.SmallCorner), Kip.Side, does.scene).padding(horizontal = 16.dp), Alignment.Center) {
             KipText(weather, 16.sp, 600, readableOn(Kip.Side))
         }
-        if (fix != null) Box(Modifier.heightIn(min = 34.dp).clip(CircleShape).background(Color.Black).padding(horizontal = 14.dp), Alignment.Center) {
-            KipText(fix, 15.sp, 600, Kip.Error, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        // Opens whatever is missing, so the run can still be measured from here on.
+        if (fix != null) Row(
+            Modifier.heightIn(min = 44.dp).key(shape = Kip.KeyShape, background = Kip.Error, onClick = does.locate).padding(horizontal = 14.dp),
+            Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+        ) {
+            Glyph(KipIcons.Distance, 20.dp, Color.Black)
+            KipText(fix, 16.sp, 700, Color.Black, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }
         if (run.paused) Breathing(run.breakSec)
     }
@@ -194,7 +211,7 @@ private fun RunOverlay(
         SideKey(KipIcons.Camera, stringResource(R.string.tur_foto), 44.dp, does.camera)
         if (voice == null) SideKey(KipIcons.Mic, stringResource(R.string.ses_kaydet), 44.dp, does.record)
         else Row(
-            Modifier.height(44.dp).key(stringResource(R.string.kayit_acik, timeText(voice.sec)), background = Recording) { panel = !panel }.padding(horizontal = 12.dp),
+            Modifier.height(44.dp).key(stringResource(R.string.kayit_acik, timeText(voice.sec)), Kip.KeyShape, Recording) { panel = !panel }.padding(horizontal = 12.dp),
             Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
         ) {
             Glyph(KipIcons.Mic, 20.dp)
@@ -214,6 +231,15 @@ private fun RunOverlay(
     }
 }
 
+/** Fades the rain and snow behind the writing at the top. */
+@Composable
+private fun Behind(height: Dp) {
+    val scene = LocalScene.current
+    if (scene.weather !in Falling) return
+    val sky = Color(scene.vals?.color("sky") ?: return)
+    Box(Modifier.fillMaxWidth().height(height).background(Brush.verticalGradient(0f to sky.copy(alpha = .92f), .8f to sky.copy(alpha = .8f), 1f to sky.copy(alpha = 0f))))
+}
+
 private val Recording = Color(0xFFC73A3F)
 
 @Composable
@@ -229,11 +255,12 @@ private fun MusicKeys(player: PlayerUi, commands: PlayerCommands, onAdd: () -> U
         else -> KipIcons.Play to R.string.muzigi_cal
     }
     WideKey(icon, stringResource(text), main, Kip.Main) { if (has) commands.toggle() else onAdd() }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Without music there is nothing to skip.
+    if (has) Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         for ((key, label, act) in listOf(
             Triple(KipIcons.Previous, R.string.onceki_sarki, commands::previous), Triple(KipIcons.Next, R.string.sonraki_sarki, commands::next),
         )) Box(Modifier.weight(1f).height(side).key(stringResource(label), shape, Kip.Side) { act() }, Alignment.Center) {
-            Glyph(key, 46.dp, readableOn(Kip.Side).copy(alpha = if (has) 1f else .4f))
+            Glyph(key, 46.dp, readableOn(Kip.Side))
         }
     }
 }
@@ -286,7 +313,7 @@ private fun Breathing(sec: Long) = Box(Modifier.size(128.dp).clip(CircleShape).b
 
 @Composable
 private fun VoicePanel(voice: PodcastNow, duck: Int, does: RunActions, onClose: () -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(RoundedCornerShape(34.dp)).background(Kip.Card).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
+    Modifier.fillMaxWidth().clip(Kip.PanelShape).background(Kip.Card).padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 14.dp),
     Arrangement.spacedBy(8.dp),
 ) {
     Row(Modifier.height(52.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -326,8 +353,10 @@ private fun FullScreen(run: RunNow, mode: RunMode, player: PlayerUi, commands: P
     val locked = mode == RunMode.Locked
     var shown by remember(mode) { mutableStateOf(true) }
     var touch by remember { mutableIntStateOf(0) }
-    LaunchedEffect(mode, touch, shown) {
-        if (shown) {
+    // During a break the keys stay, otherwise the stopped run would look like a running one.
+    LaunchedEffect(mode, touch, shown, run.paused) {
+        if (run.paused) shown = true
+        else if (shown) {
             delay(HIDE_MS)
             shown = false
         }
@@ -335,7 +364,7 @@ private fun FullScreen(run: RunNow, mode: RunMode, player: PlayerUi, commands: P
     val label = stringResource(if (shown) R.string.tuslari_gizle else R.string.tuslari_goster)
     Box(
         Modifier.fillMaxSize()
-            .clickable(remember { MutableInteractionSource() }, null) { shown = !shown }.semantics { contentDescription = label },
+            .clickable(remember { MutableInteractionSource() }, null) { shown = run.paused || !shown }.semantics { contentDescription = label },
     ) {
         SideView(LocalScene.current, 200f + (height.value - 844f), Modifier.fillMaxSize())
         Sized { FullKeys(run, locked, shown, player, commands, does, top / sizeScale(), bottom / sizeScale(), ink) { touch++ } }
@@ -347,7 +376,13 @@ private fun FullKeys(
     run: RunNow, locked: Boolean, shown: Boolean, player: PlayerUi, commands: PlayerCommands, does: RunActions, top: Dp, bottom: Dp, ink: Color, onTouch: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
-        Row(Modifier.padding(start = 20.dp, end = 20.dp, top = top + 72.dp).fillMaxWidth()) { RunNumbers(run, ink, ink, 34) }
+        Behind(top + 210.dp)
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, top = top + 72.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth()) { RunNumbers(run, ink, ink, 34) }
+            if (run.paused) Box(Modifier.clip(Kip.KeyShape).background(Color.Black).padding(horizontal = 16.dp, vertical = 8.dp)) {
+                KipText(stringResource(R.string.sure_durdu), 18.sp, 700, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+        }
         AnimatedVisibility(shown, enter = fadeIn(tween(if (LocalAnimated.current) 180 else 0)), exit = fadeOut(tween(if (LocalAnimated.current) 180 else 0))) {
             Box(Modifier.fillMaxSize().padding(start = 14.dp, end = 14.dp, top = top, bottom = bottom + 22.dp)) {
                 if (locked) HoldKey(
@@ -368,7 +403,8 @@ private fun FullKeys(
                         SideKey(KipIcons.Lock, stringResource(R.string.kilitle), 60.dp, { does.mode(RunMode.Locked) })
                     }
                     Column(Modifier.align(Alignment.BottomCenter), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
-                        if (!run.paused) Pill(stringResource(R.string.durdur), { does.pause(); does.mode(RunMode.Normal) }, Modifier.heightIn(min = 60.dp), Kip.Side, KipIcons.Pause)
+                        if (run.paused) WideKey(KipIcons.Play, stringResource(R.string.kosuya_devam), 92.dp, Kip.Accent, does.resume)
+                        else Pill(stringResource(R.string.durdur), { does.pause(); does.mode(RunMode.Normal) }, Modifier.heightIn(min = 60.dp), Kip.Side, KipIcons.Pause)
                         MusicKeys(player, Touching(commands, onTouch), does.music, 116.dp, 124.dp)
                     }
                 }
@@ -388,7 +424,13 @@ private class Touching(private val real: PlayerCommands, private val touched: ()
 
 /** Üç, iki, bir. Koşu ekranının yerleşimiyle aynı yerde durur, koşan yerinden oynamaz. */
 @Composable
-fun Countdown(left: Int, onCancel: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+fun Countdown(left: Int, onCancel: () -> Unit) = CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) { CountdownView(left, onCancel) }
+
+/** Top of the runner's head in the side drawing. */
+private const val HEAD = 105f
+
+@Composable
+private fun CountdownView(left: Int, onCancel: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
     val top = topBar()
     val bottom = bottomBar()
     val scene = LocalScene.current
@@ -396,11 +438,14 @@ fun Countdown(left: Int, onCancel: () -> Unit) = BoxWithConstraints(Modifier.fil
     val size = sizeScale()
     val stage = maxHeight - RUN_PANEL * size - bottom
     Box(Modifier.fillMaxWidth().height(stage).clip(RoundedCornerShape(bottomStart = 44.dp, bottomEnd = 44.dp))) {
-        SideView(scene, 150f + (stage.value - 702f), Modifier.fillMaxSize())
+        val offset = 150f + (stage.value - 702f)
+        SideView(scene, offset, Modifier.fillMaxSize())
+        // On a short screen the runner stands higher, the digit shrinks to stay above the head.
+        val digit = ((HEAD + offset - top.value - 16f) / 1.02f / LocalDensity.current.fontScale).coerceIn(60f, 230f)
         Box(
-            Modifier.fillMaxWidth().padding(top = top + 20.dp).clearAndSetSemantics { contentDescription = label; liveRegion = LiveRegionMode.Assertive },
+            Modifier.fillMaxWidth().padding(top = top).clearAndSetSemantics { contentDescription = label; liveRegion = LiveRegionMode.Assertive },
             Alignment.Center,
-        ) { KipText(left.toString(), 230.sp, 700, Color(scene.skyInk)) }
+        ) { KipText(left.toString(), digit.sp, 700, Color(scene.skyInk)) }
     }
     Sized {
         Pill(

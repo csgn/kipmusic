@@ -99,4 +99,14 @@ class DaysTest {
         val last = RunFacts(LocalDate.of(2026, 6, 1), 9, 1_100.0, 100, 70, "clear")
         assertEquals(listOf(Medal.Total100), newMedals(runs, runs + last))
     }
+
+    @Test
+    fun `kosulmadan biten kayit seriye ve madalyaya sayilmaz`() {
+        fun run(meters: Double, sec: Long) = RunFacts(LocalDate.of(2026, 12, 28), 20, meters, sec, 0, "rain")
+        assertFalse(run(0.0, 82).counts)
+        assertTrue(medals(listOf(run(0.0, 82))).none { it.percent > 0 })
+        // Konumsuz uzun koşu da kısa ama ölçülen koşu da sayılır.
+        assertTrue(run(0.0, 300).counts)
+        assertTrue(run(100.0, 60).counts)
+    }
 }

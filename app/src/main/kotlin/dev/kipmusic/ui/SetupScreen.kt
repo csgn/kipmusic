@@ -5,6 +5,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -60,11 +61,11 @@ fun Goal.step(by: Int, unitMeters: Double): Goal = when (type) {
     GoalType.Free -> this
 }
 
-/** [list] başlangıçta seçili müziktir. [onStart] müziksiz koşuda `null` liste alır. */
+/** [onLocate] is given while the distance cannot be measured. [list] başlangıçta seçili müziktir. [onStart] müziksiz koşuda `null` liste alır. */
 @Composable
 fun SetupScreen(
     goal: Goal, weather: String, music: Music, list: ListRef?, theme: KeyTheme,
-    onGoal: (Goal) -> Unit, onTheme: (KeyTheme) -> Unit, onScene: () -> Unit, onEdit: () -> Unit, onStart: (ListRef?) -> Unit,
+    onGoal: (Goal) -> Unit, onTheme: (KeyTheme) -> Unit, onScene: () -> Unit, onEdit: () -> Unit, onLocate: (() -> Unit)? = null, onStart: (ListRef?) -> Unit,
 ) {
     val fmt = LocalFmt.current
     var chosen by rememberSaveable { mutableStateOf(list?.name.orEmpty()) }
@@ -98,6 +99,13 @@ fun SetupScreen(
                 KeyTheme.Ready.forEachIndexed { i, it -> ThemeSwatch(it, names[i], it == theme) { onTheme(it) } }
                 Pill(stringResource(R.string.duzenle), onEdit, background = Kip.Card2, icon = KipIcons.Person, size = 16.sp, weight = 600)
             }
+        }
+        if (onLocate != null) Row(
+            Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(24.dp)).background(Kip.Card2).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+            Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
+        ) {
+            KipText(stringResource(R.string.no_distance), 15.sp, 600, Kip.Error, 2, Modifier.weight(1f))
+            Pill(stringResource(R.string.turn_on), onLocate, background = Color.White, size = 16.sp)
         }
         BigPill(stringResource(R.string.kosuya_basla), { onStart(ListRef.of(chosen)) }, Modifier.padding(vertical = 4.dp), height = 66.dp)
     }
@@ -176,7 +184,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
     val fmt = LocalFmt.current
     val before = runs.filter { it.id != run.id && it.startUtc <= run.startUtc }
     val fresh = newMedals(before.map { it.facts }, (before + run).map { it.facts })
-    val days = streak((before + run).map { it.day }, run.day, fmt.settings.maxRest)
+    val days = streak((before + run).filter { it.counts }.map { it.day }, run.day, fmt.settings.maxRest)
     val percent = run.goal.percent(run.distanceM, run.activeSec)
     val goal = when {
         percent == null -> stringResource(R.string.hedefsiz_tamam)
@@ -184,16 +192,19 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         else -> stringResource(R.string.hedef_kadar, percent)
     }
     val pauses = if (breathers.isEmpty()) null else stringResource(R.string.n_mola, breathers.size, timeText(breathers.sumOf { it.durationSec }))
-    Column(Modifier.fillMaxSize().background(Kip.Bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Kip.Bg)) {
+        // On a short screen the picture gives way, so the medal below it is never cut.
+        val picture = (maxHeight - 480.dp).coerceIn(120.dp, 250.dp / sizeScale())
+        Column {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             SelfieView(
                 LocalScene.current, 1.12f, -30f, -52f, 342f,
-                Modifier.fillMaxWidth().height(250.dp / sizeScale()).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)),
+                Modifier.fillMaxWidth().height(picture).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)),
             )
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(13.dp)) {
                 Column {
                     KipText(stringResource(R.string.kosu_kaydedildi), 36.sp, 700)
-                    KipText("${stringResource(R.string.seri_n, days)}. ${listOfNotNull(goal, pauses).joinToString()}", 17.sp, maxLines = 2)
+                    KipText("${if (run.counts) stringResource(R.string.seri_n, days) else stringResource(R.string.too_short)}. ${listOfNotNull(goal, pauses).joinToString()}", 17.sp, maxLines = 2)
                 }
                 if (percent != null) Bar(percent / 100f, height = 12.dp, back = Kip.Card3)
                 RunStats(run)
@@ -203,6 +214,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp)) {
             BigPill(stringResource(R.string.aniyi_ac), onMemory, height = 64.dp)
             BigPill(stringResource(R.string.yeni_kosu), onNew, background = Kip.Card2, height = 56.dp)
+        }
         }
     }
 }

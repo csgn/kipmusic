@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.res.Configuration
 import android.provider.Settings.Global
 import android.view.ContextThemeWrapper
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.core.Animatable
@@ -14,10 +13,12 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
@@ -46,6 +48,9 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -136,6 +141,10 @@ private fun Graph.clock(): LocalDateTime {
 }
 
 const val TURN_MS = 2_100
+
+/** Trips to the phone and back in the middle of a run. */
+const val QUICK_TURN_MS = 900
+private const val NOTICE_MS = 3_000L
 const val OPEN_MS = 300
 private val Bare = setOf(Screen.Home, Screen.Camera, Screen.WeekStory, Screen.Wardrobe, Screen.Photo)
 
@@ -157,7 +166,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     val animated = LocalAnimated.current
     LaunchedEffect(outside) {
         val to = if (outside) 1f else 0f
-        if (animated) turn.animateTo(to, tween(TURN_MS, easing = LinearEasing)) else turn.snapTo(to)
+        if (animated) turn.animateTo(to, tween(if (starting == null && run != null) QUICK_TURN_MS else TURN_MS, easing = LinearEasing)) else turn.snapTo(to)
         if (!outside) mode = RunMode.Normal
     }
 
@@ -178,6 +187,11 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     }
     val water by graph.water.all.collectAsStateWithLifecycle(null)
     LaunchedEffect(settings.reminder, settings.waterGoal, water) { if (water != null) WaterAlarm.schedule(context.applicationContext) }
+
+    // The screen being left stays on the phone while it drops out of view.
+    val kept = remember { arrayOf(stack.framed) }
+    if (!outside) kept[0] = stack.framed
+    val framed = kept[0]
 
     val fmt = LocalFmt.current
     val weather = settings.stage.weather?.let(fmt::weather) ?: skyText(sky) ?: stringResource(R.string.hava_yok)
@@ -225,19 +239,11 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                 if (start) EyeView(scene, Modifier.fillMaxSize().cached())
                 else TurnView(scene, { turn.value }, Modifier.fillMaxSize(), (bottom + panelHeight - RUN_PANEL).value)
                 Box(
-                    if (start) Modifier.fillMaxSize() else Modifier.fillMaxSize().graphicsLayer {
-                        compositingStrategy = CompositingStrategy.Offscreen
-                        val down = smooth(turn.value / .42).toFloat()
-                        transformOrigin = TransformOrigin(.5f, 1f)
-                        translationY = down * 960.dp.toPx()
-                        rotationX = -down * 38f
-                        // Taslaktaki 900 birimlik bakış uzaklığı. Buradaki değer inç başına 72 birimdir.
-                        cameraDistance = 900.dp.toPx() / 72f / density
-                    },
+                    if (start) Modifier.fillMaxSize() else Modifier.fillMaxSize().dropped { turn.value }.ignoring(outside),
                 ) {
-                    val screen = stack.framed.screen
+                    val screen = framed.screen
                     PhoneFrame(if (screen in Bare) null else ({ stack.open(Screen.Home) }), bleed = screen == Screen.Water) {
-                        Apps(stack.framed) { route, onOpen ->
+                        Apps(framed) { route, onOpen ->
                             Page(route, graph, settings, tools, stack, run, sky, weather, shared, onOpen, does) { starting = it }
                         }
                         unfinished?.let { old ->
@@ -254,6 +260,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                 }
             }
         }
+        NoticeText(does, end && shownRun != null)
     }
 }
 
@@ -300,7 +307,7 @@ private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean) {
     SceneClock(scene, live)
 }
 
-private val Falling = setOf(Weather.Rain, Weather.Storm, Weather.Snow)
+val Falling = setOf(Weather.Rain, Weather.Storm, Weather.Snow)
 
 /** Ana ekran altta durur, açılan ekran dokunulan simgeden büyür ve oraya küçülür. */
 @Composable
@@ -338,14 +345,32 @@ private fun Apps(route: Route, page: @Composable (Route, (Screen, Offset?) -> Un
                 transformOrigin = origin
                 scaleX = .16f + .84f * v
                 scaleY = .16f + .84f * v
-                alpha = (v * 2.5f).coerceAtMost(1f)
+                alpha = (v * 6f).coerceAtMost(1f)
                 clip = true
                 shape = RectangleShape
-            }.pointerInput(home) {
-                // Kapanan ekran dokunma almaz.
-                if (home) awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
-            },
+            }.background(Kip.Bg).ignoring(home),
         ) { saved.SaveableStateProvider("${top.screen} ${top.id}") { page(top, note) } }
+    }
+}
+
+/** A screen on its way out takes no touches. */
+private fun Modifier.ignoring(leaving: Boolean) = pointerInput(leaving) {
+    if (leaving) awaitPointerEventScope { while (true) awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() } }
+}
+
+/** Over the scenery: above the keys during a run, above the phone otherwise. */
+@Composable
+private fun BoxScope.NoticeText(jobs: RunJobs, running: Boolean) {
+    val notice = jobs.notice ?: return
+    LaunchedEffect(notice) {
+        delay(NOTICE_MS)
+        jobs.notice = null
+    }
+    val place = if (running) Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBar() + 384.dp * sizeScale()) else Modifier.align(Alignment.TopCenter).padding(top = topBar() + 28.dp)
+    Sized {
+        Box(place.padding(horizontal = 20.dp).clip(CircleShape).background(Color.Black).padding(horizontal = 18.dp, vertical = 10.dp)) {
+            KipText(stringResource(notice.text), 16.sp, 600, maxLines = 2, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        }
     }
 }
 
@@ -360,4 +385,3 @@ private fun Unfinished(run: Run, onCarryOn: () -> Unit, onSave: () -> Unit) {
     }
 }
 
-internal fun Context.say(text: Int) = Toast.makeText(this, getString(text), Toast.LENGTH_LONG).show()

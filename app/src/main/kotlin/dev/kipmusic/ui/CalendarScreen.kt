@@ -180,7 +180,7 @@ private fun MonthView(byDay: Map<LocalDate, List<Run>>, withPhoto: Set<Long?>, d
     Row(Modifier.fillMaxWidth()) {
         repeat(7) { KipText(fmt.weekday(first.plusDays(it.toLong())), 14.sp, color = Kip.Dim, align = TextAlign.Center, modifier = Modifier.weight(1f)) }
     }
-    val days = byDay.keys.toList()
+    val days = byDay.filterValues { all -> all.any { it.counts } }.keys.toList()
     var line = first
     Column {
         while (line <= month.atEndOfMonth()) {
@@ -305,7 +305,7 @@ private fun DayRuns(runs: List<Run>, all: List<Run>, day: LocalDate, photo: Map<
         stringResource(
             when {
                 day == fmt.today -> R.string.bugun_kosu_yok
-                streak(all.map { it.day }, day, fmt.settings.maxRest) > 0 -> R.string.dinlenme
+                streak(all.filter { it.counts }.map { it.day }, day, fmt.settings.maxRest) > 0 -> R.string.dinlenme
                 else -> R.string.gun_kosu_yok
             },
         ),

@@ -72,6 +72,12 @@ class Tools(private val context: Context) {
         }
     }
 
+    /** Asks for whatever keeps the distance from being measured: the permission, or location itself. */
+    fun turnOnLocation(then: () -> Unit) {
+        if (!may(Manifest.permission.ACCESS_FINE_LOCATION)) return requestOrSettings(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) { if (it) then() }
+        runCatching { context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
     fun openSettings() {
         val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         runCatching { context.startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -137,14 +143,22 @@ private suspend fun read(context: Context, uri: Uri, tools: Tools) {
     Runtime.getRuntime().exit(0)
 }
 
+/** Every message is a new object, so the same text can be shown twice in a row. */
+class Notice(val text: Int)
+
 /** Koşuyu başlatan ve bitiren işler. Ekran kapansa da yarım kalmasınlar diye uygulamanın ömründe çalışır. */
 class RunJobs(private val graph: Graph, private val context: Context, private val stack: BackStack) {
     private val app = context.applicationContext
 
+    /** Short message shown over the scene, away from the keys. */
+    var notice by mutableStateOf<Notice?>(null)
+
+    private fun say(text: Int) { notice = Notice(text) }
+
     suspend fun start(list: ListRef?, settings: dev.kipmusic.data.Settings) {
         val sky = graph.surroundings.sky.value
-        // Gerçek hava biliniyorsa koşuya o yazılır, sahne için seçilen değil.
-        val weather = sky?.weather ?: settings.stage.weather
+        // Only real weather is recorded, never the one picked for the scene.
+        val weather = sky?.weather
         graph.run.start(settings.goal, settings.stage.place.key, weather?.name?.lowercase().orEmpty(), sky?.tempC, graph.surroundings.world.value.zone.id)
         RunService.start(app)
         if (list != null) graph.songs.music.first().songsIn(list).firstOrNull()?.let { graph.player.play(list, it.id) }
@@ -173,13 +187,13 @@ class RunJobs(private val graph: Graph, private val context: Context, private va
         val show = graph.podcasts.shows.first().firstOrNull()?.id ?: graph.podcasts.addShow(firstShow, ListColors[0])
         val volume = graph.store.settings.first().duck
         if (graph.podcast.start(show, run.id, title, volume, utcNow(), graph.surroundings.world.value.zone.id)) RunService.start(app, mic = true)
-        else context.say(R.string.mikrofon_izni)
+        else say(R.string.mikrofon_izni)
     }
 
     suspend fun finishVoice() {
         if (graph.podcast.now.value == null) return
         val done = graph.podcast.finish(graph.store.settings.first().duck)
-        if (done != null) context.say(R.string.bolum_kaydedildi)
+        if (done != null) say(R.string.bolum_kaydedildi)
     }
 
     fun keep(shot: Shot, memory: Boolean) = graph.scope.launch {

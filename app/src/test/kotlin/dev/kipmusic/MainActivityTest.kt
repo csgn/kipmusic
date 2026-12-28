@@ -7,6 +7,9 @@ import android.content.pm.ApplicationInfo
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -300,5 +303,91 @@ class MainActivityTest {
         rule.onNodeWithText("Bardak", substring = true).performClick()
         settle("su eklenmedi") { runBlocking { testContext.graph.water.all.first() }.size == 1 }
         see("Su eklendi")
+    }
+
+    private fun allow(vararg more: String) = shadowOf(testContext as Application).grantPermissions(
+        Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS, *more,
+    )
+
+    private fun startRun() {
+        app("Koşu")
+        click("Koşuya başla")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Durdur").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun gone(text: String) = rule.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isEmpty()
+
+    @Test
+    fun `kosu surerken takvimdeki yeni kosu kosuya doner`() {
+        allow()
+        startRun()
+        label("Ana ekran").performClick()
+        app("Takvim")
+        see("Yeni koşu")
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Yeni koşu").performClick()
+        repeat(12) {
+            rule.mainClock.advanceTimeBy(50)
+            assertTrue(rule.onAllNodesWithText("Koşuya başla").fetchSemanticsNodes().isEmpty(), "Yeni koşu ekranı açıldı")
+            assertTrue(gone("Karakter"), "Ana ekran göründü")
+        }
+        rule.mainClock.autoAdvance = true
+        see("Durdur")
+    }
+
+    @Test
+    fun `kameradan kosuya ana ekran gorunmeden donulur`() {
+        allow()
+        startRun()
+        label("Fotoğraf veya video çek").performClick()
+        label("Kapat")
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        label("Kapat").performClick()
+        repeat(8) {
+            rule.mainClock.advanceTimeBy(50)
+            assertTrue(gone("Karakter"), "Ana ekran göründü")
+        }
+        // Koşu ortasında geçiş kısadır.
+        rule.mainClock.advanceTimeBy(900)
+        assertTrue(gone("Kapat"), "Geçiş uzun sürdü")
+        rule.mainClock.autoAdvance = true
+        see("Durdur")
+    }
+
+    @Test
+    fun `sahne icin secilen hava kosuya yazilmaz`() {
+        allow()
+        runBlocking { testContext.graph.store.change { it.copy(stage = it.stage.copy(weather = dev.kipmusic.core.Weather.Rain)) } }
+        startRun()
+        click("Durdur")
+        label("Bitirmek için basılı tut").performTouchInput { click() }
+        click("Koşuyu bitir")
+        see("Koşu kaydedildi")
+        assertEquals("", runBlocking { testContext.graph.runs.runs.first() }.single().weather)
+    }
+
+    @Test
+    fun `acilan ekranin arkasi gorunmez`() {
+        label("Karakter")
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onAllNodesWithText("Koşu").onLast().performClick()
+        rule.mainClock.advanceTimeBy(240)
+        val map = rule.onRoot().captureToImage().toPixelMap()
+        val water = Color(0xFF9FD5F5)
+        var seen = 0
+        for (y in map.height / 3 until map.height * 2 / 3 step 3) for (x in 0 until map.width step 3) if (map[x, y] == water) seen++
+        assertEquals(0, seen)
+    }
+
+    @Test
+    fun `kaydedilen bolum ekranda soylenir`() {
+        allow(Manifest.permission.RECORD_AUDIO)
+        startRun()
+        label("Podcast kaydet").performClick()
+        click("Bitir ve kaydet")
+        see("Bölüm kaydedildi")
+        rule.shot("BolumNotu")
     }
 }

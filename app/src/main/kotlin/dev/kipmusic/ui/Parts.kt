@@ -21,11 +21,13 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
@@ -94,6 +96,9 @@ fun KipText(
     )
 }
 
+/** Shape of the text keys. The run screen follows the corners of the chosen theme. */
+val LocalPillShape = staticCompositionLocalOf<Shape> { CircleShape }
+
 /** Yuvarlak uçlu tuş. Yazı rengi zemine göre siyah veya beyaz seçilir. */
 @Composable
 fun Pill(
@@ -110,7 +115,7 @@ fun Pill(
     Row(
         modifier
             .heightIn(min = 44.dp)
-            .clip(CircleShape)
+            .clip(LocalPillShape.current)
             .background(background)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { if (selected != null) this.selected = selected }

@@ -112,7 +112,7 @@ class PagesTest : ScreenTestBase() {
     @Test
     fun `yeni kosu`() {
         var goal by mutableStateOf(Goal(GoalType.Distance, 6000.0))
-        phone { SetupScreen(goal, "14°C Açık", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, {}, {}, { said += "start ${it?.name}" }) }
+        phone { SetupScreen(goal, "14°C Açık", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, {}, {}) { said += "start ${it?.name}" } }
         rule.shot("YeniKosu")
         label("Artır").performClick()
         assertTrue(goal.value!! > 6000)
@@ -450,7 +450,7 @@ class PagesTest : ScreenTestBase() {
                 else -> PhoneFrame(null, false) {
                     when (page) {
                         2 -> HomeScreen(5, sky, null, true, player, { _, _ -> }, {})
-                        3 -> SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {}, {})
+                        3 -> SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {}) {}
                         4 -> SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {})
                         5 -> MedalsScreen(runs, {}, {})
                         6 -> UnitsScreen({}, {})

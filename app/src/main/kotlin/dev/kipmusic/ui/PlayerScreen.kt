@@ -48,9 +48,13 @@ import dev.kipmusic.core.Repeat
 import dev.kipmusic.core.timeText
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
+import dev.kipmusic.ui.scene.Part
 
+/** [empty] means there is no music at all, so the only way on is [onAdd]. */
 @Composable
-fun PlayerScreen(ui: PlayerUi, listName: String, commands: PlayerCommands, onLibrary: () -> Unit, onHeadset: () -> Unit) {
+fun PlayerScreen(
+    ui: PlayerUi, listName: String, commands: PlayerCommands, onLibrary: () -> Unit, onHeadset: () -> Unit, empty: Boolean = false, onAdd: () -> Unit = {},
+) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Kip.Bg)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight),
@@ -64,11 +68,13 @@ fun PlayerScreen(ui: PlayerUi, listName: String, commands: PlayerCommands, onLib
                         .padding(16.dp),
                     Arrangement.spacedBy(10.dp),
                 ) {
-                    KipText(ui.song?.title.orEmpty(), 36.sp, 700, modifier = Modifier.semantics { heading() })
+                    KipText(ui.song?.title ?: stringResource(R.string.muzik_yok), 36.sp, 700, modifier = Modifier.semantics { heading() })
                     // Sanatçı boşken de satır yer tutar, tuşlar yerinden oynamaz.
                     KipText(ui.song?.artist.orEmpty(), 18.sp)
-                    Position(ui, commands::seekTo)
-                    Keys(ui, commands)
+                    if (ui.song != null) {
+                        Position(ui, commands::seekTo)
+                        Keys(ui, commands)
+                    } else BigPill(stringResource(if (empty) R.string.muzik_ekle else R.string.pick_song), if (empty) onAdd else onLibrary, icon = if (empty) KipIcons.Plus else KipIcons.Note)
                 }
             }
             Pill(
@@ -87,7 +93,9 @@ fun PlayerScreen(ui: PlayerUi, listName: String, commands: PlayerCommands, onLib
 @Composable
 private fun CoverHeader(ui: PlayerUi, list: String, onFavorite: () -> Unit, onLibrary: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(bottomStart = 38.dp, bottomEnd = 38.dp)).background(Kip.Card)) {
-        ui.song?.let { SongCover(it.id, it.coverFile, Modifier.fillMaxSize()) }
+        val song = ui.song
+        if (song != null) SongCover(song.id, song.coverFile, Modifier.fillMaxSize())
+        else Part(LocalScene.current, "app-player", 84f, Modifier.align(Alignment.Center).padding(top = 40.dp).size(180.dp).clip(RoundedCornerShape(44.dp)).background(Color(0xFF1D3B73)))
         Row(
             Modifier
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))

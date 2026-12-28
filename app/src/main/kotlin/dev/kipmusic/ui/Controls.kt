@@ -235,9 +235,9 @@ fun Stat(icon: ImageVector, value: String, label: String, modifier: Modifier = M
         KipText(value, size, 700, ink)
     }
 
-/** Alttan açılan panel. Dışına dokununca veya geri tuşuyla kapanır. */
+/** [below] is the room left under the panel. [footer] stays in place while the rest scrolls. Alttan açılan panel. Dışına dokununca veya geri tuşuyla kapanır. */
 @Composable
-fun Sheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun Sheet(title: String, onClose: () -> Unit, below: Dp = 0.dp, footer: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onClose)
     val close = stringResource(R.string.kapat)
     Box(Modifier.fillMaxSize()) {
@@ -248,11 +248,16 @@ fun Sheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.(
         Column(
             Modifier.align(Alignment.BottomCenter).padding(top = 48.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
                 .background(Kip.Card).clickable(remember { MutableInteractionSource() }, null) {}
-                .verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 20.dp),
-            Arrangement.spacedBy(10.dp),
+                .padding(bottom = below),
         ) {
-            if (title.isNotEmpty()) KipText(title, 25.sp, 700, maxLines = 2, modifier = Modifier.semantics { heading() })
-            content()
+            Column(
+                Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 22.dp, bottom = if (footer == null) 20.dp else 10.dp),
+                Arrangement.spacedBy(10.dp),
+            ) {
+                if (title.isNotEmpty()) KipText(title, 25.sp, 700, maxLines = 2, modifier = Modifier.semantics { heading() })
+                content()
+            }
+            if (footer != null) Box(Modifier.padding(start = 18.dp, end = 18.dp, bottom = if (below > 0.dp) 0.dp else 20.dp)) { footer() }
         }
     }
 }

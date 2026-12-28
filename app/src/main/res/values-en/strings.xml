@@ -382,6 +382,11 @@
     <string name="kucuk">Small</string>
     <string name="orta">Medium</string>
     <string name="buyuk">Large</string>
+    <string name="no_distance">Location is off. Distance will not be measured.</string>
+    <string name="turn_on">Turn on</string>
+    <string name="no_distance_short">Distance not measured</string>
+    <string name="too_short">Short run, not in the streak</string>
+    <string name="pick_song">Pick a song</string>
 
     <string-array name="modlar"><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="araclar"><item>Sex</item><item>Build</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

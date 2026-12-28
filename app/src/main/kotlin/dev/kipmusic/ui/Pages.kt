@@ -30,11 +30,12 @@ import dev.kipmusic.data.Play
 import dev.kipmusic.data.Settings
 import dev.kipmusic.data.utcNow
 import dev.kipmusic.device.RunNow
+import dev.kipmusic.device.RunService
 import dev.kipmusic.device.Sky
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.async
-import kotlinx.coroutines.launch
 import java.time.Instant
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** Yan kameradaki koşu ve tuşları. */
 @Composable
@@ -42,19 +43,21 @@ fun RunLayer(
     graph: Graph, settings: Settings, run: RunNow, mode: RunMode, weather: String, tools: Tools, jobs: RunJobs, stack: BackStack, onMode: (RunMode) -> Unit,
 ) {
     val fmt = LocalFmt.current
+    val context = LocalContext.current
     val music by graph.songs.music.collectAsStateWithLifecycle(null)
     val player by graph.player.ui.collectAsStateWithLifecycle()
     val voice by graph.podcast.now.collectAsStateWithLifecycle()
     val title = stringResource(R.string.bolum_adi, fmt.day(fmt.today))
     val show = stringResource(R.string.ilk_podcast)
     val fix = when {
-        !tools.locationOn -> R.string.konum_kapali
+        !tools.locationOn -> R.string.no_distance_short
         run.lostSec > LOST_SEC && !run.paused -> R.string.konum_yok
         else -> null
     }
     RunScreen(
         run, mode, player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, weather, fix?.let { stringResource(it) }, voice, settings.duck,
         RunActions(
+            locate = { tools.turnOnLocation { RunService.start(context.applicationContext) } },
             menu = { stack.open(Screen.Home) }, music = { stack.open(if (music?.songs.isNullOrEmpty()) Screen.Add else Screen.Library) },
             scene = { stack.open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, camera = { stack.open(Screen.Camera) },
             pause = graph.run::pause, resume = graph.run::resume, finish = { jobs.finish() }, mode = onMode,
@@ -89,11 +92,12 @@ fun Page(
     val allRuns = runs.orEmpty()
     val allMedia = media.orEmpty()
     fun open(screen: Screen, id: Long = 0) = stack.open(screen, id)
+    fun newRun() = if (run != null) stack.openOnly(Screen.Run) else open(Screen.Setup)
     val lastWeek = fmt.thisWeek.minusWeeks(1)
 
     when (route.screen) {
         Screen.Home, Screen.Run -> {
-            val days = remember(runs) { allRuns.map { it.day } }
+            val days = remember(runs) { allRuns.filter { it.counts }.map { it.day } }
             val ready = settings.seenWeek != lastWeek.toString() && days.any { it >= lastWeek && it < fmt.thisWeek }
             HomeScreen(
                 streak(days, fmt.today, settings.maxRest), sky, run, ready, player,
@@ -111,6 +115,7 @@ fun Page(
                     settings.goal, weather, all, player.list.takeIf { player.song != null } ?: ListRef.All.takeIf { all.songs.isNotEmpty() }, settings.theme,
                     { goal -> change { it.copy(goal = goal) } }, { theme -> change { it.copy(theme = theme) } },
                     { open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, { open(Screen.Wardrobe, WardrobeMode.Theme.ordinal.toLong()) },
+                    if (tools.locationOn) null else ({ tools.turnOnLocation {} }),
                 ) { list ->
                     val wanted = buildList {
                         add(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -134,7 +139,7 @@ fun Page(
             val ref = if (route.screen == Screen.Album) ListRef.Album(route.id) else ListRef.Kip(route.id)
             Found(music?.takeIf { it.nameOf(ref) != null }, music != null, back) { ListScreen(ref, it, player, graph.player, libraryActions(graph, stack), back) }
         }
-        Screen.Player -> PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { open(Screen.Library) }) { open(Screen.Headset) }
+        Screen.Player -> PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { open(Screen.Library) }, { open(Screen.Headset) }, music?.songs.isNullOrEmpty()) { open(Screen.Add) }
         Screen.Add -> {
             val items by graph.importer.items.collectAsStateWithLifecycle()
             val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())
@@ -144,7 +149,7 @@ fun Page(
             val map by graph.store.headset.collectAsStateWithLifecycle(HeadsetMap())
             HeadsetScreen(map, { graph.scope.launch { graph.store.setHeadset(it) } }, back)
         }
-        Screen.Calendar -> CalendarScreen(allRuns, allMedia, { open(Screen.Setup) }, { open(Screen.Memory, it) }) { open(Screen.Goals) }
+        Screen.Calendar -> CalendarScreen(allRuns, allMedia, ::newRun, { open(Screen.Memory, it) }) { open(Screen.Goals) }
         Screen.Medals -> MedalsScreen(allRuns, { open(Screen.WeekStory) }) { open(Screen.Goals) }
         Screen.WeekStory -> {
             LaunchedEffect(lastWeek) { graph.store.change { it.copy(seenWeek = lastWeek.toString()) } }

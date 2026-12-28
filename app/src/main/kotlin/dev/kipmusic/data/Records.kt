@@ -85,6 +85,7 @@ data class Run(
     val goal: Goal get() = Goal(goalType, goalValue)
     val local get() = localOf(startUtc, zoneId)
     val day get() = local.toLocalDate()
+    val counts: Boolean get() = facts.counts
     val facts: RunFacts get() = RunFacts(day, local.hour, distanceM, activeSec, kcal, weather)
 }
 
