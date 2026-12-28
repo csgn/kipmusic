@@ -20,6 +20,9 @@ object Kip {
     val Warm = Color(0xFFFF7A59)
     val Yellow = Color(0xFFF2C14E)
 
+    /** Kapalı duran karıştır ve tekrar simgesi. */
+    val Off = Color(0xFF8E929B)
+
     /** Hata yazısı, siyah üstünde okunur kırmızı. */
     val Error = Color(0xFFFFB3A8)
 }

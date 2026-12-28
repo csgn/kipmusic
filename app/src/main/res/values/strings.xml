@@ -30,4 +30,32 @@
     <string name="ses_degil">Eklenemedi. Bu bir ses dosyası değil.</string>
     <string name="okunamadi">Eklenemedi. Dosya okunamadı.</string>
     <string name="yer_yok">Eklenemedi. Telefonda yer kalmadı.</string>
+
+    <string name="tum_sarkilar">Tüm şarkılar</string>
+    <string name="favoriler">Favoriler</string>
+    <string name="kutuphaneyi_ac">Kütüphaneyi aç, çalan liste: %s</string>
+    <string name="sarki_konumu">Şarkı konumu</string>
+    <string name="karistir">Karıştır</string>
+    <string name="tekrarla">Tekrarla</string>
+    <string name="acik">Açık</string>
+    <string name="kapali">Kapalı</string>
+    <string name="tekrar_liste">Liste</string>
+    <string name="tekrar_sarki">Şarkı</string>
+
+    <string name="kulaklik_aciklama">Telefon cepteyken ne olacağını seç</string>
+    <string name="tek_basis">Tek basış</string>
+    <string name="degistirilemez">Değiştirilemez</string>
+    <string name="cift_basis">Çift basış</string>
+    <string name="cift_aciklama">Kulaklık “sonraki” komutunu gönderir</string>
+    <string name="uclu_basis">Üçlü basış</string>
+    <string name="uclu_aciklama">Kulaklık “önceki” komutunu gönderir</string>
+    <string name="uclu_uyari">Bazı kulaklıklar üçlü basışı göndermez.</string>
+    <string name="varsayilana_don">Varsayılana dön</string>
+    <string name="oynat_duraklat">Oynat veya duraklat</string>
+    <string name="sonraki_sarki">Sonraki şarkı</string>
+    <string name="onceki_sarki">Önceki şarkı</string>
+    <string name="ileri_15">15 sn ileri</string>
+    <string name="geri_15">15 sn geri</string>
+    <string name="sonraki_liste">Sonraki liste</string>
+    <string name="onceki_liste">Önceki liste</string>
 </resources>

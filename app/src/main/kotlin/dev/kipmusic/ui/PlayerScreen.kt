@@ -1,0 +1,184 @@
+package dev.kipmusic.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.kipmusic.R
+import dev.kipmusic.core.ListRef
+import dev.kipmusic.core.Repeat
+import dev.kipmusic.core.timeText
+import dev.kipmusic.device.PlayerCommands
+import dev.kipmusic.device.PlayerUi
+
+@Composable
+fun PlayerScreen(ui: PlayerUi, commands: PlayerCommands, onLibrary: () -> Unit, onHeadset: () -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Kip.Bg)) {
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight),
+            Arrangement.SpaceBetween,
+        ) {
+            Column {
+                CoverHeader(ui, commands::toggleFavorite, onLibrary)
+                Column(
+                    Modifier
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                        .padding(16.dp),
+                    Arrangement.spacedBy(10.dp),
+                ) {
+                    KipText(ui.song?.title.orEmpty(), 36.sp, 700, modifier = Modifier.semantics { heading() })
+                    // Sanatçı boşken de satır yer tutar, tuşlar yerinden oynamaz.
+                    KipText(ui.song?.artist.orEmpty(), 18.sp)
+                    Position(ui, commands::seekTo)
+                    Keys(ui, commands)
+                }
+            }
+            Pill(
+                stringResource(R.string.kulaklik_tuslari), onHeadset,
+                Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+                    .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                    .fillMaxWidth()
+                    .heightIn(min = 54.dp),
+                Color.White, size = 19.sp,
+            )
+        }
+    }
+}
+
+@Composable
+private fun CoverHeader(ui: PlayerUi, onFavorite: () -> Unit, onLibrary: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(bottomStart = 38.dp, bottomEnd = 38.dp)).background(Kip.Card)) {
+        ui.song?.let { SongCover(it.id, it.coverFile, Modifier.fillMaxSize()) }
+        Row(
+            Modifier
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            Arrangement.SpaceBetween,
+            Alignment.CenterVertically,
+        ) {
+            val list = stringResource(if (ui.list == ListRef.All) R.string.tum_sarkilar else R.string.favoriler)
+            val label = stringResource(R.string.kutuphaneyi_ac, list)
+            Row(
+                Modifier
+                    .heightIn(min = 44.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black)
+                    .clickable(onClick = onLibrary)
+                    .clearAndSetSemantics {
+                        contentDescription = label
+                        role = Role.Button
+                        onClick { onLibrary(); true }
+                    }
+                    .padding(horizontal = 16.dp),
+                Arrangement.spacedBy(8.dp),
+                Alignment.CenterVertically,
+            ) {
+                Glyph(KipIcons.List, 20.dp)
+                KipText(list, 16.sp, 600)
+            }
+            ui.song?.let { song ->
+                IconKey(
+                    if (song.favorite) KipIcons.HeartFull else KipIcons.Heart,
+                    stringResource(if (song.favorite) R.string.favoriden_cikar else R.string.favorile),
+                    onFavorite, Modifier.size(48.dp), iconSize = 28.dp, background = Color.Black,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Position(ui: PlayerUi, onSeek: (Long) -> Unit) {
+    var dragged by remember(ui.song?.id) { mutableStateOf<Float?>(null) }
+    val fraction = dragged ?: if (ui.durationMs > 0) (ui.positionMs.toFloat() / ui.durationMs).coerceIn(0f, 1f) else 0f
+    val now = timeText(if (dragged != null) (fraction * ui.durationMs).toLong() / 1000 else ui.positionMs / 1000)
+    val total = timeText(ui.durationMs / 1000)
+    Column {
+        Slider(fraction, stringResource(R.string.sarki_konumu), "$now / $total", { dragged = it }) {
+            dragged = null
+            if (ui.durationMs > 0) onSeek((it.toDouble() * ui.durationMs).toLong())
+        }
+        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+            KipText(now, 16.sp, 600)
+            KipText(total, 16.sp, 600)
+        }
+    }
+}
+
+@Composable
+private fun Keys(ui: PlayerUi, commands: PlayerCommands) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        val shuffle = stringResource(if (ui.shuffle) R.string.acik else R.string.kapali)
+        IconKey(
+            KipIcons.Shuffle, stringResource(R.string.karistir), { commands.setShuffle(!ui.shuffle) },
+            Modifier.size(48.dp).semantics { stateDescription = shuffle }, if (ui.shuffle) Kip.Accent else Kip.Off,
+        )
+        IconKey(KipIcons.Previous, stringResource(R.string.onceki_sarki), commands::previous, Modifier.size(60.dp), iconSize = 36.dp)
+        IconKey(
+            if (ui.playing) KipIcons.Pause else KipIcons.Play,
+            stringResource(if (ui.playing) R.string.muzigi_duraklat else R.string.muzigi_cal),
+            commands::toggle, Modifier.size(92.dp, 76.dp), Color.Black, 40.dp, Kip.Accent,
+        )
+        IconKey(KipIcons.Next, stringResource(R.string.sonraki_sarki), commands::next, Modifier.size(60.dp), iconSize = 36.dp)
+        Box {
+            val repeat = stringResource(
+                when (ui.repeat) {
+                    Repeat.Off -> R.string.kapali
+                    Repeat.All -> R.string.tekrar_liste
+                    Repeat.One -> R.string.tekrar_sarki
+                },
+            )
+            IconKey(
+                KipIcons.Repeat, stringResource(R.string.tekrarla), { commands.setRepeat(ui.repeat.next()) },
+                Modifier.size(48.dp).semantics { stateDescription = repeat }, if (ui.repeat == Repeat.Off) Kip.Off else Kip.Accent,
+            )
+            if (ui.repeat == Repeat.One) {
+                KipText(
+                    "1", 13.sp, 700, Kip.Accent,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = (-3).dp, y = 1.dp).clearAndSetSemantics {},
+                )
+            }
+        }
+    }
+}

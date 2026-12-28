@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.view.WindowCompat
 import dev.kipmusic.device.PlaybackService
 import org.junit.Rule
 import org.junit.Test
@@ -16,6 +17,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -47,5 +49,11 @@ class MainActivityTest {
     @Test
     fun `veri buluta yedeklenmez`() {
         assertEquals(0, rule.activity.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
+    }
+
+    @Test
+    fun `acik temada da durum cubugu okunur`() {
+        val window = rule.activity.window
+        assertFalse(WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
     }
 }

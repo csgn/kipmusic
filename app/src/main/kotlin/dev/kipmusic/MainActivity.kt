@@ -1,7 +1,9 @@
 package dev.kipmusic
 
+import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -12,16 +14,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kipmusic.core.HeadsetMap
 import dev.kipmusic.ui.AddScreen
 import dev.kipmusic.ui.BackStack
+import dev.kipmusic.ui.HeadsetScreen
 import dev.kipmusic.ui.LibraryScreen
+import dev.kipmusic.ui.PlayerScreen
 import dev.kipmusic.ui.Screen
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // Zemin hep siyah, telefonun teması açık olsa da simgeler beyaz kalır.
+        val bars = SystemBarStyle.dark(Color.TRANSPARENT)
+        enableEdgeToEdge(bars, bars)
         setContent { KipScreens(graph) }
     }
 
@@ -52,7 +59,12 @@ private fun KipScreens(graph: Graph) {
             val items by graph.importer.items.collectAsStateWithLifecycle()
             AddScreen(items, { picker.launch(arrayOf("audio/*", "application/ogg")) }, { stack.back() })
         }
-        else -> LibraryScreen(
+        Screen.Player -> PlayerScreen(player, graph.player, { stack.open(Screen.Library) }, { stack.open(Screen.Headset) })
+        Screen.Headset -> {
+            val map by graph.store.headset.collectAsStateWithLifecycle(HeadsetMap())
+            HeadsetScreen(map, { scope.launch { graph.store.setHeadset(it) } }, { stack.back() })
+        }
+        Screen.Library -> LibraryScreen(
             songs, player, graph.player,
             onAdd = { stack.open(Screen.Add) },
             onOpenPlayer = { stack.open(Screen.Player) },
