@@ -117,7 +117,7 @@ Bu planın onayı kod yazımını başlatmaz.
 - Sınır: Elde telefon çerçevesi, menülerde kullanılabilir alanı daraltır. Koşu ekranı bundan etkilenmez.
 
 **11. Kamerayla düzenleme**
-- Vücut ve aksesuar: ön kamera, yakın selfie. Giysi: boydan görünüm.
+- Vücut, giysi ve aksesuar: ön kamera, selfie. Karakter telefonu yüksekten ve açılı tutar, baştan ayakkabıya bütün vücut görünür.
 - Çevre (hava ve gün): arka kamera, dış görünüm.
 - Alt ortadaki deklanşör seçimi kaydeder. Öneri: "Vazgeç" açılıştaki haline döndürür, yandaki tuş kamerayı çevirir.
 - Hız denemesi ve tema, koşu görünümü üzerinde gösterilir.
