@@ -38,6 +38,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
+import org.junit.Before
 import org.junit.Test
 import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
@@ -59,6 +60,9 @@ class MainActivityTest {
 
     @get:Rule(order = 1)
     val rule = createAndroidComposeRule<MainActivity>()
+
+    @Before
+    fun booted() = rule.waitUntil(20_000) { rule.onAllNodesWithText("kipmusic").fetchSemanticsNodes().isEmpty() && rule.onAllNodesWithContentDescription("Character").fetchSemanticsNodes().isNotEmpty() }
 
     private fun see(text: String) = rule.waitUntil(8_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     private fun label(text: String): SemanticsNodeInteraction {

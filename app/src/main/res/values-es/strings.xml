@@ -388,6 +388,7 @@
     <string name="too_short">Carrera corta, no cuenta para la racha</string>
     <string name="pick_song">Elegir canción</string>
     <string name="kmh">km/h</string>
+    <string name="congratulations">¡Enhorabuena!</string>
 
     <string-array name="modes"><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Talla</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

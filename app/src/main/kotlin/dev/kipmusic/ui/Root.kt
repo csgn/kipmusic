@@ -107,15 +107,23 @@ fun Root(graph: Graph, asked: Asked?, onAsked: () -> Unit) {
     }
     LaunchedEffect(scene) { snapshotFlow { scene.theme }.collect(Kip::apply) }
     val now = settings
-    if (now == null) return Box(Modifier.fillMaxSize().background(Color.Black))
+    val phone = LocalConfiguration.current
+    val base = LocalContext.current
+    val animated = now?.animation ?: remember(phone) { Global.getFloat(base.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) != 0f }
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        if (now != null) App(graph, scene, now, animated, asked, onAsked)
+        Boot(now != null && scene.kit != null, animated)
+    }
+}
 
+@Composable
+private fun App(graph: Graph, scene: SceneState, now: Settings, animated: Boolean, asked: Asked?, onAsked: () -> Unit) {
     val activity = LocalActivity.current
     val phone = LocalConfiguration.current
     val base = LocalContext.current
     val words = remember(now.language, phone, activity) { activity?.words(now.language) ?: base }
     val tools = rememberTools(graph)
     val clock = graph.clock()
-    val animated = now.animation ?: remember(phone) { Global.getFloat(base.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) != 0f }
     scene.animated = animated
     CompositionLocalProvider(
         LocalContext provides words, LocalConfiguration provides words.resources.configuration, LocalResources provides words.resources,

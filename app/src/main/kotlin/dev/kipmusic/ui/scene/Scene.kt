@@ -3,8 +3,13 @@ package dev.kipmusic.ui.scene
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Matrix
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
+import androidx.compose.runtime.DisposableEffect
+import dev.kipmusic.ui.LocalScene
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -66,6 +71,10 @@ class SceneState {
     var running by mutableStateOf(false)
     var animated by mutableStateOf(true)
 
+    /** The phone is held up for a selfie, so the eyes look at the sky behind it. */
+    var high by mutableStateOf(false)
+    val gaze = Animatable(0f)
+
     val motion = Motion()
     private var frame by mutableLongStateOf(0L)
 
@@ -110,13 +119,39 @@ private inline fun DrawScope.scaled(width: Float, block: (Canvas) -> Unit) = dra
     c.restoreToCount(saved)
 }
 
+/** Raises the phone for a selfie while [on], lowers it when the screen closes. */
+@Composable
+fun HeldHigh(on: Boolean) {
+    val scene = LocalScene.current
+    DisposableEffect(scene, on) {
+        scene.high = on
+        onDispose { scene.high = false }
+    }
+}
+
+/** Moves the eyes with the phone. */
+@Composable
+private fun Gaze(state: SceneState) = LaunchedEffect(state, state.high, state.animated) {
+    val to = if (state.high) 1f else 0f
+    if (state.animated) state.gaze.animateTo(to, tween(800, easing = CubicBezierEasing(.3f, .6f, .2f, 1f))) else state.gaze.snapTo(to)
+}
+
+/** How far the view sinks when the eyes look up. */
+private const val LIFT = 235f
+
 /** The place behind the phone, seen by the runner. */
 @Composable
-fun EyeView(state: SceneState, modifier: Modifier) = Canvas(modifier) {
-    val kit = state.kit ?: return@Canvas
-    val vals = state.vals ?: return@Canvas
-    state.watch()
-    scaled(390f) { c -> eye(c, kit, vals, state, 0.0, 0.0) }
+fun EyeView(state: SceneState, modifier: Modifier) {
+    Gaze(state)
+    Canvas(modifier) {
+        val kit = state.kit ?: return@Canvas
+        val vals = state.vals ?: return@Canvas
+        state.watch()
+        scaled(390f) { c ->
+            c.translate(0f, LIFT * state.gaze.value)
+            eye(c, kit, vals, state, 0.0, 0.0)
+        }
+    }
 }
 
 private fun eye(c: Canvas, kit: SceneKit, vals: Vals, state: SceneState, side: Double, up: Double) {
@@ -125,7 +160,7 @@ private fun eye(c: Canvas, kit: SceneKit, vals: Vals, state: SceneState, side: D
         kit.world, state.stage.place.key, vals, CanvasPen(c, vals), Camera.between(side, up, if (state.running) state.bob else 0.0), side,
         if (state.running) m.distance else null, m.distance, m.time, inTurn = side > 0,
     ).draw()
-    kit.drawings.drawPart(c, "g0wx", vals)
+    kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
 }
 
 /** Picture of the back camera, 342 units wide. [top] is the room left above the horizon. */
@@ -159,11 +194,16 @@ private fun SceneState.sidePose(alpha: Float = 1f) =
 
 /** Seamless transition between the eye and the side camera. [progress] 0 is the eye, 1 the side. [cut] is the room the run screen leaves at the bottom. */
 @Composable
-fun TurnView(state: SceneState, progress: () -> Float, modifier: Modifier, cut: Float = 0f) = Canvas(modifier) {
+fun TurnView(state: SceneState, progress: () -> Float, modifier: Modifier, cut: Float = 0f) {
+    Gaze(state)
+    Canvas(modifier) { turn(state, progress, cut) }
+}
+
+private fun DrawScope.turn(state: SceneState, progress: () -> Float, cut: Float) {
     // The design is 844 units tall. On a taller phone the runner stands lower and gets there at the end of the transition.
     val extra = size.height / size.width * 390f - 844f - cut
-    val kit = state.kit ?: return@Canvas
-    val vals = state.vals ?: return@Canvas
+    val kit = state.kit ?: return
+    val vals = state.vals ?: return
     state.watch()
     val p = progress().toDouble()
     val side = smooth((p - .14) / .86)
@@ -171,7 +211,11 @@ fun TurnView(state: SceneState, progress: () -> Float, modifier: Modifier, cut: 
     drawRect(Color(vals.color("sky")))
     scaled(390f) { c ->
         c.translate(0f, extra * side.toFloat())
+        // A phone still held high comes down in the first half of the turn.
+        val lift = LIFT * state.gaze.value * (1 - up.toFloat())
+        c.translate(0f, lift)
         eye(c, kit, vals, state, side, up)
+        c.translate(0f, -lift)
         val plane = EyePainter.runnerPlane(Camera.between(side, up)) ?: return@scaled
         val saved = c.save()
         c.concat(plane)
@@ -198,7 +242,7 @@ fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, width: Float,
             kit.world, state.stage.place.key, vals, TiltedPen(CanvasPen(c, vals)), Camera(0.0, 0.0, 215.0, 66.0), 0.0,
             if (state.running) m.distance else null, m.distance, m.time, inTurn = false, reversed = true,
         ).draw()
-        kit.drawings.drawPart(c, "g0wx", vals)
+        kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
         c.restoreToCount(saved)
         val pose = selfiePose(m)
         kit.drawings.drawPart(c, "back", vals, pose)

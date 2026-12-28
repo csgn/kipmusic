@@ -388,6 +388,7 @@
     <string name="too_short">Kısa koşu seriye sayılmaz</string>
     <string name="pick_song">Şarkı seç</string>
     <string name="kmh">km/sa</string>
+    <string name="congratulations">Tebrikler!</string>
 
     <string-array name="modes"><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Beden</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

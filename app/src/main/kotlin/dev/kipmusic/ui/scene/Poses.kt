@@ -62,8 +62,7 @@ fun sidePose(m: Motion, weather: Weather, cars: Boolean, alpha: Float = 1f): Pos
     )) move(name, s.at(factor), 0.0)
     move("l2", s.at(.09, 8.0), 0.0)
     move("eb", 0.0, s.surf)
-    move("rain", 0.0, (t * 720) % 440)
-    move("snow", sin(t * .8) * 8, (t * 52) % 440)
+    fall(t, 440)
     if (cars) {
         move("c1", (t * 165) % 1500 - 260, 283.0)
         move("c2", 1300 - (t * 300 + 500) % 2100, 266.5)
@@ -85,6 +84,15 @@ fun sidePose(m: Motion, weather: Weather, cars: Boolean, alpha: Float = 1f): Pos
         alphas["bg2"] = alpha
     }
 }
+
+/** Rain and snow repeat every [height] units. */
+private fun Pose.fall(t: Double, height: Int) {
+    move("rain", 0.0, (t * 720) % height)
+    move("snow", sin(t * .8) * 8, (t * 52) % height)
+}
+
+/** Rain and snow in the views that look ahead. The drawing covers the whole height once. */
+fun fallPose(t: Double): Pose = Pose().apply { fall(t, 1100) }
 
 /** Front camera. The character poses when standing and runs towards the camera when running. */
 fun selfiePose(m: Motion): Pose = Pose().apply {

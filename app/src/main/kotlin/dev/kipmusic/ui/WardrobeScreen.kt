@@ -72,6 +72,7 @@ import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Weather
 import dev.kipmusic.core.gaitOf
 import dev.kipmusic.ui.scene.BackView
+import dev.kipmusic.ui.scene.HeldHigh
 import dev.kipmusic.ui.scene.Part
 import dev.kipmusic.ui.scene.SceneState
 import dev.kipmusic.ui.scene.SelfieView
@@ -126,6 +127,7 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
     var tool by rememberSaveable(mode) { mutableIntStateOf(0) }
     val tools = toolsOf(mode, scene)
     val now = tools.getOrNull(tool.coerceIn(0, (tools.size - 1).coerceAtLeast(0)))
+    HeldHigh(mode < WardrobeMode.Scene)
     val animated = LocalAnimated.current
     val flash = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()

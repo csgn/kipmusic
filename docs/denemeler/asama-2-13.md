@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.3.3):
+- Sürüm (0.3.4):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -20,7 +20,11 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Ayarlardan üç boyut denenir | Yazılar sığar, tuşlar rahat basılır | |
 | Ek | Koşuya başlanır, geçiş izlenir | Telefon küçülerek aşağı iner, sahne görünür | |
 | Ek | Konum kapalıyken koşu başlatılır, uyarıya basılır | İzin veya konum ayarı açılır, mesafe artmaya başlar | |
-| Ek | Kurulu sürümün üstüne 0.3.3 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Yağmur seçilir, ana ekran ve kamera açılır | Telefonun arkasında yağmur sürekli yağar | |
+| Ek | Uygulama kapatılıp açılır | Logo ve çubuk görünür, takılmadan ana ekrana geçilir | |
+| Ek | Karakter ekranında ve kamerada ön kamera seçilir | Arkadaki manzara gökyüzüne kalkar, arka kamerada geri iner | |
+| Ek | Hedef dolana kadar su eklenir | Su her eklemede yükselir, hedefte kutlama çıkar | |
+| Ek | Kurulu sürümün üstüne 0.3.4 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

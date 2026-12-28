@@ -53,6 +53,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.kipmusic.R
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Media
+import dev.kipmusic.ui.scene.HeldHigh
 import dev.kipmusic.data.MediaType
 import java.io.File
 import java.util.UUID
@@ -66,6 +67,7 @@ interface Shooter {
     val recordingSec: Long?
     val shot: Shot?
     val failed: Int?
+    val front: Boolean
     @Composable fun Preview(modifier: Modifier)
     fun photo()
     fun startVideo()
@@ -84,6 +86,7 @@ fun CameraScreen(
     var video by remember { mutableStateOf(false) }
     val sec = camera.recordingSec
     BackHandler(sec != null) { camera.stopVideo() }
+    HeldHigh(allowed && camera.front)
     Box(Modifier.fillMaxSize().background(Kip.Bg)) {
         Column {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card), Alignment.Center) {
@@ -163,6 +166,7 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
     override var recordingSec by mutableStateOf<Long?>(null)
     override var shot by mutableStateOf<Shot?>(null)
     override var failed by mutableStateOf<Int?>(null)
+    override var front by mutableStateOf(true)
     private var recording: Recording? = null
     private var busy = false
     private val main = ContextCompat.getMainExecutor(context)
@@ -255,7 +259,9 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
 
     override fun flip() {
         val next = if (controller.cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
-        if (runCatching { controller.hasCamera(next) }.getOrDefault(false)) controller.cameraSelector = next
+        if (!runCatching { controller.hasCamera(next) }.getOrDefault(false)) return
+        controller.cameraSelector = next
+        front = next == CameraSelector.DEFAULT_FRONT_CAMERA
     }
 
     override fun done(keep: Boolean) {
@@ -284,6 +290,7 @@ fun rememberCamera(allowed: Boolean, dir: File, voice: Boolean): Shooter {
             try {
                 controller.initializationFuture.get()
                 controller.cameraSelector = listOf(CameraSelector.DEFAULT_FRONT_CAMERA, CameraSelector.DEFAULT_BACK_CAMERA).first(controller::hasCamera)
+                camera.front = controller.cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA
                 controller.bindToLifecycle(owner)
             } catch (_: Exception) {
                 camera.failed = R.string.camera_failed

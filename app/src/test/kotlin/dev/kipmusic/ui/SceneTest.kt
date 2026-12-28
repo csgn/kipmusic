@@ -2,6 +2,9 @@ package dev.kipmusic.ui
 
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.onRoot
 import dev.kipmusic.core.DayPart
 import dev.kipmusic.core.Dye
 import dev.kipmusic.core.KeyTheme
@@ -13,6 +16,7 @@ import dev.kipmusic.core.Sun
 import dev.kipmusic.core.Weather
 import dev.kipmusic.shot
 import dev.kipmusic.testContext
+import dev.kipmusic.ui.scene.BackView
 import dev.kipmusic.ui.scene.EyeView
 import dev.kipmusic.ui.scene.SceneKit
 import dev.kipmusic.ui.scene.SceneState
@@ -72,6 +76,60 @@ class SceneTest : ScreenTestBase() {
         state.motion.snap(10.6)
         rule.waitForIdle()
         rule.shot("Selfie-2")
+    }
+
+    private fun picture(): IntArray {
+        rule.waitForIdle()
+        return rule.onRoot().captureToImage().toPixelMap().buffer.copyOf()
+    }
+
+    /** Pixels that differ after a fifth of a second. */
+    private fun change(): Int {
+        val before = picture()
+        repeat(4) { state.step(.05) }
+        val after = picture()
+        return before.indices.count { before[it] != after[it] }
+    }
+
+    /** The rain behind the phone once stood still while the rain of the side camera fell. */
+    @Test
+    fun `rain and snow fall in every camera`() {
+        val camera = androidx.compose.runtime.mutableStateOf<@androidx.compose.runtime.Composable () -> Unit>({})
+        rule.setContent { camera.value() }
+        state.speed = 0.0
+        state.motion.snap(0.0)
+        val still = mutableListOf<String>()
+        for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
+            "eye" to { EyeView(state, Modifier.fillMaxSize()) },
+            "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
+            "selfie" to { SelfieView(state, 1.9f, -178f, -4f, 342f, Modifier.fillMaxSize()) },
+            "turn" to { TurnView(state, { .5f }, Modifier.fillMaxSize()) },
+            "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
+        )) for (weather in listOf(Weather.Rain, Weather.Storm, Weather.Snow)) {
+            camera.value = view
+            state.stage = Stage(Place.Desert, weather, DayPart.Night)
+            val falling = change()
+            // Clouds, waves and breathing move in clear weather too.
+            state.stage = Stage(Place.Desert, Weather.Clear, DayPart.Night)
+            val clear = change()
+            if (falling < clear + 1500) still += "$name $weather $falling $clear"
+        }
+        assertEquals(emptyList(), still)
+    }
+
+    @Test
+    fun `falling rain covers the whole eye view at any time`() {
+        state.stage = Stage(Place.Desert, Weather.Rain, DayPart.Night)
+        rule.setContent { EyeView(state, Modifier.fillMaxSize()) }
+        val empty = (0 until 40).flatMap { step ->
+            val before = picture()
+            state.step(.05)
+            val after = picture()
+            val part = before.size / 8
+            (0 until 8).filter { band -> (band * part until (band + 1) * part).count { before[it] != after[it] } < 100 }.map { "$step $it" }
+        }
+        rule.shot("Eye-Rain")
+        assertEquals(emptyList(), empty)
     }
 
     /** Every option has a drawing and a small picture. */

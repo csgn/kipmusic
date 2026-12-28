@@ -1,10 +1,13 @@
 package dev.kipmusic.ui
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -23,14 +26,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -38,6 +44,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
@@ -52,6 +59,7 @@ import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import kotlin.random.Random
 
 private val Blue = Color(0xFF2353D0)
 private val BlueBack = Color(0xFF1A3E9C)
@@ -67,11 +75,15 @@ fun WaterScreen(
     val today = all.total(fmt.today)
     var added by remember { mutableStateOf<Long?>(null) }
     var pending by remember { mutableStateOf<Int?>(null) }
+    // Counts the times the goal was passed on this screen. Each one is celebrated.
+    var parties by remember { mutableIntStateOf(0) }
     var history by remember { mutableStateOf(false) }
     var reminder by remember { mutableStateOf(false) }
     LaunchedEffect(pending) {
         val ml = pending ?: return@LaunchedEffect
+        val before = today
         added = onAdd(ml)
+        if (before < goal && before + ml >= goal) parties++
         pending = null
     }
     LaunchedEffect(added) {
@@ -79,7 +91,7 @@ fun WaterScreen(
         added = null
     }
     Box(Modifier.fillMaxSize().background(Kip.Bg)) {
-        Waves(today / goal.toFloat())
+        Waves(today / goal.toFloat(), stringResource(R.string.goal_n, "${fmt.water(goal)} ${fmt.waterUnit}"))
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = BAR)) {
             Title(stringResource(R.string.water)) {
                 val r = fmt.settings.reminder
@@ -91,6 +103,7 @@ fun WaterScreen(
             Column(
                 Modifier.weight(1f).fillMaxWidth().semantics(true) { liveRegion = LiveRegionMode.Polite }, Arrangement.Center, Alignment.CenterHorizontally,
             ) {
+                if (today >= goal) KipText(stringResource(R.string.congratulations), 32.sp, 700)
                 KipText(fmt.water(today).ifEmpty { "0" }, 104.sp, 700)
                 KipText("/ ${fmt.water(goal)} ${fmt.waterUnit}", 20.sp, 600)
                 KipText(
@@ -114,22 +127,49 @@ fun WaterScreen(
             }
             BigPill(stringResource(R.string.water_history), { history = true }, Modifier.padding(vertical = 10.dp), Color.Black, 56.dp)
         }
+        if (parties > 0 && LocalAnimated.current) Splash(parties)
         if (history) HistorySheet(all, goal, onDelete) { history = false }
         if (reminder) ReminderSheet(fmt.settings.reminder, goal, blocked, onReminder, onGoal, onAllow) { reminder = false }
     }
 }
 
-/** The water rises towards the goal. It always covers the area behind the keys. */
+/** Where the goal line is, below the title. */
+private val GoalLine = 96.dp
+
+/** The water rises with every drink and reaches the line at the goal. Above it the rest of the screen fills up. It always covers the area behind the keys. */
 @Composable
-private fun Waves(part: Float) {
+private fun Waves(part: Float, goal: String) {
     val animated = LocalAnimated.current
-    val level by animateFloatAsState(part.coerceIn(0f, 1f), tween(if (animated) 700 else 0), label = "level")
+    val level by animateFloatAsState(part.coerceIn(0f, 1.5f), if (animated) spring(.55f, 60f, .001f) else snap(), label = "level")
     val shift = if (!animated) 0f else rememberInfiniteTransition("wave").animateFloat(0f, 1f, infiniteRepeatable(tween(5_000, easing = LinearEasing)), "wave").value
     Canvas(Modifier.fillMaxSize()) {
-        val low = 230.dp.toPx()
-        val y = size.height - low - (size.height * .55f - low).coerceAtLeast(0f) * level * .35f
+        val low = (size.height - 230.dp.toPx()).coerceAtLeast(0f)
+        val line = GoalLine.toPx().coerceAtMost(low)
+        val y = if (level <= 1f) low + (line - low) * level else line * (1 - (level - 1) * 2)
         wave(y - 8.dp.toPx(), -shift, BlueBack)
         wave(y, shift, Blue)
+        drawLine(Color.White.copy(alpha = .6f), Offset(16.dp.toPx(), line), Offset(size.width - 16.dp.toPx(), line), 2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 6.dp.toPx())))
+    }
+    KipText(goal, 14.sp, 600, modifier = Modifier.fillMaxWidth().padding(top = GoalLine + 5.dp, end = 18.dp), align = TextAlign.End)
+}
+
+private val SplashColors = listOf(Color.White, Color(0xFF9FD0FF), Color(0xFFFFD23F), Color(0xFFFF7A59))
+
+/** Drops thrown up from the water when the goal is passed. */
+@Composable
+private fun Splash(time: Int) {
+    val t = remember(time) { Animatable(0f) }
+    LaunchedEffect(time) { t.animateTo(1f, tween(2_400, easing = LinearEasing)) }
+    val drops = remember(time) { Random(time).let { r -> List(46) { floatArrayOf(r.nextFloat(), r.nextFloat(), r.nextFloat(), r.nextFloat()) } } }
+    Canvas(Modifier.fillMaxSize()) {
+        if (t.value >= 1f) return@Canvas
+        drops.forEachIndexed { i, (side, power, late, thick) ->
+            val s = ((t.value * 2.4f - late * .5f) / 1.7f).coerceIn(0f, 1f)
+            if (s <= 0f) return@forEachIndexed
+            val x = size.width * (.5f + (side - .5f) * (.3f + 1.1f * s))
+            val y = size.height * (.62f - (1.1f + .9f * power) * s + 1.9f * s * s)
+            drawCircle(SplashColors[i % SplashColors.size], (4 + 6 * thick).dp.toPx(), Offset(x, y), alpha = ((1 - s) * 4).coerceAtMost(1f))
+        }
     }
 }
 

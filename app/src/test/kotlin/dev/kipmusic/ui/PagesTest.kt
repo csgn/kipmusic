@@ -1,5 +1,8 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.graphics.asAndroidBitmap
 import android.graphics.Bitmap
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -377,6 +380,7 @@ class PagesTest : ScreenTestBase() {
         override var recordingSec by mutableStateOf<Long?>(null)
         override var shot by mutableStateOf<Shot?>(null)
         override val failed: Int? = null
+        override var front by mutableStateOf(true)
         val said = mutableListOf<String>()
         @androidx.compose.runtime.Composable override fun Preview(modifier: androidx.compose.ui.Modifier) = Unit
         override fun photo() { shot = Shot(MediaType.Photo, File("0.jpg")) }
@@ -426,6 +430,100 @@ class PagesTest : ScreenTestBase() {
         label("Save").performClick()
         click("Cancel")
         assertEquals(listOf("save", "cancel"), said)
+    }
+
+    /** Top of the water at the left of the phone's screen, in pixels. */
+    private fun surface(): Int {
+        rule.waitForIdle()
+        val map = rule.onRoot().captureToImage().asAndroidBitmap()
+        return (0 until map.height).first { map.getPixel(64, it).let { c -> c and 0xFF > 0x90 && c shr 16 and 0xFF < 0x40 && it > 250 } }
+    }
+
+    private var drunk by mutableStateOf(listOf<Water>())
+    private fun drinking(goal: Int = 2000) = phone(Settings(waterGoal = goal), bleed = true) {
+        WaterScreen(drunk, false, { ml -> drunk += Water(drunk.size + 1L, utc(28, 12), ZONE, ml); drunk.size.toLong() }, {}, {}, {}, {})
+    }
+
+    @Test
+    fun `every drink raises the water, also above the goal`() {
+        drinking()
+        var last = surface()
+        repeat(5) {
+            click("Bottle")
+            val now = surface()
+            assertTrue(last - now > 40, "drink ${it + 1} moved the water from $last to $now")
+            last = now
+        }
+        rule.shot("Water-Over")
+    }
+
+    @Test
+    fun `the splash plays once and ends`() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            androidx.compose.runtime.CompositionLocalProvider(
+                LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(testContext.resources, Settings(waterGoal = 1000), today),
+            ) { DesignSize { WaterScreen(drunk, false, { ml -> drunk += Water(drunk.size + 1L, utc(28, 12), ZONE, ml); drunk.size.toLong() }, {}, {}, {}, {}) } }
+        }
+        fun yellow() = rule.onRoot().captureToImage().asAndroidBitmap().let { map -> (0 until map.height step 3).sumOf { y -> (0 until map.width step 3).count { map.getPixel(it, y) == 0xFFFFD23F.toInt() } } }
+        repeat(2) {
+            assertEquals(0, yellow())
+            rule.onNodeWithText("Bottle").performClick()
+            rule.mainClock.advanceTimeBy(900)
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeBy(300)
+        }
+        rule.shot("Water-Splash")
+        assertTrue(yellow() > 20, "no drops")
+        rule.mainClock.advanceTimeBy(3_000)
+        assertEquals(0, yellow())
+    }
+
+    @Test
+    fun `reaching the goal is congratulated once it is passed`() {
+        drinking()
+        repeat(3) { click("Bottle") }
+        rule.onNodeWithText("Congratulations!").assertDoesNotExist()
+        rule.shot("Water-Before")
+        click("Bottle")
+        rule.onNodeWithText("Congratulations!").assertIsDisplayed()
+        rule.onNodeWithText("Daily goal reached").assertIsDisplayed()
+        rule.shot("Water-Goal")
+    }
+
+    /** Colour behind the phone, left of it and just above the resting horizon's shore. */
+    private fun behind(): Int {
+        rule.waitForIdle()
+        return rule.onRoot().captureToImage().asAndroidBitmap().getPixel(3, 180)
+    }
+
+    @Test
+    fun `the phone is held high for a selfie, the view behind it rises to the sky`() {
+        phone(bare = true) { WardrobeScreen(WardrobeMode.Scene, false, {}, {}) }
+        val ahead = behind()
+        label("Flip camera").performClick()
+        val high = behind()
+        rule.shot("Selfie-High")
+        assertNotEquals(ahead, high, "the view behind the phone stayed the same")
+        click(testContext.resources.getStringArray(dev.kipmusic.R.array.modes)[WardrobeMode.Clothes.ordinal])
+        assertEquals(high, behind())
+        label("Flip camera").performClick()
+        assertEquals(ahead, behind())
+    }
+
+    @Test
+    fun `the real front camera is held high too and the view returns when it closes`() {
+        val camera = FakeCamera()
+        var open by mutableStateOf(true)
+        phone(bare = true) { if (open) CameraScreen(camera, true, false, false, null, 0, {}, { _, _ -> }, {}, {}) }
+        val high = behind()
+        camera.front = false
+        val ahead = behind()
+        assertNotEquals(ahead, high)
+        camera.front = true
+        assertEquals(high, behind())
+        open = false
+        assertEquals(ahead, behind())
     }
 
     @Test

@@ -389,6 +389,7 @@
     <string name="too_short">Short run, not in the streak</string>
     <string name="pick_song">Pick a song</string>
     <string name="kmh">km/h</string>
+    <string name="congratulations">Congratulations!</string>
 
     <string-array name="modes"><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Build</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>
