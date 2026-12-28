@@ -1,5 +1,7 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.core.Stage
+import dev.kipmusic.core.Place
 import androidx.compose.foundation.background
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.geometry.Offset
@@ -166,11 +168,11 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `a route is drawn on the map and its length is told`() {
-        var touch: (Place) -> Unit = {}
+        var touch: (MapPoint) -> Unit = {}
         var loaded: (Boolean) -> Unit = {}
-        var drawn = emptyList<Place>()
+        var drawn = emptyList<MapPoint>()
         val map: MapView = { points, onTouch, onLoaded -> drawn = points; touch = onTouch; loaded = onLoaded; Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
-        var used = emptyList<Place>()
+        var used = emptyList<MapPoint>()
         phone { TrailScreen(emptyList(), map, { said += "back" }) { used = it } }
         fun touch(lat: Double, lon: Double) { rule.runOnUiThread { touch(lat to lon) }; rule.waitForIdle() }
         rule.shot("TrailEmpty")
@@ -197,7 +199,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the drawn route is shown before the run`() {
-        var trail by mutableStateOf(emptyList<Place>())
+        var trail by mutableStateOf(emptyList<MapPoint>())
         phone {
             SetupScreen(
                 Goal(GoalType.Distance, 6000.0), "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {},
@@ -299,9 +301,22 @@ class PagesTest : ScreenTestBase() {
                 (0 until map.width step 7).count { at -> (map.getPixel(at, y) shr 8 and 0xFF) - (map.getPixel(at, y + 1) shr 8 and 0xFF) > 12 } > map.width / 7 / 2
             }
             assertEquals(0, lines)
-            // The writing below keeps a dark ground.
-            val low = map.getPixel(x, map.height * 845 / 1000) and 0xFFFFFF
-            assertTrue(contrast(low, 0xFFFFFF) > 7, low.toString(16))
+            // The writing stands on the ground of the place itself.
+            val low = map.getPixel(x, map.height * 845 / 1000)
+            assertEquals(scene.floor.toArgb().toString(16), low.toString(16))
+        }
+    }
+
+    @Test
+    fun `the panel follows the place`() {
+        running()
+        for ((place, weather, part) in listOf(
+            Triple(Place.Mount, Weather.Snow, DayPart.Day), Triple(Place.City, Weather.Clear, DayPart.Night), Triple(Place.Forest, Weather.Clear, DayPart.Day),
+            Triple(Place.Road, Weather.Clear, DayPart.Dusk), Triple(Place.Desert, Weather.Fog, DayPart.Dawn),
+        )) {
+            rule.runOnUiThread { scene.stage = Stage(place, weather, part) }
+            rule.waitForIdle()
+            rule.shot("RunAt-$place")
         }
     }
 

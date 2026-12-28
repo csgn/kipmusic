@@ -69,7 +69,7 @@ fun Goal.step(by: Int, unitMeters: Double): Goal = when (type) {
 fun SetupScreen(
     goal: Goal, weather: String, music: Music, list: ListRef?, theme: KeyTheme,
     onGoal: (Goal) -> Unit, onTheme: (KeyTheme) -> Unit, onScene: () -> Unit, onEdit: () -> Unit, onLocate: (() -> Unit)? = null,
-    other: OtherMusic? = null, trail: List<Place> = emptyList(), onTrail: (() -> Unit)? = null, onNoTrail: () -> Unit = {}, onStart: (ListRef?) -> Unit,
+    other: OtherMusic? = null, trail: List<MapPoint> = emptyList(), onTrail: (() -> Unit)? = null, onNoTrail: () -> Unit = {}, onStart: (ListRef?) -> Unit,
 ) {
     val fmt = LocalFmt.current
     var chosen by rememberSaveable { mutableStateOf(list?.name.orEmpty()) }
@@ -119,7 +119,7 @@ fun SetupScreen(
 
 /** Opens the map. A drawn route is shown with its shape and length. */
 @Composable
-private fun TrailRow(trail: List<Place>, onOpen: () -> Unit, onRemove: () -> Unit) = Row(
+private fun TrailRow(trail: List<MapPoint>, onOpen: () -> Unit, onRemove: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(24.dp)).background(Kip.Card2).clickable(role = Role.Button, onClick = onOpen)
         .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,

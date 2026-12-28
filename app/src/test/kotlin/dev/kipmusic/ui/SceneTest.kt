@@ -1,5 +1,7 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.core.contrast
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toPixelMap
@@ -49,6 +51,22 @@ class SceneTest : ScreenTestBase() {
             state.stage = Stage(place, weather, part)
             rule.waitForIdle()
             rule.shot("Side-$place")
+        }
+    }
+
+    @Test
+    fun `the panel has the colour of the ground the runner is on`() {
+        rule.setContent { SideView(state, 200f, Modifier.fillMaxSize()) }
+        for (place in Place.entries) for ((weather, part) in listOf(Weather.Clear to DayPart.Day, Weather.Rain to DayPart.Night, Weather.Fog to DayPart.Dawn, Weather.Snow to DayPart.Dusk)) {
+            state.stage = Stage(place, weather, part)
+            rule.waitForIdle()
+            val seen = rule.onRoot().captureToImage().toPixelMap()
+            // The commonest colour of the lowest line, a stone or a drop of rain can lie on it.
+            val y = seen.height - 3
+            val ground = (0 until seen.width).groupingBy { seen[it, y] }.eachCount().maxByOrNull { it.value }!!.key
+            val floor = state.floor
+            for ((a, b) in listOf(ground.red to floor.red, ground.green to floor.green, ground.blue to floor.blue)) assertEquals(a, b, .02f, "$place $weather $part")
+            assertTrue(contrast(state.floorInk.toArgb() and 0xFFFFFF, floor.toArgb() and 0xFFFFFF) >= 4.5, "$place $weather $part")
         }
     }
 

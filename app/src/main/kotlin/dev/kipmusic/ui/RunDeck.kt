@@ -1,5 +1,9 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.core.contrast
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -126,7 +130,7 @@ fun RunDeck(
         if (fold?.free != false) Box(
             Modifier.align(Alignment.TopCenter).size(140.dp, 44.dp).key(stringResource(if (small) R.string.unfold_panel else R.string.fold_panel)) { does.fold(!small) },
             Alignment.Center,
-        ) { Box(Modifier.size(40.dp, 5.dp).clip(CircleShape).background(Color.White.copy(alpha = .7f))) }
+        ) { Box(Modifier.size(40.dp, 5.dp).clip(CircleShape).background(LocalScene.current.floorInk.copy(alpha = .6f))) }
     }
     // Standing still, this box must not listen: it would take the touches meant for what is below it.
     if (keys > 0) Box(Modifier.fillMaxSize().alpha(keys).then(if (keys < 1) Modifier.leaving(true) else Modifier)) {
@@ -140,25 +144,26 @@ private val HANDLE = 28.dp
 @Composable
 private fun LargeNumbers(run: RunNow, onPause: () -> Unit) {
     val fmt = LocalFmt.current
+    val ink = LocalScene.current.floorInk
     val distance = fmt.units.distance(run.meters)
     val label = "${stringResource(R.string.distance)} ${fmt.units.distanceName}"
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 4.dp)) {
         Row(Modifier.fillMaxWidth().height(84.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clearAndSetSemantics { contentDescription = "$label $distance" }, Arrangement.spacedBy(8.dp)) {
-                KipText(distance, (if (distance.length > 4) 60 else 74).sp, 700, modifier = Modifier.weight(1f, false).alignByBaseline())
-                KipText(fmt.units.distanceName, 24.sp, 700, modifier = Modifier.alignByBaseline())
+                KipText(distance, (if (distance.length > 4) 60 else 74).sp, 700, ink, modifier = Modifier.weight(1f, false).alignByBaseline())
+                KipText(fmt.units.distanceName, 24.sp, 700, ink, modifier = Modifier.alignByBaseline())
             }
-            if (run.paused) KipText(stringResource(R.string.time_paused), 17.sp, 700)
+            if (run.paused) KipText(stringResource(R.string.time_paused), 17.sp, 700, ink)
             else Pill(stringResource(R.string.pause_run), onPause, Modifier.widthIn(max = 156.dp).heightIn(min = 52.dp), Kip.Accent, KipIcons.Pause, size = 16.sp)
         }
         val percent = run.percent
-        Box(Modifier.padding(end = 4.dp, bottom = 10.dp)) { if (percent != null) Bar(percent / 100f, back = Color.Black.copy(alpha = .45f)) else Box(Modifier.height(8.dp)) }
+        Box(Modifier.padding(end = 4.dp, bottom = 10.dp)) { if (percent != null) Bar(percent / 100f, color = floorTint(), back = ink.copy(alpha = .28f)) else Box(Modifier.height(8.dp)) }
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Fact(KipIcons.Time, timeText(run.activeSec), "", stringResource(R.string.time))
             Fact(KipIcons.Pace, fmt.units.rateOf(run.kmh), fmt.rateName, stringResource(if (fmt.settings.speed) R.string.speed else R.string.pace))
             Row(Modifier.weight(1f), Arrangement.spacedBy(6.dp, Alignment.End), Alignment.CenterVertically) {
-                if (percent != null) KipText(stringResource(R.string.percent, percent), 21.sp, 700)
-                KipText(goalText(run), 14.sp, 500, modifier = Modifier.weight(1f, false))
+                if (percent != null) KipText(stringResource(R.string.percent, percent), 21.sp, 700, ink)
+                KipText(goalText(run), 14.sp, 500, ink, modifier = Modifier.weight(1f, false))
             }
         }
     }
@@ -168,29 +173,45 @@ private fun LargeNumbers(run: RunNow, onPause: () -> Unit) {
 private fun Fact(icon: ImageVector, value: String, unit: String, label: String) = Row(
     Modifier.clearAndSetSemantics { contentDescription = "$label $value $unit".trim() }, Arrangement.spacedBy(5.dp), Alignment.CenterVertically,
 ) {
-    Glyph(icon, 22.dp, Kip.Accent)
-    KipText(value, 21.sp, 700)
-    if (unit.isNotEmpty()) KipText(unit, 14.sp, 500)
+    val ink = LocalScene.current.floorInk
+    Glyph(icon, 22.dp, floorTint())
+    KipText(value, 21.sp, 700, ink)
+    if (unit.isNotEmpty()) KipText(unit, 14.sp, 500, ink)
 }
 
 @Composable
 private fun SmallNumbers(run: RunNow, onPause: () -> Unit) {
+    val ink = LocalScene.current.floorInk
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp), Arrangement.spacedBy(10.dp)) {
         val percent = run.percent
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.SpaceBetween) {
-            KipText(goalText(run), 16.sp, 600)
-            if (percent != null) KipText(stringResource(R.string.percent, percent), 16.sp, 600)
+            KipText(goalText(run), 16.sp, 600, ink)
+            if (percent != null) KipText(stringResource(R.string.percent, percent), 16.sp, 600, ink)
         }
-        Box(Modifier.padding(end = 4.dp)) { if (percent != null) Bar(percent / 100f, back = Color.Black.copy(alpha = .45f)) else Box(Modifier.height(8.dp)) }
+        Box(Modifier.padding(end = 4.dp)) { if (percent != null) Bar(percent / 100f, color = floorTint(), back = ink.copy(alpha = .28f)) else Box(Modifier.height(8.dp)) }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            RunNumbers(run, Color.White, Kip.Accent, 25)
+            RunNumbers(run, ink, floorTint(), 25)
             val text = stringResource(if (run.paused) R.string.time_paused else R.string.pause_run)
-            if (run.paused) KipText(text, 16.sp, 600, maxLines = 2, align = TextAlign.Center, modifier = Modifier.width(82.dp))
+            if (run.paused) KipText(text, 16.sp, 600, ink, maxLines = 2, align = TextAlign.Center, modifier = Modifier.width(82.dp))
             else Box(Modifier.size(82.dp, 60.dp).key(shape = Kip.KeyShape, background = Kip.Accent, onClick = onPause).padding(horizontal = 8.dp), Alignment.Center) {
                 KipText(text, 15.sp, 700, readableOn(Kip.Accent), maxLines = 2, align = TextAlign.Center, fit = true)
             }
         }
     }
+}
+
+/** The accent on the ground, or the text colour where the accent would be lost on it. */
+@Composable
+private fun floorTint(): Color {
+    val scene = LocalScene.current
+    return if (contrast(Kip.Accent.toArgb() and 0xFFFFFF, scene.floor.toArgb() and 0xFFFFFF) >= 3) Kip.Accent else scene.floorInk
+}
+
+/** A key as light or as dark as the ground gets an edge. */
+@Composable
+private fun Modifier.edged(color: Color, shape: Shape, part: Float): Modifier {
+    val scene = LocalScene.current
+    return if (part < .5f && contrast(color.toArgb() and 0xFFFFFF, scene.floor.toArgb() and 0xFFFFFF) < 1.6) border(1.5.dp, scene.floorInk.copy(alpha = .35f), shape) else this
 }
 
 @Composable
@@ -259,7 +280,7 @@ internal fun RunKeys(
     val color by animateColorAsState(if (paused) Kip.Accent else Kip.Main, if (LocalAnimated.current) tween(250) else snap(), label = "main key")
     val toggle: () -> Unit = { if (has) commands.toggle() else does.music() }
     Row(
-        main.bars(!paused && has && player.playing, color, part).key(stringResource(text), shape, color) { if (paused) does.resume() else toggle() }.padding(horizontal = 10.dp),
+        main.bars(!paused && has && player.playing, color, part).edged(color, shape, part).key(stringResource(text), shape, color) { if (paused) does.resume() else toggle() }.padding(horizontal = 10.dp),
         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
         Glyph(icon, 36.dp, readableOn(color))
@@ -269,21 +290,21 @@ internal fun RunKeys(
     // Without music there is nothing to skip.
     if (alone) return
     if (paused) {
-        Box(first.key(stringResource(if (player.playing) R.string.pause_music else R.string.play_music), shape, Kip.Side, toggle), Alignment.Center) {
+        Box(first.edged(Kip.Side, shape, part).key(stringResource(if (player.playing) R.string.pause_music else R.string.play_music), shape, Kip.Side, toggle), Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Glyph(if (player.playing) KipIcons.Pause else KipIcons.Play, 26.dp, ink)
                 KipText(stringResource(R.string.music), 14.sp, 700, ink, modifier = Modifier.clearAndSetSemantics {})
             }
         }
-        HoldKey(stringResource(R.string.hold_to_finish), does.finish, last, shape, Kip.Side, Recording, onEnd) {
+        HoldKey(stringResource(R.string.hold_to_finish), does.finish, last.edged(Kip.Side, shape, part), shape, Kip.Side, Recording, onEnd) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Glyph(KipIcons.Stop, 26.dp, ink)
                 KipText(stringResource(R.string.finish), 14.sp, 700, ink)
             }
         }
     } else {
-        Box(first.key(stringResource(R.string.previous_song), shape, Kip.Side) { commands.previous() }, Alignment.Center) { Glyph(KipIcons.Previous, 30.dp, ink) }
-        Box(last.key(stringResource(R.string.next_song), shape, Kip.Side) { commands.next() }, Alignment.Center) { Glyph(KipIcons.Next, 30.dp, ink) }
+        Box(first.edged(Kip.Side, shape, part).key(stringResource(R.string.previous_song), shape, Kip.Side) { commands.previous() }, Alignment.Center) { Glyph(KipIcons.Previous, 30.dp, ink) }
+        Box(last.edged(Kip.Side, shape, part).key(stringResource(R.string.next_song), shape, Kip.Side) { commands.next() }, Alignment.Center) { Glyph(KipIcons.Next, 30.dp, ink) }
     }
 }
 

@@ -34,8 +34,8 @@ private const val STYLE = "https://tiles.openfreemap.org/styles/liberty"
 private const val TRAIL = "trail"
 
 /** GeoJSON of a drawn route: its line and its points, which are named start, end and between. */
-fun trailJson(points: List<Place>): String {
-    fun spot(it: Place) = "[${it.second},${it.first}]"
+fun trailJson(points: List<MapPoint>): String {
+    fun spot(it: MapPoint) = "[${it.second},${it.first}]"
     val line = if (points.size < 2) emptyList() else listOf(
         """{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[${points.joinToString(",", transform = ::spot)}]}}""",
     )
@@ -47,7 +47,7 @@ fun trailJson(points: List<Place>): String {
 }
 
 /** One map on the screen. It is drawn as a texture, so it turns and is cut together with the phone in the hand. */
-private class Street(context: Context, from: Place, zoom: Double, points: List<Place>, val touch: (Place) -> Unit, loaded: (Boolean) -> Unit) {
+private class Street(context: Context, from: MapPoint, zoom: Double, points: List<MapPoint>, val touch: (MapPoint) -> Unit, loaded: (Boolean) -> Unit) {
     private var source: GeoJsonSource? = null
     private var shown = points
     private var started = false
@@ -96,7 +96,7 @@ private class Street(context: Context, from: Place, zoom: Double, points: List<P
         }
     }
 
-    fun show(points: List<Place>) {
+    fun show(points: List<MapPoint>) {
         if (points == shown) return
         shown = points
         source?.setGeoJson(trailJson(points))
@@ -124,7 +124,7 @@ private class Street(context: Context, from: Place, zoom: Double, points: List<P
 
 /** [from] is the middle of the map while no route is drawn, [near] says it is where the runner is. */
 @Composable
-fun StreetMap(from: Place, near: Boolean, points: List<Place>, onTouch: (Place) -> Unit, onLoaded: (Boolean) -> Unit) {
+fun StreetMap(from: MapPoint, near: Boolean, points: List<MapPoint>, onTouch: (MapPoint) -> Unit, onLoaded: (Boolean) -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val touch by rememberUpdatedState(onTouch)

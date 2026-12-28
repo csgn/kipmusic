@@ -1,5 +1,6 @@
 package dev.kipmusic.ui.scene
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Offset
@@ -101,6 +102,17 @@ class SceneState {
         Color(android.graphics.Color.HSVToColor(hsv))
     }
 
+    /** The colour of the ground nearest to the viewer in the side camera. The panel of the run goes on in it. */
+    val floor: Color by derivedStateOf {
+        val v = vals ?: return@derivedStateOf Color.Black
+        val key = when (stage.place) { Place.Beach -> "sand"; Place.Road -> "g7"; Place.Desert -> "g3"; else -> "g4" }
+        val fog = if (weather == Weather.Fog) v.num("oFog2").toDouble() else 0.0
+        Color(mix(v.color(key), FOG, fog))
+    }
+
+    /** Text colour readable on [floor]. */
+    val floorInk: Color by derivedStateOf { Color(0xFF000000.toInt() or textOn(floor.toArgb() and 0xFFFFFF)) }
+
     /** The drawing reads this value and is redrawn every frame. */
     fun watch(): Long = frame
 
@@ -122,16 +134,19 @@ fun Modifier.weatherGround(state: SceneState, part: Dp? = null, below: Float = 0
     drawRect(Brush.verticalGradient(listOf(Color.Black, state.ground), from, end))
 }
 
+/** Colour of the haze in the side camera. */
+private val FOG = 0xFFDCE4EA.toInt()
+
 /** Height over which the scenery fades into the panel below it. */
 val PANEL_FADE = 130.dp
 
-/** The dark ground of a [panel] at the lower edge. The scenery above it fades into it. With [away] 1 it is out of sight. */
+/** The ground of a [panel] at the lower edge, in the colour of the place. The scenery above it fades into it. With [away] 1 it is out of sight. */
 fun Modifier.panelGround(state: SceneState, panel: Dp, away: Float = 0f): Modifier = drawBehind {
     val fade = PANEL_FADE.toPx()
     val tall = panel.toPx() + fade
     val top = size.height - tall * (1 - away)
     // An eased rise has no visible start or end, a straight one would show both as lines.
-    val ground = state.ground
+    val ground = state.floor
     val stops = Array(11) { i ->
         val t = i / 10f
         t * fade / tall to ground.copy(alpha = t * t * (3 - 2 * t))

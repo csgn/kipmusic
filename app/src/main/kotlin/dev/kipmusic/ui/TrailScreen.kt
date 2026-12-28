@@ -45,17 +45,17 @@ import dev.kipmusic.core.trailMeters
 import dev.kipmusic.core.trailOf
 import dev.kipmusic.core.trailText
 
-typealias Place = Pair<Double, Double>
+typealias MapPoint = Pair<Double, Double>
 
 /** Draws the map with the points on it. It tells where it was touched and whether it could be loaded. */
-typealias MapView = @Composable (points: List<Place>, onTouch: (Place) -> Unit, onLoaded: (Boolean) -> Unit) -> Unit
+typealias MapView = @Composable (points: List<MapPoint>, onTouch: (MapPoint) -> Unit, onLoaded: (Boolean) -> Unit) -> Unit
 
 val TrailStart = Color(0xFF1F9D55)
 val TrailEnd = Color(0xFFD93A2B)
 
 /** The runner touches the map where the run starts, where it passes and where it ends. */
 @Composable
-fun TrailScreen(old: List<Place>, map: MapView, onBack: () -> Unit, onUse: (List<Place>) -> Unit) {
+fun TrailScreen(old: List<MapPoint>, map: MapView, onBack: () -> Unit, onUse: (List<MapPoint>) -> Unit) {
     val fmt = LocalFmt.current
     val links = LocalUriHandler.current
     var text by rememberSaveable { mutableStateOf(trailText(old)) }
@@ -100,7 +100,7 @@ fun TrailScreen(old: List<Place>, map: MapView, onBack: () -> Unit, onUse: (List
 
 /** The shape of a drawn route, north up. */
 @Composable
-fun TrailShape(points: List<Place>, size: Dp, modifier: Modifier = Modifier) {
+fun TrailShape(points: List<MapPoint>, size: Dp, modifier: Modifier = Modifier) {
     val line = remember(points) { routeLine(points) }
     val ink = Kip.Accent
     Canvas(modifier.size(size)) {
