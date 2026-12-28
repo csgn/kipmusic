@@ -21,8 +21,10 @@ Bu planın onayı kod yazımını başlatmaz.
 | Kulaklık | Standart kontrol + özelleştirme |
 | Koşu özellikleri | Koşu ekranı, aralıklı antrenman, GPS takibi, BPM eşleme |
 | BPM davranışı ve özellik sırası | Ertelendi |
-| Görünüm | Siyah zeminli, modern. Sahilde koşan karakter, sonsuz döngü |
+| Görünüm | Siyah zeminli, modern. Seçilen yerde koşan karakter, sonsuz döngü |
 | Sahne | Saate ve havaya göre değişir. Hava bilinmiyorsa elle seçilir |
+| Koşu yeri | Sahil, sahil yolu, orman, dağ, şehir, çöl. Elle seçilir. Dağ, şehir ve çöl öneridir |
+| Havanın zemine etkisi | Yağmurda yol ıslanır, karda yol kar tutar |
 | Karakter | Tamamen özelleştirilebilir |
 | Tema | Tuş renkleri seçilir. Tuşlar her zaman dolu renktir |
 | Tam ekran | Koşu ekranında sahneye dokununca açılır. Tuşlar gizlidir, dokununca görünür |
@@ -84,9 +86,18 @@ Bu planın onayı kod yazımını başlatmaz.
 - Sınır: Kilit yalnızca uygulama içi dokunuşları engeller. Android ana ekran hareketi ve güç tuşu uygulamadan kapatılamaz.
 
 **6. Sahne**
-- Sonsuz akan sahil: dalga, kum, palmiye, tepe. Güneş, şarkı ilerledikçe gökyüzünü geçer. Gece güneşin yerini hilal alır.
+- Altı koşu yeri vardır, hepsi sonsuz akar. Başlangıçta sahil seçilidir.
+  - Sahil: dalga, kum, palmiye.
+  - Sahil yolu: deniz, korkuluk, şeritli yol, geçen araçlar. Karakter kaldırımda koşar.
+  - Orman: çam, meşe, eğrelti, toprak patika.
+  - Dağ: karlı zirveler, çit, çayır.
+  - Şehir: binalar, sokak lambası, geçen araçlar. Gece pencereler yanar.
+  - Çöl: kaya tepeler, kaktüs, kum.
+- Güneş, şarkı ilerledikçe gökyüzünü geçer. Gece güneşin yerini hilal alır.
 - Gün: sabah 05-09, gündüz 09-17, gün batımı 17-20, gece 20-05. Telefon saatinden gelir, elle sabitlenebilir. Saat aralıkları öneridir.
 - Hava: açık, bulutlu, yağmurlu, fırtınalı, karlı, sisli. Konuma göre otomatik gelir.
+- Yağmur ve fırtınada zemin koyulaşır, su birikintisi oluşur, damlalar halka bırakır.
+- Karda zemin ve bitkiler kar tutar. Asfaltta tekerlek izi, koşucunun arkasında ayak izi kalır.
 - Hava alınamazsa sahnede "Hava bilinmiyor, seç" görünür ve elle seçilir. İnternet olmaması müziği veya koşuyu engellemez.
 - Öneri: Son bilinen hava kısa süre kullanılır, sonra bilinmiyor sayılır.
 
@@ -111,9 +122,9 @@ Bu planın onayı kod yazımını başlatmaz.
 - Öneri: Tema bütün ekranlara uygulanır ve telefonda saklanır. Uygulama zemini siyah kalır.
 
 **10. Kamera**
-- Koşu dışındaki bütün ekranlar göz kamerasıdır: karakterin elindeki telefon ve arkasında sahil görünür. El rengi karakterin ten rengidir.
+- Koşu dışındaki bütün ekranlar göz kamerasıdır: karakterin elindeki telefon ve arkasında seçilen yer görünür. El rengi karakterin ten rengidir.
 - Koşu başlarken telefon aşağı iner, bakış ufka kalkar. Kamera yana çıkıp döner ve koşan karakterde durur.
-- Geçiş gerçek derinlik verir: sahil, dalga ve palmiyeler aynı 3B düzende döner. Kesme veya daire efekti yoktur.
+- Geçiş gerçek derinlik verir: yol, ağaç, bina ve dalga aynı 3B düzende döner. Kesme veya daire efekti yoktur.
 - Koşudayken ayarlara girince aynı yol tersine izlenir. Koşu kaydı sürer, "Koşuya dön" ile geri gelinir.
 - Öneri: Geçiş yaklaşık 2 saniye sürer.
 - Sınır: Elde telefon çerçevesi, menülerde kullanılabilir alanı daraltır. Koşu ekranı bundan etkilenmez.
@@ -121,7 +132,7 @@ Bu planın onayı kod yazımını başlatmaz.
 **11. Kamerayla düzenleme**
 - Vücut, giysi ve aksesuar: ön kamera, selfie. Karakter telefonu tek elle, yüksekten ve açılı tutar. Baştan ayakkabıya bütün vücut görünür.
 - Ayar simgeleri görüntünün üstünde, seçenekler küçük resim olarak altında durur. Altta kaydırılan bölümler: Vücut, Giysi, Aksesuar, Sahne, Tema, Hız.
-- Çevre (hava ve gün): arka kamera, dış görünüm.
+- Çevre (yer, hava ve gün): arka kamera, dış görünüm.
 - Alt ortadaki deklanşör seçimi kaydeder. Öneri: "Vazgeç" açılıştaki haline döndürür, yandaki tuş kamerayı çevirir.
 - Hız denemesi ve tema, koşu görünümü üzerinde gösterilir.
 
@@ -198,3 +209,5 @@ Aşama 1, gerçek telefonda şu senaryolarla tamamlanmış sayılır:
 20. Koşarken ayarlara girilip dönülür, süre kronometreyle aynı kalır.
 21. Açık pencere telefonun geri tuşuyla kapanır.
 22. Uzun şarkı adı, bir saati geçen koşu ve en koyu ten rengi ekranda okunur kalır.
+23. Yer seçimi koşuya, menü arkasına ve selfieye uygulanır, uygulama yeniden açılınca korunur.
+24. Yağmur ve kar altı yerin hepsinde zemini değiştirir.
