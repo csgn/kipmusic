@@ -60,7 +60,7 @@ import kotlin.math.max
 enum class CalendarView { Week, Month, Year }
 
 @Composable
-fun CalendarScreen(runs: List<Run>, media: List<Media>, onNew: () -> Unit, onRun: (Long) -> Unit, onGoals: () -> Unit) {
+fun CalendarScreen(runs: List<Run>, media: List<Media>, onNew: () -> Unit, onRun: (Long) -> Unit, onGoals: () -> Unit, onDay: (LocalDate) -> Unit) {
     val fmt = LocalFmt.current
     var view by rememberSaveable { mutableStateOf(CalendarView.Month) }
     var chosen by rememberSaveable { mutableLongStateOf(fmt.today.toEpochDay()) }
@@ -81,6 +81,7 @@ fun CalendarScreen(runs: List<Run>, media: List<Media>, onNew: () -> Unit, onRun
             CalendarView.Year -> YearView(runs, byDay, day) { chosen = it.toEpochDay(); view = CalendarView.Month }
         }
         if (view != CalendarView.Year) DayRuns(byDay[day].orEmpty(), runs, day, photo, onRun)
+        if (view != CalendarView.Year) LinkRow(stringResource(R.string.day_report), stringResource(R.string.day_report_sub), { onDay(day) })
     }
 }
 

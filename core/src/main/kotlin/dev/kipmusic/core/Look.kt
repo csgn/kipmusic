@@ -3,7 +3,6 @@ package dev.kipmusic.core
 /** The chosen parts of the character. The order is that of the part numbers in the design. */
 public enum class Pick(public val default: Int, public val options: List<Int>) {
     Sex(2, listOf(0, 1, 2)),
-    Build(1, listOf(0, 1, 2)),
     Hair(1, listOf(0, 1, 6, 2, 3, 7, 4, 5)),
     Beard(0, listOf(0, 3, 1, 2)),
     Top(0, listOf(0, 4, 5, 1, 6, 2, 7, 8, 9, 3)),

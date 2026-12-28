@@ -1,5 +1,10 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.core.Body
+import dev.kipmusic.ui.scene.EyeView
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.graphics.toPixelMap
+import dev.kipmusic.core.Sex
 import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Place
 import androidx.compose.foundation.background
@@ -227,6 +232,84 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
+    fun `the report of a day tells the calories used and needed`() {
+        val own = Settings(heightCm = 180, weightKg = 80.0, age = 30, sex = Sex.Male, waterGoal = 2_500)
+        phone(own) { DayScreen(LocalDate.of(2026, 12, 28), listOf(runs[0]), 750, { said += "body" }, { said += "back" }) }
+        rule.shot("Day")
+        // 2450 for the body and light movement, 518 for the run.
+        rule.onNodeWithText("2,968 kcal").assertIsDisplayed()
+        rule.onNodeWithText("2,450 kcal").assertIsDisplayed()
+        rule.onNodeWithText("518 kcal").assertIsDisplayed()
+        rule.onNodeWithText("750 ml / 2500 ml").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Height, weight, calories").performScrollTo().performClick()
+        assertEquals(listOf("body"), said)
+    }
+
+    @Test
+    fun `height and weight are entered and the character takes the shape`() {
+        var own by mutableStateOf(Settings())
+        rule.setContent {
+            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
+                DesignSize {
+                    EyeView(scene, Modifier.fillMaxSize())
+                    PhoneFrame({}, false) { BodyScreen({ change -> own = change(own); scene.body = own.body }, {}) }
+                }
+            }
+        }
+        fun picture() = rule.onRoot().captureToImage().toPixelMap().buffer.copyOf()
+        rule.shot("Body")
+        val before = picture()
+        label("Increase: Height").performScrollTo().performClick()
+        assertEquals(173, own.heightCm)
+        // A held key goes on.
+        label("Increase: Weight").performTouchInput { down(center); advanceEventTime(2_000) }
+        rule.mainClock.advanceTimeBy(2_000)
+        label("Increase: Weight").performTouchInput { up() }
+        rule.waitForIdle()
+        assertTrue(own.weightKg in 80.0..95.0, "${own.weightKg}")
+        rule.runOnUiThread { own = own.copy(weightKg = 110.0); scene.body = own.body }
+        rule.waitForIdle()
+        rule.shot("BodyBroad")
+        assertTrue(picture().zip(before).count { (a, b) -> a != b } > 3_000)
+        rule.onNodeWithText("Male").performScrollTo().performClick()
+        assertEquals(Sex.Male, own.sex)
+        rule.runOnUiThread { own = own.copy(weightKg = 48.0, heightCm = 160, pound = true); scene.body = own.body }
+        rule.onNodeWithText("5′3″").performScrollTo().assertIsDisplayed()
+        rule.shot("BodySlim")
+    }
+
+    @Test
+    fun `the character editor changes height and weight too`() {
+        phone(bare = true) { WardrobeScreen(WardrobeMode.Body, false, {}, {}) }
+        label("Height and weight").performClick()
+        rule.waitForIdle()
+        label("Increase: Weight").performClick()
+        label("Decrease: Height").performClick()
+        assertEquals(171 to 71.0, scene.body.heightCm to scene.body.weightKg)
+        rule.runOnUiThread { scene.body = Body(185, 115.0) }
+        rule.waitForIdle()
+        rule.shot("Character-Broad")
+    }
+
+    @Test
+    fun `a tall and broad runner stays inside the run screen`() {
+        scene.body = Body(200, 125.0)
+        running()
+        rule.shot("RunBroad")
+        rule.runOnUiThread { scene.body = Body(150, 42.0) }
+        rule.waitForIdle()
+        rule.shot("RunSlim")
+    }
+
+    @Test
+    fun `home offers the report in the evening`() {
+        phone(bare = true) { HomeScreen(5, sky, HERE, null, null, player, { screen, _ -> said += screen.name }, {}, dayKcal = 2_690) }
+        rule.shot("MainDay")
+        click("Day report is ready")
+        assertEquals(listOf("Day"), said)
+    }
+
+    @Test
     fun `new run`() {
         var goal by mutableStateOf(Goal(GoalType.Distance, 6000.0))
         phone { SetupScreen(goal, "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, { said += "scene" }, {}) { said += "start ${it?.name}" } }
@@ -442,7 +525,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `three calendar views`() {
-        phone { CalendarScreen(runs, media, {}, { said += "run $it" }, {}) }
+        phone { CalendarScreen(runs, media, {}, { said += "run $it" }, {}) { said += "day $it" } }
         rule.shot("Calendar")
         click("Week")
         rule.shot("CalendarWeek")
@@ -967,7 +1050,7 @@ class PagesTest : ScreenTestBase() {
                         6 -> UnitsScreen({}, {})
                         7 -> GoalsScreen({}, {})
                         8 -> WaterScreen(emptyList(), false, { 1 }, {}, {}, {}, {})
-                        else -> CalendarScreen(runs, media, {}, {}, {})
+                        else -> CalendarScreen(runs, media, {}, {}, {}, {})
                     }
                 }
             }

@@ -78,6 +78,7 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
             s.turnPace,
         ) { v -> change { it.copy(turnPace = v) } }
         LinkRow(stringResource(R.string.character_theme), stringResource(R.string.character_theme_sub), { onOpen(Screen.Wardrobe) })
+        LinkRow(stringResource(R.string.body), stringResource(R.string.body_sub), { onOpen(Screen.Body) })
         LinkRow(stringResource(R.string.goals), stringResource(R.string.goals_sub), { onOpen(Screen.Goals) })
         LinkRow(stringResource(R.string.headset_keys), stringResource(R.string.headset_keys_sub), { onOpen(Screen.Headset) })
         LinkRow(stringResource(R.string.backup), stringResource(R.string.backup_sub), { onOpen(Screen.Backup) })
@@ -228,12 +229,6 @@ fun GoalsScreen(change: ((Settings) -> Settings) -> Unit, onBack: () -> Unit) {
         Card(gap = 2.dp) {
             StepRow(stringResource(R.string.rest_limit), s.maxRest.toString(), stringResource(R.string.days_word), s.maxRest > 0, s.maxRest < 7) { by -> change { it.copy(maxRest = it.maxRest + by) } }
             KipText(stringResource(R.string.rest_note), 14.sp, color = Kip.Dim, maxLines = 3)
-        }
-        Card(gap = 2.dp) {
-            val (number, name) = fmt.units.weight(s.weightKg).split(' ')
-            val one = if (s.pound) 1 / 2.20462 else 1.0
-            StepRow(stringResource(R.string.weight), number, name, s.weightKg > 30, s.weightKg < 250) { by -> change { it.copy(weightKg = ((it.weightKg / one).roundToInt() + by) * one) } }
-            KipText(stringResource(R.string.weight_note), 14.sp, color = Kip.Dim, maxLines = 3)
         }
     }
 }

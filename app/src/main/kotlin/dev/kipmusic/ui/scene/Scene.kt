@@ -1,5 +1,6 @@
 package dev.kipmusic.ui.scene
 
+import dev.kipmusic.core.Body
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Size
@@ -65,6 +66,7 @@ class SceneState {
     var look by mutableStateOf(Look())
     var theme by mutableStateOf(KeyTheme())
     var stage by mutableStateOf(Stage())
+    var body by mutableStateOf(Body())
 
     /** The real weather. Drawn as clear when unknown. */
     var liveWeather by mutableStateOf<Weather?>(null)
@@ -87,7 +89,7 @@ class SceneState {
     val shownHour: Double get() = stage.part?.let(sun::hourOf) ?: hour
     val part: DayPart get() = sun.phase(shownHour).let { (a, b, t) -> if (t > .5) b else a }
 
-    val vals: Vals? by derivedStateOf { kit?.world?.vals(look, theme, stage.place, weather, sun, shownHour) }
+    val vals: Vals? by derivedStateOf { kit?.world?.vals(look, theme, stage.place, weather, sun, shownHour, body) }
 
     /** Text colour readable on the sky. */
     val skyInk: Int by derivedStateOf { 0xFF000000.toInt() or textOn((vals?.color("sky") ?: 0) and 0xFFFFFF) }

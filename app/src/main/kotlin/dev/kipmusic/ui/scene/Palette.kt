@@ -1,5 +1,6 @@
 package dev.kipmusic.ui.scene
 
+import dev.kipmusic.core.Body
 import dev.kipmusic.core.DayPart
 import dev.kipmusic.core.Dye
 import dev.kipmusic.core.KeyTheme
@@ -34,7 +35,7 @@ private val Sleeves = listOf(1, 0, 2, 2, 3, 1, 0, 2, 2, 4)
 private val Loose = listOf(3, 4, 8, 9)
 
 /** Every value of the scene and the character. Two phases of the day mix between hours. */
-fun World.vals(look: Look, theme: KeyTheme, place: Place, weather: Weather, sun: Sun, hour: Double): Vals {
+fun World.vals(look: Look, theme: KeyTheme, place: Place, weather: Weather, sun: Sun, hour: Double, body: Body = Body()): Vals {
     val (a, b, t) = sun.phase(hour)
     val out = scene(place, weather, a)
     if (t > 0) {
@@ -50,6 +51,7 @@ fun World.vals(look: Look, theme: KeyTheme, place: Place, weather: Weather, sun:
         "shBx" to -light.shadowX.toFloat() * 20, "shO" to (light.shadow * out.num("oCel")).toFloat(),
     )
     dress(out, look)
+    shape(out, body)
     out.colors["acc"] = accentOn(theme.accent)
     out.colors["accIc"] = accentOn(theme.accent)
     out.colors["pBg"] = theme.main or 0xFF000000.toInt()
@@ -131,6 +133,14 @@ private fun World.ground(c: MutableMap<String, Int>, key: String, part: DayPart,
     if (key == "mount" && night) c["gb"] = 0xFFB9C6E4.toInt()
 }
 
+/** The character is as wide and as tall as the runner. The feet stay on the ground, 86 units below the hip. */
+private fun shape(o: Vals, body: Body) {
+    val k = body.girth.toFloat()
+    o.nums += mapOf("wa" to 13 * k, "wb" to 18.5f * k, "wc" to 14.5f * k, "wd" to 10.5f * k, "we" to 9 * k, "wf" to 16.5f * k, "bx" to k)
+    o.nums["bh"] = body.tall.toFloat()
+    o.nums["bhy"] = (86 * (1 - body.tall)).toFloat()
+}
+
 private fun dress(o: Vals, look: Look) {
     val opaque = 0xFF000000.toInt()
     fun color(name: String, dye: Dye, shaded: Boolean = false) {
@@ -154,10 +164,6 @@ private fun dress(o: Vals, look: Look) {
     val lightTop = .3 * (t ushr 16 and 255) + .59 * (t ushr 8 and 255) + .11 * (t and 255) > 190
     o.colors["pat"] = if (lightTop) 0xFF23304F.toInt() else -1
     o.colors["capGap"] = o.color(if (look[Pick.Hair] != 0) "hair" else "skin")
-
-    val k = floatArrayOf(.86f, 1f, 1.2f)[look[Pick.Build]]
-    o.nums += mapOf("wa" to 13 * k, "wb" to 18.5f * k, "wc" to 14.5f * k, "wd" to 10.5f * k, "we" to 9 * k, "wf" to 16.5f * k)
-    o.nums["bx"] = floatArrayOf(.88f, 1f, 1.22f)[look[Pick.Build]]
 
     val covered = look[Pick.Head] == 4
     val top = look[Pick.Top]

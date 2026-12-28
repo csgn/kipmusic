@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.3.10):
+- Sürüm (0.4.0):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -49,7 +49,9 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Yeni koşuda "Rota" açılır, haritaya dokunulur | Harita gelir, çizgi ve mesafe görünür | |
 | Ek | İnternet kapalıyken harita açılır | Uyarı ve "Yeniden dene" görünür | |
 | Ek | Farklı yer ve havada koşulur | Alt panel zeminle aynı renkte, yazılar okunur | |
-| Ek | Kurulu sürümün üstüne 0.3.10 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Boy ve kilo değiştirilir | Karakterin şekli değişir, günlük kalori yenilenir | |
+| Ek | Saat 20.00 sonrası ana ekrana bakılır | "Gün raporu hazır" satırı görünür, bir kez açılınca kaybolur | |
+| Ek | Kurulu sürümün üstüne 0.4.0 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

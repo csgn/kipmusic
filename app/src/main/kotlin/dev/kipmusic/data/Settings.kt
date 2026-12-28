@@ -1,5 +1,7 @@
 package dev.kipmusic.data
 
+import dev.kipmusic.core.Sex
+import dev.kipmusic.core.Body
 import dev.kipmusic.core.City
 import dev.kipmusic.core.DistanceUnit
 import dev.kipmusic.core.Dst
@@ -38,6 +40,9 @@ data class Settings(
     /** When `null`, the phone's motion setting is followed. */
     val animation: Boolean? = null,
     val weightKg: Double = 70.0,
+    val heightCm: Int = 172,
+    val age: Int = 30,
+    val sex: Sex = Sex.Unsaid,
     val dayMeters: Double = 6_000.0,
     val weekMeters: Double = 20_000.0,
     val weekRuns: Int = 4,
@@ -64,7 +69,11 @@ data class Settings(
     val otherApp: Boolean = false,
     /** Latitude and longitude of the route drawn for the next run. */
     val trail: List<Pair<Double, Double>> = emptyList(),
+    /** The day whose report was opened last. */
+    val seenDay: String = "",
 ) {
+    val body: Body get() = Body(heightCm, weightKg, age, sex)
+
     fun units(locale: Locale) = Units(if (mile) DistanceUnit.Mile else DistanceUnit.Km, speed, fahrenheit, pound, ounce, locale)
 
     fun encode(): String = JSONObject()
@@ -78,6 +87,7 @@ data class Settings(
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
         .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trailText(trail))
+        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay)
         .toString()
 
     companion object {
@@ -98,6 +108,7 @@ data class Settings(
                 Dst.entries.find { it.name == j.optString("dst") } ?: d.dst,
                 if (j.has("animation")) j.optBoolean("animation") else null,
                 j.optDouble("weightKg", d.weightKg).takeIf { it in 20.0..300.0 } ?: d.weightKg,
+                whole("heightCm", d.heightCm, 120..220), whole("age", d.age, 10..100), Sex.entries.find { it.name == j.optString("sex") } ?: d.sex,
                 meters("dayMeters", d.dayMeters), meters("weekMeters", d.weekMeters), whole("weekRuns", d.weekRuns, 1..14),
                 whole("maxRest", d.maxRest, 0..7), whole("waterGoal", d.waterGoal, 500..10_000),
                 WaterReminder(
@@ -109,7 +120,7 @@ data class Settings(
                 j.optString("seenWeek"), whole("duck", d.duck, 0..100),
                 ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size, j.optString("toldWeek"),
                 TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
-                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), trailOf(j.optString("trail")),
+                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), trailOf(j.optString("trail")), j.optString("seenDay"),
             )
         }
 

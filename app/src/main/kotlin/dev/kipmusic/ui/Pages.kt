@@ -115,6 +115,7 @@ fun Page(
                     onOpen(screen, at)
                     if (screen == Screen.Setup && run != null) stack.openOnly(Screen.Run) else open(screen)
                 }, keys::toggle, if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null,
+                (settings.body.dayKcal + allRuns.filter { it.day == fmt.today }.sumOf { it.kcal }).takeIf { fmt.now.hour >= DAY_REPORT_HOUR && settings.seenDay != fmt.today.toString() },
             )
             Popup(settings.reviewNews(facts, lastWeek) && run == null && route.screen == Screen.Home && LocalBooted.current) {
                 val told = { change { it.copy(toldWeek = lastWeek.toString()) } }
@@ -176,7 +177,15 @@ fun Page(
             val map by graph.store.headset.collectAsStateWithLifecycle(HeadsetMap())
             HeadsetScreen(map, { graph.scope.launch { graph.store.setHeadset(it) } }, back)
         }
-        Screen.Calendar -> CalendarScreen(allRuns, allMedia, ::newRun, { open(Screen.Memory, it) }) { open(Screen.Goals) }
+        Screen.Calendar -> CalendarScreen(allRuns, allMedia, ::newRun, { open(Screen.Memory, it) }, { open(Screen.Goals) }) { open(Screen.Day, it.toEpochDay()) }
+        Screen.Day -> {
+            // Without a day it is the report of today.
+            val day = if (route.id == 0L) fmt.today else java.time.LocalDate.ofEpochDay(route.id)
+            val water by graph.water.all.collectAsStateWithLifecycle(emptyList())
+            if (day == fmt.today && fmt.now.hour >= DAY_REPORT_HOUR) LaunchedEffect(day) { change { it.copy(seenDay = day.toString()) } }
+            DayScreen(day, allRuns.filter { it.day == day }, water.filter { dev.kipmusic.core.localOf(it.utc, it.zoneId).toLocalDate() == day }.sumOf { it.ml }, { open(Screen.Body) }, back)
+        }
+        Screen.Body -> BodyScreen(change, back)
         Screen.Medals -> MedalsScreen(allRuns, { open(Screen.WeekStory) }) { open(Screen.Goals) }
         // A review left open into a week without runs closes.
         Screen.WeekStory -> if (runs != null && !allRuns.map { it.facts }.ranIn(lastWeek)) LaunchedEffect(Unit) { back() } else if (runs != null) {
@@ -282,11 +291,12 @@ fun Page(
             val asked by graph.surroundings.asked.collectAsStateWithLifecycle()
             val saving = remember { booleanArrayOf(false) }
             val before = androidx.compose.runtime.rememberUpdatedState(settings)
-            DisposableEffect(Unit) { onDispose { if (!saving[0]) scene.restore(before.value.look, before.value.theme, before.value.stage) } }
+            DisposableEffect(Unit) { onDispose { if (!saving[0]) scene.restore(before.value.look, before.value.theme, before.value.stage, before.value.body) } }
             WardrobeScreen(WardrobeMode.entries.getOrElse(route.id.toInt()) { WardrobeMode.Body }, asked && sky == null, {
                 saving[0] = true
                 val (look, theme, stage) = Triple(scene.look, scene.theme, scene.stage)
-                change { it.copy(look = look, theme = theme, stage = stage) }
+                val body = scene.body
+                change { it.copy(look = look, theme = theme, stage = stage, heightCm = body.heightCm, weightKg = body.weightKg) }
                 back()
             }, back)
         }

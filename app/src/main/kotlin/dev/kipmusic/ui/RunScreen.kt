@@ -385,6 +385,9 @@ fun Countdown(left: Int, folded: Boolean = false, onCancel: () -> Unit) = Compos
 /** Top of the runner's head in the side drawing. */
 private const val HEAD = 105f
 
+/** The ground under the feet in the same drawing. */
+private const val FEET = 303f
+
 @Composable
 private fun CountdownView(left: Int, folded: Boolean, onCancel: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val top = topBar()
@@ -398,7 +401,8 @@ private fun CountdownView(left: Int, folded: Boolean, onCancel: () -> Unit) = Bo
     Box(Modifier.fillMaxSize().panelGround(scene, panelHeight(if (folded) 1f else 0f) * size + bottom))
     Box(Modifier.fillMaxWidth().height(stage)) {
         // On a short screen the runner stands higher, the digit shrinks to stay above the head.
-        val digit = ((HEAD + offset - top.value - 16f) / 1.02f / LocalDensity.current.fontScale).coerceIn(60f, 230f)
+        val head = FEET - (FEET - HEAD) * scene.body.tall.toFloat()
+        val digit = ((head + offset - top.value - 16f) / 1.02f / LocalDensity.current.fontScale).coerceIn(60f, 230f)
         Box(
             Modifier.fillMaxWidth().padding(top = top).clearAndSetSemantics { contentDescription = label; liveRegion = LiveRegionMode.Assertive },
             Alignment.Center,

@@ -1,5 +1,10 @@
 package dev.kipmusic.ui
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
 import androidx.activity.compose.BackHandler
@@ -180,11 +185,25 @@ fun StepRow(text: String, value: String, unit: String = "", less: Boolean = true
 }
 
 @Composable
-fun StepKey(icon: ImageVector, label: String, enabled: Boolean = true, size: Dp = 48.dp, background: Color = Kip.Card3, onClick: () -> Unit) = Box(
-    Modifier.size(size).clip(CircleShape).background(background).clickable(enabled, role = Role.Button, onClick = onClick)
-        .semantics { contentDescription = label },
-    Alignment.Center,
-) { Glyph(icon, 24.dp, if (enabled) Color.White else Kip.Edge) }
+fun StepKey(icon: ImageVector, label: String, enabled: Boolean = true, size: Dp = 48.dp, background: Color = Kip.Card3, onClick: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val held by touch.collectIsPressedAsState()
+    val step by rememberUpdatedState(onClick)
+    var ran by remember { mutableStateOf(false) }
+    // A held key goes on stepping. Letting go is then not one step more.
+    LaunchedEffect(held, enabled) {
+        if (!held || !enabled) return@LaunchedEffect
+        ran = false
+        delay(450)
+        ran = true
+        while (true) { step(); delay(80) }
+    }
+    Box(
+        Modifier.size(size).clip(CircleShape).background(background)
+            .clickable(touch, LocalIndication.current, enabled, role = Role.Button) { if (ran) ran = false else onClick() }.semantics { contentDescription = label },
+        Alignment.Center,
+    ) { Glyph(icon, 24.dp, if (enabled) Color.White else Kip.Edge) }
+}
 
 @Composable
 fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, background: Color = Kip.Card2, onClick: () -> Unit) = Box(

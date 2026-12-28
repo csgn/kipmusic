@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.core.Body
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -88,7 +89,7 @@ private class Option(val icon: String, val name: String, val on: Boolean, val ch
 /** [names] and [colors] are in the same order. */
 private class Paint(val colors: List<Int>, val names: List<String>, val now: Int, val choose: (Int) -> Unit)
 
-private class Tool(val name: String, val icon: String, val options: List<Option>, val paint: Paint? = null, val dim: Boolean = false)
+private class Tool(val name: String, val icon: String, val options: List<Option>, val paint: Paint? = null, val dim: Boolean = false, val body: Boolean = false)
 
 private val Cloth = listOf(0xFF7A59, 0x6E97FF, 0xFFD23F, 0x2FA39A, 0xFFFFFF, 0x23304F, 0x1A1C21, 0x8E95A3, 0xE5484D, 0xF28AB2, 0x8B5CD6, 0x3FA65A)
 private val Metal = listOf(0xF2C14E, 0xDDE3EA, 0xE8A48C, 0x1A1C21, 0x6E97FF, 0xE5484D)
@@ -98,12 +99,12 @@ private val KeyColors = listOf(0xFFFFFF, 0x1A1C21, 0x6E97FF, 0xFF7A59, 0xFFD23F,
 private val KeyNames = listOf(4, 6, 1, 0, 2, 3)
 
 private val Keys = mapOf(
-    Pick.Sex to "sex", Pick.Build to "build", Pick.Hair to "hair", Pick.Beard to "beard", Pick.Top to "top", Pick.Pattern to "pat", Pick.Bottom to "bot",
+    Pick.Sex to "sex", Pick.Hair to "hair", Pick.Beard to "beard", Pick.Top to "top", Pick.Pattern to "pat", Pick.Bottom to "bot",
     Pick.Shoe to "shoe", Pick.Sock to "sock", Pick.Glove to "glove", Pick.Head to "head", Pick.Phone to "phone", Pick.Wire to "wire", Pick.Glass to "glass",
     Pick.Bag to "bag", Pick.Jewel to "jew",
 )
 private val Names = mapOf(
-    Pick.Sex to R.array.o_Sex, Pick.Build to R.array.o_Build, Pick.Hair to R.array.o_Hair, Pick.Beard to R.array.o_Beard, Pick.Top to R.array.o_Top,
+    Pick.Sex to R.array.o_Sex, Pick.Hair to R.array.o_Hair, Pick.Beard to R.array.o_Beard, Pick.Top to R.array.o_Top,
     Pick.Pattern to R.array.o_Pattern, Pick.Bottom to R.array.o_Bottom, Pick.Shoe to R.array.o_Shoe, Pick.Sock to R.array.o_Sock, Pick.Glove to R.array.o_Glove,
     Pick.Head to R.array.o_Head, Pick.Phone to R.array.o_Phone, Pick.Wire to R.array.o_Wire, Pick.Glass to R.array.o_Glass, Pick.Bag to R.array.o_Bag,
 )
@@ -161,6 +162,7 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
             if (mode == WardrobeMode.Speed) SpeedPanel(scene) else if (now != null) {
                 KipText(now.title(), 16.sp, 600, modifier = Modifier.padding(top = 9.dp))
                 if (now.options.isNotEmpty()) Options(now, scene)
+                if (now.body) Column(Modifier.padding(horizontal = 22.dp)) { BodySteps(scene.body, LocalFmt.current.settings.pound) { scene.body = it } }
                 if (now.paint != null && !now.dim) Colors(now.paint)
                 if (mode == WardrobeMode.Scene && tool > 0) KipText(stringResource(R.string.automatic_note), 13.sp, color = Kip.Dim, maxLines = 2, align = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp))
             }
@@ -373,7 +375,7 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
         WardrobeMode.Body -> listOfNotNull(
             pick(Pick.Sex),
             Tool(res.getStringArray(R.array.skin)[0], "i-skin-0", emptyList(), Paint(Skin, res.getStringArray(R.array.skin_colors).toList(), look[Dye.Skin]) { scene.look = scene.look.with(Dye.Skin, it) }),
-            pick(Pick.Build), pick(Pick.Hair), pick(Pick.Beard),
+            Tool(stringResource(R.string.height_weight), "i-build-1", emptyList(), body = true), pick(Pick.Hair), pick(Pick.Beard),
         )
         WardrobeMode.Clothes -> listOf(Pick.Top, Pick.Pattern, Pick.Bottom, Pick.Shoe, Pick.Sock, Pick.Glove).mapNotNull(::pick)
         WardrobeMode.Extras -> listOf(Pick.Head, Pick.Phone, Pick.Wire, Pick.Glass, Pick.Bag, Pick.Jewel).mapNotNull(::pick)
@@ -409,8 +411,9 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
 private fun key(value: Enum<*>?) = value?.name?.lowercase() ?: "auto"
 
 /** Puts the choices back into the scene. */
-fun SceneState.restore(look: Look, theme: KeyTheme, stage: Stage) {
+fun SceneState.restore(look: Look, theme: KeyTheme, stage: Stage, body: Body) {
     this.look = look
     this.theme = theme
     this.stage = stage
+    this.body = body
 }
