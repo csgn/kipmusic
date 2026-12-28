@@ -27,8 +27,9 @@ import kotlin.test.assertTrue
 @Config(sdk = [36])
 class SongRepositoryTest {
     private val scope = TestScope(StandardTestDispatcher())
-    private val db = memoryDatabase(StandardTestDispatcher(scope.testScheduler))
-    private val repo = SongRepository(db.songs(), testContext.filesDir, scope.backgroundScope)
+    private val io = StandardTestDispatcher(scope.testScheduler)
+    private val db = memoryDatabase(io)
+    private val repo = SongRepository(db.songs(), testContext.filesDir, scope.backgroundScope, io = io)
 
     @After
     fun close() = db.close()

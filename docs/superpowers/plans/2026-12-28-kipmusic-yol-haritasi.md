@@ -54,7 +54,7 @@ Adlar kodda aynen kullanılır.
 | `Water` | id, utc, zoneId, ml |
 | `Settings` | karakter, tema, birimler, dil, saat, konum, animasyon, kulaklık, hedefler, dinlenme sınırı, su hatırlatıcı, ağırlık |
 
-- `Song.file`, içeriğin SHA-256 özeti ve uzantısıdır, tekildir. Aynı dosya bu yolla tanınır.
+- `Song.file`, içeriğin SHA-256 özetidir, tekildir. Aynı dosya bu yolla tanınır.
 - `Play.title` ve `Play.artist` kopyadır. Şarkı silinse de eski koşunun listesi okunur.
 - Başarım, seri, toplam ve özet saklanmaz, `Run` kayıtlarından hesaplanır.
 - Şarkı silinince albüm ve etiket bağı silinir, `Play` kalır.

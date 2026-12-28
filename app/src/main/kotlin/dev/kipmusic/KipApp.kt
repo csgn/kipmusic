@@ -3,16 +3,20 @@ package dev.kipmusic
 import android.app.Application
 import android.content.Context
 import androidx.datastore.core.handlers.ReplaceFileCorruptionHandler
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.emptyPreferences
-import androidx.datastore.preferences.preferencesDataStore
+import androidx.datastore.preferences.preferencesDataStoreFile
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import dev.kipmusic.data.KipDatabase
 import dev.kipmusic.data.KipStore
 import dev.kipmusic.data.SongRepository
+import dev.kipmusic.device.Importer
+import dev.kipmusic.device.TagReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 class KipApp : Application() {
     val graph by lazy { Graph(this) }
@@ -29,11 +33,15 @@ class Graph(context: Context) {
         .setQueryCoroutineContext(Dispatchers.IO)
         .build()
 
-    val store = KipStore(context.settings)
+    val store = KipStore(
+        PreferenceDataStoreFactory.create(ReplaceFileCorruptionHandler { emptyPreferences() }) {
+            context.preferencesDataStoreFile("ayarlar")
+        },
+    )
     val songs = SongRepository(db.songs(), context.filesDir, scope)
-}
+    val importer = Importer(context, songs, TagReader(context), scope)
 
-private val Context.settings by preferencesDataStore(
-    name = "ayarlar",
-    corruptionHandler = ReplaceFileCorruptionHandler { emptyPreferences() },
-)
+    init {
+        scope.launch { importer.cleanLeftovers() }
+    }
+}

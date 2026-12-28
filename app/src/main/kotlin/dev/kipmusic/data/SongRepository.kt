@@ -15,6 +15,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.Collator
 import java.util.Locale
+import kotlin.coroutines.CoroutineContext
 
 /** Şarkı kayıtları ve dosyaları. [undoMs] dizayndaki geri alma süresidir (`sureMs.geriAl`). */
 class SongRepository(
@@ -22,6 +23,7 @@ class SongRepository(
     private val filesDir: File,
     private val scope: CoroutineScope,
     private val undoMs: Long = 6_000,
+    private val io: CoroutineContext = Dispatchers.IO,
 ) {
     private val deleting = MutableStateFlow<Map<Long, Job>>(emptyMap())
     private val order = compareBy<Song, String>(Collator.getInstance(Locale.forLanguageTag("tr"))) { it.title }
@@ -51,7 +53,7 @@ class SongRepository(
             delay(undoMs)
             val song = dao.byIds(listOf(id)).firstOrNull()
             dao.delete(id)
-            if (song != null) withContext(Dispatchers.IO) {
+            if (song != null) withContext(io) {
                 fileOf(song).delete()
                 song.coverFile?.let { File(coversDir, it).delete() }
             }

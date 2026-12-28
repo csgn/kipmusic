@@ -4,7 +4,7 @@ import androidx.room3.Entity
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 
-/** [file] içeriğin SHA-256 özeti ve uzantısıdır, bu yüzden aynı dosya ikinci kez eklenemez. */
+/** [file] içeriğin SHA-256 özetidir, bu yüzden aynı dosya ikinci kez eklenemez. */
 @Entity(tableName = "song", indices = [Index("file", unique = true)])
 data class Song(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

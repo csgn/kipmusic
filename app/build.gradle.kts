@@ -1,4 +1,5 @@
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+import java.time.Duration
 
 plugins {
     alias(libs.plugins.android.application)
@@ -45,6 +46,7 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.testLogging.exceptionFormat = TestExceptionFormat.FULL
+            it.timeout = Duration.ofMinutes(5)
             it.maxHeapSize = "2g"
             it.maxParallelForks = 3
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")
@@ -76,6 +78,7 @@ dependencies {
     ksp(libs.room3.compiler)
     implementation(libs.datastore)
     implementation(libs.coroutines.android)
+    implementation(libs.coroutines.guava)
 
     debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(platform(libs.compose.bom))
