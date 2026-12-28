@@ -29,7 +29,8 @@ Bu planın onayı kod yazımını başlatmaz.
 | Kilit | Tam ekranda bulunur |
 | Karakter hareketi | Gerçek hıza uyar: durur, yürür, koşar. Hareket akıcıdır |
 | Kamera | Menüler karakterin gözünden, elindeki telefonda. Koşu yandan görünür. Arada 3B kamera geçişi |
-| Karakter ve çevre düzenleme | Telefon kamerası gibi: giyside selfie, çevrede dış çekim. Kayıt tuşu alt ortada deklanşör |
+| Karakter ve çevre düzenleme | Klasik kamera uygulaması düzeni: giyside selfie, çevrede dış çekim. Kayıt tuşu alt ortada deklanşör |
+| Çalar görseli | Albüm kapağı. Karakterin uzaktan görünümü yalnızca koşuda ve koşu önizlemesinde |
 | Animasyonlar | Bütün uygulamada. Açılıp kapanır, başlangıçta telefonun ayarını izler |
 | Takvim ve hedef | Koşular kaydedilir, takvimde gün gün görünür. Hedef girilir |
 | Koşu başlangıcı | "Yeni koşu": hedef, müzik, görünüm seçilir, sonra başlar. Müzik sonra da eklenir |
@@ -54,6 +55,7 @@ Bu planın onayı kod yazımını başlatmaz.
 - Ekran kapalıyken ve uygulama arka plandayken çalar.
 - Kilit ekranı ve bildirimde kontrol bulunur.
 - Karıştırma ve tekrar desteklenir.
+- Üstte albüm kapağı durur. Öneri: Dosyanın kendi kapağı varsa o kullanılır, yoksa çizilmiş kapak gösterilir.
 - Arama gelince durur, bitince devam eder. Kulaklık çıkınca durur (öneri).
 
 **4. Kulaklık**
@@ -117,7 +119,8 @@ Bu planın onayı kod yazımını başlatmaz.
 - Sınır: Elde telefon çerçevesi, menülerde kullanılabilir alanı daraltır. Koşu ekranı bundan etkilenmez.
 
 **11. Kamerayla düzenleme**
-- Vücut, giysi ve aksesuar: ön kamera, selfie. Karakter telefonu yüksekten ve açılı tutar, baştan ayakkabıya bütün vücut görünür.
+- Vücut, giysi ve aksesuar: ön kamera, selfie. Karakter telefonu tek elle, yüksekten ve açılı tutar. Baştan ayakkabıya bütün vücut görünür.
+- Ayar simgeleri görüntünün üstünde, seçenekler küçük resim olarak altında durur. Altta kaydırılan bölümler: Vücut, Giysi, Aksesuar, Sahne, Tema, Hız.
 - Çevre (hava ve gün): arka kamera, dış görünüm.
 - Alt ortadaki deklanşör seçimi kaydeder. Öneri: "Vazgeç" açılıştaki haline döndürür, yandaki tuş kamerayı çevirir.
 - Hız denemesi ve tema, koşu görünümü üzerinde gösterilir.
@@ -126,7 +129,10 @@ Bu planın onayı kod yazımını başlatmaz.
 - Hedef: mesafe, süre veya serbest. Müzik: liste veya "Sonra ekle". Görünüm: hazır tema veya düzenleme.
 - "Koşuya başla" geçişi başlatır. Öneri: ardından 3, 2, 1 sayılır.
 - Koşu sırasında hedefin yüzdesi görünür. Müzik koşu ekranından eklenir veya değiştirilir.
-- Öneri: "Bitir" yaklaşık 1 saniye basılı tutulur. Koşu kaydedilir, özet açılır.
+- Öneri: "Bitir" yaklaşık 1 saniye basılı tutulur. Koşu kaydedilir, özet açılır. Özetin üstünde karakterin selfiesi durur.
+- "Müziği duraklat" yalnızca müziği durdurur. Süre ve mesafe devam eder.
+- Ayarlara girip çıkarken süre ve mesafe kesilmez.
+- Bir saati geçen süre saat:dakika:saniye olarak yazılır. Uzun adlar tek satırda kısalır.
 
 **13. Takvim ve hedef**
 - Her koşu mesafe, süre, tempo, saat ve müzik listesiyle telefona kaydedilir.
@@ -189,3 +195,6 @@ Aşama 1, gerçek telefonda şu senaryolarla tamamlanmış sayılır:
 17. Koşudayken ayarlara girilip dönülür, süre ve mesafe eksilmez.
 18. Deklanşör seçimi kaydeder, "Vazgeç" önceki hali geri getirir.
 19. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
+20. Koşarken ayarlara girilip dönülür, süre kronometreyle aynı kalır.
+21. Açık pencere telefonun geri tuşuyla kapanır.
+22. Uzun şarkı adı, bir saati geçen koşu ve en koyu ten rengi ekranda okunur kalır.
