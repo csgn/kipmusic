@@ -27,7 +27,12 @@ Bu planın onayı kod yazımını başlatmaz.
 | Tema | Tuş renkleri seçilir. Tuşlar her zaman dolu renktir |
 | Tam ekran | Koşu ekranında sahneye dokununca açılır. Tuşlar gizlidir, dokununca görünür |
 | Kilit | Tam ekranda bulunur |
-| Karakter hareketi | Gerçek hıza uyar: durur, yürür, koşar |
+| Karakter hareketi | Gerçek hıza uyar: durur, yürür, koşar. Hareket akıcıdır |
+| Kamera | Menüler karakterin gözünden, elindeki telefonda. Koşu yandan görünür. Arada 3B kamera geçişi |
+| Karakter ve çevre düzenleme | Telefon kamerası gibi: giyside selfie, çevrede dış çekim. Kayıt tuşu alt ortada deklanşör |
+| Animasyonlar | Bütün uygulamada. Açılıp kapanır, başlangıçta telefonun ayarını izler |
+| Takvim ve hedef | Koşular kaydedilir, takvimde gün gün görünür. Hedef girilir |
+| Koşu başlangıcı | "Yeni koşu": hedef, müzik, görünüm seçilir, sonra başlar. Müzik sonra da eklenir |
 
 ## Aşama 1: Müzik çekirdeği
 
@@ -77,7 +82,7 @@ Bu planın onayı kod yazımını başlatmaz.
 - Sınır: Kilit yalnızca uygulama içi dokunuşları engeller. Android ana ekran hareketi ve güç tuşu uygulamadan kapatılamaz.
 
 **6. Sahne**
-- Sonsuz akan sahil: dalga, kum, palmiye, tepe. Güneş veya ay, şarkı ilerledikçe gökyüzünü geçer.
+- Sonsuz akan sahil: dalga, kum, palmiye, tepe. Güneş, şarkı ilerledikçe gökyüzünü geçer. Gece güneşin yerini hilal alır.
 - Gün: sabah 05-09, gündüz 09-17, gün batımı 17-20, gece 20-05. Telefon saatinden gelir, elle sabitlenebilir. Saat aralıkları öneridir.
 - Hava: açık, bulutlu, yağmurlu, fırtınalı, karlı, sisli. Konuma göre otomatik gelir.
 - Hava alınamazsa sahnede "Hava bilinmiyor, seç" görünür ve elle seçilir. İnternet olmaması müziği veya koşuyu engellemez.
@@ -94,6 +99,7 @@ Bu planın onayı kod yazımını başlatmaz.
 - Eşikler (öneri): 1 km/sa altı durur, 6,5 altı yürür, 14'e kadar koşar, üstü depar. Geçişler yumuşaktır.
 - Hız ölçümü için konum veya adım algılayıcı gerekir. Bu yüzden anlık hız Aşama 1'e girer.
 - Hız bilinmiyorsa karakter durur (öneri).
+- Basan ayak yere sabit kalır, zemin aynı hızda akar. Gövde ayak değişiminde sıçramaz.
 
 **9. Tema**
 - Tuşlar dolu renktir. Cam ve saydam seçenekleri denendi, kaldırıldı.
@@ -102,10 +108,39 @@ Bu planın onayı kod yazımını başlatmaz.
 - Yazı ve simge rengi, okunaklılık için zemine göre otomatik siyah veya beyaz olur.
 - Öneri: Tema bütün ekranlara uygulanır ve telefonda saklanır. Uygulama zemini siyah kalır.
 
+**10. Kamera**
+- Koşu dışındaki bütün ekranlar göz kamerasıdır: karakterin elindeki telefon ve arkasında sahil görünür. El rengi karakterin ten rengidir.
+- Koşu başlarken telefon aşağı iner, bakış ufka kalkar. Kamera yana çıkıp döner ve koşan karakterde durur.
+- Geçiş gerçek derinlik verir: sahil, dalga ve palmiyeler aynı 3B düzende döner. Kesme veya daire efekti yoktur.
+- Koşudayken ayarlara girince aynı yol tersine izlenir. Koşu kaydı sürer, "Koşuya dön" ile geri gelinir.
+- Öneri: Geçiş yaklaşık 2 saniye sürer.
+- Sınır: Elde telefon çerçevesi, menülerde kullanılabilir alanı daraltır. Koşu ekranı bundan etkilenmez.
+
+**11. Kamerayla düzenleme**
+- Vücut ve aksesuar: ön kamera, yakın selfie. Giysi: boydan görünüm.
+- Çevre (hava ve gün): arka kamera, dış görünüm.
+- Alt ortadaki deklanşör seçimi kaydeder. Öneri: "Vazgeç" açılıştaki haline döndürür, yandaki tuş kamerayı çevirir.
+- Hız denemesi ve tema, koşu görünümü üzerinde gösterilir.
+
+**12. Yeni koşu**
+- Hedef: mesafe, süre veya serbest. Müzik: liste veya "Sonra ekle". Görünüm: hazır tema veya düzenleme.
+- "Koşuya başla" geçişi başlatır. Öneri: ardından 3, 2, 1 sayılır.
+- Koşu sırasında hedefin yüzdesi görünür. Müzik koşu ekranından eklenir veya değiştirilir.
+- Öneri: "Bitir" yaklaşık 1 saniye basılı tutulur. Koşu kaydedilir, özet açılır.
+
+**13. Takvim ve hedef**
+- Her koşu mesafe, süre, tempo, saat ve müzik listesiyle telefona kaydedilir.
+- Ay görünümü: halka koşu yapılan gün, dolu daire günlük hedefi tamamlanan gün. Güne dokununca o günün koşuları açılır.
+- Öneri: Günlük ve haftalık mesafe hedefi ayrı ayarlanır.
+
+**14. Animasyonlar**
+- Ayarlardaki anahtar, seçilene kadar telefonun hareket ayarını izler. Elle seçim korunur, telefon ayarına dönülebilir.
+- Öneri: Kapalıyken geçişler anında olur, karakter ve sahne sabit durur.
+
 ## Sonraki aşamalar (sırası açık)
 
 - **Aralıklı antrenman:** ısınma/hızlı/yavaş süreleri, müzik üstüne sesli uyarı.
-- **GPS takibi:** mesafe, süre, koşu geçmişi. Anlık hız ölçümü Aşama 1'dedir.
+- **GPS takibi:** rota ve harita. Mesafe, süre, hız ve koşu geçmişi Aşama 1'e girer, çünkü hedef ve takvim bunlara dayanır.
 - **BPM eşleme:** uygun şarkıyı seçme, hız ayarı veya ikisi. Karar ertelendi.
 
 Dizayn aşamasında koşu ekranında bu üçü için yer ayrılır. Her biri kendi planını alır.
@@ -147,4 +182,10 @@ Aşama 1, gerçek telefonda şu senaryolarla tamamlanmış sayılır:
 10. Karakter seçimleri uygulama kapanıp açılınca korunur.
 11. Tema seçimi bütün ekranlara uygulanır, uygulama kapanıp açılınca korunur.
 12. Tam ekranda ilk dokunuş müziği değiştirmez, yalnızca tuşları gösterir.
-13. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
+13. Animasyon anahtarı ilk açılışta telefonun ayarına uyar, elle seçim yeniden açılışta korunur.
+14. Koşu başlangıcında ve ayarlara girişte kamera geçişi gerçek telefonda takılmaz.
+15. Biten koşu takvimde doğru günde görünür, uygulama yeniden açılınca korunur.
+16. Müziksiz başlayan koşuya sonradan müzik eklenir, kayıt kesilmez.
+17. Koşudayken ayarlara girilip dönülür, süre ve mesafe eksilmez.
+18. Deklanşör seçimi kaydeder, "Vazgeç" önceki hali geri getirir.
+19. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
