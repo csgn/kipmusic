@@ -4,23 +4,34 @@ import android.Manifest
 import android.app.Application
 import android.content.ComponentName
 import android.content.pm.ApplicationInfo
+import androidx.compose.runtime.Composer
+import androidx.compose.runtime.CompositionTracer
+import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
+import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.Pick
+import dev.kipmusic.data.ScreenSize
 import dev.kipmusic.device.PlaybackService
 import dev.kipmusic.device.RunService
-import androidx.lifecycle.Lifecycle
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -31,9 +42,6 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = PHONE)
@@ -147,7 +155,7 @@ class MainActivityTest {
         )
         app("Koşu")
         click("Koşuya başla")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Mola").fetchSemanticsNodes().isNotEmpty() }
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Durdur").fetchSemanticsNodes().isNotEmpty() }
         rule.shot("AkisKosu")
         assertEquals(RunService::class.java.name, generateSequence { shadowOf(testContext as Application).nextStartedService }.last().component?.className)
         // Ayarlara girilip dönülünce koşu sürer.
@@ -157,7 +165,7 @@ class MainActivityTest {
         see("Koşuya dön")
         rule.shot("AkisAna")
         click("Koşuya dön")
-        click("Mola")
+        click("Durdur")
         label("Bitirmek için basılı tut").performTouchInput { down(center) }
         rule.mainClock.advanceTimeBy(1_000)
         rule.onRoot().performTouchInput { up() }
@@ -167,6 +175,68 @@ class MainActivityTest {
         app("Takvim")
         rule.waitForIdle()
         assertEquals(1, runBlocking { testContext.graph.runs.runs.first() }.size)
+    }
+
+    @Test
+    fun `hedefsiz kosu kisa dokunusla da bitirilir`() {
+        shadowOf(testContext as Application).grantPermissions(
+            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
+        )
+        app("Koşu")
+        click("Serbest")
+        click("Koşuya başla")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Durdur").fetchSemanticsNodes().isNotEmpty() }
+        click("Durdur")
+        label("Bitirmek için basılı tut").performTouchInput { click() }
+        see("Koşu bitsin mi?")
+        rule.shot("AkisBitir")
+        click("Koşuyu bitir")
+        see("Koşu kaydedildi")
+        assertEquals(GoalType.Free, runBlocking { testContext.graph.runs.runs.first() }.single().goalType)
+    }
+
+    /** Geçiş yalnız çizimi oynatır. Ekran her karede baştan kurulursa telefonda takılır. */
+    @OptIn(InternalComposeTracingApi::class)
+    @Test
+    fun `gecisler ekrani her karede yeniden kurmaz`() {
+        shadowOf(testContext as Application).grantPermissions(
+            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
+        )
+        label("Karakter")
+        val built = HashMap<String, Int>()
+        Composer.setTracer(object : CompositionTracer {
+            override fun isTraceInProgress() = true
+            override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) { built.merge(info.substringBefore(" ("), 1, Int::plus) }
+            override fun traceEventEnd() = Unit
+        })
+        try {
+            app("Koşu")
+            see("Koşuya başla")
+            val opened = built["dev.kipmusic.ui.Apps"] ?: 0
+            assertTrue(opened in 1..8, "Açılışta $opened kurulum")
+            built.clear()
+            click("Koşuya başla")
+            rule.waitUntil(15_000) { rule.onAllNodesWithText("Vazgeç").fetchSemanticsNodes().isNotEmpty() }
+            val turned = built["dev.kipmusic.ui.Stage"] ?: 0
+            assertTrue(turned in 1..12, "Dönüşte $turned kurulum")
+        } finally {
+            Composer.setTracer(null)
+        }
+    }
+
+    @Test
+    fun `boyut secimi ekrani kucultur ve saklanir`() {
+        fun height() = rule.onAllNodesWithText("Hedefler").onFirst().fetchSemanticsNode().size.height
+        app("Ayarlar")
+        see("Hedefler")
+        click("Büyük")
+        settle("büyümedi") { runBlocking { testContext.graph.store.settings.first().size } == ScreenSize.Large }
+        rule.waitForIdle()
+        val large = height()
+        click("Küçük")
+        settle("küçülmedi") { runBlocking { testContext.graph.store.settings.first().size } == ScreenSize.Small }
+        rule.waitForIdle()
+        assertTrue(height() < large * .85, "${height()} / $large")
     }
 
     @Test

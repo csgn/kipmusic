@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -194,7 +196,8 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                 // Ekran kapanınca çizim durur, geçiş bitmese de sayım başlar.
                 withTimeoutOrNull(TURN_MS + 400L) { snapshotFlow { turn.value }.first { it >= 1f } }
                 repeat(3) { delay(1_000); left-- }
-                does.start(start.list, settings)
+                // Hedef başlamadan hemen önce değişmiş olabilir.
+                does.start(start.list, graph.store.settings.first())
             } finally {
                 graph.run.starting.value = false
             }
@@ -212,16 +215,21 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        val p = turn.value
+        // Dönüş yalnız çizimi oynatır, ekran yalnız başında ve sonunda yeniden kurulur.
+        val start by remember { derivedStateOf { turn.value <= 0f } }
+        val end by remember { derivedStateOf { turn.value >= 1f } }
         val shownRun = run
         when {
-            p >= 1f && starting != null -> Countdown(left.coerceAtLeast(1)) { starting = null }
-            p >= 1f && shownRun != null -> RunLayer(graph, settings, shownRun, mode, weather, tools, does, stack) { mode = it }
+            end && starting != null -> Countdown(left.coerceAtLeast(1)) { starting = null }
+            end && shownRun != null -> RunLayer(graph, settings, shownRun, mode, weather, tools, does, stack) { mode = it }
             else -> {
                 val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-                if (p <= 0f) EyeView(scene, Modifier.fillMaxSize()) else TurnView(scene, { turn.value }, Modifier.fillMaxSize(), bottom.value)
+                val panelHeight = RUN_PANEL * sizeScale()
+                if (start) EyeView(scene, Modifier.fillMaxSize().cached())
+                else TurnView(scene, { turn.value }, Modifier.fillMaxSize(), (bottom + panelHeight - RUN_PANEL).value)
                 Box(
-                    if (p <= 0f) Modifier.fillMaxSize() else Modifier.fillMaxSize().graphicsLayer {
+                    if (start) Modifier.fillMaxSize() else Modifier.fillMaxSize().graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
                         val down = smooth(turn.value / .42).toFloat()
                         transformOrigin = TransformOrigin(.5f, 1f)
                         translationY = down * 960.dp.toPx()
@@ -240,12 +248,12 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                         }
                     }
                 }
-                if (p > 0f) {
+                if (!start) {
                     val panel = Modifier.align(Alignment.BottomCenter).graphicsLayer {
                         translationY = (190.dp + bottom).toPx() * (1 - smooth((turn.value - .7) / .3).toFloat())
                     }
-                    if (shownRun != null && starting == null) RunPanel(shownRun, {}, panel.padding(bottom = bottom).height(RUN_PANEL))
-                    else Box(panel.fillMaxWidth().height(RUN_PANEL + bottom).background(Color.Black))
+                    if (shownRun != null && starting == null) Box(panel.padding(bottom = bottom)) { Sized { RunPanel(shownRun, {}, Modifier.height(RUN_PANEL)) } }
+                    else Box(panel.fillMaxWidth().height(panelHeight + bottom).background(Color.Black))
                 }
             }
         }
@@ -322,12 +330,14 @@ private fun Apps(route: Route, page: @Composable (Route, (Screen, Offset?) -> Un
             else TransformOrigin(((at.x - box.left) / box.width).coerceIn(0f, 1f), ((at.y - box.top) / box.height).coerceIn(0f, 1f))
         },
     ) {
-        if (home || open.value < 1f) saved.SaveableStateProvider("ana") { page(Route(Screen.Home), note) }
+        val covered by remember { derivedStateOf { open.value >= 1f } }
+        if (home || !covered) saved.SaveableStateProvider("ana") { page(Route(Screen.Home), note) }
         val top = last
         if (top != null) Box(
             Modifier.fillMaxSize().graphicsLayer {
                 val v = open.value
                 if (v >= 1f) return@graphicsLayer
+                compositingStrategy = CompositingStrategy.Offscreen
                 transformOrigin = origin
                 scaleX = .16f + .84f * v
                 scaleY = .16f + .84f * v

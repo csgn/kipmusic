@@ -29,11 +29,10 @@ jobs:
           if [ -n "$KIP_KEYSTORE_BASE64" ]; then
             export KIP_KEYSTORE_FILE="$RUNNER_TEMP/kipmusic.jks"
             echo "$KIP_KEYSTORE_BASE64" | base64 -d > "$KIP_KEYSTORE_FILE"
-            ./gradlew :app:assembleRelease --no-configuration-cache
           else
             echo "::warning::İmza anahtarı yok. Deneme APK'sı üretiliyor, sonraki sürüm bunun üstüne kurulamaz."
-            ./gradlew :app:assembleDebug
           fi
+          ./gradlew :app:assembleRelease --no-configuration-cache
       - uses: actions/upload-artifact@v7
         with:
           name: kipmusic-apk

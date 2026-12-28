@@ -19,7 +19,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.3.0"
+        versionName = "0.3.1"
         // İndirici yanında Python taşır. Her işlemci türü APK'yı 30 MB'tan çok büyütür.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -38,7 +38,8 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.findByName("kisisel")
+            // Kişisel anahtar yoksa deneme anahtarı kullanılır. Debug türü telefonda belirgin yavaş çalışır.
+            signingConfig = signingConfigs.findByName("kisisel") ?: signingConfigs.getByName("debug")
         }
     }
 

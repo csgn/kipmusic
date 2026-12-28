@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -27,6 +28,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -58,7 +61,12 @@ fun KipText(
     fit: Boolean = false,
 ) {
     // Uzun sözcük ortasından bölünmesin diye yazı küçülür.
-    var scale by remember(text) { mutableFloatStateOf(1f) }
+    val density = LocalDensity.current.density
+    var scale by remember(if (maxLines == 1) text.length else text, size, density) { mutableFloatStateOf(1f) }
+    // Küçülen satır ilk yüksekliğini korur, altındakiler kaymaz.
+    var line by remember { mutableStateOf(TextUnit.Unspecified) }
+    val sp = LocalDensity.current
+    val shrunk = !fit && scale < 1f
     BasicText(
         text,
         modifier,
@@ -69,12 +77,20 @@ fun KipText(
             fontFamily = Geist,
             // Büyük başlıklar dizaynda sıkışık dizilir.
             letterSpacing = if (size.value >= 30f) (-0.04).em else TextUnit.Unspecified,
-            lineHeight = if (size.value >= 30f && maxLines > 1) 1.1.em else TextUnit.Unspecified,
+            lineHeightStyle = if (shrunk) LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None) else null,
+            lineHeight = if (shrunk) line else if (size.value >= 30f && maxLines > 1) 1.1.em else TextUnit.Unspecified,
             textAlign = align,
         ),
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,
-        onTextLayout = if (fit) { { if (scale > .7f && it.breaksWord()) scale -= .05f } } else null,
+        onTextLayout = {
+            if (fit && scale > .6f && it.breaksWord()) scale -= .05f
+            // Tek satır biraz taşıyorsa kesilmez, küçülür.
+            else if (!fit && maxLines == 1 && scale == 1f && it.isLineEllipsized(0)) {
+                line = with(sp) { it.multiParagraph.height.toSp() }
+                scale = (it.size.width / it.multiParagraph.intrinsics.maxIntrinsicWidth * .98f).coerceIn(.78f, .98f)
+            }
+        },
     )
 }
 

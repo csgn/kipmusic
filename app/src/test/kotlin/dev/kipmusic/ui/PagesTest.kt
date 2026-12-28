@@ -147,7 +147,7 @@ class PagesTest : ScreenTestBase() {
         running(fix = "Konum bekleniyor")
         rule.shot("Kosu")
         listOf("Ekranı kilitle", "Ana ekran", "Podcast kaydet").forEach { label(it).performClick() }
-        click("Mola")
+        click("Durdur")
         assertEquals(listOf("Locked", "menu", "record", "pause"), said)
     }
 
@@ -196,6 +196,19 @@ class PagesTest : ScreenTestBase() {
         label("Tuşları göster").performClick()
         assertTrue(commands.said.isEmpty())
         label("Sonraki şarkı").assertIsDisplayed()
+    }
+
+    @Test
+    fun `tam ekranda da kosu durdurulur`() {
+        running(mode = RunMode.Full)
+        click("Durdur")
+        assertEquals(listOf("pause", "Normal"), said)
+    }
+
+    @Test
+    fun `podcast kaydederken molada bitirme tusu gorunur`() {
+        running(now.copy(paused = true, breakSec = 5), voice = PodcastNow(1, 65, false, emptyList()))
+        label("Bitirmek için basılı tut").assertIsDisplayed()
     }
 
     @Test

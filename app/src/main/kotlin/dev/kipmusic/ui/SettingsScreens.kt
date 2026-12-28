@@ -37,6 +37,7 @@ import dev.kipmusic.core.City
 import dev.kipmusic.core.Dst
 import dev.kipmusic.core.World
 import dev.kipmusic.core.nextShift
+import dev.kipmusic.data.ScreenSize
 import dev.kipmusic.data.Settings
 import dev.kipmusic.localeOf
 import java.time.Instant
@@ -63,6 +64,11 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
             }
             Toggle(animated, stringResource(R.string.animasyonlar)) { on -> change { it.copy(animation = on) } }
         }
+        UnitRow(
+            stringResource(R.string.boyut),
+            listOf(ScreenSize.Small to stringResource(R.string.kucuk), ScreenSize.Medium to stringResource(R.string.orta), ScreenSize.Large to stringResource(R.string.buyuk)),
+            s.size,
+        ) { v -> change { it.copy(size = v) } }
         LinkRow(stringResource(R.string.karakter_tema), stringResource(R.string.karakter_tema_s), { onOpen(Screen.Wardrobe) })
         LinkRow(stringResource(R.string.hedefler), stringResource(R.string.hedefler_s), { onOpen(Screen.Goals) })
         LinkRow(stringResource(R.string.kulaklik_tuslari), stringResource(R.string.kulaklik_s), { onOpen(Screen.Headset) })

@@ -188,7 +188,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             SelfieView(
                 LocalScene.current, 1.12f, -30f, -52f, 342f,
-                Modifier.fillMaxWidth().height(250.dp).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)),
+                Modifier.fillMaxWidth().height(250.dp / sizeScale()).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)),
             )
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(13.dp)) {
                 Column {

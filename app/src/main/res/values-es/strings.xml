@@ -375,6 +375,13 @@
     <string name="yuzde">%d %%</string>
     <string name="hiz_not">En la carrera la velocidad se mide sola. Aquí es solo una prueba.</string>
     <string name="yarim_aciklama">%1$s, %2$s. Puedes seguir la carrera o guardarla así.</string>
+    <string name="durdur">Pausar</string>
+    <string name="kosu_bitsin">¿Terminar la carrera?</string>
+    <string name="kosuyu_bitir">Terminar carrera</string>
+    <string name="boyut">Tamaño</string>
+    <string name="kucuk">Pequeño</string>
+    <string name="orta">Mediano</string>
+    <string name="buyuk">Grande</string>
 
     <string-array name="modlar"><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="araclar"><item>Sexo</item><item>Talla</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

@@ -269,9 +269,12 @@ fun UndoBar(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) = R
 
 const val HOLD_MS = 900
 
-/** Yanlış dokunuşla çalışmayan tuş. Basılı tutuldukça dolar. */
+/** Yanlış dokunuşla çalışmayan tuş. Basılı tutuldukça dolar. Kısa dokunuş yalnız [onTap] çağırır. */
 @Composable
-fun HoldKey(label: String, onHeld: () -> Unit, modifier: Modifier, shape: Shape, background: Color, fill: Color, content: @Composable BoxScope.() -> Unit) {
+fun HoldKey(
+    label: String, onHeld: () -> Unit, modifier: Modifier, shape: Shape, background: Color, fill: Color, onTap: () -> Unit = {}, content: @Composable BoxScope.() -> Unit,
+) {
+    val tapped by rememberUpdatedState(onTap)
     val held by rememberUpdatedState(onHeld)
     val scope = rememberCoroutineScope()
     val part = remember { Animatable(0f) }
@@ -284,7 +287,8 @@ fun HoldKey(label: String, onHeld: () -> Unit, modifier: Modifier, shape: Shape,
                     awaitFirstDown().consume()
                     val grow = scope.launch { part.animateTo(1f, tween(HOLD_MS, easing = LinearEasing)) }
                     val done = scope.launch { delay(HOLD_MS.toLong()); held() }
-                    waitForUpOrCancellation()
+                    val up = waitForUpOrCancellation()
+                    if (up != null && !done.isCompleted) tapped()
                     done.cancel()
                     grow.cancel()
                     scope.launch { part.snapTo(0f) }

@@ -13,6 +13,9 @@ import dev.kipmusic.core.WaterReminder
 import java.util.Locale
 import org.json.JSONObject
 
+/** Yazı ve tuşların boyutu. [scale] dizayndaki ölçünün katıdır, sahne ve el değişmez. */
+enum class ScreenSize(val scale: Float) { Small(.78f), Medium(.88f), Large(1f) }
+
 /** Kullanıcının seçimleri. Metre, kg ve ml tutar. */
 data class Settings(
     val mile: Boolean = false,
@@ -44,6 +47,7 @@ data class Settings(
     val seenWeek: String = "",
     /** Podcast kaydederken müzik sesi, 0-100. */
     val duck: Int = 20,
+    val size: ScreenSize = ScreenSize.Medium,
 ) {
     fun units(locale: Locale) = Units(if (mile) DistanceUnit.Mile else DistanceUnit.Km, speed, fahrenheit, pound, ounce, locale)
 
@@ -57,7 +61,7 @@ data class Settings(
         .put("remindTo", reminder.endHour).put("remindAfterRun", reminder.afterRun)
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
-        .put("seenWeek", seenWeek).put("duck", duck)
+        .put("seenWeek", seenWeek).put("duck", duck).put("size", size.name)
         .toString()
 
     companion object {
@@ -87,6 +91,7 @@ data class Settings(
                 Look.decode(j.optString("look")), KeyTheme.decode(j.optString("theme")), Stage.decode(j.optString("stage")),
                 if (type == null) d.goal else Goal(type, j.optDouble("goalValue").takeIf { it > 0 }),
                 j.optString("seenWeek"), whole("duck", d.duck, 0..100),
+                ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size,
             )
         }
 

@@ -200,7 +200,8 @@ private fun View(mode: WardrobeMode, scene: SceneState) {
     }
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { scaleX = turn.value.coerceAtLeast(.02f) }) {
         val fill = Modifier.fillMaxSize()
-        val tall = maxHeight.value
+        // Yükseklik, çizimin 342 birimlik genişliğine göre.
+        val tall = maxHeight / maxWidth * 342f
         when (shown) {
             0 -> SelfieView(scene, 1.45f, -101f, -5f + (tall - 408f) * .5f, 342f, fill)
             1 -> BackView(scene, tall / 2 - 66f, fill)
@@ -241,7 +242,7 @@ private fun Options(tool: Tool, scene: SceneState) {
     LazyRow(state = list, contentPadding = PaddingValues(horizontal = 8.dp)) {
         itemsIndexed(tool.options) { _, option ->
             Column(
-                Modifier.width(width).clip(RoundedCornerShape(16.dp)).clickable(role = Role.RadioButton, onClick = option.choose).semantics(true) { selected = option.on },
+                Modifier.width(width).clip(RoundedCornerShape(16.dp, 16.dp, 4.dp, 4.dp)).clickable(role = Role.RadioButton, onClick = option.choose).semantics(true) { selected = option.on },
                 Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(56.dp).then(if (option.on) Modifier.border(3.dp, Kip.Accent, RoundedCornerShape(17.dp)) else Modifier), Alignment.Center) {

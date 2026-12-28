@@ -375,6 +375,13 @@
     <string name="yuzde">%d %%</string>
     <string name="hiz_not">Beim Laufen wird das Tempo gemessen. Hier ist es nur eine Probe.</string>
     <string name="yarim_aciklama">%1$s, %2$s. Der Lauf kann fortgesetzt oder so gespeichert werden.</string>
+    <string name="durdur">Pause</string>
+    <string name="kosu_bitsin">Lauf beenden?</string>
+    <string name="kosuyu_bitir">Lauf beenden</string>
+    <string name="boyut">Größe</string>
+    <string name="kucuk">Klein</string>
+    <string name="orta">Mittel</string>
+    <string name="buyuk">Groß</string>
 
     <string-array name="modlar"><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="araclar"><item>Geschlecht</item><item>Statur</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

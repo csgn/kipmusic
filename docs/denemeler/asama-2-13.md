@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.3.0):
+- Sürüm (0.3.1):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -16,6 +16,8 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | 9 | Durulur, yürünür, koşulur | Karakter birkaç saniyede uyar | |
 | 14, 33 | Koşuya başlanır, koşarken ana ekrana dönülür | Görüntü takılmaz | |
 | 16, 17 | Müziksiz başlanır, müzik eklenir, ayarlara girilir | Süre ve mesafe eksilmez | |
+| Ek | Hedefsiz koşu durdurulur, "Bitir" kısa dokunuşla seçilir | Onay sorulur, koşu kaydedilir | |
+| Ek | Ayarlardan üç boyut denenir | Yazılar sığar, tuşlar rahat basılır | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |
 | Ek | Bilinen 1 km parkur koşulur | Sapma en çok %3 | |

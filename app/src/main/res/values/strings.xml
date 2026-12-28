@@ -376,6 +376,13 @@
     <string name="yuzde">%%%d</string>
     <string name="hiz_not">Koşuda hız kendiliğinden ölçülür. Burada yalnızca deneme yapılır.</string>
     <string name="yarim_aciklama">%1$s, %2$s. Koşu sürdürülebilir veya bu haliyle kaydedilebilir.</string>
+    <string name="durdur">Durdur</string>
+    <string name="kosu_bitsin">Koşu bitsin mi?</string>
+    <string name="kosuyu_bitir">Koşuyu bitir</string>
+    <string name="boyut">Boyut</string>
+    <string name="kucuk">Küçük</string>
+    <string name="orta">Orta</string>
+    <string name="buyuk">Büyük</string>
 
     <string-array name="modlar"><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="araclar"><item>Cinsiyet</item><item>Beden</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

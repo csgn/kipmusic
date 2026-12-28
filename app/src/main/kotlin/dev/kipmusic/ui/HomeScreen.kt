@@ -107,7 +107,7 @@ fun HomeScreen(
             val character = stringResource(R.string.karakter)
             SelfieView(
                 scene, .84f, -66f, -22f, 151f,
-                Modifier.weight(1f).fillMaxSize().key(character, RoundedCornerShape(26.dp)) { onOpen(Screen.Wardrobe, null) },
+                Modifier.weight(1f).fillMaxSize().cached().key(character, RoundedCornerShape(26.dp)) { onOpen(Screen.Wardrobe, null) },
             )
             NowCard(player, Modifier.weight(1f).fillMaxSize(), { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle)
         }
