@@ -253,7 +253,8 @@ private const val SMALL_BREATH = .45f
 /** Four seconds in, four seconds out: a flower opens and closes with the words beside it. */
 @Composable
 private fun Breathing(sec: Long) = Row(
-    Modifier.padding(start = 2.dp, top = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    // White words stand on mountains and clouds, a veil under them keeps them readable.
+    Modifier.padding(start = 2.dp, top = 4.dp).clip(RoundedCornerShape(30.dp)).background(Color.Black.copy(alpha = if (LocalScene.current.skyInk == 0xFFFFFFFF.toInt()) .35f else 0f)).padding(start = 4.dp, end = 18.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
     val ink = Color(LocalScene.current.skyInk)
     val inhale = sec % 8 < 4
@@ -409,7 +410,7 @@ private fun CountdownView(left: Int, folded: Boolean, onCancel: () -> Unit) = Bo
     val top = topBar()
     val bottom = bottomBar()
     val scene = LocalScene.current
-    val label = stringResource(R.string.countdown, left)
+    val label = counted(R.plurals.countdown, left)
     val size = sizeScale()
     val stage = maxHeight - RUN_PANEL * size - bottom
     val offset = 150f + (stage.value - 702f)

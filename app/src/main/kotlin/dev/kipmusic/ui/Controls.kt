@@ -145,7 +145,7 @@ fun <T> Segments(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Uni
             Box(
                 (if (fill) Modifier.weight(1f) else Modifier.widthIn(min = 58.dp)).heightIn(min = 44.dp).clip(CircleShape)
                     .background(if (on) Color.White else Color.Transparent)
-                    .clickable(role = Role.RadioButton) { onChoose(value) }.semantics { selected = on }.padding(horizontal = 12.dp),
+                    .clickable(role = Role.RadioButton) { onChoose(value) }.semantics { selected = on }.padding(horizontal = 8.dp),
                 Alignment.Center,
             ) { KipText(name, 16.sp, 600, if (on) Color.Black else Color.White) }
         }
@@ -349,7 +349,7 @@ fun LinkRow(title: String, text: String, onClick: () -> Unit, background: Color 
     verticalAlignment = Alignment.CenterVertically,
 ) {
     Column(Modifier.weight(1f)) {
-        KipText(title, 17.sp, 600)
+        KipText(title, 17.sp, 600, maxLines = 3)
         if (text.isNotEmpty()) KipText(text, 14.sp, color = Kip.Dim, maxLines = 2)
     }
     Glyph(KipIcons.Forward, 24.dp)

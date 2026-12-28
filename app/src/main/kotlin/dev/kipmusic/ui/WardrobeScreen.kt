@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -86,7 +87,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 import kotlin.math.sqrt
 
-enum class WardrobeMode { Body, Measures, Clothes, Extras, Scene, Theme, Speed }
+enum class WardrobeMode { Face, Body, Clothes, Extras, Scene, Theme, Speed }
 
 private class Option(val icon: String, val name: String, val on: Boolean, val choose: () -> Unit)
 
@@ -103,12 +104,12 @@ private val KeyColors = listOf(0xFFFFFF, 0x1A1C21, 0x6E97FF, 0xFF7A59, 0xFFD23F,
 private val KeyNames = listOf(4, 6, 1, 0, 2, 3)
 
 private val Keys = mapOf(
-    Pick.Sex to "sex", Pick.Hair to "hair", Pick.Beard to "beard", Pick.Top to "top", Pick.Pattern to "pat", Pick.Bottom to "bot",
+    Pick.Hair to "hair", Pick.Beard to "beard", Pick.Top to "top", Pick.Pattern to "pat", Pick.Bottom to "bot",
     Pick.Shoe to "shoe", Pick.Sock to "sock", Pick.Glove to "glove", Pick.Head to "head", Pick.Phone to "phone", Pick.Wire to "wire", Pick.Glass to "glass",
     Pick.Bag to "bag", Pick.Jewel to "jew",
 )
 private val Names = mapOf(
-    Pick.Sex to R.array.o_Sex, Pick.Hair to R.array.o_Hair, Pick.Beard to R.array.o_Beard, Pick.Top to R.array.o_Top,
+    Pick.Hair to R.array.o_Hair, Pick.Beard to R.array.o_Beard, Pick.Top to R.array.o_Top,
     Pick.Pattern to R.array.o_Pattern, Pick.Bottom to R.array.o_Bottom, Pick.Shoe to R.array.o_Shoe, Pick.Sock to R.array.o_Sock, Pick.Glove to R.array.o_Glove,
     Pick.Head to R.array.o_Head, Pick.Phone to R.array.o_Phone, Pick.Wire to R.array.o_Wire, Pick.Glass to R.array.o_Glass, Pick.Bag to R.array.o_Bag,
 )
@@ -165,9 +166,10 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
                 Box(Modifier.fillMaxSize().drawBehind { if (flash.value > 0f) drawRect(Color.White, alpha = flash.value) })
             }
             // All measures are seen at once. A low screen keeps room for the character and scrolls them.
-            if (mode == WardrobeMode.Measures) Column(Modifier.fillMaxWidth().heightIn(max = low).verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, top = 6.dp)) {
-                Measures(scene.body, LocalFmt.current.settings.pound) { scene.body = it }
-            } else Column(Modifier.fillMaxWidth().height(170.dp), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+            if (mode == WardrobeMode.Body) Column(Modifier.fillMaxWidth().heightIn(max = low).verticalScroll(rememberScrollState()).padding(start = 22.dp, end = 22.dp, top = 6.dp)) {
+                Measures(scene.body, LocalFmt.current.settings.pound) { scene.body = it; scene.look = scene.look.of(it.sex) }
+            // Room for a title and two lines of names, whatever the size of the text, so the colours are not pressed flat.
+            } else Column(Modifier.fillMaxWidth().height(116.dp + with(LocalDensity.current) { 62.sp.toDp() }), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                 if (mode == WardrobeMode.Speed) SpeedPanel(scene) else if (now != null) {
                     KipText(now.title(), 16.sp, 600, modifier = Modifier.padding(top = 9.dp))
                     if (now.options.isNotEmpty()) Options(now, scene)
@@ -181,7 +183,7 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
                 Shutter(stringResource(R.string.save_look), Color.White, onClick = ::save)
                 Box(Modifier.width(102.dp), Alignment.CenterEnd) {
                     if (mode < WardrobeMode.Theme) IconKey(
-                        KipIcons.Flip, stringResource(R.string.flip_camera), { mode = if (mode == WardrobeMode.Scene) WardrobeMode.Body else WardrobeMode.Scene }, Modifier.size(52.dp), background = Kip.Card2,
+                        KipIcons.Flip, stringResource(R.string.flip_camera), { mode = if (mode == WardrobeMode.Scene) WardrobeMode.Face else WardrobeMode.Scene }, Modifier.size(52.dp), background = Kip.Card2,
                     )
                 }
             }
@@ -257,7 +259,7 @@ private fun ToolRow(tools: List<Tool>, chosen: Int, scene: SceneState, onChoose:
 
 @Composable
 private fun Options(tool: Tool, scene: SceneState) {
-    val width = if (tool.options.size <= 4) 86.dp else 74.dp
+    val width = if (tool.options.size <= 4) 86.dp else 78.dp
     val list = rememberLazyListState()
     val at = tool.options.indexOfFirst { it.on }.coerceAtLeast(0)
     LaunchedEffect(tool.name) { list.scrollToItem((at - 1).coerceAtLeast(0)) }
@@ -270,7 +272,7 @@ private fun Options(tool: Tool, scene: SceneState) {
                 Box(Modifier.size(56.dp).then(if (option.on) Modifier.border(3.dp, Kip.Accent, RoundedCornerShape(17.dp)) else Modifier), Alignment.Center) {
                     Part(scene, option.icon, ICON_BOX, Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF4A4F5B)))
                 }
-                KipText(option.name, 13.sp, 600, if (option.on) Kip.Accent else Color.White)
+                KipText(option.name, 13.sp, 600, if (option.on) Kip.Accent else Color.White, maxLines = 2, align = TextAlign.Center, fit = true)
             }
         }
     }
@@ -319,7 +321,7 @@ private fun ModeRow(mode: WardrobeMode, onMode: (WardrobeMode) -> Unit) {
             WardrobeMode.entries.forEach { value ->
                 val on = value == mode
                 Box(Modifier.width(cell).height(44.dp).clickable(role = Role.Tab) { onMode(value) }.semantics { selected = on }, Alignment.Center) {
-                    KipText(names[value.ordinal], 15.sp, if (on) 700 else 500, if (on) Kip.Accent else Color.White)
+                    KipText(names[value.ordinal], 14.sp, if (on) 700 else 500, if (on) Kip.Accent else Color.White)
                 }
             }
         }
@@ -387,8 +389,7 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
 
     val places = res.getStringArray(R.array.place_weather_time)
     return when (mode) {
-        WardrobeMode.Body -> listOfNotNull(
-            pick(Pick.Sex),
+        WardrobeMode.Face -> listOfNotNull(
             Tool(res.getStringArray(R.array.skin)[0], "i-skin-0", emptyList(), Paint(Skin, res.getStringArray(R.array.skin_colors).toList(), look[Dye.Skin]) { scene.look = scene.look.with(Dye.Skin, it) }),
             pick(Pick.Hair), pick(Pick.Beard),
         )
@@ -419,7 +420,7 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
                 }),
             )
         }
-        WardrobeMode.Measures, WardrobeMode.Speed -> emptyList()
+        WardrobeMode.Body, WardrobeMode.Speed -> emptyList()
     }
 }
 

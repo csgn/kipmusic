@@ -191,7 +191,7 @@ private fun RecapBanner(week: Week, onOpen: () -> Unit) {
             Alignment.Center,
         ) { Glyph(KipIcons.Medal, 34.dp, YellowBright) }
         Column(Modifier.weight(1f)) {
-            KipText(stringResource(R.string.recap_ready), 20.sp, 700, ink, maxLines = 2)
+            KipText(stringResource(R.string.recap_ready), 20.sp, 700, ink, maxLines = 2, fit = true)
             KipText("${fmt.distanceUnit(week.meters)}, ${fmt.duration(week.seconds)}", 15.sp, 600, ink)
         }
         val most = week.days.max().coerceAtLeast(1.0)

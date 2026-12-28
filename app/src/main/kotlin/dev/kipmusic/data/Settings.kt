@@ -1,5 +1,6 @@
 package dev.kipmusic.data
 
+import dev.kipmusic.core.Pick
 import dev.kipmusic.core.Sex
 import dev.kipmusic.core.Body
 import dev.kipmusic.core.City
@@ -103,6 +104,9 @@ data class Settings(
             fun whole(key: String, default: Int, range: IntRange) = j.optInt(key, default).takeIf { it in range } ?: default
             fun meters(key: String, default: Double) = j.optDouble(key, default).takeIf { it in 100.0..1_000_000.0 } ?: default
             val type = GoalType.entries.find { it.name == j.optString("goalType") }
+            // It was once chosen in two places, for the character and for the calories.
+            val worn = Look.decode(j.optString("look"))
+            val sex = Sex.entries.find { it.name == j.optString("sex") && it != Sex.Unsaid } ?: when (worn[Pick.Sex]) { 0 -> Sex.Female; 1 -> Sex.Male; else -> Sex.Unsaid }
             val from = whole("remindFrom", d.reminder.startHour, 0..22)
             return Settings(
                 flag("mile", d.mile), flag("speed", d.speed), flag("fahrenheit", d.fahrenheit), flag("pound", d.pound), flag("ounce", d.ounce),
@@ -112,14 +116,14 @@ data class Settings(
                 Dst.entries.find { it.name == j.optString("dst") } ?: d.dst,
                 if (j.has("animation")) j.optBoolean("animation") else null,
                 j.optDouble("weightKg", d.weightKg).takeIf { it in 20.0..300.0 } ?: d.weightKg,
-                whole("heightCm", d.heightCm, 120..220), whole("age", d.age, 10..100), Sex.entries.find { it.name == j.optString("sex") } ?: d.sex,
+                whole("heightCm", d.heightCm, 120..220), whole("age", d.age, 10..100), sex,
                 meters("dayMeters", d.dayMeters), meters("weekMeters", d.weekMeters), whole("weekRuns", d.weekRuns, 1..14),
                 whole("maxRest", d.maxRest, 0..7), whole("waterGoal", d.waterGoal, 500..10_000),
                 WaterReminder(
                     flag("remind", d.reminder.on), whole("remindEvery", d.reminder.everyHours, 1..12), from,
                     whole("remindTo", d.reminder.endHour, from + 1..23), flag("remindAfterRun", d.reminder.afterRun),
                 ),
-                Look.decode(j.optString("look")), KeyTheme.decode(j.optString("theme")), Stage.decode(j.optString("stage")),
+                worn.of(sex), KeyTheme.decode(j.optString("theme")), Stage.decode(j.optString("stage")),
                 if (type == null) d.goal else Goal(type, j.optDouble("goalValue").takeIf { it > 0 }),
                 j.optString("seenWeek"), whole("duck", d.duck, 0..100),
                 ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size, j.optString("toldWeek"),

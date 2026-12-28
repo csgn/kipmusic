@@ -87,7 +87,7 @@ fun Measures(body: Body, pound: Boolean, onChange: (Body) -> Unit) {
         onChange(body.copy(weightKg = (((body.weightKg / one).roundToInt() + by) * one).coerceIn(30.0, 250.0)))
     }
     StepRow(stringResource(R.string.age), body.age.toString(), "", body.age > 10, body.age < 100) { by -> onChange(body.copy(age = (body.age + by).coerceIn(10, 100))) }
-    KipText(stringResource(R.string.sex_for_kcal), 16.sp, 600, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
+    KipText(stringResource(R.string.sex), 16.sp, 600, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
     Segments(
         listOf(Sex.Female to stringResource(R.string.female), Sex.Male to stringResource(R.string.male), Sex.Unsaid to stringResource(R.string.unsaid)),
         body.sex, { onChange(body.copy(sex = it)) }, background = Kip.Card3,

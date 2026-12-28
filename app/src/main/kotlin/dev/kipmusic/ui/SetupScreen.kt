@@ -202,7 +202,7 @@ private fun GoalRow(goal: Goal, unit: Double, onGoal: (Goal) -> Unit) {
         val steps = goal.type != GoalType.Free
         if (steps) StepKey(KipIcons.Minus, stringResource(R.string.decrease), goal.step(-1, unit) != goal, 60.dp, Kip.Card3) { onGoal(goal.step(-1, unit)) }
         Row(
-            Modifier.weight(1f).semantics(true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.Bottom,
+            Modifier.weight(1f).padding(horizontal = 8.dp).semantics(true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.Bottom,
         ) {
             if (number.isNotEmpty()) KipText(number, 54.sp, 700)
             KipText(name, 24.sp, 700, modifier = Modifier.padding(bottom = if (steps) 9.dp else 0.dp))
@@ -229,7 +229,7 @@ private fun OtherRow(other: OtherMusic) = Column(
 fun MusicCards(music: Music, chosen: ListRef?, noneTitle: String, noneText: String, other: Boolean = false, onChoose: (ListRef?) -> Unit) {
     val lists = music.lists.moods.map { ListRef.Mood(it.id) } + ListRef.All + ListRef.Favorites
     val cards = lists.map { it to music.songsIn(it).size }.filter { it.second > 0 }
-        .map { (ref, count) -> Triple(ref as ListRef?, listName(music, ref), stringResource(R.string.n_songs, count)) } +
+        .map { (ref, count) -> Triple(ref as ListRef?, listName(music, ref), counted(R.plurals.n_songs, count)) } +
         listOfNotNull(Triple(ListRef.Other, stringResource(R.string.other_app), stringResource(R.string.other_app_which)).takeIf { other }, Triple(null, noneTitle, noneText))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         cards.chunked(2).forEach { line ->
@@ -278,7 +278,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         percent >= 100 -> stringResource(R.string.goal_completed)
         else -> stringResource(R.string.goal_part, percent)
     }
-    val pauses = if (breathers.isEmpty()) null else stringResource(R.string.breaks_n, breathers.size, timeText(breathers.sumOf { it.durationSec }))
+    val pauses = if (breathers.isEmpty()) null else counted(R.plurals.breaks_n, breathers.size, timeText(breathers.sumOf { it.durationSec }))
     BoxWithConstraints(Modifier.fillMaxSize().ground()) {
         // On a short screen the picture gives way, so the medal below it is never cut.
         val picture = (maxHeight - 480.dp).coerceIn(120.dp, 250.dp / sizeScale())
@@ -312,10 +312,14 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
 @Composable
 fun RunStats(run: Run) {
     val fmt = LocalFmt.current
+    val (meters, time) = fmt.units.distance(run.distanceM) to timeText(run.activeSec)
+    val (rate, kcal) = fmt.units.rate(run.distanceM, run.activeSec) to fmt.whole(run.kcal)
+    // The numbers of a very long run would run into each other.
+    val size = if (listOf(meters, time, rate, kcal).sumOf { it.length } > 18) 18.sp else 24.sp
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Stat(KipIcons.Distance, fmt.units.distance(run.distanceM), "${stringResource(R.string.distance)} ${fmt.units.distanceName}")
-        Stat(KipIcons.Time, timeText(run.activeSec), stringResource(R.string.time))
-        Stat(KipIcons.Pace, fmt.units.rate(run.distanceM, run.activeSec), "${stringResource(if (fmt.settings.speed) R.string.speed else R.string.pace)} ${fmt.rateName}")
-        Stat(KipIcons.Flame, fmt.whole(run.kcal), stringResource(R.string.calories))
+        Stat(KipIcons.Distance, meters, "${stringResource(R.string.distance)} ${fmt.units.distanceName}", size = size)
+        Stat(KipIcons.Time, time, stringResource(R.string.time), size = size)
+        Stat(KipIcons.Pace, rate, "${stringResource(if (fmt.settings.speed) R.string.speed else R.string.pace)} ${fmt.rateName}", size = size)
+        Stat(KipIcons.Flame, kcal, stringResource(R.string.calories), size = size)
     }
 }

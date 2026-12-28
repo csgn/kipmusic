@@ -150,7 +150,7 @@ private fun LargeNumbers(run: RunNow, onPause: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 4.dp)) {
         Row(Modifier.fillMaxWidth().height(84.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Row(Modifier.weight(1f).clearAndSetSemantics { contentDescription = "$label $distance" }, Arrangement.spacedBy(8.dp)) {
-                KipText(distance, (if (distance.length > 4) 60 else 74).sp, 700, ink, modifier = Modifier.weight(1f, false).alignByBaseline())
+                KipText(distance, (if (distance.length > 5) 46 else if (distance.length > 4) 60 else 74).sp, 700, ink, modifier = Modifier.weight(1f, false).alignByBaseline())
                 KipText(fmt.units.distanceName, 24.sp, 700, ink, modifier = Modifier.alignByBaseline())
             }
             if (run.paused) KipText(stringResource(R.string.time_paused), 17.sp, 700, ink)

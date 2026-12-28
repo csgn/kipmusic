@@ -96,6 +96,33 @@ class SceneTest : ScreenTestBase() {
         rule.shot("Selfie-2")
     }
 
+    @Test
+    fun `every piece of clothing shows in a selfie, standing and running`() {
+        rule.setContent { SelfieView(state, 1.9f, -178f, -4f, 342f, Modifier.fillMaxSize()) }
+        for (speed in listOf(0.0, 10.6)) {
+            state.motion.snap(speed)
+            for (pick in listOf(Pick.Top, Pick.Bottom, Pick.Shoe, Pick.Sock, Pick.Glove, Pick.Head, Pick.Bag)) {
+                val seen = pick.options.map { state.look = Look().with(Pick.Phone, 2).with(pick, it); picture() }
+                for (i in seen.indices) for (j in 0 until i) {
+                    val apart = seen[i].indices.count { seen[i][it] != seen[j][it] }
+                    assertTrue(apart > 60, "$pick ${pick.options[i]} looks like ${pick.options[j]} at $speed km/h: $apart")
+                }
+            }
+        }
+        // The same looks at several moments of a step, to be looked at.
+        val looks = listOf(
+            Look(), Look().with(Pick.Top, 8).with(Pick.Bottom, 2).with(Pick.Bag, 1), Look().with(Pick.Top, 1).with(Pick.Bottom, 9).with(Pick.Sex, 0).with(Pick.Hair, 2).with(Pick.Sock, 2),
+            Look().with(Pick.Top, 3).with(Pick.Bottom, 8).with(Pick.Bag, 3).with(Pick.Head, 7), Look().with(Pick.Top, 9).with(Pick.Bottom, 5).with(Pick.Shoe, 1).with(Pick.Glove, 1).with(Pick.Head, 2),
+            Look().with(Pick.Top, 2).with(Pick.Bottom, 1).with(Pick.Bag, 2).with(Pick.Shoe, 2).with(Pick.Head, 4),
+        )
+        looks.forEachIndexed { i, look ->
+            state.look = look
+            repeat(3) { state.step(.05) }
+            rule.waitForIdle()
+            rule.shot("Dress-$i")
+        }
+    }
+
     private fun picture(): IntArray {
         rule.waitForIdle()
         return rule.onRoot().captureToImage().toPixelMap().buffer.copyOf()

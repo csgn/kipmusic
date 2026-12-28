@@ -188,6 +188,7 @@ private fun dress(o: Vals, look: Look) {
     part("bb", bag)
     part("tp", top)
     part("pt", if (look.allows(Pick.Pattern)) "${look[Pick.Pattern]}${if (top in Loose) "L" else "T"}" else "1T")
+    part("ff", if (top in Loose) "L" else "T")
     part("ab", if (bag == 4) "ab" else EMPTY)
     part("fA", if (bag == 4) "fab" else EMPTY)
     part("skt", if (skirt) "skirt" else EMPTY)

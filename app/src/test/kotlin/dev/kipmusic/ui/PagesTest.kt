@@ -269,7 +269,7 @@ class PagesTest : ScreenTestBase() {
         var own by mutableStateOf(Settings())
         rule.setContent {
             CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
-                DesignSize { PhoneFrame(null, false) { WardrobeScreen(WardrobeMode.Measures, false, {}, {}) } }
+                DesignSize { PhoneFrame(null, false) { WardrobeScreen(WardrobeMode.Body, false, {}, {}) } }
             }
         }
         fun picture() = rule.onRoot().captureToImage().toPixelMap().buffer.copyOf()
@@ -288,6 +288,11 @@ class PagesTest : ScreenTestBase() {
         assertEquals(31, scene.body.age)
         rule.onNodeWithText("Male").performScrollTo().performClick()
         assertEquals(Sex.Male, scene.body.sex)
+        assertEquals(1, scene.look[Pick.Sex], "the character is not drawn as chosen")
+        // The only place to choose it.
+        click("Face")
+        rule.onNodeWithText("Female").assertDoesNotExist()
+        click("Body")
         rule.runOnUiThread { scene.body = scene.body.copy(weightKg = 110.0) }
         rule.waitForIdle()
         rule.shot("MeasuresBroad")
@@ -853,6 +858,19 @@ class PagesTest : ScreenTestBase() {
         assertEquals("dev.kipmusic.share", uri.authority)
         val read = testContext.contentResolver.openInputStream(uri)!!.use { android.graphics.BitmapFactory.decodeStream(it) }
         assertEquals(40 to 50, read.width to read.height)
+    }
+
+    @Test
+    fun `a black photo has an edge on the black ground`() {
+        val file = File(testContext.filesDir, "media/black.jpg").apply { parentFile!!.mkdirs() }
+        file.outputStream().use { android.graphics.Bitmap.createBitmap(60, 80, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.BLACK) }.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it) }
+        phone { GalleryScreen(listOf(media[0].copy(file = "black.jpg")), runs, {}, {}, {}) }
+        rule.waitForIdle()
+        rule.shot("Gallery-Black")
+        rule.onNodeWithText("1 memory, 1 run").assertExists()
+        val tile = rule.onNode(androidx.compose.ui.test.hasContentDescription("Photo, ", substring = true)).captureToImage().asAndroidBitmap()
+        fun light(x: Int) = android.graphics.Color.luminance(tile.getPixel(x, tile.height / 2))
+        assertTrue(light(1) > light(tile.width / 2) + .05f, "edge ${light(1)}, middle ${light(tile.width / 2)}")
     }
 
     @Test

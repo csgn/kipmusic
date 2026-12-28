@@ -78,9 +78,10 @@ fun GalleryScreen(media: List<Media>, runs: List<Run>, onShoot: () -> Unit, onOp
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     KipText(stringResource(R.string.gallery), 34.sp, 700, modifier = Modifier.semantics { heading() })
-                    if (media.isNotEmpty()) KipText(
-                        stringResource(R.string.memories_runs, media.size, media.mapNotNull { it.runId }.distinct().size), 15.sp, color = Kip.Dim,
-                    )
+                    if (media.isNotEmpty()) {
+                        val from = media.mapNotNull { it.runId }.distinct().size
+                        KipText("${counted(R.plurals.n_memories, media.size)}, ${counted(R.plurals.n_runs, from)}", 15.sp, color = Kip.Dim)
+                    }
                 }
                 Pill(stringResource(R.string.capture), onShoot, Modifier.heightIn(min = 46.dp), Kip.Accent, KipIcons.Camera)
             }
@@ -138,7 +139,7 @@ private fun Thumb(media: Media, modifier: Modifier, onOpen: () -> Unit) {
         modifier.aspectRatio(.77f).clip(RoundedCornerShape(24.dp)).clickable(onClick = onOpen)
             .clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { onOpen(); true } },
     ) {
-        MediaImage(media, Modifier.fillMaxSize())
+        MediaImage(media, Modifier.fillMaxSize().photoEdge(RoundedCornerShape(24.dp)))
         if (video) Row(
             Modifier.align(Alignment.BottomStart).padding(8.dp).clip(CircleShape).background(Color.Black).padding(horizontal = 9.dp, vertical = 4.dp),
             Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
@@ -162,7 +163,7 @@ fun PhotoScreen(
     val video = media.type == MediaType.Video
     Column(Modifier.fillMaxSize().ground()) {
         Box(
-            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card).pointerInput(Unit) {
+            Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card).photoEdge(RoundedCornerShape(38.dp)).pointerInput(Unit) {
                 var moved = 0f
                 detectHorizontalDragGestures({ moved = 0f }, { if (moved < -44.dp.toPx()) swipe(1) else if (moved > 44.dp.toPx()) swipe(-1) }) { _, by -> moved += by }
             },
@@ -250,7 +251,7 @@ fun MemoryScreen(
     Column(Modifier.fillMaxSize().ground().verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().height(262.dp).clip(RoundedCornerShape(38.dp))) {
             val cover = inside.firstOrNull()
-            if (cover != null) MediaImage(cover, Modifier.fillMaxSize()) else dev.kipmusic.ui.scene.SelfieView(LocalScene.current, 1f, 0f, 0f, 342f, Modifier.fillMaxSize())
+            if (cover != null) MediaImage(cover, Modifier.fillMaxSize().photoEdge(RoundedCornerShape(38.dp))) else dev.kipmusic.ui.scene.SelfieView(LocalScene.current, 1f, 0f, 0f, 342f, Modifier.fillMaxSize())
             IconKey(KipIcons.Back, stringResource(R.string.back), onBack, Modifier.padding(12.dp), background = Kip.Card2)
         }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
@@ -260,7 +261,7 @@ fun MemoryScreen(
             }
             RunStats(run)
             val pauses = if (breathers.isEmpty()) stringResource(R.string.no_breaks)
-            else stringResource(R.string.breaks_time, breathers.size, timeText(breathers.sumOf { it.durationSec }))
+            else counted(R.plurals.breaks_time, breathers.size, timeText(breathers.sumOf { it.durationSec }))
             val sky = listOfNotNull(fmt.weather(run.weather).replaceFirstChar { it.lowercase(fmt.locale) }, run.tempC?.let(fmt.units::temperature)).joinToString(" ")
             KipText("${fmt.place(run.place)}, $sky. $pauses", 16.sp, maxLines = 2)
             inside.chunked(2).forEach { Pair(it, onPhoto) }

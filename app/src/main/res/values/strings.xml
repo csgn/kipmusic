@@ -65,7 +65,7 @@
     <string-array name="weathers"><item>Clear</item><item>Cloudy</item><item>Rain</item><item>Storm</item><item>Snow</item><item>Fog</item></string-array>
 
     <string name="app_name" translatable="false">kipmusic</string>
-    <string name="songs_on_phone">%d songs, all on this phone</string>
+    <plurals name="songs_on_phone"><item quantity="one">%d song, on this phone</item><item quantity="other">%d songs, all on this phone</item></plurals>
     <string name="add_music">Add music</string>
     <string name="library_empty">No music yet. Use Add music to pick files from this phone.</string>
     <string name="options_for">Options: %s</string>
@@ -131,8 +131,8 @@
     <string name="start_without_music">Start without music</string>
     <string name="start_run">Start run</string>
     <string name="cancel">Cancel</string>
-    <string name="n_songs">%d songs</string>
-    <string name="songs_minutes">%1$d songs, %2$d min</string>
+    <plurals name="n_songs"><item quantity="one">%d song</item><item quantity="other">%d songs</item></plurals>
+    <plurals name="songs_minutes"><item quantity="one">%1$d song, %2$d min</item><item quantity="other">%1$d songs, %2$d min</item></plurals>
     <string name="home_screen">Home screen</string>
     <string name="lock_screen">Lock screen</string>
     <string name="full_screen">Full screen</string>
@@ -150,7 +150,7 @@
     <string name="goal_part">%d%% of the goal done</string>
     <string name="free_run_done">Free run finished</string>
     <string name="streak_n">Streak %d</string>
-    <string name="breaks_n">%1$d breaks, %2$s</string>
+    <plurals name="breaks_n"><item quantity="one">%1$d break, %2$s</item><item quantity="other">%1$d breaks, %2$s</item></plurals>
     <string name="new_medal">New medal: %s</string>
     <string name="open_memory">Open memory</string>
     <string name="calories">Calories</string>
@@ -158,7 +158,8 @@
     <string name="view_month">Month</string>
     <string name="view_year">Year</string>
     <string name="previous">Previous</string>
-    <string name="runs_distance">%1$d runs, %2$s</string>
+    <string name="next">Next</string>
+    <plurals name="runs_distance"><item quantity="one">%1$d run, %2$s</item><item quantity="other">%1$d runs, %2$s</item></plurals>
     <string name="no_runs">No runs</string>
     <string name="daily_goal_n">Daily goal %s</string>
     <string name="weekly_goal">Weekly goal</string>
@@ -180,8 +181,9 @@
     <string name="run_days_since">run days since %s</string>
     <string name="streak_new">A new streak starts with the first run</string>
     <string name="next_run_by">Rest does not break the streak. Next run by %s.</string>
-    <string name="max_rest">You can rest up to %d days in a row.</string>
-    <string name="last_14_days">Last 14 days: %1$d runs, %2$d rest days</string>
+    <plurals name="max_rest"><item quantity="one">You can rest up to %d day in a row.</item><item quantity="other">You can rest up to %d days in a row.</item></plurals>
+    <string name="last_14_days">Last 14 days: %1$s, %2$s</string>
+    <plurals name="n_rests"><item quantity="one">%d rest day</item><item quantity="other">%d rest days</item></plurals>
     <string name="last_week_review">Last week in review</string>
     <string name="this_week_goals">This week’s goals</string>
     <string name="run_count">Number of runs</string>
@@ -209,7 +211,7 @@
     <string name="recap_no_photos">No photos last week</string>
     <string name="recap_songs">Most played</string>
     <string name="recap_no_songs">A week without music</string>
-    <string name="in_n_runs">in %d runs</string>
+    <plurals name="in_n_runs"><item quantity="one">in %d run</item><item quantity="other">in %d runs</item></plurals>
     <string name="recap_goal_done">Weekly goal reached</string>
     <string name="recap_goal_part">%d%% of the goal done</string>
     <string name="this_week_goal">This week’s goal</string>
@@ -221,7 +223,7 @@
     <string name="bottle">Bottle</string>
     <string name="water_history">Today and last 7 days</string>
     <string name="water_added">Water added</string>
-    <string name="every_n_hours">Every %d hours</string>
+    <plurals name="every_n_hours"><item quantity="one">Every %d hour</item><item quantity="other">Every %d hours</item></plurals>
     <string name="reminder_off">Reminder off</string>
     <string name="reminder">Reminder</string>
     <string name="remind">Remind</string>
@@ -230,7 +232,7 @@
     <string name="from_time">From</string>
     <string name="until_time">Until</string>
     <string name="daily_goal">Daily goal</string>
-    <string name="reminders_a_day">%d reminders a day, stops at the goal.</string>
+    <plurals name="reminders_a_day"><item quantity="one">%d reminder a day, stops at the goal.</item><item quantity="other">%d reminders a day, stops at the goal.</item></plurals>
     <string name="no_reminders">No reminders.</string>
     <string name="notifications_blocked">Notifications are blocked. No reminders will come.</string>
     <string name="allow">Allow</string>
@@ -272,7 +274,7 @@
     <string name="name_label">Name</string>
     <string name="color">Colour</string>
     <string name="create">Create</string>
-    <string name="songs_match">%1$d songs match, %2$d min</string>
+    <plurals name="songs_match"><item quantity="one">%1$d song matches, %2$d min</item><item quantity="other">%1$d songs match, %2$d min</item></plurals>
     <string name="no_tags">Add a tag to a song first.</string>
     <string name="delete_album">Delete album</string>
     <string name="delete_mood">Delete mood</string>
@@ -290,7 +292,8 @@
     <string name="error_removed">Not downloaded. The video is private or gone.</string>
     <string name="error_outdated">Not downloaded. The downloader was updated and still failed. Try later.</string>
     <string name="remove_from_list">Remove from list: %s</string>
-    <string name="memories_runs">%1$d memories, %2$d runs</string>
+    <plurals name="n_memories"><item quantity="one">%d memory</item><item quantity="other">%d memories</item></plurals>
+    <plurals name="n_runs"><item quantity="one">%d run</item><item quantity="other">%d runs</item></plurals>
     <string name="capture">Capture</string>
     <string name="photo">Photo</string>
     <string name="video">Video</string>
@@ -308,7 +311,7 @@
     <string name="play_video">Play video</string>
     <string name="pause_video">Pause video</string>
     <string name="add_photo">Add photo</string>
-    <string name="breaks_time">%1$d breaks, %2$s</string>
+    <plurals name="breaks_time"><item quantity="one">%1$d break, %2$s</item><item quantity="other">%1$d breaks, %2$s</item></plurals>
     <string name="no_breaks">No breaks</string>
     <string name="played_songs">Played</string>
     <string name="note">Note</string>
@@ -336,8 +339,8 @@
     <string name="camera_failed">The camera did not open. Another app may be using it.</string>
     <string name="capture_failed">Not saved. The phone may be out of space.</string>
     <string name="stop_while_shooting">It is safer to stop while shooting.</string>
-    <string name="episodes_time">%1$d episodes, %2$s</string>
-    <string name="n_episodes">%d episodes</string>
+    <plurals name="episodes_time"><item quantity="one">%1$d episode, %2$s</item><item quantity="other">%1$d episodes, %2$s</item></plurals>
+    <plurals name="n_episodes"><item quantity="one">%d episode</item><item quantity="other">%d episodes</item></plurals>
     <string name="new_podcast">New podcast</string>
     <string name="latest_episodes">Latest episodes</string>
     <string name="podcast_empty">No episodes yet. Record one with the microphone button during a run.</string>
@@ -371,7 +374,7 @@
     <string name="corners">Corners</string>
     <string name="photo_or_video">Take a photo or video</string>
     <string name="edit_scene">Choose place, weather and time: %s</string>
-    <string name="countdown">Run starts in %d seconds</string>
+    <plurals name="countdown"><item quantity="one">Run starts in %d second</item><item quantity="other">Run starts in %d seconds</item></plurals>
     <string name="percent">%d%%</string>
     <string name="speed_note">Speed is measured while running. This is only a trial.</string>
     <string name="unfinished_intro">%1$s, %2$s. Continue the run or save it as it is.</string>
@@ -462,7 +465,7 @@
     <string name="body">Height, weight, calories</string>
     <string name="height">Height</string>
     <string name="age">Age</string>
-    <string name="sex_for_kcal">Sex (for the calories)</string>
+    <string name="sex">Sex</string>
     <string name="female">Female</string>
     <string name="male">Male</string>
     <string name="unsaid">Not said</string>
@@ -484,11 +487,10 @@
     <string name="change_trail">Change route</string>
     <string name="own_look">Own colors</string>
 
-    <string-array name="modes"><item>Body</item><item>Measures</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
+    <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>
     <string-array name="skin"><item>Skin</item></string-array>
     <string-array name="place_weather_time"><item>Place</item><item>Weather</item><item>Time</item></string-array>
-    <string-array name="o_Sex"><item>Female</item><item>Male</item><item>Neutral</item></string-array>
     <string-array name="o_Hair"><item>None</item><item>Short</item><item>Bob</item><item>Long</item><item>Ponytail</item><item>Braids</item><item>Bun</item><item>Afro</item></string-array>
     <string-array name="o_Beard"><item>None</item><item>Short</item><item>Long</item><item>Moustache</item></string-array>
     <string-array name="o_Top"><item>T-shirt</item><item>Loose tee</item><item>Polo</item><item>Tank</item><item>Crop tank</item><item>Long sleeve</item><item>Zip top</item><item>Hoodie</item><item>Vest</item><item>Raincoat</item></string-array>

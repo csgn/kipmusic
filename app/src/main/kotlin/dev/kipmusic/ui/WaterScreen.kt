@@ -92,11 +92,11 @@ fun WaterScreen(
     }
     Box(Modifier.fillMaxSize().ground()) {
         Waves(today / goal.toFloat(), stringResource(R.string.goal_n, "${fmt.water(goal)} ${fmt.waterUnit}"))
-        Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = BAR)) {
+        Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = BAR * 1.2f)) {
             Title(stringResource(R.string.water)) {
                 val r = fmt.settings.reminder
                 Pill(
-                    if (r.on) stringResource(R.string.every_n_hours, r.everyHours) else stringResource(R.string.reminder_off), { reminder = true },
+                    if (r.on) counted(R.plurals.every_n_hours, r.everyHours) else stringResource(R.string.reminder_off), { reminder = true },
                     background = Kip.Card2, icon = KipIcons.Bell, size = 15.sp, weight = 600,
                 )
             }
@@ -239,7 +239,7 @@ private fun ReminderSheet(
         Hint(
             when {
                 r.on && blocked -> stringResource(R.string.notifications_blocked)
-                r.on -> stringResource(R.string.reminders_a_day, r.hours().size)
+                r.on -> counted(R.plurals.reminders_a_day, r.hours().size)
                 else -> stringResource(R.string.no_reminders)
             },
         )

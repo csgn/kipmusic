@@ -210,7 +210,7 @@ private fun ShotSheet(shot: Shot, inRun: Boolean, onKeep: (Boolean) -> Unit, onD
     val video = shot.type == MediaType.Video
     Sheet(stringResource(if (video) R.string.video_recorded else R.string.photo_taken), { onKeep(false) }) {
         val preview = Media(runId = null, type = shot.type, file = shot.file.name, takenUtc = 0, zoneId = "UTC")
-        MediaImage(preview, Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(26.dp)))
+        MediaImage(preview, Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(26.dp)).photoEdge(RoundedCornerShape(26.dp)))
         KipText(stringResource(if (inRun) R.string.ask_add_to_memory else R.string.ask_save), 18.sp, 600)
         if (inRun) {
             BigPill(stringResource(R.string.add_to_memory), { onKeep(true) })

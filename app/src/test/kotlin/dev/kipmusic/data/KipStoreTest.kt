@@ -48,6 +48,14 @@ class KipStoreTest {
     }
 
     @Test
+    fun `a sex once chosen for the character counts for the calories too`() {
+        fun old(look: Int, sex: Sex) = Settings.decode(Settings(look = Look().with(Pick.Sex, look), sex = sex).encode())
+        assertEquals(Sex.Female, old(0, Sex.Unsaid).sex)
+        assertEquals(1, old(0, Sex.Male).look[Pick.Sex])
+        assertEquals(Sex.Unsaid, old(2, Sex.Unsaid).sex)
+    }
+
+    @Test
     fun `settings survive a restart`() = runTest {
         session { it.setHeadset(HeadsetMap(double = HeadsetAction.Forward15)) }
         session { assertEquals(HeadsetMap(double = HeadsetAction.Forward15), it.headset.first()) }
@@ -76,7 +84,7 @@ class KipStoreTest {
     fun `choices survive a restart`() = runTest {
         val chosen = Settings(
             mile = true, language = "de", h12 = true, city = City.Tokyo, dst = Dst.On, animation = false, weightKg = 82.5, heightCm = 181, age = 41, sex = Sex.Female, seenDay = "2026-12-27", toldDay = "2026-12-26", dayReport = false, weekMeters = 30_000.0,
-            reminder = WaterReminder(true, 3, 8, 20, false), look = Look().with(Pick.Hair, 4), theme = KeyTheme.Ready[2],
+            reminder = WaterReminder(true, 3, 8, 20, false), look = Look().with(Pick.Hair, 4).of(Sex.Female), theme = KeyTheme.Ready[2],
             stage = Stage(Place.City, Weather.Snow, DayPart.Night), goal = Goal(GoalType.Time, 1800.0), seenWeek = "2026-12-21", toldWeek = "2026-12-14", turnPace = TurnPace.Fast, firstPerson = false, runFolded = true, otherApp = true, trail = listOf(41.0 to 29.0, 41.01 to 29.02), duck = 0,
         )
         session { store -> store.change { chosen } }

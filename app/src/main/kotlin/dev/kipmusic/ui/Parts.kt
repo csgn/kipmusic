@@ -16,6 +16,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +52,11 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
 import dev.kipmusic.core.textOn
+
+/** A text with a number: one run, two runs. */
+@Composable
+@ReadOnlyComposable
+fun counted(id: Int, count: Int, vararg more: Any): String = pluralStringResource(id, count, count, *more)
 
 @Composable
 fun KipText(
@@ -88,9 +95,11 @@ fun KipText(
         onTextLayout = {
             if (fit && scale > .6f && it.breaksWord()) scale -= .05f
             // A single line that is slightly too long shrinks instead of being cut.
-            else if (!fit && maxLines == 1 && scale == 1f && it.isLineEllipsized(0)) {
-                line = with(sp) { it.multiParagraph.height.toSp() }
-                scale = (it.size.width / it.multiParagraph.intrinsics.maxIntrinsicWidth * .98f).coerceIn(.78f, .98f)
+            else if (!fit && maxLines == 1 && it.isLineEllipsized(0)) {
+                if (scale == 1f) line = with(sp) { it.multiParagraph.height.toSp() }
+                // One that is far too long is cut anyway, it stays large.
+                val next = scale * (it.size.width / it.multiParagraph.intrinsics.maxIntrinsicWidth * .98f).coerceAtMost(.98f)
+                if (next > .6f) scale = next
             }
         },
     )
@@ -147,16 +156,17 @@ fun IconKey(
     tint: Color = Color.White,
     iconSize: Dp = 26.dp,
     background: Color = Color.Transparent,
+    enabled: Boolean = true,
 ) {
     Box(
         modifier
             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .clip(CircleShape)
             .background(background)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         Alignment.Center,
-    ) { Glyph(icon, iconSize, tint) }
+    ) { Glyph(icon, iconSize, if (enabled) tint else Kip.Edge) }
 }
 
 @Composable

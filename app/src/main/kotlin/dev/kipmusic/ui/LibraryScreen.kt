@@ -119,7 +119,7 @@ private fun Header(count: Int?, onAdd: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             KipText(stringResource(R.string.music), 34.sp, 700, modifier = Modifier.semantics { heading() })
-            if (count != null && count > 0) KipText(stringResource(R.string.songs_on_phone, count), 15.sp, color = Kip.Dim, maxLines = 2)
+            if (count != null && count > 0) KipText(counted(R.plurals.songs_on_phone, count), 15.sp, color = Kip.Dim, maxLines = 3)
         }
         Pill(stringResource(R.string.add_music), onAdd, Modifier.heightIn(min = 46.dp), Kip.Accent, KipIcons.Plus, size = 16.sp)
     }
@@ -179,7 +179,7 @@ private fun Names(song: Song, modifier: Modifier, under: String = song.artist) =
 
 /** `6 songs, 23 min` */
 @Composable
-fun songsText(songs: List<Song>) = stringResource(R.string.songs_minutes, songs.size, (songs.sumOf { it.durationSec } + 30) / 60)
+fun songsText(songs: List<Song>) = counted(R.plurals.songs_minutes, songs.size, (songs.sumOf { it.durationSec } + 30) / 60)
 
 @Composable
 private fun Albums(music: Music, onOpen: (ListRef) -> Unit, onNew: () -> Unit) = Column(
@@ -199,7 +199,7 @@ private fun Albums(music: Music, onOpen: (ListRef) -> Unit, onNew: () -> Unit) =
                     Column(Modifier.weight(1f).clip(CardShape).clickable(role = Role.Button) { onOpen(ListRef.Album(album.id)) }) {
                         AlbumArt(album.color, songs, Modifier.fillMaxWidth().aspectRatio(1f))
                         KipText(album.name, 17.sp, 600, maxLines = 2, modifier = Modifier.padding(top = 8.dp, start = 2.dp))
-                        KipText(stringResource(R.string.n_songs, songs.size), 14.sp, color = Kip.Dim, modifier = Modifier.padding(start = 2.dp))
+                        KipText(counted(R.plurals.n_songs, songs.size), 14.sp, color = Kip.Dim, modifier = Modifier.padding(start = 2.dp))
                     }
                 }
             }
@@ -335,7 +335,7 @@ private fun MoodSheet(music: Music, onClose: () -> Unit, onCreate: (String, Int,
             music.lists.tags.forEach { tag -> Chip(tag.name, tag.id in chosen, background = Kip.Card3) { chosen = if (tag.id in chosen) chosen - tag.id else chosen + tag.id } }
         }
         val match = music.songsWithAny(chosen)
-        if (chosen.isNotEmpty()) KipText(stringResource(R.string.songs_match, match.size, (match.sumOf { it.durationSec } + 30) / 60), 16.sp, 600)
+        if (chosen.isNotEmpty()) KipText(counted(R.plurals.songs_match, match.size, (match.sumOf { it.durationSec } + 30) / 60), 16.sp, 600)
         KipText(stringResource(R.string.color), 16.sp, 600)
         ColorPicker(color) { color = it }
         BigPill(stringResource(R.string.create), {

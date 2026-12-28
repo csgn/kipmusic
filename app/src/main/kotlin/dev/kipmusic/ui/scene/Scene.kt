@@ -309,12 +309,18 @@ fun DrawScope.selfie(state: SceneState, zoom: Float, x: Float, y: Float, width: 
         c.scale(tall, tall, SELFIE_FEET.x, SELFIE_FEET.y)
         val pose = selfiePose(m)
         kit.drawings.drawPart(c, "back", vals, pose)
-        val body = c.save()
-        c.concat(Tilt)
-        c.scale(4f, 4f)
-        c.translate(60f, 70f)
-        kit.drawings.drawPart(c, "body", vals, pose)
-        c.restoreToCount(body)
+        fun tilted(part: String) {
+            val body = c.save()
+            c.concat(Tilt)
+            c.scale(4f, 4f)
+            c.translate(60f, 70f)
+            kit.drawings.drawPart(c, part, vals, pose)
+            c.restoreToCount(body)
+        }
+        // The arm that holds the phone comes out from behind the top.
+        tilted("ground")
+        kit.drawings.drawPart(c, "reach", vals, pose)
+        tilted("body")
         kit.drawings.drawPart(c, "face", vals, pose)
     }
 }

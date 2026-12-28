@@ -185,7 +185,7 @@ fun Page(
             DayScreen(day, allRuns.filter { it.day == day }, water.filter { dev.kipmusic.core.localOf(it.utc, it.zoneId).toLocalDate() == day }.sumOf { it.ml }, settings.dayReport && tools.canNotify, { on ->
                 change { it.copy(dayReport = on) }
                 if (on && !tools.canNotify) { if (android.os.Build.VERSION.SDK_INT >= 33) tools.requestOrSettings(Manifest.permission.POST_NOTIFICATIONS) else tools.openSettings() }
-            }, { open(Screen.Wardrobe, WardrobeMode.Measures.ordinal.toLong()) }, back)
+            }, { open(Screen.Wardrobe, WardrobeMode.Body.ordinal.toLong()) }, back)
         }
         Screen.Medals -> MedalsScreen(allRuns, { open(Screen.WeekStory) }) { open(Screen.Goals) }
         // A review left open into a week without runs closes.

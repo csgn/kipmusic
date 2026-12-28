@@ -292,15 +292,19 @@ class MainActivityTest {
     @Test
     fun `a cancelled character goes back and a chosen one is kept`() {
         val before = runBlocking { testContext.graph.store.settings.first().look }
-        val other = rule.activity.resources.getStringArray(R.array.o_Sex)[(Pick.Sex.options.indexOf(before[Pick.Sex]) + 1) % 3]
+        val other = rule.activity.resources.getStringArray(R.array.o_Hair)[(Pick.Hair.options.indexOf(before[Pick.Hair]) + 1) % 3]
+        fun choose() {
+            label("Hair").performClick()
+            click(other)
+        }
         app("Character")
-        click(other)
+        choose()
         click("Cancel")
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Cancel").fetchSemanticsNodes().isEmpty() }
         app("Character")
         see("Cancel")
         assertEquals(before, runBlocking { testContext.graph.store.settings.first().look })
-        click(other)
+        choose()
         label("Save").performClick()
         rule.waitForIdle()
         settle("the character was not saved") { runBlocking { testContext.graph.store.settings.first().look } != before }
@@ -309,7 +313,7 @@ class MainActivityTest {
     @Test
     fun `the measures of the character are kept once saved`() {
         app("Character")
-        click("Measures")
+        click("Body")
         label("Increase: Height").performScrollTo().performClick()
         label("Increase: Age").performScrollTo().performClick()
         rule.onNodeWithText("Male").performScrollTo().performClick()

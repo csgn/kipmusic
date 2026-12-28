@@ -64,7 +64,7 @@
     <string name="back">Geri</string>
     <string-array name="weathers"><item>Açık</item><item>Bulutlu</item><item>Yağmurlu</item><item>Fırtınalı</item><item>Karlı</item><item>Sisli</item></string-array>
 
-    <string name="songs_on_phone">%d şarkı, hepsi telefonda</string>
+    <plurals name="songs_on_phone"><item quantity="one">%d şarkı, hepsi telefonda</item><item quantity="other">%d şarkı, hepsi telefonda</item></plurals>
     <string name="add_music">Müzik ekle</string>
     <string name="library_empty">Henüz müzik yok. Müzik ekle ile telefondaki dosyalar seçilir.</string>
     <string name="options_for">Seçenekler: %s</string>
@@ -130,8 +130,8 @@
     <string name="start_without_music">Müziksiz başla</string>
     <string name="start_run">Koşuya başla</string>
     <string name="cancel">Vazgeç</string>
-    <string name="n_songs">%d şarkı</string>
-    <string name="songs_minutes">%1$d şarkı, %2$d dk</string>
+    <plurals name="n_songs"><item quantity="one">%d şarkı</item><item quantity="other">%d şarkı</item></plurals>
+    <plurals name="songs_minutes"><item quantity="one">%1$d şarkı, %2$d dk</item><item quantity="other">%1$d şarkı, %2$d dk</item></plurals>
     <string name="home_screen">Ana ekran</string>
     <string name="lock_screen">Ekranı kilitle</string>
     <string name="full_screen">Tam ekran</string>
@@ -149,7 +149,7 @@
     <string name="goal_part">Hedefin %%%d kadarı tamam</string>
     <string name="free_run_done">Hedefsiz koşu tamamlandı</string>
     <string name="streak_n">Seri %d</string>
-    <string name="breaks_n">%1$d mola %2$s</string>
+    <plurals name="breaks_n"><item quantity="one">%1$d mola %2$s</item><item quantity="other">%1$d mola %2$s</item></plurals>
     <string name="new_medal">Yeni madalya: %s</string>
     <string name="open_memory">Anıyı aç</string>
     <string name="calories">Kalori</string>
@@ -157,7 +157,8 @@
     <string name="view_month">Ay</string>
     <string name="view_year">Yıl</string>
     <string name="previous">Önceki</string>
-    <string name="runs_distance">%1$d koşu, %2$s</string>
+    <string name="next">Sonraki</string>
+    <plurals name="runs_distance"><item quantity="one">%1$d koşu, %2$s</item><item quantity="other">%1$d koşu, %2$s</item></plurals>
     <string name="no_runs">Koşu yok</string>
     <string name="daily_goal_n">Günlük hedef %s</string>
     <string name="weekly_goal">Haftalık hedef</string>
@@ -179,8 +180,9 @@
     <string name="run_days_since">koşu günü, %s gününden beri</string>
     <string name="streak_new">Yeni seri ilk koşuyla başlar</string>
     <string name="next_run_by">Dinlenme seriyi bozmaz. Sıradaki koşu en geç %s.</string>
-    <string name="max_rest">Art arda en çok %d gün dinlenilebilir.</string>
-    <string name="last_14_days">Son 14 gün: %1$d koşu, %2$d dinlenme</string>
+    <plurals name="max_rest"><item quantity="one">Art arda en çok %d gün dinlenilebilir.</item><item quantity="other">Art arda en çok %d gün dinlenilebilir.</item></plurals>
+    <string name="last_14_days">Son 14 gün: %1$s, %2$s</string>
+    <plurals name="n_rests"><item quantity="one">%d dinlenme</item><item quantity="other">%d dinlenme</item></plurals>
     <string name="last_week_review">Geçen haftanın özeti</string>
     <string name="this_week_goals">Bu haftanın hedefleri</string>
     <string name="run_count">Koşu sayısı</string>
@@ -208,7 +210,7 @@
     <string name="recap_no_photos">Geçen hafta fotoğraf yok</string>
     <string name="recap_songs">En çok dinlenenler</string>
     <string name="recap_no_songs">Geçen hafta müziksiz geçti</string>
-    <string name="in_n_runs">%d koşuda</string>
+    <plurals name="in_n_runs"><item quantity="one">%d koşuda</item><item quantity="other">%d koşuda</item></plurals>
     <string name="recap_goal_done">Haftalık hedef tamam</string>
     <string name="recap_goal_part">Hedefin %%%d kadarı tamam</string>
     <string name="this_week_goal">Bu haftanın hedefi</string>
@@ -220,7 +222,7 @@
     <string name="bottle">Şişe</string>
     <string name="water_history">Bugün ve son 7 gün</string>
     <string name="water_added">Su eklendi</string>
-    <string name="every_n_hours">Her %d saatte bir</string>
+    <plurals name="every_n_hours"><item quantity="one">Her %d saatte bir</item><item quantity="other">Her %d saatte bir</item></plurals>
     <string name="reminder_off">Hatırlatma kapalı</string>
     <string name="reminder">Hatırlatıcı</string>
     <string name="remind">Hatırlat</string>
@@ -229,7 +231,7 @@
     <string name="from_time">Başlangıç</string>
     <string name="until_time">Bitiş</string>
     <string name="daily_goal">Günlük hedef</string>
-    <string name="reminders_a_day">Günde %d hatırlatma, hedef dolunca durur.</string>
+    <plurals name="reminders_a_day"><item quantity="one">Günde %d hatırlatma, hedef dolunca durur.</item><item quantity="other">Günde %d hatırlatma, hedef dolunca durur.</item></plurals>
     <string name="no_reminders">Hatırlatma gelmez.</string>
     <string name="notifications_blocked">Bildirim izni kapalı. Hatırlatma gelmez.</string>
     <string name="allow">İzin ver</string>
@@ -271,7 +273,7 @@
     <string name="name_label">Adı</string>
     <string name="color">Renk</string>
     <string name="create">Oluştur</string>
-    <string name="songs_match">%1$d şarkı eşleşti, %2$d dk</string>
+    <plurals name="songs_match"><item quantity="one">%1$d şarkı eşleşti, %2$d dk</item><item quantity="other">%1$d şarkı eşleşti, %2$d dk</item></plurals>
     <string name="no_tags">Önce bir şarkıya etiket ekle.</string>
     <string name="delete_album">Albümü sil</string>
     <string name="delete_mood">Kipi sil</string>
@@ -289,7 +291,8 @@
     <string name="error_removed">İndirilemedi. Video kaldırılmış veya özel.</string>
     <string name="error_outdated">İndirilemedi. İndirici güncellendi, yine olmadı. Daha sonra dene.</string>
     <string name="remove_from_list">Listeden kaldır: %s</string>
-    <string name="memories_runs">%1$d anı, %2$d koşu</string>
+    <plurals name="n_memories"><item quantity="one">%d anı</item><item quantity="other">%d anı</item></plurals>
+    <plurals name="n_runs"><item quantity="one">%d koşu</item><item quantity="other">%d koşu</item></plurals>
     <string name="capture">Çek</string>
     <string name="photo">Fotoğraf</string>
     <string name="video">Video</string>
@@ -307,7 +310,7 @@
     <string name="play_video">Videoyu oynat</string>
     <string name="pause_video">Videoyu duraklat</string>
     <string name="add_photo">Fotoğraf ekle</string>
-    <string name="breaks_time">%1$d nefes molası, %2$s</string>
+    <plurals name="breaks_time"><item quantity="one">%1$d nefes molası, %2$s</item><item quantity="other">%1$d nefes molası, %2$s</item></plurals>
     <string name="no_breaks">Molasız</string>
     <string name="played_songs">Dinlenenler</string>
     <string name="note">Not</string>
@@ -335,8 +338,8 @@
     <string name="camera_failed">Kamera açılamadı. Başka bir uygulama kullanıyor olabilir.</string>
     <string name="capture_failed">Kaydedilemedi. Telefonda yer kalmamış olabilir.</string>
     <string name="stop_while_shooting">Çekerken durmak daha güvenli.</string>
-    <string name="episodes_time">%1$d bölüm, %2$s</string>
-    <string name="n_episodes">%d bölüm</string>
+    <plurals name="episodes_time"><item quantity="one">%1$d bölüm, %2$s</item><item quantity="other">%1$d bölüm, %2$s</item></plurals>
+    <plurals name="n_episodes"><item quantity="one">%d bölüm</item><item quantity="other">%d bölüm</item></plurals>
     <string name="new_podcast">Yeni podcast</string>
     <string name="latest_episodes">Son bölümler</string>
     <string name="podcast_empty">Henüz bölüm yok. Koşarken mikrofon tuşuyla kaydedilir.</string>
@@ -370,7 +373,7 @@
     <string name="corners">Köşe</string>
     <string name="photo_or_video">Fotoğraf veya video çek</string>
     <string name="edit_scene">Yer, hava ve gün seç: %s</string>
-    <string name="countdown">Koşu %d saniye sonra başlıyor</string>
+    <plurals name="countdown"><item quantity="one">Koşu %d saniye sonra başlıyor</item><item quantity="other">Koşu %d saniye sonra başlıyor</item></plurals>
     <string name="percent">%%%d</string>
     <string name="speed_note">Koşuda hız kendiliğinden ölçülür. Burada yalnızca deneme yapılır.</string>
     <string name="unfinished_intro">%1$s, %2$s. Koşu sürdürülebilir veya bu haliyle kaydedilebilir.</string>
@@ -461,7 +464,7 @@
     <string name="body">Boy, kilo, kalori</string>
     <string name="height">Boy</string>
     <string name="age">Yaş</string>
-    <string name="sex_for_kcal">Cinsiyet (kalori hesabı için)</string>
+    <string name="sex">Cinsiyet</string>
     <string name="female">Kadın</string>
     <string name="male">Erkek</string>
     <string name="unsaid">Boş</string>
@@ -483,11 +486,10 @@
     <string name="change_trail">Rotayı değiştir</string>
     <string name="own_look">Kendi renklerin</string>
 
-    <string-array name="modes"><item>Vücut</item><item>Ölçüler</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
+    <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>
     <string-array name="skin"><item>Ten</item></string-array>
     <string-array name="place_weather_time"><item>Yer</item><item>Hava</item><item>Gün</item></string-array>
-    <string-array name="o_Sex"><item>Kadın</item><item>Erkek</item><item>Nötr</item></string-array>
     <string-array name="o_Hair"><item>Yok</item><item>Kısa</item><item>Küt</item><item>Uzun</item><item>At kuyruğu</item><item>Örgü</item><item>Topuz</item><item>Afro</item></string-array>
     <string-array name="o_Beard"><item>Yok</item><item>Kısa</item><item>Uzun</item><item>Bıyık</item></string-array>
     <string-array name="o_Top"><item>Tişört</item><item>Bol tişört</item><item>Polo</item><item>Atlet</item><item>Kısa atlet</item><item>Uzun kollu</item><item>Fermuarlı</item><item>Kapüşonlu</item><item>Yelek</item><item>Yağmurluk</item></string-array>

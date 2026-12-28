@@ -288,7 +288,7 @@ fun CollageScreen(run: Run, photos: List<Media>, route: List<Pair<Float, Float>>
                                 chosen = if (order >= 0) chosen - one.id else if (chosen.size < COLLAGE_PHOTOS) chosen + one.id else chosen
                             }.then(if (order >= 0) Modifier.border(3.dp, Kip.Accent, RoundedCornerShape(16.dp)) else Modifier),
                         ) {
-                            MediaImage(one, Modifier.fillMaxSize())
+                            MediaImage(one, if (order < 0) Modifier.fillMaxSize().photoEdge(RoundedCornerShape(16.dp)) else Modifier.fillMaxSize())
                             if (order >= 0) Box(Modifier.align(Alignment.TopEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(Kip.Accent), Alignment.Center) {
                                 KipText("${order + 1}", 14.sp, 700, readableOn(Kip.Accent))
                             }

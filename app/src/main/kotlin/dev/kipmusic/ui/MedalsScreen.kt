@@ -143,7 +143,7 @@ private fun StreakCard(days: List<LocalDate>) {
         }
         val last = List(14) { fmt.today.minusDays(13L - it) }
         val ran = days.toSet()
-        val label = stringResource(R.string.last_14_days, last.count { it in ran }, last.count { it !in ran })
+        val label = stringResource(R.string.last_14_days, counted(R.plurals.n_runs, last.count { it in ran }), counted(R.plurals.n_rests, last.count { it !in ran }))
         Row(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = label }, Arrangement.SpaceBetween) {
             last.forEach { day ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -151,13 +151,13 @@ private fun StreakCard(days: List<LocalDate>) {
                     Box(Modifier.size(18.dp).clip(CircleShape).background(if (on) YellowBright else Kip.Card3), Alignment.Center) {
                         Glyph(if (on) KipIcons.Check else KipIcons.Minus, 13.dp, if (on) Color.Black else Color.White)
                     }
-                    KipText(fmt.weekday(day), 12.sp, if (day == fmt.today) 700 else 400, if (day == fmt.today) Color.White else Kip.Dim)
+                    KipText(fmt.weekday(day), 13.sp, if (day == fmt.today) 700 else 400, if (day == fmt.today) Color.White else Kip.Dim)
                 }
             }
         }
         val lastRun = days.filter { it <= fmt.today }.maxOrNull()
         KipText(
-            if (since == null || lastRun == null) stringResource(R.string.max_rest, rest)
+            if (since == null || lastRun == null) counted(R.plurals.max_rest, rest)
             else stringResource(R.string.next_run_by, fmt.day(lastRun.plusDays(rest + 1L))), 15.sp, maxLines = 3,
         )
     }
@@ -200,7 +200,7 @@ private fun MedalCell(state: MedalState, day: LocalDate?, modifier: Modifier) {
         Box(Modifier.size(78.dp).drawBehind { medal(if (state.earned) look.color else Kip.Card3) }, Alignment.Center) {
             if (look.number != null) KipText(look.number, 21.sp, 700, ink) else look.icon?.let { Glyph(it, 32.dp, ink) }
         }
-        KipText(name, 14.sp, 600, maxLines = 2, align = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+        KipText(name, 14.sp, 600, maxLines = 3, align = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         KipText(under, 13.sp, color = Kip.Dim, align = TextAlign.Center)
     }
 }
@@ -254,7 +254,7 @@ fun RecapCard(week: Week, onSee: () -> Unit, onLater: () -> Unit) {
                 val number = fmt.distance(week.meters * count.value)
                 KipText(number, if (fmt.distance(week.meters).length > 4) 92.sp else 116.sp, 700, ink, modifier = Modifier.padding(top = 26.dp))
                 KipText(fmt.units.distanceName, 34.sp, 700, ink)
-                KipText(stringResource(R.string.runs_distance, week.count, fmt.duration(week.seconds)), 20.sp, 600, ink, maxLines = 2, modifier = Modifier.padding(top = 16.dp))
+                KipText(counted(R.plurals.runs_distance, week.count, fmt.duration(week.seconds)), 20.sp, 600, ink, maxLines = 2, modifier = Modifier.padding(top = 16.dp))
                 val most = week.days.max()
                 Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 12.dp).height(96.dp).clearAndSetSemantics {}, Arrangement.spacedBy(8.dp), Alignment.Bottom) {
                     week.days.forEachIndexed { i, meters ->
@@ -336,7 +336,7 @@ private fun DistancePage(week: Week, ink: Color) {
     KipText(number, if (number.length > 4) 96.sp else 122.sp, 700, ink, modifier = Modifier.padding(top = 40.dp))
     KipText(fmt.units.distanceName, 40.sp, 700, ink)
     KipText(
-        "${stringResource(R.string.runs_distance, week.count, fmt.duration(week.seconds))}\n${stringResource(R.string.about_kcal, fmt.whole(week.kcal))}",
+        "${counted(R.plurals.runs_distance, week.count, fmt.duration(week.seconds))}\n${stringResource(R.string.about_kcal, fmt.whole(week.kcal))}",
         20.sp, 600, ink, maxLines = 3, modifier = Modifier.padding(top = 32.dp),
     )
 }
@@ -384,7 +384,7 @@ private fun SongsPage(songs: List<Pair<Play, Int>>, ink: Color) {
                     KipText(play.title, 20.sp, 700, ink, maxLines = 2)
                     if (play.artist.isNotEmpty()) KipText(play.artist, 16.sp, color = ink)
                 }
-                KipText(stringResource(R.string.in_n_runs, count), 16.sp, 700, ink)
+                KipText(counted(R.plurals.in_n_runs, count), 16.sp, 700, ink)
             }
         }
     }

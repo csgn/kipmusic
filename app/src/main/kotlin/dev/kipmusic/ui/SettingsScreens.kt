@@ -93,7 +93,7 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
 }
 
 @Composable
-fun worldName(world: World, s: Settings) = s.city?.let { LocalResources.current.getStringArray(R.array.cities)[it.ordinal] } ?: world.name
+fun worldName(world: World, s: Settings) = s.city?.let { LocalResources.current.getStringArray(R.array.cities)[it.ordinal] } ?: City.entries.find { it.zone == world.zone.id }?.let { LocalResources.current.getStringArray(R.array.cities)[it.ordinal] } ?: world.name
 
 @Composable
 fun ToggleRow(name: String, text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(
@@ -108,7 +108,13 @@ fun ToggleRow(name: String, text: String, on: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-private fun <T> UnitRow(name: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) = Row(
+private fun <T> UnitRow(name: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) = if (options.size > 2) Column(
+    Modifier.fillMaxWidth().clip(LocalRowShape.current).background(Kip.Card2).padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp),
+) {
+    // Three choices leave no room for the name beside them.
+    KipText(name, 17.sp, 600, maxLines = 2)
+    Segments(options, chosen, onChoose, Modifier.fillMaxWidth(), background = Kip.Card3)
+} else Row(
     Modifier.fillMaxWidth().heightIn(min = 66.dp).clip(LocalRowShape.current).background(Kip.Card2).padding(start = 18.dp, end = 14.dp, top = 7.dp, bottom = 7.dp),
     verticalAlignment = Alignment.CenterVertically,
 ) {

@@ -36,6 +36,9 @@ public class Look private constructor(private val picks: Map<Pick, Int>, private
     public fun with(pick: Pick, value: Int): Look = Look(if (value in pick.options) picks + (pick to value) else picks, dyes)
     public fun with(dye: Dye, rgb: Int): Look = Look(picks, dyes + (dye to (rgb and 0xFFFFFF)))
 
+    /** The character is drawn as the runner. Without a sex it is neutral. */
+    public fun of(sex: Sex): Look = with(Pick.Sex, when (sex) { Sex.Female -> 0; Sex.Male -> 1; Sex.Unsaid -> 2 })
+
     /** A pattern is only for plain tops, a wire only for headphones that can have one. */
     public fun allows(pick: Pick): Boolean = when (pick) {
         Pick.Pattern -> this[Pick.Top] in listOf(0, 1, 2, 4, 5)

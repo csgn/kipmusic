@@ -64,7 +64,7 @@
     <string name="back">Atrás</string>
     <string-array name="weathers"><item>Despejado</item><item>Nublado</item><item>Lluvia</item><item>Tormenta</item><item>Nieve</item><item>Niebla</item></string-array>
 
-    <string name="songs_on_phone">%d canciones, todas en el móvil</string>
+    <plurals name="songs_on_phone"><item quantity="one">%d canción, en el móvil</item><item quantity="other">%d canciones, todas en el móvil</item></plurals>
     <string name="add_music">Añadir música</string>
     <string name="library_empty">Aún no hay música. Pulsa Añadir música para elegir archivos del móvil.</string>
     <string name="options_for">Opciones: %s</string>
@@ -130,8 +130,8 @@
     <string name="start_without_music">Empezar sin música</string>
     <string name="start_run">Empezar a correr</string>
     <string name="cancel">Cancelar</string>
-    <string name="n_songs">%d canciones</string>
-    <string name="songs_minutes">%1$d canciones, %2$d min</string>
+    <plurals name="n_songs"><item quantity="one">%d canción</item><item quantity="other">%d canciones</item></plurals>
+    <plurals name="songs_minutes"><item quantity="one">%1$d canción, %2$d min</item><item quantity="other">%1$d canciones, %2$d min</item></plurals>
     <string name="home_screen">Pantalla de inicio</string>
     <string name="lock_screen">Bloquear pantalla</string>
     <string name="full_screen">Pantalla completa</string>
@@ -149,7 +149,7 @@
     <string name="goal_part">%d %% del objetivo</string>
     <string name="free_run_done">Carrera libre terminada</string>
     <string name="streak_n">Racha %d</string>
-    <string name="breaks_n">%1$d pausas, %2$s</string>
+    <plurals name="breaks_n"><item quantity="one">%1$d pausa, %2$s</item><item quantity="other">%1$d pausas, %2$s</item></plurals>
     <string name="new_medal">Nueva medalla: %s</string>
     <string name="open_memory">Abrir recuerdo</string>
     <string name="calories">Calorías</string>
@@ -157,7 +157,8 @@
     <string name="view_month">Mes</string>
     <string name="view_year">Año</string>
     <string name="previous">Anterior</string>
-    <string name="runs_distance">%1$d carreras, %2$s</string>
+    <string name="next">Siguiente</string>
+    <plurals name="runs_distance"><item quantity="one">%1$d carrera, %2$s</item><item quantity="other">%1$d carreras, %2$s</item></plurals>
     <string name="no_runs">Sin carreras</string>
     <string name="daily_goal_n">Objetivo diario %s</string>
     <string name="weekly_goal">Objetivo semanal</string>
@@ -179,8 +180,9 @@
     <string name="run_days_since">días de carrera desde el %s</string>
     <string name="streak_new">Una racha nueva empieza con la primera carrera</string>
     <string name="next_run_by">El descanso no rompe la racha. Próxima carrera antes del %s.</string>
-    <string name="max_rest">Puedes descansar hasta %d días seguidos.</string>
-    <string name="last_14_days">Últimos 14 días: %1$d carreras, %2$d descansos</string>
+    <plurals name="max_rest"><item quantity="one">Puedes descansar hasta %d día seguido.</item><item quantity="other">Puedes descansar hasta %d días seguidos.</item></plurals>
+    <string name="last_14_days">Últimos 14 días: %1$s, %2$s</string>
+    <plurals name="n_rests"><item quantity="one">%d descanso</item><item quantity="other">%d descansos</item></plurals>
     <string name="last_week_review">Resumen de la semana pasada</string>
     <string name="this_week_goals">Objetivos de esta semana</string>
     <string name="run_count">Número de carreras</string>
@@ -208,7 +210,7 @@
     <string name="recap_no_photos">Sin fotos la semana pasada</string>
     <string name="recap_songs">Lo más escuchado</string>
     <string name="recap_no_songs">Una semana sin música</string>
-    <string name="in_n_runs">en %d carreras</string>
+    <plurals name="in_n_runs"><item quantity="one">en %d carrera</item><item quantity="other">en %d carreras</item></plurals>
     <string name="recap_goal_done">Objetivo semanal cumplido</string>
     <string name="recap_goal_part">%d %% del objetivo</string>
     <string name="this_week_goal">Objetivo de esta semana</string>
@@ -220,8 +222,8 @@
     <string name="bottle">Botella</string>
     <string name="water_history">Hoy y últimos 7 días</string>
     <string name="water_added">Agua añadida</string>
-    <string name="every_n_hours">Cada %d horas</string>
-    <string name="reminder_off">Recordatorio apagado</string>
+    <plurals name="every_n_hours"><item quantity="one">Cada %d hora</item><item quantity="other">Cada %d horas</item></plurals>
+    <string name="reminder_off">Sin recordatorio</string>
     <string name="reminder">Recordatorio</string>
     <string name="remind">Recordar</string>
     <string name="after_run_too">También después de correr</string>
@@ -229,7 +231,7 @@
     <string name="from_time">Desde</string>
     <string name="until_time">Hasta</string>
     <string name="daily_goal">Objetivo diario</string>
-    <string name="reminders_a_day">%d recordatorios al día, para al llegar al objetivo.</string>
+    <plurals name="reminders_a_day"><item quantity="one">%d recordatorio al día, para al llegar al objetivo.</item><item quantity="other">%d recordatorios al día, para al llegar al objetivo.</item></plurals>
     <string name="no_reminders">Sin recordatorios.</string>
     <string name="notifications_blocked">Las notificaciones están bloqueadas. No llegarán recordatorios.</string>
     <string name="allow">Permitir</string>
@@ -271,7 +273,7 @@
     <string name="name_label">Nombre</string>
     <string name="color">Color</string>
     <string name="create">Crear</string>
-    <string name="songs_match">%1$d canciones coinciden, %2$d min</string>
+    <plurals name="songs_match"><item quantity="one">%1$d canción coincide, %2$d min</item><item quantity="other">%1$d canciones coinciden, %2$d min</item></plurals>
     <string name="no_tags">Primero añade una etiqueta a una canción.</string>
     <string name="delete_album">Eliminar álbum</string>
     <string name="delete_mood">Eliminar modo</string>
@@ -289,7 +291,8 @@
     <string name="error_removed">No se descargó. El vídeo es privado o ya no existe.</string>
     <string name="error_outdated">No se descargó. Se actualizó el descargador y falló. Prueba más tarde.</string>
     <string name="remove_from_list">Quitar de la lista: %s</string>
-    <string name="memories_runs">%1$d recuerdos, %2$d carreras</string>
+    <plurals name="n_memories"><item quantity="one">%d recuerdo</item><item quantity="other">%d recuerdos</item></plurals>
+    <plurals name="n_runs"><item quantity="one">%d carrera</item><item quantity="other">%d carreras</item></plurals>
     <string name="capture">Capturar</string>
     <string name="photo">Foto</string>
     <string name="video">Vídeo</string>
@@ -307,7 +310,7 @@
     <string name="play_video">Reproducir vídeo</string>
     <string name="pause_video">Pausar vídeo</string>
     <string name="add_photo">Añadir foto</string>
-    <string name="breaks_time">%1$d pausas, %2$s</string>
+    <plurals name="breaks_time"><item quantity="one">%1$d pausa, %2$s</item><item quantity="other">%1$d pausas, %2$s</item></plurals>
     <string name="no_breaks">Sin pausas</string>
     <string name="played_songs">Escuchado</string>
     <string name="note">Nota</string>
@@ -335,8 +338,8 @@
     <string name="camera_failed">La cámara no se abrió. Quizá la usa otra app.</string>
     <string name="capture_failed">No se guardó. Quizá no quede espacio.</string>
     <string name="stop_while_shooting">Es más seguro parar para capturar.</string>
-    <string name="episodes_time">%1$d episodios, %2$s</string>
-    <string name="n_episodes">%d episodios</string>
+    <plurals name="episodes_time"><item quantity="one">%1$d episodio, %2$s</item><item quantity="other">%1$d episodios, %2$s</item></plurals>
+    <plurals name="n_episodes"><item quantity="one">%d episodio</item><item quantity="other">%d episodios</item></plurals>
     <string name="new_podcast">Nuevo podcast</string>
     <string name="latest_episodes">Últimos episodios</string>
     <string name="podcast_empty">Aún no hay episodios. Graba uno con el botón del micrófono al correr.</string>
@@ -370,7 +373,7 @@
     <string name="corners">Esquinas</string>
     <string name="photo_or_video">Hacer foto o vídeo</string>
     <string name="edit_scene">Elegir lugar, tiempo y hora: %s</string>
-    <string name="countdown">La carrera empieza en %d segundos</string>
+    <plurals name="countdown"><item quantity="one">La carrera empieza en %d segundo</item><item quantity="other">La carrera empieza en %d segundos</item></plurals>
     <string name="percent">%d %%</string>
     <string name="speed_note">En la carrera la velocidad se mide sola. Aquí es solo una prueba.</string>
     <string name="unfinished_intro">%1$s, %2$s. Puedes seguir la carrera o guardarla así.</string>
@@ -461,7 +464,7 @@
     <string name="body">Altura, peso, calorías</string>
     <string name="height">Altura</string>
     <string name="age">Edad</string>
-    <string name="sex_for_kcal">Sexo (para las calorías)</string>
+    <string name="sex">Sexo</string>
     <string name="female">Mujer</string>
     <string name="male">Hombre</string>
     <string name="unsaid">Sin decir</string>
@@ -483,11 +486,10 @@
     <string name="change_trail">Cambiar la ruta</string>
     <string name="own_look">Colores propios</string>
 
-    <string-array name="modes"><item>Cuerpo</item><item>Medidas</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
+    <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>
     <string-array name="skin"><item>Piel</item></string-array>
     <string-array name="place_weather_time"><item>Lugar</item><item>Tiempo</item><item>Hora</item></string-array>
-    <string-array name="o_Sex"><item>Mujer</item><item>Hombre</item><item>Neutro</item></string-array>
     <string-array name="o_Hair"><item>Sin pelo</item><item>Corto</item><item>Melena</item><item>Largo</item><item>Coleta</item><item>Trenzas</item><item>Moño</item><item>Afro</item></string-array>
     <string-array name="o_Beard"><item>Sin barba</item><item>Corta</item><item>Larga</item><item>Bigote</item></string-array>
     <string-array name="o_Top"><item>Camiseta</item><item>Holgada</item><item>Polo</item><item>Tirantes</item><item>Top corto</item><item>Manga larga</item><item>Cremallera</item><item>Sudadera</item><item>Chaleco</item><item>Impermeable</item></string-array>

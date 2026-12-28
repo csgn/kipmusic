@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -92,14 +93,12 @@ private fun Mover(title: String, text: String, next: Boolean, onMove: (Long) -> 
         KipText(title, 19.sp, 700)
         KipText(text, 14.sp, color = Kip.Dim)
     }
-    Box(Modifier.size(44.dp).clip(CircleShape).clickable(next) { onMove(1) }.clearAndSetSemantics {}, Alignment.Center) {
-        Glyph(KipIcons.Forward, 26.dp, if (next) Color.White else Kip.Edge)
-    }
+    IconKey(KipIcons.Forward, stringResource(R.string.next), { onMove(1) }, enabled = next)
 }
 
 @Composable
 fun runsText(count: Int, meters: Double): String =
-    if (count == 0) stringResource(R.string.no_runs) else stringResource(R.string.runs_distance, count, LocalFmt.current.distanceUnit(meters))
+    if (count == 0) stringResource(R.string.no_runs) else counted(R.plurals.runs_distance, count, LocalFmt.current.distanceUnit(meters))
 
 @Composable
 private fun WeekView(runs: List<Run>, day: LocalDate, onPick: (LocalDate) -> Unit, onGoals: () -> Unit) {
@@ -340,6 +339,9 @@ fun RunThumb(run: Run?, media: Media?, modifier: Modifier) {
 
 /** The selection icons are drawn on a 48 unit square. */
 const val ICON_BOX = 48f
+
+/** A thin edge, so a dark photo stands out from the black ground. */
+fun Modifier.photoEdge(shape: Shape) = border(1.5.dp, Color.White.copy(alpha = .32f), shape)
 
 @Composable
 fun MediaImage(media: Media, modifier: Modifier, scale: ContentScale = ContentScale.Crop) =

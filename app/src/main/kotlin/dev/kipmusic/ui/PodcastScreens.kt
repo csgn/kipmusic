@@ -61,7 +61,7 @@ fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, o
         Page(gap = 6.dp) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 KipText(stringResource(R.string.podcast), 34.sp, 700, modifier = Modifier.semantics { heading() })
-                if (episodes.isNotEmpty()) KipText(stringResource(R.string.episodes_time, episodes.size, fmt.duration(episodes.sumOf { it.durationSec })), 15.sp, color = Kip.Dim)
+                if (episodes.isNotEmpty()) KipText(counted(R.plurals.episodes_time, episodes.size, fmt.duration(episodes.sumOf { it.durationSec })), 15.sp, color = Kip.Dim)
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
                 shows.forEach { show ->
@@ -72,7 +72,7 @@ fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, o
                     ) {
                         ShowArt(show.color, 128.dp, 24.dp, if (on) Color.White else null)
                         KipText(show.name, 15.sp, 600, maxLines = 2, modifier = Modifier.padding(horizontal = 2.dp))
-                        KipText(stringResource(R.string.n_episodes, episodes.count { it.showId == show.id }), 14.sp, color = Kip.Dim, modifier = Modifier.padding(horizontal = 2.dp))
+                        KipText(counted(R.plurals.n_episodes, episodes.count { it.showId == show.id }), 14.sp, color = Kip.Dim, modifier = Modifier.padding(horizontal = 2.dp))
                     }
                 }
                 Column(
