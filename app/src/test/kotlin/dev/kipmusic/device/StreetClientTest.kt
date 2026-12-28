@@ -41,6 +41,14 @@ class StreetClientTest {
     }
 
     @Test
+    fun `the first question does not wait`() = runTest {
+        // The clock of a phone counts from its last start, it never stands at zero.
+        val way = StreetClient(clockMs = { 86_400_000 + currentTime }) { answer() }.between(from, to)
+        assertEquals(3, way?.size)
+        assertEquals(0, currentTime)
+    }
+
+    @Test
     fun `the service is asked at most once a second`() = runTest {
         val at = mutableListOf<Long>()
         val client = StreetClient(clockMs = { currentTime }) { at += currentTime; answer() }

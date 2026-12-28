@@ -1,5 +1,15 @@
 package dev.kipmusic
 
+import dev.kipmusic.device.OPEN_WATER
+import dev.kipmusic.device.EXTRA_OPEN
+import org.robolectric.Robolectric
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.test.platform.app.InstrumentationRegistry
+import android.view.WindowManager
+import android.provider.Settings
+import android.content.Intent
+import android.app.role.RoleManager
+import android.app.KeyguardManager
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import android.Manifest
@@ -137,6 +147,75 @@ class MainActivityTest {
     private fun addSongs(count: Int) {
         runBlocking { repeat(count) { testContext.graph.songs.add(song("s$it", "Song %03d".format(it))) } }
         see("Song 000")
+    }
+
+    /** The phone agreed that kipmusic is its home screen. */
+    private fun asHome(locked: Boolean = false) {
+        val roles = shadowOf(testContext.getSystemService(RoleManager::class.java))
+        roles.addAvailableRole(RoleManager.ROLE_HOME)
+        testContext.graph.home.ask()
+        roles.addHeldRole(RoleManager.ROLE_HOME)
+        shadowOf(testContext.getSystemService(KeyguardManager::class.java)).setIsDeviceLocked(locked)
+        testContext.graph.home.answered()
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `the home screen of the phone stays lit and asks before it goes`() {
+        val lit = { rule.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0 }
+        assertTrue(!lit())
+        rule.onNodeWithText("Apps").assertDoesNotExist()
+        asHome()
+        assertTrue(lit())
+        see("Apps")
+        rule.shot("HomeApps")
+        back()
+        see("Turn off home screen mode?")
+        rule.shot("LeaveHome")
+        click("Keep it on")
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Turn off home screen mode?").fetchSemanticsNodes().isEmpty() }
+        assertTrue(testContext.graph.home.on.value && !rule.activity.isFinishing)
+        back()
+        click("Turn it off")
+        rule.waitUntil(8_000) { !testContext.graph.home.on.value }
+        rule.waitForIdle()
+        assertTrue(!lit())
+        // The phone offers its other home screens.
+        assertEquals(Settings.ACTION_HOME_SETTINGS, shadowOf(testContext as Application).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `the home key leads back to the first page`() {
+        asHome()
+        openMusic()
+        rule.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(rule.activity, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) }
+        home()
+    }
+
+    @Test
+    fun `a notification opens the home screen of the phone and no second app`() {
+        asHome()
+        val second = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra(EXTRA_OPEN, OPEN_WATER)).create().get()
+        assertTrue(second.isFinishing)
+        val door = shadowOf(second).nextStartedActivity
+        assertTrue(door.hasCategory(Intent.CATEGORY_HOME))
+        rule.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(rule.activity, door) }
+        see("Glass")
+    }
+
+    @Test
+    fun `private pages wait for the lock of the phone`() {
+        asHome(locked = true)
+        openMusic()
+        label("Home screen").performClick()
+        app("Gallery")
+        see("Phone locked")
+        rule.waitForIdle()
+        rule.shot("PhoneLocked")
+        rule.onNodeWithText("Unlock").assertIsDisplayed()
+        shadowOf(testContext.getSystemService(KeyguardManager::class.java)).setIsDeviceLocked(false)
+        rule.runOnUiThread { testContext.graph.home.refresh() }
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Phone locked").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test

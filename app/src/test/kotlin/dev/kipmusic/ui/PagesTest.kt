@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import dev.kipmusic.core.Trail
@@ -260,6 +261,21 @@ class PagesTest : ScreenTestBase() {
         click("Route")
         rule.onNodeWithText("2.14").assertIsDisplayed()
         assertEquals(2, said.size)
+    }
+
+    @Test
+    fun `the apps of the phone are found and opened`() {
+        fun app(name: String) = PhoneApp(name, android.content.ComponentName("some.app", name))
+        val red = ImageBitmap(8, 8).also { androidx.compose.ui.graphics.Canvas(it).drawRect(0f, 0f, 8f, 8f, androidx.compose.ui.graphics.Paint().apply { color = Color.Red }) }
+        phone { AppsScreen(listOf(app("Calendar"), app("Camera"), app("Messages")), { red }, {}) { said += it.name } }
+        rule.shot("Apps")
+        label("Find an app").performTextInput("me")
+        rule.onNodeWithText("Calendar").assertDoesNotExist()
+        rule.onNodeWithText("Camera").assertIsDisplayed()
+        click("Messages")
+        assertEquals(listOf("Messages"), said)
+        label("Find an app").performTextInput("xyz")
+        rule.onNodeWithText("There is no app with this name.").assertIsDisplayed()
     }
 
     @Test

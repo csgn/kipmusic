@@ -51,6 +51,7 @@ import kotlin.math.min
 import kotlin.test.assertTrue
 
 private const val ZONE = "Europe/Istanbul"
+private val PhoneApps = listOf("Calculator", "Calendar", "Camera", "Clock", "Contacts", "Files", "Messages", "Phone", "Photos", "Authenticator", "Weather").map { PhoneApp(it, android.content.ComponentName("some.app", it)) }
 private val Paper: MapView = { _, _, _ -> Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
 
 /** Titles of the user as long as they like. */
@@ -166,6 +167,11 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Water", bleed = true) { WaterScreen(water, true, { 9 }, {}, {}, {}, {}) },
         Case("WaterEmpty", bleed = true) { WaterScreen(emptyList(), false, { 9 }, {}, {}, {}, {}) },
         Case("Settings") { SettingsScreen(true, world, {}, {}) },
+        Case("SettingsHome") { SettingsScreen(true, world, {}, {}, isHome = true) },
+        Case("HomeApps", bare = true) { HomeScreen(5, sky, HERE, now, week, player, { _, _ -> }, {}, isHome = true) },
+        Case("Apps") { AppsScreen(PhoneApps, { null }, {}) {} },
+        Case("LeaveHome", bare = true) { LeaveHomeSheet({}) {} },
+        Case("Locked") { LockedScreen({}) {} },
         Case("Units") { UnitsScreen({}, {}) },
         Case("Time") { TimeScreen(world, Instant.ofEpochSecond(utc(28, 18)), false, {}, {}, {}) },
         Case("Language") { LanguageScreen({}, {}) },

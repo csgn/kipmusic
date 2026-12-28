@@ -1,5 +1,12 @@
 package dev.kipmusic.ui
 
+import androidx.core.graphics.drawable.toBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.activity.compose.LocalActivity
+import android.content.ComponentName
+import android.app.Activity
+import android.app.KeyguardManager
 import androidx.compose.ui.res.stringResource
 import dev.kipmusic.graph
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +35,7 @@ import androidx.core.location.LocationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.kipmusic.Graph
 import dev.kipmusic.R
+import dev.kipmusic.device.HomeMode
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.data.Media
 import dev.kipmusic.data.Run
@@ -49,6 +57,12 @@ class Tools(private val context: Context) {
     internal var ask: (Array<String>) -> Unit = {}
     internal var after: ((Boolean) -> Unit)? = null
     var pickSongs: () -> Unit = {}
+
+    /** Asks the phone to make kipmusic its home screen. */
+    var askHome: () -> Unit = {}
+
+    /** Asks for the lock of the phone, then goes on. */
+    var unlock: (then: () -> Unit) -> Unit = { it() }
     var writeBackup: () -> Unit = {}
     var readBackup: () -> Unit = {}
     var backup by mutableStateOf(BackupState.Idle)
@@ -105,11 +119,40 @@ class Tools(private val context: Context) {
         context.packageManager.getLaunchIntentForPackage(wanted)?.let { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     }
 
+    /** Everything on the phone that can be opened, by name. */
+    suspend fun phoneApps(order: java.util.Locale): List<PhoneApp> = withContext(Dispatchers.Default) {
+        val all = context.packageManager
+        val names = java.text.Collator.getInstance(order)
+        all.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0).map { it.activityInfo }
+            .filter { it.packageName != context.packageName }.map { PhoneApp(it.loadLabel(all).toString(), ComponentName(it.packageName, it.name)) }
+            .distinctBy { it.at }.sortedWith { a, b -> names.compare(a.name, b.name) }
+    }
+
+    suspend fun iconOf(app: PhoneApp): ImageBitmap? = withContext(Dispatchers.Default) {
+        runCatching { context.packageManager.getActivityIcon(app.at).toBitmap(ICON_PX, ICON_PX).asImageBitmap() }.getOrNull()
+    }
+
+    fun open(app: PhoneApp) {
+        val start = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(app.at)
+        runCatching { context.startActivity(start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)) }
+    }
+
+    /** Leaves the home screen to another app, which is chosen on the page of the phone. */
+    fun leaveHome() {
+        context.graph.home.leave()
+        runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
     fun openSettings() {
         val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
         runCatching { context.startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 }
+
+/** An app of the phone and the screen it opens with. */
+data class PhoneApp(val name: String, val at: ComponentName)
+
+private const val ICON_PX = 144
 
 @Composable
 fun rememberTools(graph: Graph): Tools {
@@ -126,6 +169,37 @@ fun rememberTools(graph: Graph): Tools {
     }
     val read = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) graph.scope.launch { read(context, uri, tools) }
+    }
+    val activity = LocalActivity.current
+    val homeAsked = remember { longArrayOf(0) }
+    val again = remember { arrayOf({}) }
+    val home = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        // A refusal without any question means the phone will not ask again. The choice is still open in its settings.
+        if (it.resultCode != Activity.RESULT_OK && SystemClock.elapsedRealtime() - homeAsked[0] < 400) {
+            homeAsked[0] = 0
+            return@rememberLauncherForActivityResult again[0]()
+        }
+        graph.home.answered()
+        // The phone keeps its home screen apart from the other apps, so the app moves there.
+        if (graph.home.on.value && activity != null) {
+            activity.startActivity(HomeMode.door())
+            activity.finishAndRemoveTask()
+        }
+    }
+    fun ask(question: Intent) { runCatching { home.launch(question) }.onFailure { graph.home.leave() } }
+    again[0] = { ask(Intent(Settings.ACTION_HOME_SETTINGS)) }
+    tools.askHome = {
+        homeAsked[0] = SystemClock.elapsedRealtime()
+        graph.home.ask()?.let(::ask)
+    }
+    tools.unlock = { then ->
+        if (!graph.home.locked.value || activity == null) then()
+        else activity.getSystemService(KeyguardManager::class.java).requestDismissKeyguard(activity, object : KeyguardManager.KeyguardDismissCallback() {
+            override fun onDismissSucceeded() {
+                graph.home.refresh()
+                then()
+            }
+        })
     }
     tools.ask = { permissions.launch(it) }
     tools.pickSongs = { songs.launch(arrayOf("audio/*", "application/ogg")) }

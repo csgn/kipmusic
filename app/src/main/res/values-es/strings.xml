@@ -487,6 +487,20 @@
     <string name="group_look">Apariencia</string>
     <string name="group_region">Idioma y región</string>
     <string name="group_data">Datos</string>
+    <string name="all_apps">Apps</string>
+    <string name="find_app">Buscar una app</string>
+    <string name="no_app">No hay ninguna app con ese nombre.</string>
+    <string name="group_phone">Móvil</string>
+    <string name="home_mode">Modo pantalla de inicio</string>
+    <string name="home_mode_on">La pantalla no se apaga y se ve con el bloqueo</string>
+    <string name="home_mode_off">El botón de inicio abre la pantalla del móvil</string>
+    <string name="leave_home">¿Salir del modo de inicio?</string>
+    <string name="leave_home_text">kipmusic es ahora la pantalla de inicio. Al salir se elige otra en la página que se abre.</string>
+    <string name="stay_home">Seguir en el modo</string>
+    <string name="leave_home_key">Salir del modo</string>
+    <string name="phone_locked">Móvil bloqueado</string>
+    <string name="phone_locked_text">Esta página muestra datos personales. Desbloquea el móvil para verla.</string>
+    <string name="unlock_phone">Desbloquear</string>
     <string name="change_trail">Cambiar la ruta</string>
     <string name="own_look">Colores propios</string>
 

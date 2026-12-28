@@ -20,7 +20,7 @@ private const val AGENT = "runners-route-planner/1.0 (Android)"
 /** Ways along streets and paths for walkers, from the free OpenStreetMap service of FOSSGIS. Only the two places are sent. */
 class StreetClient(private val clockMs: () -> Long = SystemClock::elapsedRealtime, private val get: suspend (String) -> String = { download(it, AGENT) }) {
     private val turn = Mutex()
-    private var free = Long.MIN_VALUE
+    private var free = 0L
 
     /** `null` when no street joins the places or the service does not answer. */
     suspend fun between(from: Pair<Double, Double>, to: Pair<Double, Double>): List<Pair<Double, Double>>? = turn.withLock {

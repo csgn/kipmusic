@@ -31,6 +31,7 @@ import dev.kipmusic.data.SongRepository
 import dev.kipmusic.data.WaterRepository
 import dev.kipmusic.data.utcNow
 import dev.kipmusic.device.EpisodePlayer
+import dev.kipmusic.device.HomeMode
 import dev.kipmusic.device.ImportItem
 import dev.kipmusic.device.Importer
 import dev.kipmusic.device.Microphone
@@ -125,6 +126,7 @@ class Graph(private val context: Context) {
     val nowPlaying = MutableStateFlow(NowPlaying())
     val surroundings = Surroundings(store.settings, scope, WeatherClient(), context::lastPlace, context::placeName)
     val streets = StreetClient()
+    val home = HomeMode(context)
     val runs = RunRepository(db.runs(), scope)
     val run = RunRecorder(db.runs(), scope, SystemClock::elapsedRealtime, ::utcNow) { store.settings.first().weightKg }
     val media = MediaRepository(db.media(), context.filesDir, scope)

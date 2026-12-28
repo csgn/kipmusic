@@ -487,6 +487,20 @@
     <string name="group_look">Görünüm</string>
     <string name="group_region">Dil ve bölge</string>
     <string name="group_data">Veriler</string>
+    <string name="all_apps">Uygulamalar</string>
+    <string name="find_app">Uygulama ara</string>
+    <string name="no_app">Bu adda uygulama yok.</string>
+    <string name="group_phone">Telefon</string>
+    <string name="home_mode">Ana ekran modu</string>
+    <string name="home_mode_on">Ekran kapanmaz, kilitte de kipmusic görünür</string>
+    <string name="home_mode_off">Ana ekran tuşu telefonun kendi ekranını açar</string>
+    <string name="leave_home">Ana ekran modu kapatılsın mı?</string>
+    <string name="leave_home_text">Telefonun ana ekranı şu an kipmusic. Kapatılınca açılan sayfada başka bir ana ekran seçilir.</string>
+    <string name="stay_home">Modda kal</string>
+    <string name="leave_home_key">Modu kapat</string>
+    <string name="phone_locked">Telefon kilitli</string>
+    <string name="phone_locked_text">Bu sayfa kişisel bilgi gösterir. Açmak için telefonun kilidi açılır.</string>
+    <string name="unlock_phone">Kilidi aç</string>
     <string name="change_trail">Rotayı değiştir</string>
     <string name="own_look">Kendi renklerin</string>
 

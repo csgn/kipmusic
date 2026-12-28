@@ -84,6 +84,7 @@ private enum class App(val screen: Screen, @StringRes val label: Int, val art: S
     Character(Screen.Wardrobe, R.string.character, "app-character"),
     Settings(Screen.Settings, R.string.settings, "app-settings"),
     About(Screen.About, R.string.about, "app-about"),
+    Apps(Screen.Apps, R.string.all_apps, "app-apps"),
 }
 
 /** Weather text: `18° Clear`. `null` when unknown. */
@@ -93,7 +94,7 @@ fun skyText(sky: Sky?): String? = sky?.let { "${LocalFmt.current.units.temperatu
 /** [onOpen] gets the screen to open and the point it grows from. */
 @Composable
 fun HomeScreen(
-    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, onOpen: (Screen, Offset?) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null,
+    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, onOpen: (Screen, Offset?) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, isHome: Boolean = false,
 ) {
     val fmt = LocalFmt.current
     Column(
@@ -132,7 +133,8 @@ fun HomeScreen(
         NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle)
         // The return key takes room during a run, the icons move up to stay whole.
         Column(Modifier.padding(top = if (run != null) 4.dp else 12.dp), Arrangement.spacedBy(10.dp)) {
-            App.entries.chunked(4).forEach { line ->
+            // The other apps are opened from here only while there is no other home screen.
+            App.entries.filter { isHome || it != App.Apps }.chunked(4).forEach { line ->
                 Row(Modifier.fillMaxWidth()) {
                     line.forEach { app -> AppIcon(app, Modifier.weight(1f)) { onOpen(app.screen, it) } }
                     repeat(4 - line.size) { Box(Modifier.weight(1f)) }
@@ -298,5 +300,5 @@ private fun AppIcon(app: App, modifier: Modifier, onOpen: (Offset) -> Unit) {
 private val AppColors = mapOf(
     "app-run" to Color(0xFFFF7A59), "app-music" to Color(0xFF8B5CD6), "app-player" to Color(0xFF1D3B73), "app-calendar" to Color.White,
     "app-gallery" to Color(0xFF2FA39A), "app-medals" to YellowBright, "app-podcast" to Color(0xFFE5484D), "app-water" to Color(0xFF9FD5F5),
-    "app-character" to Color(0xFFF28AB2), "app-settings" to Color(0xFF5B616C), "app-about" to Color(0xFF3E63DD),
+    "app-character" to Color(0xFFF28AB2), "app-settings" to Color(0xFF5B616C), "app-about" to Color(0xFF3E63DD), "app-apps" to Color(0xFF343B4A),
 )

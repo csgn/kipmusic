@@ -95,6 +95,7 @@ fun Page(
     val shows by graph.podcasts.shows.collectAsStateWithLifecycle(emptyList())
     val episodes by graph.podcasts.episodes.collectAsStateWithLifecycle(null)
     val world by graph.surroundings.world.collectAsStateWithLifecycle()
+    val isHome by graph.home.on.collectAsStateWithLifecycle()
     val back: () -> Unit = { stack.back() }
     val change: ((Settings) -> Settings) -> Unit = { graph.scope.launch { graph.store.change(it) } }
     val allRuns = runs.orEmpty()
@@ -116,6 +117,7 @@ fun Page(
                     if (screen == Screen.Setup && run != null) stack.openOnly(Screen.Run) else open(screen)
                 }, keys::toggle, if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null,
                 (settings.body.dayKcal + allRuns.filter { it.day == fmt.today }.sumOf { it.kcal }).takeIf { fmt.now.hour >= DAY_REPORT_HOUR && settings.seenDay != fmt.today.toString() },
+                isHome,
             )
             Popup(settings.reviewNews(facts, lastWeek) && run == null && route.screen == Screen.Home && LocalBooted.current) {
                 val told = { change { it.copy(toldWeek = lastWeek.toString()) } }
@@ -212,7 +214,12 @@ fun Page(
                 { goal -> change { it.copy(waterGoal = goal) } },
             ) { if (android.os.Build.VERSION.SDK_INT >= 33) tools.requestOrSettings(Manifest.permission.POST_NOTIFICATIONS) else tools.openSettings() }
         }
-        Screen.Settings -> SettingsScreen(LocalAnimated.current, world, change) { open(it) }
+        Screen.Settings -> SettingsScreen(LocalAnimated.current, world, change, { open(it) }, isHome) { if (it) tools.askHome() else tools.leaveHome() }
+        Screen.Apps -> {
+            // An app may have come or gone meanwhile.
+            val apps by produceState<List<PhoneApp>?>(null, tools.seen) { value = tools.phoneApps(fmt.locale) }
+            AppsScreen(apps, tools::iconOf, back, tools::open)
+        }
         Screen.Units -> UnitsScreen(change, back)
         Screen.Time -> TimeScreen(
             world, Instant.now(), tools.located,

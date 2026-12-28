@@ -6,8 +6,11 @@ import androidx.compose.runtime.saveable.listSaver
 
 enum class Screen {
     Home, Setup, Run, Summary, Library, Album, Mood, Player, Add, Headset, Calendar, Medals, WeekStory, Water, Settings, Units, Time, Language,
-    Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe, About, Collage, Trail, Day,
+    Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe, About, Collage, Trail, Day, Apps,
 }
+
+/** What is seen over the lock screen of the phone. Everything else shows pictures, places or settings and waits until the phone is unlocked. */
+val OverLock = setOf(Screen.Home, Screen.Run, Screen.Setup, Screen.Summary, Screen.Library, Screen.Album, Screen.Mood, Screen.Player, Screen.Water)
 
 /** The open screen and the record it shows. [id] is 0 for a screen that needs no record. */
 data class Route(val screen: Screen, val id: Long = 0)

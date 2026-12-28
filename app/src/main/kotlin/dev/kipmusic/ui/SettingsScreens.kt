@@ -54,7 +54,7 @@ fun languageName(code: String): String {
 private val LanguageNames = Settings.Languages.associateWith(::languageName)
 
 @Composable
-fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Settings) -> Unit, onOpen: (Screen) -> Unit) {
+fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Settings) -> Unit, onOpen: (Screen) -> Unit, isHome: Boolean = false, onHome: (Boolean) -> Unit = {}) {
     val s = LocalFmt.current.settings
     Page {
         Title(stringResource(R.string.settings))
@@ -85,6 +85,9 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
             LinkRow(stringResource(R.string.language), if (s.language.isEmpty()) "${stringResource(R.string.phone_language)}, $language" else language.orEmpty(), { onOpen(Screen.Language) })
             LinkRow(stringResource(R.string.time_place), "${worldName(world, s)}, ${stringResource(if (s.h12) R.string.clock_12 else R.string.clock_24)}", { onOpen(Screen.Time) })
             LinkRow(stringResource(R.string.units), listOf(if (s.mile) "mi" else "km", if (s.fahrenheit) "°F" else "°C", if (s.pound) "lb" else "kg").joinToString(), { onOpen(Screen.Units) })
+        }
+        Group(stringResource(R.string.group_phone)) {
+            ToggleRow(stringResource(R.string.home_mode), stringResource(if (isHome) R.string.home_mode_on else R.string.home_mode_off), isHome, onHome)
         }
         Group(stringResource(R.string.group_data)) {
             LinkRow(stringResource(R.string.backup), stringResource(R.string.backup_sub), { onOpen(Screen.Backup) })

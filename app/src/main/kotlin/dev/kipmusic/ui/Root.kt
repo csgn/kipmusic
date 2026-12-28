@@ -84,6 +84,9 @@ sealed interface Asked {
     data object Water : Asked
     data object Day : Asked
 
+    /** The home key of the phone. */
+    data object Home : Asked
+
     /** Text shared from another app. */
     data class Add(val text: String) : Asked
 }
@@ -199,6 +202,8 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             Asked.Run -> if (run != null) stack.openOnly(Screen.Run)
             Asked.Water -> stack.openOnly(Screen.Water)
             Asked.Day -> stack.openOnly(Screen.Day)
+            // A run is not left by it.
+            Asked.Home -> if (run == null && starting == null) stack.open(Screen.Home)
             is Asked.Add -> { shared = asked.text; stack.open(Screen.Add) }
         }
         onAsked()
@@ -239,12 +244,16 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             starting = null
         }
     }
-    BackHandler(stack.current.screen != Screen.Home || starting != null) {
+    val isHome by graph.home.on.collectAsStateWithLifecycle()
+    val locked by graph.home.locked.collectAsStateWithLifecycle()
+    var leaving by remember { mutableStateOf(false) }
+    BackHandler(stack.current.screen != Screen.Home || starting != null || isHome) {
         when {
             starting != null -> starting = null
             outside && mode == RunMode.Locked -> Unit
             outside && mode == RunMode.Full -> mode = RunMode.Normal
-            else -> stack.back()
+            // There is nothing behind the home screen of the phone.
+            else -> if (!stack.back()) leaving = true
         }
     }
 
@@ -272,7 +281,11 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                     val screen = framed.screen
                     PhoneFrame(if (screen in Bare) null else ({ stack.open(Screen.Home) }), bleed = screen == Screen.Water) {
                         Apps(framed) { route, onOpen ->
-                            Page(route, graph, settings, tools, stack, run, sky, weather, shared, onOpen, does) { starting = it }
+                            if (locked && route.screen !in OverLock) LockedScreen({ stack.back() }) { tools.unlock {} }
+                            else Page(route, graph, settings, tools, stack, run, sky, weather, shared, onOpen, does) { starting = it }
+                        }
+                        Popup(leaving && isHome) {
+                            LeaveHomeSheet({ leaving = false }) { tools.unlock { leaving = false; tools.leaveHome() } }
                         }
                         Popup(unfinished) { old ->
                             Unfinished(old, { unfinished = null; does.carryOn(old) }) { unfinished = null; does.save(old) }

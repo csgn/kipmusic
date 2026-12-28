@@ -487,6 +487,20 @@
     <string name="group_look">Darstellung</string>
     <string name="group_region">Sprache und Region</string>
     <string name="group_data">Daten</string>
+    <string name="all_apps">Apps</string>
+    <string name="find_app">App suchen</string>
+    <string name="no_app">Keine App mit diesem Namen.</string>
+    <string name="group_phone">Handy</string>
+    <string name="home_mode">Startbildschirm-Modus</string>
+    <string name="home_mode_on">Der Bildschirm bleibt an, kipmusic auch über der Sperre</string>
+    <string name="home_mode_off">Die Home-Taste öffnet den Bildschirm des Handys</string>
+    <string name="leave_home">Startbildschirm-Modus beenden?</string>
+    <string name="leave_home_text">kipmusic ist jetzt der Startbildschirm. Danach wird auf der nächsten Seite ein anderer gewählt.</string>
+    <string name="stay_home">Anlassen</string>
+    <string name="leave_home_key">Beenden</string>
+    <string name="phone_locked">Handy gesperrt</string>
+    <string name="phone_locked_text">Diese Seite zeigt Persönliches. Dafür das Handy entsperren.</string>
+    <string name="unlock_phone">Entsperren</string>
     <string name="change_trail">Route ändern</string>
     <string name="own_look">Eigene Farben</string>
 

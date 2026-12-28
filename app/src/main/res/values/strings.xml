@@ -488,6 +488,20 @@
     <string name="group_look">Appearance</string>
     <string name="group_region">Language and region</string>
     <string name="group_data">Data</string>
+    <string name="all_apps">Apps</string>
+    <string name="find_app">Find an app</string>
+    <string name="no_app">There is no app with this name.</string>
+    <string name="group_phone">Phone</string>
+    <string name="home_mode">Home screen mode</string>
+    <string name="home_mode_on">The screen stays on, kipmusic is seen over the lock</string>
+    <string name="home_mode_off">The home key opens the phone\'s own screen</string>
+    <string name="leave_home">Turn off home screen mode?</string>
+    <string name="leave_home_text">kipmusic is the home screen of the phone now. When it is turned off, another home screen is chosen on the page that opens.</string>
+    <string name="stay_home">Keep it on</string>
+    <string name="leave_home_key">Turn it off</string>
+    <string name="phone_locked">Phone locked</string>
+    <string name="phone_locked_text">This page shows personal things. Unlock the phone to see it.</string>
+    <string name="unlock_phone">Unlock</string>
     <string name="change_trail">Change route</string>
     <string name="own_look">Own colors</string>
 
