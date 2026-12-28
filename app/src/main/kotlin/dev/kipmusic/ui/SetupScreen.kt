@@ -75,7 +75,7 @@ fun SetupScreen(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp),
         ) {
             Title(stringResource(R.string.new_run), size = 32.sp) {
-                Pill(weather, onScene, background = Kip.Card2, size = 16.sp, weight = 600)
+                WeatherKey(weather, 52.dp, CircleShape, onScene)
             }
             Heading(stringResource(R.string.goal))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {

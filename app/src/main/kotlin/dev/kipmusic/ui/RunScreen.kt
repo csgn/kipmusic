@@ -1,7 +1,7 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.graphics.Shape
 import kotlin.math.PI
-import androidx.compose.ui.zIndex
 import dev.kipmusic.ui.scene.Part
 import kotlin.math.sin
 import androidx.compose.animation.core.withInfiniteAnimationFrameMillis
@@ -224,13 +224,8 @@ private fun RunOverlay(
         }
     }
     val side = top + 152.dp
-    val change = stringResource(R.string.edit_scene, weather)
     Column(Modifier.padding(start = 14.dp).offset(y = side), Arrangement.spacedBy(8.dp)) {
-        val scene = LocalScene.current
-        // The weather pictures are drawn for this gray and not for the colour of the theme.
-        Box(Modifier.size(44.dp).key(change, RoundedCornerShape(Kip.SmallCorner), Color(0xFF4A4F5B), does.scene), Alignment.Center) {
-            Part(scene, "i-wx-${scene.weather.name.lowercase()}", ICON_BOX, Modifier.size(38.dp))
-        }
+        WeatherKey(weather, 44.dp, RoundedCornerShape(Kip.SmallCorner), does.scene)
         // Opens whatever is missing, so the run can still be measured from here on.
         if (fix != null) Row(
             Modifier.heightIn(min = 44.dp).key(shape = Kip.KeyShape, background = Kip.Error, onClick = does.locate).padding(horizontal = 14.dp),
@@ -306,6 +301,16 @@ private fun WideKey(icon: ImageVector, text: String, height: Dp, background: Col
     val ink = readableOn(background)
     Glyph(icon, 44.dp, ink)
     KipText(text, 26.sp, 700, ink, maxLines = 2, modifier = Modifier.weight(1f, false))
+}
+
+/** Shows the weather of the scene as a picture and opens the choice of place, weather and time. */
+@Composable
+internal fun WeatherKey(weather: String, size: Dp, shape: Shape, onClick: () -> Unit) {
+    val scene = LocalScene.current
+    // The weather pictures are drawn for this gray and not for the colour of the theme.
+    Box(Modifier.size(size).key(stringResource(R.string.edit_scene, weather), shape, Color(0xFF4A4F5B), onClick), Alignment.Center) {
+        Part(scene, "i-wx-${scene.weather.name.lowercase()}", ICON_BOX, Modifier.size(size * .86f))
+    }
 }
 
 /** The most the sound bars rise above their key. */
@@ -468,9 +473,10 @@ private fun FullKeys(
                         }
                         SideKey(KipIcons.Lock, stringResource(R.string.lock_screen), 60.dp, { does.mode(RunMode.Locked) })
                     }
-                    Column(Modifier.align(Alignment.BottomCenter), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                    // The sound bars of the music key need the room between the keys.
+                    Column(Modifier.align(Alignment.BottomCenter), Arrangement.spacedBy(BARS + 6.dp), Alignment.CenterHorizontally) {
                         if (run.paused) WideKey(KipIcons.Play, stringResource(R.string.continue_run), 92.dp, Kip.Accent, onClick = does.resume)
-                        else Pill(stringResource(R.string.pause_run), { does.pause(); does.mode(RunMode.Normal) }, Modifier.zIndex(1f).heightIn(min = 60.dp), Kip.Side, KipIcons.Pause)
+                        else Pill(stringResource(R.string.pause_run), { does.pause(); does.mode(RunMode.Normal) }, Modifier.heightIn(min = 60.dp), Kip.Side, KipIcons.Pause)
                         MusicKeys(player, Touching(commands, onTouch), does.music, 116.dp, 124.dp)
                     }
                 }

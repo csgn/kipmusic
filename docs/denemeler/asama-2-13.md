@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.3.5):
+- Sürüm (0.3.6):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -38,7 +38,9 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Hakkında açılır, bir araca dokunulur | Kullanım, geliştirici ve araçlar görünür, sayfa tarayıcıda açılır | |
 | Ek | Koşu bitince "Kolaj yap" açılır, fotoğraf, yazı, renk değiştirilir, paylaşılır | Paylaşılan resim önizlemeyle aynıdır, seçilen uygulamada açılır | |
 | Ek | Kolajda rota çizgisi açılır | Koşunun çizgisi haritasız görünür | |
-| Ek | Kurulu sürümün üstüne 0.3.5 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Müzik çalarken tam ekrana geçilir | Çubuklar "Duraklat" tuşuna değmez | |
+| Ek | Yeni koşu ekranının sağ üstüne bakılır | Hava yazıyla değil resimle görünür, dokununca seçim açılır | |
+| Ek | Kurulu sürümün üstüne 0.3.6 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

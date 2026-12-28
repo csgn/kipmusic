@@ -138,8 +138,13 @@ class PagesTest : ScreenTestBase() {
     @Test
     fun `new run`() {
         var goal by mutableStateOf(Goal(GoalType.Distance, 6000.0))
-        phone { SetupScreen(goal, "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, {}, {}) { said += "start ${it?.name}" } }
+        phone { SetupScreen(goal, "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, { said += "scene" }, {}) { said += "start ${it?.name}" } }
         rule.shot("NewRun")
+        // The weather is a picture, a bare word there says nothing about what the key does.
+        rule.onNodeWithText("14°C Clear").assertDoesNotExist()
+        label("Choose place, weather and time: 14°C Clear").performClick()
+        assertEquals(listOf("scene"), said)
+        said.clear()
         label("Increase").performClick()
         assertTrue(goal.value!! > 6000)
         click("Free")

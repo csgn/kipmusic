@@ -110,6 +110,20 @@ class MovesTest : ScreenTestBase() {
     }
 
     @Test
+    fun `the full screen keys leave room for the bars`() {
+        for (paused in listOf(false, true)) {
+            change { now = now.copy(paused = paused) }
+            if (!paused) { mode = RunMode.Full; running() }
+            rule.mainClock.advanceTimeBy(1_000)
+            rule.shot(if (paused) "BarsFullBreak" else "BarsFull")
+            val above = rule.onNodeWithText(if (paused) "Continue run" else "Pause").fetchSemanticsNode().boundsInRoot
+            val music = rule.onNodeWithText("Pause music").fetchSemanticsNode().boundsInRoot
+            // The key is 116 high and the bars rise up to 40 above it.
+            assertTrue(music.top - above.bottom >= music.height * 40 / 116, "$paused $above $music")
+        }
+    }
+
+    @Test
     fun `bars grow out of the music key only while music plays`() {
         var playing by mutableStateOf(true)
         moving { RunScreen(now, RunMode.Normal, PlayerUi(a, ListRef.All, playing, 84_000, 217_000), "All songs", SaidCommands(), "14°C", null, null, 20, RunActions()) }
