@@ -24,6 +24,7 @@ Bu planın onayı kod yazımını başlatmaz.
 | Görünüm | Siyah zeminli, modern. Sahilde koşan karakter, sonsuz döngü |
 | Sahne | Saate ve havaya göre değişir. Hava bilinmiyorsa elle seçilir |
 | Karakter | Tamamen özelleştirilebilir |
+| Tema | Tuş renkleri ve malzemesi seçilir: cam, saydam, dolu |
 | Karakter hareketi | Gerçek hıza uyar: durur, yürür, koşar |
 
 ## Aşama 1: Müzik çekirdeği
@@ -77,6 +78,13 @@ Bu planın onayı kod yazımını başlatmaz.
 - Hız ölçümü için konum veya adım algılayıcı gerekir. Bu yüzden anlık hız Aşama 1'e girer.
 - Hız bilinmiyorsa karakter durur (öneri).
 
+**9. Tema**
+- Tuş malzemesi: cam (arkayı bulanık gösterir), saydam (yalnızca çerçeve), dolu.
+- Ana tuş, yan tuş ve vurgu rengi ayrı seçilir. Hazır tonlar ve serbest renk bulunur.
+- Öneri: Cam yoğunluğu ayarı ve üç köşe biçimi (yuvarlak, yumuşak, düz).
+- Yazı ve simge rengi, okunaklılık için zemine göre otomatik siyah veya beyaz olur.
+- Öneri: Tema bütün ekranlara uygulanır ve telefonda saklanır. Uygulama zemini siyah kalır.
+
 ## Sonraki aşamalar (sırası açık)
 
 - **Aralıklı antrenman:** ısınma/hızlı/yavaş süreleri, müzik üstüne sesli uyarı.
@@ -95,6 +103,7 @@ Hesap sistemi, bulut eşitleme, sosyal özellikler, mağaza yayını, reklam, Yo
 - **YouTube değişiklikleri:** İndirme zaman zaman bozulur. Bu parça diğerlerinden ayrı tutulur. Bozulduğunda çalar ve dosya aktarma etkilenmez.
 - **Android kurulum kuralı:** Google geliştirici doğrulaması Ocak 2027'den itibaren kademeli olarak dünyaya yayılıyor. Kişisel kullanım yolları açık: ücretsiz sınırlı dağıtım hesabı, bilgisayardan ADB ile kurulum veya tek seferlik gelişmiş akış (24 saat bekleme). Yol, teknoloji aşamasında seçilir.
 - **Pil:** Sürekli animasyon ve hız ölçümü pil tüketir. Öneri: ekran kapalıyken animasyon tamamen durur.
+- **Saydam ve cam tuşlar:** Arkadan geçen nesneler simgeyi zor okutabilir. Gerçek telefonda, güneş altında denenir.
 - **Konum izni:** Hava ve hız için istenir. İzin verilmezse hava elle seçilir, müzik etkilenmez.
 
 ## Onay sonrası adımlar
@@ -119,4 +128,5 @@ Aşama 1, gerçek telefonda şu senaryolarla tamamlanmış sayılır:
 8. Saat gün batımına geçince sahne kendiliğinden değişir.
 9. Durma, yürüme ve koşma sırasında karakter birkaç saniye içinde uyar.
 10. Karakter seçimleri uygulama kapanıp açılınca korunur.
-11. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
+11. Tema seçimi bütün ekranlara uygulanır, uygulama kapanıp açılınca korunur.
+12. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
