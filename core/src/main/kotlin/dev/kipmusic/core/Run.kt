@@ -20,7 +20,7 @@ public fun gaitOf(kmh: Double): Gait = when {
 
 public enum class DistanceUnit(public val meters: Double) { Km(1000.0), Mile(1609.344) }
 
-/** Bir birim yolun süresi, `5:42`. 10 metreden kısa yolda anlamsızdır. */
+/** Time for one unit of distance, `5:42`. Meaningless below 10 metres. */
 public fun paceText(meters: Double, seconds: Long, unit: DistanceUnit): String =
     if (meters < 10 || seconds <= 0) "--:--" else timeText((seconds / (meters / unit.meters)).roundToLong())
 
@@ -28,7 +28,7 @@ public fun kcal(meters: Double, kg: Double): Int = (meters / 1000 * kg * 1.036).
 
 public enum class GoalType { Distance, Time, Free }
 
-/** [value] mesafede metre, sürede saniyedir. */
+/** [value] is metres for distance and seconds for time. */
 public data class Goal(val type: GoalType, val value: Double?) {
     public fun percent(meters: Double, seconds: Long): Int? {
         val goal = value?.takeIf { it > 0 } ?: return null
@@ -41,12 +41,12 @@ public data class Goal(val type: GoalType, val value: Double?) {
     }
 }
 
-/** [startSec] koşunun başından beri geçen süredir, molalar dahil. */
+/** [startSec] is the time since the start of the run, breaks included. */
 public data class Pause(val startSec: Long, val durationSec: Long)
 
 /**
- * Koşunun ölçüsü. Zaman, koşunun başından beri geçen saniyedir ve sabit artan sayaçtan gelir.
- * Kötü veya sıçrayan konum atılır. Mesafe, en az [MIN_STEP_M] uzaklaşınca eklenir, böylece dururken titreme sayılmaz.
+ * The measure of a run. Time is seconds since the start and comes from a steadily rising counter.
+ * A poor or jumping location is dropped. Distance is added after moving at least [MIN_STEP_M], so jitter while standing does not count.
  */
 public class RunTracker(
     meters: Double = 0.0,
@@ -75,7 +75,7 @@ public class RunTracker(
         clock = maxOf(clock, sec)
     }
 
-    /** Konum kabul edildiyse `true`. */
+    /** `true` if the location was accepted. */
     public fun fix(sec: Long, lat: Double, lon: Double, accuracyM: Float): Boolean {
         tick(sec)
         if (pausedAt != null || accuracyM > MAX_ACCURACY_M) return false
@@ -88,7 +88,7 @@ public class RunTracker(
         }
         val step = distance(from, now)
         if (tooFast(from, now, step)) {
-            // Art arda gelen konumlar kendi içinde tutarlıysa hatalı olan eskisidir.
+            // When the locations in a row agree with each other, the old one was wrong.
             val last = rejected
             rejectedCount = if (last != null && !tooFast(last, now, distance(last, now))) rejectedCount + 1 else 1
             rejected = now
@@ -120,7 +120,7 @@ public class RunTracker(
         forgetPlace()
     }
 
-    /** Son saniyelerin hızı. Yeni konum yoksa bilinmez. */
+    /** Speed over the last seconds. Unknown without a new location. */
     public fun speedKmh(sec: Long): Double? {
         val last = recent.lastOrNull() ?: return null
         if (pausedAt != null || sec - last.sec > STALE_SEC) return null

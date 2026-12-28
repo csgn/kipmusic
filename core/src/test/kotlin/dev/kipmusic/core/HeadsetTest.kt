@@ -11,7 +11,7 @@ import kotlin.test.assertTrue
 
 class HeadsetTest {
     @Test
-    fun `tek cift uclu basis`() {
+    fun `single double and triple press`() {
         val taps = TapCounter()
         assertNull(taps.press(0))
         assertNull(taps.timeout(399))
@@ -29,14 +29,14 @@ class HeadsetTest {
     }
 
     @Test
-    fun `varsayilan gorevler`() {
+    fun `default actions`() {
         assertEquals(Next, HeadsetMap().actionFor(Press.Double))
         assertEquals(Previous, HeadsetMap().actionFor(Press.Triple))
         assertTrue(Next in HeadsetMap.DoubleOptions && Previous in HeadsetMap.TripleOptions)
     }
 
     @Test
-    fun `tek basis degistirilemez`() {
+    fun `a single press cannot be changed`() {
         assertEquals(PlayPause, HeadsetMap(Favorite, Favorite).actionFor(Press.Single))
     }
 }

@@ -35,95 +35,95 @@ class PlayerScreenTest : ScreenTestBase() {
 
     private fun show(first: PlayerUi = ui(a)) {
         ui = first
-        design { PlayerScreen(ui, "Tüm şarkılar", commands, { events += "library" }, { events += "headset" }, empty) { events += "add" } }
+        design { PlayerScreen(ui, "All songs", commands, { events += "library" }, { events += "headset" }, empty) { events += "add" } }
     }
 
     private fun key(label: String) = rule.onNodeWithContentDescription(label)
 
     @Test
-    fun `calar dizayndaki gibi`() {
+    fun `the player looks like the design`() {
         show()
         rule.onNodeWithText("1:24").assertIsDisplayed()
         rule.onNodeWithText("3:37").assertIsDisplayed()
-        rule.shot("Calar")
+        rule.shot("Player")
     }
 
     @Test
-    fun `cok uzun ad tuslari kaydirmaz`() {
+    fun `a very long title does not move the keys`() {
         show()
-        val before = key("Müziği duraklat").getUnclippedBoundsInRoot().top
-        ui = ui(a.copy(title = "Köprüden Sonra ".repeat(20), artist = ""))
+        val before = key("Pause music").getUnclippedBoundsInRoot().top
+        ui = ui(a.copy(title = "After the Bridge ".repeat(20), artist = ""))
         rule.waitForIdle()
-        assertEquals(before, key("Müziği duraklat").getUnclippedBoundsInRoot().top)
-        rule.shot("CalarUzun")
+        assertEquals(before, key("Pause music").getUnclippedBoundsInRoot().top)
+        rule.shot("PlayerLong")
     }
 
     @Test
-    fun `bir saati gecen kayit okunur`() {
+    fun `a recording over an hour is readable`() {
         show(ui(a.copy(durationSec = 3661)))
         rule.onNodeWithText("1:01:01").assertIsDisplayed()
     }
 
     @Test
-    fun `surukleme birakinca bir kez gider`() {
+    fun `dragging sends once on release`() {
         show()
-        key("Şarkı konumu").performTouchInput { swipeRight() }
+        key("Song position").performTouchInput { swipeRight() }
         assertEquals(1, commands.said.size)
         assertTrue(commands.said.single().removePrefix("seek ").toLong() > 200_000)
     }
 
     @Test
-    fun `konum ekran okuyucuyla da degisir`() {
+    fun `the position can be changed with a screen reader`() {
         show()
-        key("Şarkı konumu").performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
+        key("Song position").performSemanticsAction(SemanticsActions.SetProgress) { it(0.5f) }
         assertEquals(listOf("seek 108500"), commands.said)
     }
 
     @Test
-    fun `tekrar uc durumu soyler`() {
+    fun `repeat announces three states`() {
         show()
         for ((now, name, next) in listOf(
-            Triple(Repeat.Off, "Kapalı", Repeat.All), Triple(Repeat.All, "Liste", Repeat.One), Triple(Repeat.One, "Şarkı", Repeat.Off),
+            Triple(Repeat.Off, "Off", Repeat.All), Triple(Repeat.All, "List", Repeat.One), Triple(Repeat.One, "Song", Repeat.Off),
         )) {
             ui = ui.copy(repeat = now)
-            key("Tekrarla").assert(hasStateDescription(name)).performClick()
+            key("Repeat").assert(hasStateDescription(name)).performClick()
             assertEquals("repeat $next", commands.said.last())
         }
         ui = ui.copy(shuffle = true, repeat = Repeat.One)
-        rule.shot("CalarTekrar")
+        rule.shot("PlayerRepeat")
     }
 
     @Test
-    fun `tuslar komutunu yollar`() {
+    fun `the keys send their commands`() {
         show()
-        listOf("Müziği duraklat", "Sonraki şarkı", "Önceki şarkı", "Karıştır", "Favorile").forEach { key(it).performClick() }
+        listOf("Pause music", "Next song", "Previous song", "Shuffle", "Add to favourites").forEach { key(it).performClick() }
         assertEquals(listOf("toggle", "next", "previous", "shuffle true", "favorite"), commands.said)
-        key("Kütüphaneyi aç, çalan liste: Tüm şarkılar").performClick()
-        click("Kulaklık tuşları")
+        key("Open library, playing from: All songs").performClick()
+        click("Headphone buttons")
         assertEquals(listOf("library", "headset"), events)
     }
 
     @Test
-    fun `calan sarki yokken cikis acik`() {
+    fun `there is a way out without a playing song`() {
         show(PlayerUi())
-        key("Kütüphaneyi aç, çalan liste: Tüm şarkılar").performClick()
+        key("Open library, playing from: All songs").performClick()
         assertEquals(listOf("library"), events)
     }
 
     @Test
-    fun `hic muzik yokken tek yol muzik eklemektir`() {
+    fun `without any music the only way is adding some`() {
         empty = true
         show(PlayerUi())
-        rule.shot("CalarBos")
-        key("Müziği çal").assertDoesNotExist()
-        click("Müzik ekle")
+        rule.shot("PlayerEmpty")
+        key("Play music").assertDoesNotExist()
+        click("Add music")
         assertEquals(listOf("add"), events)
     }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w844dp-h390dp-land-xhdpi")
-    fun `yatayda en alttaki tusa ulasilir`() {
+    @Config(qualifiers = "en-rUS-w844dp-h390dp-land-xhdpi")
+    fun `the lowest key is reachable in landscape`() {
         show()
-        rule.onNodeWithText("Kulaklık tuşları").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Headphone buttons").performScrollTo().assertIsDisplayed()
     }
 }

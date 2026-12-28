@@ -51,7 +51,7 @@ import dev.kipmusic.device.EpisodeUi
 import dev.kipmusic.ui.scene.SelfieView
 import kotlin.random.Random
 
-/** Bölümler. Bir podcast'e basınca yalnız onunkiler kalır. */
+/** Episodes. Pressing a podcast leaves only its own. */
 @Composable
 fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, onNew: (String, Int) -> Unit, onOpen: (Long) -> Unit) {
     val fmt = LocalFmt.current
@@ -61,7 +61,7 @@ fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, o
         Page(gap = 6.dp) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 KipText(stringResource(R.string.podcast), 34.sp, 700, modifier = Modifier.semantics { heading() })
-                if (episodes.isNotEmpty()) KipText(stringResource(R.string.bolum_dk, episodes.size, fmt.duration(episodes.sumOf { it.durationSec })), 15.sp, color = Kip.Dim)
+                if (episodes.isNotEmpty()) KipText(stringResource(R.string.episodes_time, episodes.size, fmt.duration(episodes.sumOf { it.durationSec })), 15.sp, color = Kip.Dim)
             }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
                 shows.forEach { show ->
@@ -72,7 +72,7 @@ fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, o
                     ) {
                         ShowArt(show.color, 128.dp, 24.dp, if (on) Color.White else null)
                         KipText(show.name, 15.sp, 600, maxLines = 2, modifier = Modifier.padding(horizontal = 2.dp))
-                        KipText(stringResource(R.string.n_bolum, episodes.count { it.showId == show.id }), 14.sp, color = Kip.Dim, modifier = Modifier.padding(horizontal = 2.dp))
+                        KipText(stringResource(R.string.n_episodes, episodes.count { it.showId == show.id }), 14.sp, color = Kip.Dim, modifier = Modifier.padding(horizontal = 2.dp))
                     }
                 }
                 Column(
@@ -80,15 +80,15 @@ fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, o
                     Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
                 ) {
                     Glyph(KipIcons.Plus, 28.dp)
-                    KipText(stringResource(R.string.yeni_podcast), 15.sp, 600)
+                    KipText(stringResource(R.string.new_podcast), 15.sp, 600)
                 }
             }
-            Heading(stringResource(R.string.son_bolumler))
+            Heading(stringResource(R.string.latest_episodes))
             val shown = episodes.filter { only == null || it.showId == only }.sortedByDescending { it.recordedUtc }
-            if (shown.isEmpty()) Hint(stringResource(R.string.podcast_bos))
+            if (shown.isEmpty()) Hint(stringResource(R.string.podcast_empty))
             shown.forEach { item -> EpisodeRow(item, shows.find { it.id == item.showId }, runs.find { it.id == item.runId }) { onOpen(item.id) } }
         }
-        if (adding) AlbumSheet({ adding = false }, stringResource(R.string.yeni_podcast), onNew)
+        if (adding) AlbumSheet({ adding = false }, stringResource(R.string.new_podcast), onNew)
     }
 }
 
@@ -115,7 +115,7 @@ fun EpisodeRow(episode: Episode, show: Show?, run: Run?, onOpen: () -> Unit) {
     }
 }
 
-/** Bölümde yapılabilenler. Ses 0-100. */
+/** What can be done with an episode. Volumes are 0-100. */
 class EpisodeActions(
     val toggle: () -> Unit = {}, val seek: (Long) -> Unit = {}, val volume: (Int) -> Unit = {}, val rename: (String) -> Unit = {},
     val delete: () -> Unit = {}, val memory: () -> Unit = {}, val back: () -> Unit = {},
@@ -132,15 +132,15 @@ fun EpisodeScreen(episode: Episode, show: Show?, run: Run?, photo: Media?, now: 
             Box(Modifier.fillMaxWidth().height(252.dp).clip(RoundedCornerShape(38.dp))) {
                 if (photo != null) MediaImage(photo, Modifier.fillMaxSize()) else SelfieView(LocalScene.current, 1f, 0f, 0f, 342f, Modifier.fillMaxSize())
                 Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.SpaceBetween) {
-                    IconKey(KipIcons.Back, stringResource(R.string.geri), does.back, background = Kip.Card2)
-                    IconKey(KipIcons.Trash, stringResource(R.string.bolumu_sil), does.delete, background = Kip.Card2, iconSize = 22.dp)
+                    IconKey(KipIcons.Back, stringResource(R.string.back), does.back, background = Kip.Card2)
+                    IconKey(KipIcons.Trash, stringResource(R.string.delete_episode), does.delete, background = Kip.Card2, iconSize = 22.dp)
                 }
                 Box(Modifier.align(Alignment.BottomStart).padding(14.dp)) { ShowArt(show?.color ?: ListColors[0], 62.dp, 18.dp) }
             }
             Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp), Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KipText(episode.title, 26.sp, 700, maxLines = 2, modifier = Modifier.weight(1f).semantics { heading() })
-                    IconKey(KipIcons.Pencil, stringResource(R.string.adi_degistir), { naming = true }, iconSize = 20.dp)
+                    IconKey(KipIcons.Pencil, stringResource(R.string.rename), { naming = true }, iconSize = 20.dp)
                 }
                 Column {
                     if (show != null) KipText(show.name, 15.sp, 600)
@@ -151,26 +151,26 @@ fun EpisodeScreen(episode: Episode, show: Show?, run: Run?, photo: Media?, now: 
                 }
                 EpisodeBar(episode.id, position, length, does.seek)
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
-                    TextKey(stringResource(R.string.geri_sn), { does.seek(position - 15_000) }, color = Color.White)
+                    TextKey(stringResource(R.string.back_seconds), { does.seek(position - 15_000) }, color = Color.White)
                     IconKey(
-                        if (now?.playing == true) KipIcons.Pause else KipIcons.Play, stringResource(if (now?.playing == true) R.string.duraklat else R.string.oynat), does.toggle,
+                        if (now?.playing == true) KipIcons.Pause else KipIcons.Play, stringResource(if (now?.playing == true) R.string.pause else R.string.play), does.toggle,
                         Modifier.size(84.dp, 64.dp), Color.Black, 32.dp, Color.White,
                     )
-                    TextKey(stringResource(R.string.ileri_sn), { does.seek(position + 30_000) }, color = Color.White)
+                    TextKey(stringResource(R.string.forward_seconds), { does.seek(position + 30_000) }, color = Color.White)
                 }
                 Card(gap = 4.dp) {
                     var drag by remember { mutableStateOf<Float?>(null) }
                     val value = drag ?: ((now?.volume ?: episode.musicVolume) / 100f)
-                    val percent = stringResource(R.string.yuzde, (value * 100).toInt())
-                    val name = stringResource(R.string.arkadaki_muzik)
+                    val percent = stringResource(R.string.percent, (value * 100).toInt())
+                    val name = stringResource(R.string.background_music)
                     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                         KipText(name, 16.sp, 600)
                         KipText(percent, 16.sp)
                     }
-                    KipText(now?.song ?: stringResource(R.string.muzik_yok), 14.sp, color = Kip.Dim)
+                    KipText(now?.song ?: stringResource(R.string.no_music), 14.sp, color = Kip.Dim)
                     Slider(value, name, percent, { drag = it }) { drag = null; does.volume((it * 100).toInt()) }
                 }
-                if (run != null) BigPill(stringResource(R.string.kosu_anisi), does.memory, background = Kip.Card2, height = 52.dp)
+                if (run != null) BigPill(stringResource(R.string.open_run_memory), does.memory, background = Kip.Card2, height = 52.dp)
             }
         }
         if (naming) {
@@ -179,15 +179,15 @@ fun EpisodeScreen(episode: Episode, show: Show?, run: Run?, photo: Media?, now: 
                 if (name.isNotBlank()) does.rename(name.trim())
                 naming = false
             }
-            Sheet(stringResource(R.string.adi_degistir), { naming = false }) {
-                Field(name, { name = it.take(60) }, stringResource(R.string.adi), Modifier.fillMaxWidth(), onDone = ::save)
-                BigPill(stringResource(R.string.kaydet), ::save)
+            Sheet(stringResource(R.string.rename), { naming = false }) {
+                Field(name, { name = it.take(60) }, stringResource(R.string.name_label), Modifier.fillMaxWidth(), onDone = ::save)
+                BigPill(stringResource(R.string.save), ::save)
             }
         }
     }
 }
 
-/** Ses çubukları süstür, kaydın yüksekliğini göstermez. Altındaki sürgü bölümde gezinir. */
+/** The sound bars are decoration and do not show the loudness. The slider below moves through the episode. */
 @Composable
 private fun EpisodeBar(id: Long, position: Long, length: Long, onSeek: (Long) -> Unit) {
     var drag by remember(id) { mutableStateOf<Float?>(null) }
@@ -204,7 +204,7 @@ private fun EpisodeBar(id: Long, position: Long, length: Long, onSeek: (Long) ->
                 }
             },
         )
-        Slider(part, stringResource(R.string.bolum_konumu), "$shown / ${timeText(length / 1000)}", { drag = it }) { drag = null; onSeek((it.toDouble() * length).toLong()) }
+        Slider(part, stringResource(R.string.episode_position), "$shown / ${timeText(length / 1000)}", { drag = it }) { drag = null; onSeek((it.toDouble() * length).toLong()) }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             KipText(shown, 15.sp, 600)
             KipText(timeText(length / 1000), 15.sp, 600)

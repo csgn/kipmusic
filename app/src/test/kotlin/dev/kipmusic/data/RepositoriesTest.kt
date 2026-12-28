@@ -40,7 +40,7 @@ class RepositoriesTest {
         db.runs().insert(Run(startUtc = start, zoneId = "Europe/Istanbul", state = RunState.Finished, distanceM = 5000.0))
 
     @Test
-    fun `cekim secilmeden aniya girmez ve silme geri alinir`() = test {
+    fun `a capture enters no memory unasked and a delete can be undone`() = test {
         val repo = MediaRepository(db.media(), folder.root, backgroundScope, 6_000, coroutineContext)
         repo.dir.mkdirs()
         File(repo.dir, "a.jpg").writeText("x")
@@ -62,7 +62,7 @@ class RepositoriesTest {
     }
 
     @Test
-    fun `kosu silinince fotograf galeride kalir`() = test {
+    fun `deleting a run keeps its photo in the gallery`() = test {
         val runs = RunRepository(db.runs(), backgroundScope)
         val id = run()
         db.media().insert(Media(runId = id, type = MediaType.Photo, file = "a.jpg", takenUtc = 1, zoneId = "UTC"))
@@ -73,31 +73,31 @@ class RepositoriesTest {
     }
 
     @Test
-    fun `yarim podcast kaydi kurtarilir`() = test {
+    fun `an unfinished podcast recording is rescued`() = test {
         val repo = PodcastRepository(db.podcasts(), folder.root, backgroundScope, 6_000, coroutineContext)
         repo.dir.mkdirs()
-        File(repo.dir, "dolu.aac").writeText("ses")
-        val show = repo.addShow(" Yarış günlüğü ", 0xFF7A59)
-        val half = Episode(showId = show, runId = null, title = "a", voiceFile = "dolu.aac", durationSec = 35, recordedUtc = 1, zoneId = "UTC")
+        File(repo.dir, "full.aac").writeText("sound")
+        val show = repo.addShow(" Race diary ", 0xFF7A59)
+        val half = Episode(showId = show, runId = null, title = "a", voiceFile = "full.aac", durationSec = 35, recordedUtc = 1, zoneId = "UTC")
         db.podcasts().insert(half)
-        db.podcasts().insert(half.copy(voiceFile = "yok.aac"))
+        db.podcasts().insert(half.copy(voiceFile = "none.aac"))
         assertEquals(emptyList(), repo.episodes.first())
         repo.rescue()
-        assertEquals(listOf("dolu.aac"), repo.episodes.first().map { it.voiceFile })
-        assertEquals("Yarış günlüğü", repo.shows.first().single().name)
+        assertEquals(listOf("full.aac"), repo.episodes.first().map { it.voiceFile })
+        assertEquals("Race diary", repo.shows.first().single().name)
     }
 
     @Test
-    fun `su kendi gunune yazilir`() = test {
+    fun `water is written to its own day`() = test {
         val repo = WaterRepository(db.water())
-        repo.add(200, 1_798_497_000, "Europe/Istanbul") // 29 Aralık 01:30
-        repo.add(300, 1_798_497_000, "UTC") // 28 Aralık 22:30
+        repo.add(200, 1_798_497_000, "Europe/Istanbul") // 29 December 01:30
+        repo.add(300, 1_798_497_000, "UTC") // 28 December 22:30
         assertEquals(200, repo.all.first().total(LocalDate.of(2026, 12, 29)))
         assertEquals(300, repo.all.first().total(LocalDate.of(2026, 12, 28)))
     }
 
     @Test
-    fun `en cok dinlenenler`() = test {
+    fun `most played songs`() = test {
         val id = run()
         for (title in listOf("a", "b", "a", "c", "a", "b")) {
             db.runs().insert(Play(runId = id, songId = null, title = title, artist = "", startUtc = 100))
@@ -111,31 +111,31 @@ class RepositoriesTest {
     }
 
     @Test
-    fun `link sirayla iner ve sarki olur`() = test {
+    fun `links download in order and become songs`() = test {
         val order = mutableListOf<String>()
         val queue = queue { url, dir, progress ->
             order += url
             progress(62, "Ad")
             delay(100)
-            Fetched(File(dir, "ses.m4a").apply { writeText("x") }, "Ad", "", null)
+            Fetched(File(dir, "sound.m4a").apply { writeText("x") }, "Ad", "", null)
         }
-        queue.add("bir")
-        queue.add("iki")
+        queue.add("one")
+        queue.add("two")
         assertEquals(DownloadState.Running to 62, queue.items.first().last().let { it.status to it.progress })
         delay(300)
-        assertEquals(listOf("bir", "iki"), order)
+        assertEquals(listOf("one", "two"), order)
         assertTrue(queue.items.first().all { it.status == DownloadState.Done && it.songId != null })
         assertEquals(emptyList(), folder.root.listFiles()!!.toList())
     }
 
     @Test
-    fun `hata nedeniyle yazilir ve yeniden denenir`() = test {
+    fun `an error is written with its reason and can be retried`() = test {
         var broken = true
         val queue = queue { _, dir, _ ->
             if (broken) throw DownloadFailed(DownloadError.Connection)
-            Fetched(File(dir, "ses.m4a").apply { writeText("x") }, "Ad", "", null)
+            Fetched(File(dir, "sound.m4a").apply { writeText("x") }, "Ad", "", null)
         }
-        queue.add("bir")
+        queue.add("one")
         val failed = queue.items.first().single()
         assertEquals(DownloadState.Failed to "Connection", failed.status to failed.error)
         broken = false
@@ -144,14 +144,14 @@ class RepositoriesTest {
     }
 
     @Test
-    fun `yarim indirme acilista yeniden iner`() = test {
-        db.downloads().insert(Download(url = "bir", status = DownloadState.Running, progress = 40))
-        queue { _, dir, _ -> Fetched(File(dir, "ses.m4a").apply { writeText("x") }, "Ad", "", null) }.resume()
+    fun `an unfinished download starts again at launch`() = test {
+        db.downloads().insert(Download(url = "one", status = DownloadState.Running, progress = 40))
+        queue { _, dir, _ -> Fetched(File(dir, "sound.m4a").apply { writeText("x") }, "Ad", "", null) }.resume()
         assertEquals(DownloadState.Done, db.downloads().all().first().single().status)
     }
 
     @Test
-    fun `indirici hatalari ayrilir`() {
+    fun `downloader errors are told apart`() {
         assertEquals(DownloadError.Connection, reasonOf("ERROR: [youtube] x: Unable to download API page: Failed to resolve 'www.youtube.com'"))
         assertEquals(DownloadError.Gone, reasonOf("ERROR: [youtube] x: Video unavailable. This video has been removed"))
         assertEquals(DownloadError.BadLink, reasonOf("ERROR: 'abc' is not a valid URL"))
@@ -167,28 +167,28 @@ class RepositoriesTest {
     }
 
     @Test
-    fun `yedek bos telefona geri yuklenir`() = test {
-        val zip = File(folder.root, "yedek.zip")
-        Backup(data("eski")).write(zip.outputStream())
-        val phone = File(folder.root, "yeni").apply { mkdirs() }
+    fun `a backup is restored to an empty phone`() = test {
+        val zip = File(folder.root, "backup.zip")
+        Backup(data("old")).write(zip.outputStream())
+        val phone = File(folder.root, "new").apply { mkdirs() }
         Backup(phone).prepareRestore(zip.inputStream())
         assertFalse(File(phone, "files").exists())
         assertTrue(Backup(phone).applyRestore())
-        assertEquals("eski", File(phone, "databases/$DB_NAME").readText())
-        assertEquals("eski", File(phone, "files/music/eski").readText())
+        assertEquals("old", File(phone, "databases/$DB_NAME").readText())
+        assertEquals("old", File(phone, "files/music/old").readText())
         assertFalse(Backup(phone).applyRestore())
     }
 
     @Test
-    fun `bozuk yedek var olan veriye dokunmaz`() = test {
-        val phone = data("telefon")
-        val zip = File(folder.root, "yedek.zip")
-        Backup(data("eski")).write(zip.outputStream())
+    fun `a broken backup leaves existing data alone`() = test {
+        val phone = data("phone")
+        val zip = File(folder.root, "backup.zip")
+        Backup(data("old")).write(zip.outputStream())
         val half = zip.readBytes().let { it.copyOf(it.size / 4) }
-        for (bytes in listOf(half, "zip değil".toByteArray(), ByteArray(0))) {
+        for (bytes in listOf(half, "not a zip".toByteArray(), ByteArray(0))) {
             assertFailsWith<IOException> { Backup(phone).prepareRestore(bytes.inputStream()) }
             assertFalse(Backup(phone).applyRestore())
         }
-        assertEquals("telefon", File(phone, "databases/$DB_NAME").readText())
+        assertEquals("phone", File(phone, "databases/$DB_NAME").readText())
     }
 }

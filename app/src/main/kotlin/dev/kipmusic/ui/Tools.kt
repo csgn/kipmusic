@@ -35,10 +35,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** İzin ve dosya pencereleri. Dil değişse de aynı kalır. */
+/** Permission and file dialogs. They stay the same when the language changes. */
 @Stable
 class Tools(private val context: Context) {
-    /** Uygulamaya her dönüşte izinler yeniden okunur. */
+    /** Permissions are read again at every return to the app. */
     internal var seen by mutableIntStateOf(0)
     internal var ask: (Array<String>) -> Unit = {}
     internal var after: ((Boolean) -> Unit)? = null
@@ -54,7 +54,7 @@ class Tools(private val context: Context) {
     val locationOn get() = seen >= 0 && may(Manifest.permission.ACCESS_FINE_LOCATION) &&
         LocationManagerCompat.isLocationEnabled(context.getSystemService(LocationManager::class.java))
 
-    /** Eksik izinler sorulur. [then] ilk iznin verilip verilmediğini alır. */
+    /** Asks for missing permissions. [then] learns whether the first one was given. */
     fun request(vararg permissions: String, then: (Boolean) -> Unit = {}) {
         val missing = permissions.filterNot(context::may)
         if (missing.isEmpty()) return then(true)
@@ -62,11 +62,11 @@ class Tools(private val context: Context) {
         ask(missing.toTypedArray())
     }
 
-    /** Telefon artık sormuyorsa uygulamanın ayar sayfası açılır. */
+    /** Opens the app's settings page when the phone no longer asks. */
     fun requestOrSettings(vararg permissions: String, then: (Boolean) -> Unit = {}) {
         val at = SystemClock.elapsedRealtime()
         request(*permissions) { given ->
-            // Pencere hiç açılmadan gelen ret, bir daha sorulmayacağı anlamına gelir.
+            // A refusal without any dialog means it will not be asked again.
             if (!given && SystemClock.elapsedRealtime() - at < 400) openSettings()
             then(given)
         }
@@ -119,13 +119,13 @@ private suspend fun write(graph: Graph, context: Context, uri: Uri, tools: Tools
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
-        // Yarım yedek sağlam sanılmasın.
+        // So a half written backup is not mistaken for a good one.
         runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
         BackupState.WriteFailed
     }
 }
 
-/** Yedek önce denetlenip kenara yazılır. Veri, uygulama yeniden açılırken değişir. */
+/** The backup is checked and set aside first. The data changes when the app is opened again. */
 private suspend fun read(context: Context, uri: Uri, tools: Tools) {
     tools.backup = BackupState.Reading
     try {
@@ -146,7 +146,7 @@ private suspend fun read(context: Context, uri: Uri, tools: Tools) {
 /** Every message is a new object, so the same text can be shown twice in a row. */
 class Notice(val text: Int)
 
-/** Koşuyu başlatan ve bitiren işler. Ekran kapansa da yarım kalmasınlar diye uygulamanın ömründe çalışır. */
+/** The work that starts and finishes a run. It lives as long as the app, so closing the screen leaves nothing half done. */
 class RunJobs(private val graph: Graph, private val context: Context, private val stack: BackStack) {
     private val app = context.applicationContext
 
@@ -187,13 +187,13 @@ class RunJobs(private val graph: Graph, private val context: Context, private va
         val show = graph.podcasts.shows.first().firstOrNull()?.id ?: graph.podcasts.addShow(firstShow, ListColors[0])
         val volume = graph.store.settings.first().duck
         if (graph.podcast.start(show, run.id, title, volume, utcNow(), graph.surroundings.world.value.zone.id)) RunService.start(app, mic = true)
-        else say(R.string.mikrofon_izni)
+        else say(R.string.microphone_failed)
     }
 
     suspend fun finishVoice() {
         if (graph.podcast.now.value == null) return
         val done = graph.podcast.finish(graph.store.settings.first().duck)
-        if (done != null) say(R.string.bolum_kaydedildi)
+        if (done != null) say(R.string.episode_saved)
     }
 
     fun keep(shot: Shot, memory: Boolean) = graph.scope.launch {

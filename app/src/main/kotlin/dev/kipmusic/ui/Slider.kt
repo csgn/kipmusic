@@ -21,7 +21,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 
-/** 0 ile 1 arası sürgü. Sürüklerken [onDrag] sürekli, bırakınca [onDone] bir kez çağrılır. İptalde [onDrag] `null` alır. */
+/** Slider from 0 to 1. Dragging calls [onDrag] all the time, releasing calls [onDone] once. On cancel [onDrag] gets `null`. */
 @Composable
 fun Slider(value: Float, label: String, state: String, onDrag: (Float?) -> Unit, onDone: (Float) -> Unit) {
     val drag by rememberUpdatedState(onDrag)

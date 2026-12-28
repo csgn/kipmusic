@@ -1,4 +1,4 @@
-// Google'ın Maven Central kopyası. Asıl adres sık istekte 429 verebiliyor.
+// Google's copy of Maven Central. The original answers 429 under frequent requests.
 val centralMirror = "https://maven-central.storage-download.googleapis.com/maven2/"
 
 pluginManagement {

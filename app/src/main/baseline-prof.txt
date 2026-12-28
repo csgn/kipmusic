@@ -1,3 +1,3 @@
-# Uygulamanın kendi kodu kurulumda derlenir, ilk açılış ve geçişler yorumlayıcıda takılmaz.
+# The app's own code is compiled at install, so the first launch and transitions do not stutter.
 HSPLdev/kipmusic/**->**(**)**
 Ldev/kipmusic/**;

@@ -19,8 +19,8 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.3.2"
-        // İndirici yanında Python taşır. Her işlemci türü APK'yı 30 MB'tan çok büyütür.
+        versionName = "0.3.3"
+        // The downloader carries Python with it. Every processor type adds more than 30 MB to the APK.
         ndk { abiFilters += "arm64-v8a" }
     }
 
@@ -38,14 +38,14 @@ android {
     buildTypes {
         release {
             isMinifyEnabled = false
-            // Kişisel anahtar yoksa deneme anahtarı kullanılır. Debug türü telefonda belirgin yavaş çalışır.
+            // Without the personal key the debug key is used. A debug build runs noticeably slower on a phone.
             signingConfig = signingConfigs.findByName("kisisel") ?: signingConfigs.getByName("debug")
         }
     }
 
     buildFeatures { compose = true }
 
-    // İndirici kendi programlarını dosya olarak çalıştırır, sıkıştırılmış APK'nın içinden çalışamaz.
+    // The downloader runs its own programs as files, it cannot run them from inside a compressed APK.
     packaging { jniLibs.useLegacyPackaging = true }
 
     testOptions {

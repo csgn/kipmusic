@@ -28,7 +28,7 @@ class SurroundingsTest {
     }
 
     @Test
-    fun `hava yarim saatte bir sorulur konum yaklasik gider`() = test { it ->
+    fun `weather is asked every half hour with a rough location`() = test { it ->
         it.refresh()
         assertEquals(Sky(Weather.Rain, 14.5), it.sky.value)
         it.refresh()
@@ -40,7 +40,7 @@ class SurroundingsTest {
     }
 
     @Test
-    fun `internet gidince eski hava uc saat gosterilir`() = test {
+    fun `without internet old weather shows for three hours`() = test {
         it.refresh()
         answer = null
         now = now.plusSeconds(2 * 3600)
@@ -52,7 +52,7 @@ class SurroundingsTest {
     }
 
     @Test
-    fun `konum yoksa internete cikilmaz`() = test {
+    fun `without a location nothing is sent`() = test {
         place = null
         it.refresh()
         assertNull(it.sky.value)
@@ -61,7 +61,7 @@ class SurroundingsTest {
     }
 
     @Test
-    fun `baska sehre gidilince eski hava kalmaz`() = test {
+    fun `old weather does not stay after moving to another city`() = test {
         it.refresh()
         answer = null
         place = 39.9 to 32.8

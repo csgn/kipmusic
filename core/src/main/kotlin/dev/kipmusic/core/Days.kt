@@ -16,13 +16,13 @@ public fun zoneOrUtc(id: String): ZoneId = runCatching { ZoneId.of(id) }.getOrDe
 public fun localOf(epochSec: Long, zoneId: String): LocalDateTime =
     LocalDateTime.ofInstant(Instant.ofEpochSecond(epochSec), zoneOrUtc(zoneId))
 
-/** Koşunun günü kendi saat dilimine göredir, telefon sonra nerede olursa olsun. */
+/** The day of a run follows its own time zone, wherever the phone is later. */
 public fun dayOf(epochSec: Long, zoneId: String): LocalDate = localOf(epochSec, zoneId).toLocalDate()
 
 public fun weekStart(day: LocalDate, mondayFirst: Boolean): LocalDate =
     day.with(TemporalAdjusters.previousOrSame(if (mondayFirst) DayOfWeek.MONDAY else DayOfWeek.SUNDAY))
 
-/** Koşu yapılan gün sayısı. Art arda en fazla [maxRest] dinlenme günü seriyi bozmaz. */
+/** Number of days with a run. Up to [maxRest] rest days in a row do not break the streak. */
 public fun streak(runDays: List<LocalDate>, today: LocalDate, maxRest: Int = 2): Int {
     val last = chains(runDays.filter { it <= today }, maxRest).lastOrNull() ?: return 0
     return if (restBetween(last.last(), today) > maxRest) 0 else last.size
@@ -31,7 +31,7 @@ public fun streak(runDays: List<LocalDate>, today: LocalDate, maxRest: Int = 2):
 public fun longestStreak(runDays: List<LocalDate>, maxRest: Int = 2): Int =
     chains(runDays, maxRest).maxOfOrNull { it.size } ?: 0
 
-/** Süren serinin ilk günü. */
+/** First day of the current streak. */
 public fun streakStart(runDays: List<LocalDate>, today: LocalDate, maxRest: Int = 2): LocalDate? =
     if (streak(runDays, today, maxRest) == 0) null else chains(runDays.filter { it <= today }, maxRest).last().first()
 
@@ -55,7 +55,7 @@ public data class WaterReminder(
 ) {
     public fun hours(): List<Int> = (startHour..endHour step everyHours.coerceAtLeast(1)).toList()
 
-    /** [now] anından sonraki ilk hatırlatma. Hedef dolduysa ertesi güne kalır. */
+    /** The first reminder after [now]. Moves to the next day once the goal is reached. */
     public fun next(now: LocalDateTime, goalMet: Boolean): LocalDateTime? {
         if (!on || hours().isEmpty()) return null
         val today = now.toLocalDate()
@@ -64,20 +64,20 @@ public data class WaterReminder(
     }
 }
 
-/** Kayıtlar metre, °C, kg ve ml tutar. Çevrim yalnız burada yapılır. */
+/** Records are kept in metres, °C, kg and ml. They are converted only here. */
 public data class Units(
     val distance: DistanceUnit = DistanceUnit.Km,
     val speed: Boolean = false,
     val fahrenheit: Boolean = false,
     val pound: Boolean = false,
     val ounce: Boolean = false,
-    val locale: Locale = Locale.forLanguageTag("tr"),
+    val locale: Locale = Locale.ENGLISH,
 ) {
     val distanceName: String get() = if (distance == DistanceUnit.Km) "km" else "mi"
 
-    /** Tempo veya hız biriminin adı. */
+    /** Name of the unit of pace or speed. */
     val rateName: String
-        get() = if (speed) (if (distance == DistanceUnit.Mile) "mph" else if (locale.language == "tr") "km/sa" else "km/h") else "/$distanceName"
+        get() = if (speed) (if (distance == DistanceUnit.Mile) "mph" else "km/h") else "/$distanceName"
 
     public fun distance(meters: Double, digits: Int = 2): String =
         String.format(locale, "%.${digits}f", meters / distance.meters)
@@ -88,7 +88,7 @@ public data class Units(
         else -> String.format(locale, "%.1f", meters / distance.meters / (seconds / 3600.0))
     }
 
-    /** Anlık hız, seçime göre tempo veya hız olarak. */
+    /** Current speed, as pace or speed depending on the choice. */
     public fun rateOf(kmh: Double?): String =
         if (kmh == null || kmh < 1) (if (speed) "0" else "--:--") else rate(kmh * 1000, 3600)
 
@@ -101,7 +101,7 @@ public data class Units(
     public fun water(ml: Int): String = if (ounce) "${(ml / 29.5735).roundToInt()} fl oz" else "$ml ml"
 }
 
-/** Madalya ve özet için koşunun gereken yanı. */
+/** What medals and the review need from a run. */
 public data class RunFacts(
     val day: LocalDate,
     val hour: Int,

@@ -41,7 +41,7 @@ sealed interface ImportItem {
 
 enum class Reason { NotAudio, Unsupported, Unreadable, NoSpace }
 
-/** Seçilen dosyaları uygulama klasörüne kopyalar ve kütüphaneye ekler. Ekran değişse de sürer. */
+/** Copies the chosen files into the app's folder and adds them to the library. Goes on when the screen changes. */
 class Importer(
     private val context: Context,
     private val songs: SongRepository,
@@ -50,7 +50,7 @@ class Importer(
 ) {
     private val _items = MutableStateFlow<List<ImportItem>>(emptyList())
 
-    /** En yeni seçim başta. */
+    /** Newest choice first. */
     val items: StateFlow<List<ImportItem>> = _items.asStateFlow()
     private val lock = Mutex()
 
@@ -60,20 +60,20 @@ class Importer(
         lock.withLock {
             uris.forEachIndexed { i, uri ->
                 val result = withContext(Dispatchers.IO) { bring(working[i].name) { copy(uri, it) } }
-                // Aynı adda iki dosya olabilir, satır kimliğiyle bulunur.
+                // Two files may share a name, a row is found by its id.
                 _items.update { old -> old.map { if (it === working[i]) result else it } }
             }
         }
     }
 
-    /** Yarıda kesilen kopyaları siler. Tamamlanmış dosyalara dokunmaz. */
+    /** Deletes copies that were cut short. Finished files are not touched. */
     suspend fun cleanLeftovers() = lock.withLock {
         withContext(Dispatchers.IO) {
             songs.musicDir.listFiles { file -> file.name.endsWith(TMP) }.orEmpty().forEach { it.delete() }
         }
     }
 
-    /** İnternetten inen dosyayı taşımadan önce aynı denetimlerden geçirir. Bilinen ad ve kapak dosyadakinin yerine geçer. */
+    /** Puts a downloaded file through the same checks before moving it. A known title and cover replace those in the file. */
     suspend fun addDownloaded(file: File, url: String, title: String, artist: String, cover: File?): ImportItem = lock.withLock {
         withContext(Dispatchers.IO) {
             bring(title, { it.copy(title = title, artist = artist, source = SOURCE_YOUTUBE, sourceUrl = url) }, cover) { temp ->
@@ -82,7 +82,7 @@ class Importer(
         }
     }
 
-    /** [copy] dosyayı verilen yere yazar ve özetini döndürür. */
+    /** [copy] writes the file to the given place and returns its digest. */
     private suspend fun bring(
         name: String, change: (Song) -> Song = { it }, picture: File? = null, copy: suspend (File) -> String,
     ): ImportItem {
@@ -109,7 +109,7 @@ class Importer(
                 coverFile = cover,
                 addedAt = System.currentTimeMillis() / 1000,
             ))
-            if (!temp.renameTo(songs.fileOf(song))) throw IOException("Dosya yerine taşınamadı")
+            if (!temp.renameTo(songs.fileOf(song))) throw IOException("File not moved into place")
             val id = try {
                 songs.add(song)
             } catch (e: Exception) {
@@ -120,14 +120,14 @@ class Importer(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Dosyayı veren uygulama her tür hatayı atabilir, diğer dosyalar yine de eklenir.
+            // The app that provides the file can throw anything, the other files are still added.
             return ImportItem.Failed(name, if (e.isNoSpace()) Reason.NoSpace else Reason.Unreadable)
         } finally {
             temp.delete()
         }
     }
 
-    /** Kopyalarken özeti de hesaplar, dosya bir kez okunur. */
+    /** Computes the digest while copying, so the file is read once. */
     private suspend fun copy(uri: Uri, target: File): String {
         val input = context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString())
         return input.use { copy(it, target) }

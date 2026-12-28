@@ -18,7 +18,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
-      - name: Testler
+      - name: Tests
         run: ./gradlew :core:test :app:testDebugUnitTest
       - name: APK
         env:
@@ -30,7 +30,7 @@ jobs:
             export KIP_KEYSTORE_FILE="$RUNNER_TEMP/kipmusic.jks"
             echo "$KIP_KEYSTORE_BASE64" | base64 -d > "$KIP_KEYSTORE_FILE"
           else
-            echo "::warning::İmza anahtarı yok. Deneme APK'sı üretiliyor, sonraki sürüm bunun üstüne kurulamaz."
+            echo "::warning::No signing key. A debug-signed APK is built, the next version cannot be installed over it."
           fi
           ./gradlew :app:assembleRelease --no-configuration-cache
       - uses: actions/upload-artifact@v7
@@ -38,9 +38,9 @@ jobs:
           name: kipmusic-apk
           path: app/build/outputs/apk/*/*.apk
           if-no-files-found: error
-      - name: Test raporu
+      - name: Test report
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: test-raporu
+          name: test-report
           path: "*/build/reports/tests"

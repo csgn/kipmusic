@@ -38,20 +38,20 @@ class SongRepositoryTest {
     private fun audio(name: String) = File(testContext.filesDir, "music/$name").apply { parentFile!!.mkdirs() }
 
     @Test
-    fun `turkce siralanir`() = scope.runTest {
-        listOf("Deniz", "Çınar", "İz", "Can", "Işık").forEach { repo.add(song("$it.mp3")) }
-        assertEquals(listOf("Can", "Çınar", "Deniz", "Işık", "İz"), titles())
+    fun `titles sort by the rules of the language`() = scope.runTest {
+        listOf("Zoo", "\u00c9lan", "apple", "Echo").forEach { repo.add(song("$it.mp3")) }
+        assertEquals(listOf("apple", "Echo", "\u00c9lan", "Zoo"), titles())
     }
 
     @Test
-    fun `ayni dosya iki kez eklenemez`() = scope.runTest {
+    fun `the same file cannot be added twice`() = scope.runTest {
         repo.add(song("a.mp3"))
         assertFails { repo.add(song("a.mp3")) }
         assertEquals(1, titles().size)
     }
 
     @Test
-    fun `favoriler ayri listedir`() = scope.runTest {
+    fun `favourites are a list of their own`() = scope.runTest {
         val id = repo.add(song("a.mp3"))
         repo.add(song("b.mp3"))
         assertEquals(0, repo.list(ListRef.Favorites).size)
@@ -61,20 +61,20 @@ class SongRepositoryTest {
     }
 
     @Test
-    fun `kimlikle bulunur olmayan atlanir`() = scope.runTest {
+    fun `songs are found by id and missing ones skipped`() = scope.runTest {
         val id = repo.add(song("a.mp3"))
         assertEquals(setOf(id), repo.byIds(listOf(id, 99)).keys)
     }
 
     @Test
-    fun `cok sayida kimlik sorulabilir`() = scope.runTest {
+    fun `many ids can be asked for`() = scope.runTest {
         val id = repo.add(song("a.mp3"))
         assertEquals(setOf(id), repo.byIds((1L..40_000L).toList()).keys)
     }
 
     @Test
-    fun `silme geri alinir`() = scope.runTest {
-        val file = audio("a.mp3").apply { writeText("ses") }
+    fun `a delete can be undone`() = scope.runTest {
+        val file = audio("a.mp3").apply { writeText("sound") }
         val id = repo.add(song("a.mp3"))
         repo.delete(id)
         assertEquals(0, titles().size)
@@ -87,9 +87,9 @@ class SongRepositoryTest {
     }
 
     @Test
-    fun `sure dolunca dosya ve kapak da silinir`() = scope.runTest {
-        val file = audio("a.mp3").apply { writeText("ses") }
-        val cover = File(testContext.filesDir, "covers/a").apply { parentFile!!.mkdirs(); writeText("kapak") }
+    fun `file and cover are deleted when time runs out`() = scope.runTest {
+        val file = audio("a.mp3").apply { writeText("sound") }
+        val cover = File(testContext.filesDir, "covers/a").apply { parentFile!!.mkdirs(); writeText("cover") }
         val id = repo.add(song("a.mp3").copy(coverFile = "a"))
         repo.delete(id)
         advanceTimeBy(6_100)
@@ -99,7 +99,7 @@ class SongRepositoryTest {
     }
 
     @Test
-    fun `geri alinabilen silme sure boyunca bilinir`() = scope.runTest {
+    fun `a delete is known while it can be undone`() = scope.runTest {
         val (a, b) = listOf("a", "b").map { repo.add(song(it)) }
         repo.delete(a)
         assertEquals(a, repo.undoable.value)
@@ -116,11 +116,11 @@ class SongRepositoryTest {
     }
 
     @Test
-    fun `sarki iki albumde durur birinden cikinca digerinde kalir`() = scope.runTest {
+    fun `a song in two albums stays in one when removed from the other`() = scope.runTest {
         val a = repo.add(song("a.mp3"))
         val b = repo.add(song("b.mp3"))
-        val x = repo.addAlbum("Kış", 0)
-        val y = repo.addAlbum("Yaz", 0)
+        val x = repo.addAlbum("Winter", 0)
+        val y = repo.addAlbum("Summer", 0)
         repo.setInAlbum(b, x, true)
         repo.setInAlbum(a, x, true)
         repo.setInAlbum(a, y, true)
@@ -131,26 +131,26 @@ class SongRepositoryTest {
     }
 
     @Test
-    fun `kip etiketlerden birini tasiyan sarkilari alir`() = scope.runTest {
+    fun `a mood takes songs with any of its tags`() = scope.runTest {
         val a = repo.add(song("a.mp3"))
         val b = repo.add(song("b.mp3"))
         val tempo = repo.addTag("Tempo")
-        val night = repo.addTag("Gece")
+        val night = repo.addTag("Night")
         assertEquals(tempo, repo.addTag(" Tempo "))
-        val kip = repo.addKip("Gece temposu", 0, setOf(tempo, night))
+        val mood = repo.addMood("Night tempo", 0, setOf(tempo, night))
         repo.setTag(a, tempo, true)
         repo.setTag(a, night, true)
-        assertEquals(listOf(a), repo.list(ListRef.Kip(kip)).map { it.id })
+        assertEquals(listOf(a), repo.list(ListRef.Mood(mood)).map { it.id })
         repo.setTag(b, night, true)
-        assertEquals(listOf(a, b), repo.list(ListRef.Kip(kip)).map { it.id })
-        assertFails { repo.addKip("Boş", 0, emptySet()) }
-        assertEquals(listOf("All", "Favorites", "Kip:$kip"), repo.allLists().map { it.name })
+        assertEquals(listOf(a, b), repo.list(ListRef.Mood(mood)).map { it.id })
+        assertFails { repo.addMood("Empty", 0, emptySet()) }
+        assertEquals(listOf("All", "Favorites", "Mood:$mood"), repo.allLists().map { it.name })
     }
 
     @Test
-    fun `silinen sarki albumden ve etiketten duser`() = scope.runTest {
+    fun `a deleted song leaves its album and tag`() = scope.runTest {
         val a = repo.add(song("a.mp3"))
-        val x = repo.addAlbum("Kış", 0)
+        val x = repo.addAlbum("Winter", 0)
         repo.setInAlbum(a, x, true)
         repo.setTag(a, repo.addTag("Tempo"), true)
         repo.delete(a)

@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-/** Ekranların çizdiği çalma durumu. */
+/** The playback state the screens draw. */
 data class PlayerUi(
     val song: Song? = null,
     val list: ListRef = ListRef.All,
@@ -47,7 +47,7 @@ interface PlayerCommands {
     fun toggleFavorite()
 }
 
-/** Arayüzün çalma servisiyle tek bağı. Ekran görünürken bağlıdır. */
+/** The interface's only link to the playback service. Connected while the screen is visible. */
 @OptIn(UnstableApi::class)
 class PlayerClient(
     private val context: Context,
@@ -73,7 +73,7 @@ class PlayerClient(
     private var controller: MediaController? = null
     private var ticking: Job? = null
 
-    /** Bağlantı kurulana kadar verilen komutlar. */
+    /** Commands given before the connection is made. */
     private val waiting = mutableListOf<(MediaController) -> Unit>()
 
     fun connect() {
@@ -154,7 +154,7 @@ class PlayerClient(
     override fun next() = send { it.seekToNext() }
     override fun previous() = send { it.seekToPrevious() }
 
-    /** Yalnız konumla atlama, dosya açılana kadar Media3'te sessizce yok sayılır. */
+    /** Media3 silently ignores a seek by position alone until the file is open. */
     override fun seekTo(ms: Long) = send { it.seekTo(it.currentMediaItemIndex, ms) }
 
     override fun setShuffle(on: Boolean) = send { it.shuffleModeEnabled = on }

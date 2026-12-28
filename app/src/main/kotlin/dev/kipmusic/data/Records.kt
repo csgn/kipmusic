@@ -9,7 +9,7 @@ import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.RunFacts
 import dev.kipmusic.core.localOf
 
-// Zamanlar UTC saniye, uzunluk metre, su ml, sıcaklık °C.
+// Times are UTC seconds, lengths metres, water ml, temperature °C.
 
 @Entity(tableName = "tag", indices = [Index("name", unique = true)])
 data class Tag(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String)
@@ -35,18 +35,18 @@ data class Album(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: St
 )
 data class AlbumSong(val albumId: Long, val songId: Long, val position: Int)
 
-/** Etiketlerden oluşan çalma biçimi. */
-@Entity(tableName = "kip")
-data class Kip(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val color: Int)
+/** A way of playing made of tags. */
+@Entity(tableName = "mood")
+data class Mood(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val color: Int)
 
 @Entity(
-    tableName = "kip_tag", primaryKeys = ["kipId", "tagId"], indices = [Index("tagId")],
+    tableName = "mood_tag", primaryKeys = ["moodId", "tagId"], indices = [Index("tagId")],
     foreignKeys = [
-        ForeignKey(Kip::class, ["id"], ["kipId"], ForeignKey.CASCADE),
+        ForeignKey(Mood::class, ["id"], ["moodId"], ForeignKey.CASCADE),
         ForeignKey(Tag::class, ["id"], ["tagId"], ForeignKey.CASCADE),
     ],
 )
-data class KipTag(val kipId: Long, val tagId: Long)
+data class MoodTag(val moodId: Long, val tagId: Long)
 
 enum class DownloadState { Queued, Running, Done, Failed }
 
@@ -63,7 +63,7 @@ data class Download(
 
 enum class RunState { Active, Paused, Finished }
 
-/** [elapsedSec] başlangıçtan beri geçen süredir, molalar dahil. Yarım kalan koşu buradan sürer. */
+/** [elapsedSec] is the time since the start, breaks included. An unfinished run goes on from here. */
 @Entity(tableName = "run", indices = [Index("startUtc")])
 data class Run(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -109,7 +109,7 @@ data class RunPoint(
 )
 data class Breather(val runId: Long, val startSec: Long, val durationSec: Long)
 
-/** Dinlenen şarkı. Ad kopyadır, şarkı silinse de okunur. */
+/** A song that was listened to. The title is a copy, readable even after the song is deleted. */
 @Entity(
     tableName = "play", indices = [Index("runId"), Index("songId")],
     foreignKeys = [
@@ -140,7 +140,7 @@ data class Media(
     val takenUtc: Long,
     val zoneId: String,
     val durationSec: Long? = null,
-    /** Yalnızca kullanıcı "Anıya ekle" derse `true` olur. */
+    /** Becomes `true` only when the user chooses "Add to memory". */
     val inMemory: Boolean = false,
 )
 
@@ -165,11 +165,11 @@ data class Episode(
     val musicVolume: Int = 25,
     val recordedUtc: Long,
     val zoneId: String,
-    /** Kayıt sürerken `false`. Uygulama kapanırsa parça açılışta kurtarılır. */
+    /** `false` while recording. If the app closes, the piece is rescued at launch. */
     val finished: Boolean = false,
 )
 
-/** Kayıt sırasında çalan müzik. Ses ayrı tutulur, müzik sesi sonradan değişebilir. */
+/** Music that played during the recording. The voice is kept apart, so the music volume can change later. */
 @Entity(
     tableName = "episode_music", indices = [Index("episodeId"), Index("songId")],
     foreignKeys = [

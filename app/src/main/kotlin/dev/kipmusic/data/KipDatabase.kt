@@ -7,18 +7,27 @@ import androidx.room3.Database
 import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
+import androidx.room3.RenameColumn
+import androidx.room3.RenameTable
 import androidx.room3.RoomDatabase
 import androidx.room3.Update
+import androidx.room3.migration.AutoMigrationSpec
 import kotlinx.coroutines.flow.Flow
+
+/** Moods had another name in the first two versions. */
+@RenameTable(fromTableName = "kip", toTableName = "mood")
+@RenameTable(fromTableName = "kip_tag", toTableName = "mood_tag")
+@RenameColumn(tableName = "kip_tag", fromColumnName = "kipId", toColumnName = "moodId")
+class MoodNames : AutoMigrationSpec
 
 @Database(
     entities = [
-        Song::class, Tag::class, SongTag::class, Album::class, AlbumSong::class, Kip::class, KipTag::class,
+        Song::class, Tag::class, SongTag::class, Album::class, AlbumSong::class, Mood::class, MoodTag::class,
         Download::class, Run::class, RunPoint::class, Breather::class, Play::class, Media::class,
         Show::class, Episode::class, EpisodeMusic::class, Water::class,
     ],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = MoodNames::class)],
 )
 abstract class KipDatabase : RoomDatabase() {
     abstract fun songs(): SongDao
@@ -29,7 +38,7 @@ abstract class KipDatabase : RoomDatabase() {
     abstract fun water(): WaterDao
     abstract fun downloads(): DownloadDao
 
-    /** Bekleyen yazmaları asıl dosyaya taşır. */
+    /** Moves pending writes into the main file. */
     suspend fun checkpoint() {
         useWriterConnection { it.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { row -> row.step() } }
     }
@@ -70,11 +79,11 @@ interface ListDao {
     @Query("SELECT * FROM album_song ORDER BY position")
     fun albumSongs(): Flow<List<AlbumSong>>
 
-    @Query("SELECT * FROM kip ORDER BY id")
-    fun kips(): Flow<List<Kip>>
+    @Query("SELECT * FROM mood ORDER BY id")
+    fun moods(): Flow<List<Mood>>
 
-    @Query("SELECT * FROM kip_tag")
-    fun kipTags(): Flow<List<KipTag>>
+    @Query("SELECT * FROM mood_tag")
+    fun moodTags(): Flow<List<MoodTag>>
 
     @Query("SELECT * FROM tag WHERE name = :name")
     suspend fun tagByName(name: String): Tag?
@@ -86,7 +95,7 @@ interface ListDao {
     suspend fun insert(album: Album): Long
 
     @Insert
-    suspend fun insert(kip: Kip): Long
+    suspend fun insert(mood: Mood): Long
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(link: SongTag)
@@ -95,7 +104,7 @@ interface ListDao {
     suspend fun insert(link: AlbumSong)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(link: KipTag)
+    suspend fun insert(link: MoodTag)
 
     @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM album_song WHERE albumId = :albumId")
     suspend fun nextPosition(albumId: Long): Int
@@ -109,8 +118,8 @@ interface ListDao {
     @Query("DELETE FROM album WHERE id = :id")
     suspend fun deleteAlbum(id: Long)
 
-    @Query("DELETE FROM kip WHERE id = :id")
-    suspend fun deleteKip(id: Long)
+    @Query("DELETE FROM mood WHERE id = :id")
+    suspend fun deleteMood(id: Long)
 }
 
 @Dao
@@ -241,7 +250,7 @@ interface DownloadDao {
     @Update
     suspend fun update(download: Download)
 
-    /** Uygulama kapanınca yarım kalan indirme yeniden sıraya girer. */
+    /** A download cut short by closing the app goes back into the queue. */
     @Query("UPDATE download SET status = 'Queued', progress = 0 WHERE status = 'Running'")
     suspend fun requeue()
 

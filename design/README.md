@@ -9,12 +9,12 @@ Tıklanabilir taslak: https://claude.ai/artifact/TQqCyKXGzBdhiJithQop6M (yalnız
 | Yol | İçerik | Uygulamada kullanımı |
 |---|---|---|
 | `ekranlar/` | 60 ekran görüntüsü, 390x844 telefon, 2 kat çözünürlük | Görünüm karşılaştırması |
-| `degerler.json` | Renkler, gün ve hava değerleri, hız ve adım tabloları, dolap seçenekleri, süreler | Olduğu gibi veri olarak alınır |
-| `metinler.json` | Türkçe, İngilizce, Almanca, İspanyolca arayüz metinleri (ana ekran, koşu, ayarlar) | Çeviri dosyasının başlangıcı |
+| `values.json` | Renkler, gün ve hava değerleri, hız ve adım tabloları, dolap seçenekleri, süreler | Olduğu gibi veri olarak alınır |
+| `texts.json` | Türkçe, İngilizce, Almanca, İspanyolca arayüz metinleri (ana ekran, koşu, ayarlar) | Çeviri dosyasının başlangıcı |
 | `prototip/` | Taslağın ana sayfaları ve pano dizini | Çizim yolları ve hareket formülleri buradan taşınır |
 | `kaynak/` | Taslağı üreten betikler | Yalnızca taslak yeniden üretilecekse |
 
-`degerler.json` ve `metinler.json` prototipten otomatik çıkarıldı. Değer değişirse önce taslak, sonra bu dosyalar güncellenir.
+`values.json` ve `texts.json` prototipten otomatik çıkarıldı. Değer değişirse önce taslak, sonra bu dosyalar güncellenir.
 
 ## Ekranlar
 

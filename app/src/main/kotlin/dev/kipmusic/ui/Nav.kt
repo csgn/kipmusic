@@ -5,20 +5,20 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 
 enum class Screen {
-    Home, Setup, Run, Summary, Library, Album, Kip, Player, Add, Headset, Calendar, Medals, WeekStory, Water, Settings, Units, Time, Language,
+    Home, Setup, Run, Summary, Library, Album, Mood, Player, Add, Headset, Calendar, Medals, WeekStory, Water, Settings, Units, Time, Language,
     Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe,
 }
 
-/** Açık ekran ve gösterdiği kayıt. [id] kayıt istemeyen ekranda 0'dır. */
+/** The open screen and the record it shows. [id] is 0 for a screen that needs no record. */
 data class Route(val screen: Screen, val id: Long = 0)
 
-/** Açık ekranlar. En altta hep Ana ekran durur. */
+/** Open screens. Home is always at the bottom. */
 class BackStack(open: List<Route> = emptyList()) {
     private val above = mutableStateListOf<Route>().apply { addAll(open) }
 
     val current: Route get() = above.lastOrNull() ?: Home
 
-    /** Elde tutulan telefonda görünen ekran. Koşu ekranı telefonun dışındadır. */
+    /** The screen seen on the phone in the hand. The run screen is outside the phone. */
     val framed: Route get() = above.lastOrNull { it.screen != Screen.Run } ?: Home
 
     fun open(screen: Screen, id: Long = 0) {
@@ -28,19 +28,19 @@ class BackStack(open: List<Route> = emptyList()) {
         if (at < 0) above.add(route) else above.removeRange(at + 1, above.size)
     }
 
-    /** Açık ekranın yerine geçer, geri tuşu ona dönmez. */
+    /** Takes the place of the open screen, the back key does not return to it. */
     fun replace(screen: Screen, id: Long = 0) {
         back()
         open(screen, id)
     }
 
-    /** Ana ekrandan başka her şeyi kapatıp açar. */
+    /** Closes everything but Home, then opens. */
     fun openOnly(screen: Screen, id: Long = 0) {
         above.clear()
         open(screen, id)
     }
 
-    /** Ana ekrandaysa `false`, geri tuşu uygulamadan çıkar. */
+    /** `false` on Home, the back key leaves the app. */
     fun back(): Boolean = above.isNotEmpty().also { if (it) above.removeAt(above.lastIndex) }
 
     companion object {

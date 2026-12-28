@@ -5,7 +5,7 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/** Sessiz WAV. [seed] içeriği değiştirir, böylece aynı süreli iki dosya farklı olur. */
+/** Silent WAV. [seed] changes the content, so two files of the same length differ. */
 fun wav(dir: File, name: String, sec: Int, seed: Int = name.hashCode()): File {
     val data = 8000 * 2 * sec
     val bytes = ByteBuffer.allocate(44 + data).order(ByteOrder.LITTLE_ENDIAN)
@@ -15,7 +15,7 @@ fun wav(dir: File, name: String, sec: Int, seed: Int = name.hashCode()): File {
     return File(dir, name).apply { writeBytes(bytes.array()) }
 }
 
-/** ID3v2.3 etiketi ve 10 saniyelik boş MP3 kareleri. */
+/** An ID3v2.3 tag and 10 seconds of empty MP3 frames. */
 fun mp3(dir: File, name: String, title: String?, artist: String?, cover: ByteArray?): File {
     fun size(n: Int) = ByteBuffer.allocate(4).putInt(n).array()
     fun frame(id: String, body: ByteArray) = id.toByteArray() + size(body.size) + byteArrayOf(0, 0) + body
@@ -36,4 +36,4 @@ fun mp3(dir: File, name: String, title: String?, artist: String?, cover: ByteArr
     return File(dir, name).apply { writeBytes(out.toByteArray()) }
 }
 
-fun junk(dir: File, name: String): File = File(dir, name).apply { writeText("bu bir müzik değil ".repeat(400)) }
+fun junk(dir: File, name: String): File = File(dir, name).apply { writeText("this is not music ".repeat(400)) }

@@ -34,7 +34,7 @@ class RunRecorderTest {
 
     private suspend fun RunRecorder.begin() = start(Goal(GoalType.Distance, 1000.0), "beach", "rain", 18.0, "Europe/Istanbul")
 
-    /** Saniyede 3 metre koşulur. */
+    /** Runs 3 metres per second. */
     private fun RunRecorder.run(seconds: Int) = repeat(seconds) {
         ms += 1000
         lat += 3 / 111_195.0
@@ -42,7 +42,7 @@ class RunRecorderTest {
     }
 
     @Test
-    fun `kosu kaydedilir`() = test {
+    fun `a run is recorded`() = test {
         val r = recorder()
         r.begin()
         r.fix(lat, 29.0, 5f)
@@ -61,7 +61,7 @@ class RunRecorderTest {
     }
 
     @Test
-    fun `molada sure ve mesafe durur`() = test {
+    fun `time and distance stop during a break`() = test {
         val r = recorder()
         r.begin()
         r.fix(lat, 29.0, 5f)
@@ -80,7 +80,7 @@ class RunRecorderTest {
     }
 
     @Test
-    fun `kapanan uygulama yarim kosuyu bulur ve surdurur`() = test {
+    fun `a reopened app finds the unfinished run and resumes it`() = test {
         val old = recorder()
         old.begin()
         old.fix(lat, 29.0, 5f)
@@ -108,7 +108,7 @@ class RunRecorderTest {
     }
 
     @Test
-    fun `yarim kosu surdurulmeden kaydedilir`() = test {
+    fun `an unfinished run is saved without resuming`() = test {
         val old = recorder()
         old.begin()
         old.fix(lat, 29.0, 5f)
@@ -121,7 +121,7 @@ class RunRecorderTest {
     }
 
     @Test
-    fun `dinlenen sarkilar kosuya yazilir`() = test {
+    fun `played songs are written to the run`() = test {
         val a = song("a", id = db.songs().insert(song("a")))
         val b = song("b", id = db.songs().insert(song("b")))
         val r = recorder()

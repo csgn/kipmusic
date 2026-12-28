@@ -37,13 +37,13 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 
-/** Müzik burada yaşar. Arayüz kapansa da çalar, sırayı ve kaldığı yeri saklar. */
+/** The music lives here. It plays on when the interface closes, and keeps the queue and the position. */
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService() {
     private val scope = MainScope()
     private val ready = CompletableDeferred<Unit>()
 
-    /** Saklanan sıra yüklenince tamamlanır. */
+    /** Completed once the saved queue is loaded. */
     val restored: Deferred<Unit> get() = ready
 
     lateinit var player: ExoPlayer
@@ -69,7 +69,7 @@ class PlaybackService : MediaSessionService() {
         }
         scope.launch { dropDeleted() }
         scope.launch { graph.store.headset.collect { headsetMap = it } }
-        // Podcast kaydedilirken müzik kısılır, kayıt bitince geri açılır.
+        // The music is turned down while a podcast is recorded and up again afterwards.
         scope.launch {
             combine(graph.podcast.now, graph.store.settings) { now, settings -> if (now == null) 1f else settings.duck / 100f }
                 .distinctUntilChanged().collect { player.volume = it }
@@ -79,7 +79,7 @@ class PlaybackService : MediaSessionService() {
     private var headsetMap = HeadsetMap()
     private val headset by lazy { HeadsetKeys(Handler(Looper.getMainLooper()), { headsetMap }, ::perform) }
 
-    /** Servis kulaklık tuşuyla başlatıldı ve henüz çalmadı. */
+    /** The service was started by a headset key and has not played yet. */
     private var mustPlay = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -87,7 +87,7 @@ class PlaybackService : MediaSessionService() {
         return super.onStartCommand(intent, flags, startId)
     }
 
-    /** Bildirimdeki tuşlar da tuş olayı olarak gelebilir, adresleri dolu olur ve Media3'e kalır. */
+    /** Keys in the notification can also arrive as key events. They carry an address and are left to Media3. */
     private fun Intent.isHeadsetKey() = action == Intent.ACTION_MEDIA_BUTTON && data == null
 
     fun onHeadsetKey(intent: Intent): Boolean {
@@ -101,7 +101,7 @@ class PlaybackService : MediaSessionService() {
     }
 
     fun perform(action: HeadsetAction): Job = scope.launch {
-        // Ayar ve sıra daha yüklenmeden basılmış olabilir.
+        // The key may have been pressed before settings and queue were loaded.
         restored.await()
         HeadsetActions(player, graph.songs).perform(action)
         if (mustPlay) {
@@ -158,7 +158,7 @@ class PlaybackService : MediaSessionService() {
 
     private fun clearSaved() = store { setSnapshot(null) }
 
-    /** Servis kapanırken de bitmesi için uygulama kapsamında yazılır. */
+    /** Written in the app's scope so it finishes even while the service closes. */
     private fun store(write: suspend KipStore.() -> Unit) {
         val graph: Graph = graph
         graph.scope.launch { graph.store.write() }
@@ -180,7 +180,7 @@ class PlaybackService : MediaSessionService() {
             tell()
         }
 
-        /** Koşu ve podcast kaydı neyin çaldığını buradan öğrenir. */
+        /** The run and the podcast recording learn from here what is playing. */
         private fun tell() {
             val id = player.currentMediaItem?.mediaId?.toLongOrNull()
             val next = NowPlaying(id, player.currentPosition.coerceAtLeast(0), player.isPlaying)
@@ -209,10 +209,10 @@ class PlaybackService : MediaSessionService() {
         override fun onPlaybackResumption(
             mediaSession: MediaSession, controller: ControllerInfo, isForPlayback: Boolean,
         ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
-            // Sırayı, karıştırmayı ve tekrarı restore() kurar, burada yalnız onun kurduğu verilir.
+            // restore() sets the queue, shuffle and repeat. Here only what it has set is handed over.
             restored.await()
             val items = List(player.mediaItemCount, player::getMediaItemAt)
-            if (items.isEmpty()) throw UnsupportedOperationException("Saklanan sıra yok")
+            if (items.isEmpty()) throw UnsupportedOperationException("No saved queue")
             MediaItemsWithStartPosition(items, player.currentMediaItemIndex, player.currentPosition)
         }
 
@@ -225,13 +225,13 @@ class PlaybackService : MediaSessionService() {
             startIndex: Int, startPositionMs: Long,
         ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
             val found = resolve(mediaItems)
-            // Bulunamayan öğeler atlanınca başlangıç numarası kayar.
+            // Skipping items that were not found shifts the start index.
             val index = if (startIndex == C.INDEX_UNSET) startIndex else found.take(startIndex).count { it != null }
             val items = found.filterNotNull()
             MediaItemsWithStartPosition(items, if (index < items.size) index else 0, startPositionMs)
         }
 
-        /** Kimliği bilinmeyen öğe `null` olur. */
+        /** An item with an unknown id becomes `null`. */
         private suspend fun resolve(items: List<MediaItem>): List<MediaItem?> {
             val songs = graph.songs.byIds(items.mapNotNull { it.mediaId.toLongOrNull() })
             return items.map { item ->

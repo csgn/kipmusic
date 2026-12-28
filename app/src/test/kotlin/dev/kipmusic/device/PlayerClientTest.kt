@@ -40,7 +40,7 @@ class PlayerClientTest {
             graph.songs.byIds(ids).values.sortedBy { it.id }
         }
         running.create()
-        pumpUntil("geri yükleme") { service.restored.isCompleted }
+        pumpUntil("restore") { service.restored.isCompleted }
         client = PlayerClient(testContext, graph.songs, graph.scope) { service.session.token }
     }
 
@@ -52,20 +52,20 @@ class PlayerClientTest {
 
     private fun play(song: Song) {
         client.play(All, song.id)
-        pumpUntil("çalma") { ui.song?.id == song.id && ui.playing }
-        // Arayüz sonucu önceden gösterir, servis arkadan yetişir.
-        pumpUntil("servis") { service.player.currentMediaItem?.mediaId == "${song.id}" && service.player.playWhenReady }
+        pumpUntil("playback") { ui.song?.id == song.id && ui.playing }
+        // The interface shows the result in advance, the service catches up.
+        pumpUntil("service") { service.player.currentMediaItem?.mediaId == "${song.id}" && service.player.playWhenReady }
     }
 
     @Test
-    fun `calmadan once bos durum`() {
+    fun `empty state before playing`() {
         client.connect()
         assertNull(ui.song)
         assertFalse(ui.playing)
     }
 
     @Test
-    fun `listeden sarki secilince butun liste siraya girer`() {
+    fun `choosing a song from a list queues the whole list`() {
         client.connect()
         play(songs[1])
         assertEquals(3, service.player.mediaItemCount)
@@ -75,53 +75,53 @@ class PlayerClientTest {
     }
 
     @Test
-    fun `baglanmadan once verilen komut kaybolmaz`() {
+    fun `a command given before connecting is not lost`() {
         client.play(All, songs[0].id)
         client.connect()
-        pumpUntil("çalma") { ui.playing }
+        pumpUntil("playback") { ui.playing }
         assertEquals("a", ui.song?.title)
     }
 
     @Test
-    fun `calan sarki yeniden secilince bastan baslamaz`() {
+    fun `choosing the playing song again does not restart it`() {
         client.connect()
         play(songs[1])
         client.seekTo(90_000)
         client.toggle()
-        pumpUntil("durma") { !ui.playing && ui.positionMs >= 90_000 }
+        pumpUntil("stopping") { !ui.playing && ui.positionMs >= 90_000 }
         play(songs[1])
         assertTrue(ui.positionMs >= 90_000)
     }
 
     @Test
-    fun `ayni sarki baska listeden secilince liste degisir`() {
+    fun `choosing the same song from another list changes the list`() {
         pump { graph.songs.setFavorite(songs[1].id, true) }
         client.connect()
         play(songs[1])
         client.play(Favorites, songs[1].id)
-        pumpUntil("liste") { ui.list == Favorites && service.player.mediaItemCount == 1 }
+        pumpUntil("list") { ui.list == Favorites && service.player.mediaItemCount == 1 }
     }
 
     @Test
-    fun `favori karistirma ve tekrar ekrana yansir`() {
+    fun `favourite shuffle and repeat reach the screen`() {
         client.connect()
         play(songs[0])
         client.toggleFavorite()
         client.setShuffle(true)
         client.setRepeat(Repeat.One)
-        pumpUntil("durum") { ui.song!!.favorite && ui.shuffle && ui.repeat == Repeat.One }
+        pumpUntil("state") { ui.song!!.favorite && ui.shuffle && ui.repeat == Repeat.One }
     }
 
     @Test
-    fun `calarken konum ilerler birakinca donar`() {
+    fun `the position moves while playing and freezes when stopped`() {
         client.connect()
         play(songs[0])
         val start = ui.positionMs
-        pumpUntil("ilerleme") { ui.positionMs > start }
+        pumpUntil("progress") { ui.positionMs > start }
         client.release()
         val frozen = ui
         var steps = 300
-        pumpUntil("bekleme") { steps-- == 0 }
+        pumpUntil("waiting") { steps-- == 0 }
         assertEquals(frozen, ui)
         assertTrue(service.player.playWhenReady)
     }

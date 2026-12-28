@@ -11,10 +11,9 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.Collator
-import java.util.Locale
 import kotlin.coroutines.CoroutineContext
 
-/** Şarkı kayıtları ve dosyaları. [undoMs] dizayndaki geri alma süresidir (`sureMs.geriAl`). */
+/** Song records and their files. [undoMs] is the undo time of the design. */
 class SongRepository(
     private val dao: SongDao,
     private val lists: ListDao,
@@ -28,32 +27,32 @@ class SongRepository(
         dao.delete(id)
         if (song != null) withContext(io) { deleteFiles(song) }
     }
-    private val order = compareBy<Song, String>(Collator.getInstance(Locale.forLanguageTag("tr"))) { it.title }
+    private val order = compareBy<Song, String>(Collator.getInstance()) { it.title }
         .thenBy { it.id }
 
-    /** Ada göre sıralı. Silinmeyi bekleyen şarkılar görünmez. */
+    /** Sorted by title. Songs waiting to be deleted are hidden. */
     val songs: Flow<List<Song>> = combine(dao.all(), deletes.hidden) { all, gone ->
         all.filter { it.id !in gone }.sortedWith(order)
     }.flowOn(io)
 
-    /** Geri alınabilecek son silme. */
+    /** The last delete that can be undone. */
     val undoable: StateFlow<Long?> get() = deletes.undoable
 
     private val memberships = combine(
         lists.tags(), lists.songTags(), lists.albums(), lists.albumSongs(),
-        combine(lists.kips(), lists.kipTags(), ::Pair),
-    ) { tags, songTags, albums, albumSongs, (kips, kipTags) ->
-        Lists(tags, songTags, albums, albumSongs, kips, kipTags)
+        combine(lists.moods(), lists.moodTags(), ::Pair),
+    ) { tags, songTags, albums, albumSongs, (moods, moodTags) ->
+        Lists(tags, songTags, albums, albumSongs, moods, moodTags)
     }
 
-    /** Şarkılar ve onları toplayan listeler. */
+    /** Songs and the lists that collect them. */
     val music: Flow<Music> = combine(songs, memberships, ::Music).flowOn(io)
 
     suspend fun list(ref: ListRef): List<Song> = music.first().songsIn(ref)
 
     suspend fun allLists(): List<ListRef> = music.first().allLists
 
-    /** Aynı ad varsa var olan etiket kullanılır. */
+    /** An existing tag with the same name is reused. */
     suspend fun addTag(name: String): Long =
         lists.tagByName(name.trim())?.id ?: lists.insert(Tag(name = name.trim()))
 
@@ -68,20 +67,20 @@ class SongRepository(
 
     suspend fun deleteAlbum(id: Long) = lists.deleteAlbum(id)
 
-    suspend fun addKip(name: String, color: Int, tagIds: Set<Long>): Long {
-        require(tagIds.isNotEmpty()) { "Kip en az bir etiket ister" }
-        val id = lists.insert(Kip(name = name.trim(), color = color))
-        tagIds.forEach { lists.insert(KipTag(id, it)) }
+    suspend fun addMood(name: String, color: Int, tagIds: Set<Long>): Long {
+        require(tagIds.isNotEmpty()) { "A mood needs at least one tag" }
+        val id = lists.insert(Mood(name = name.trim(), color = color))
+        tagIds.forEach { lists.insert(MoodTag(id, it)) }
         return id
     }
 
-    suspend fun deleteKip(id: Long) = lists.deleteKip(id)
+    suspend fun deleteMood(id: Long) = lists.deleteMood(id)
 
-    // SQLite tek sorguda sınırlı sayıda değişken alır.
+    // SQLite takes a limited number of variables in one query.
     suspend fun byIds(ids: List<Long>): Map<Long, Song> =
         ids.distinct().chunked(500).flatMap { dao.byIds(it) }.associateBy { it.id }
 
-    /** Silinmeyi bekleyen şarkıyı da bulur. */
+    /** Also finds a song that is waiting to be deleted. */
     suspend fun byFile(file: String): Song? = dao.byFile(file)
 
     suspend fun add(song: Song): Long = dao.insert(song)
@@ -107,8 +106,8 @@ data class Lists(
     val songTags: List<SongTag> = emptyList(),
     val albums: List<Album> = emptyList(),
     val albumSongs: List<AlbumSong> = emptyList(),
-    val kips: List<Kip> = emptyList(),
-    val kipTags: List<KipTag> = emptyList(),
+    val moods: List<Mood> = emptyList(),
+    val moodTags: List<MoodTag> = emptyList(),
 )
 
 data class Music(val songs: List<Song> = emptyList(), val lists: Lists = Lists()) {
@@ -116,26 +115,26 @@ data class Music(val songs: List<Song> = emptyList(), val lists: Lists = Lists()
     private val tagsOfSong by lazy { lists.songTags.groupBy({ it.songId }, { it.tagId }).mapValues { it.value.toSet() } }
 
     val allLists: List<ListRef>
-        get() = listOf(ListRef.All, ListRef.Favorites) + lists.albums.map { ListRef.Album(it.id) } + lists.kips.map { ListRef.Kip(it.id) }
+        get() = listOf(ListRef.All, ListRef.Favorites) + lists.albums.map { ListRef.Album(it.id) } + lists.moods.map { ListRef.Mood(it.id) }
 
     fun songsIn(ref: ListRef): List<Song> = when (ref) {
         ListRef.All -> songs
         ListRef.Favorites -> songs.filter { it.favorite }
         is ListRef.Album -> lists.albumSongs.filter { it.albumId == ref.id }.mapNotNull { byId[it.songId] }
-        is ListRef.Kip -> songsWithAny(tagsOfKip(ref.id))
+        is ListRef.Mood -> songsWithAny(tagsOfMood(ref.id))
     }
 
-    /** Etiketlerden en az birini taşıyan şarkılar. */
+    /** Songs that carry at least one of the tags. */
     fun songsWithAny(tagIds: Set<Long>): List<Song> = songs.filter { song -> tagsOf(song.id).any { it in tagIds } }
 
     fun tagsOf(songId: Long): Set<Long> = tagsOfSong[songId].orEmpty()
-    fun tagsOfKip(kipId: Long): Set<Long> = lists.kipTags.filter { it.kipId == kipId }.mapTo(HashSet()) { it.tagId }
+    fun tagsOfMood(moodId: Long): Set<Long> = lists.moodTags.filter { it.moodId == moodId }.mapTo(HashSet()) { it.tagId }
     fun albumsOf(songId: Long): Set<Long> = lists.albumSongs.filter { it.songId == songId }.mapTo(HashSet()) { it.albumId }
 
-    /** Albüm veya kip adı. Hazır listelerde ve silinmiş olanda `null`. */
+    /** Name of the album or mood. `null` for built-in lists and deleted ones. */
     fun nameOf(ref: ListRef): String? = when (ref) {
         is ListRef.Album -> lists.albums.find { it.id == ref.id }?.name
-        is ListRef.Kip -> lists.kips.find { it.id == ref.id }?.name
+        is ListRef.Mood -> lists.moods.find { it.id == ref.id }?.name
         else -> null
     }
 }

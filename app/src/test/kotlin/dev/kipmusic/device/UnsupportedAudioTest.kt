@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Telefonda çözücüsü olmayan ses türü. ExoPlayer bunu hata vermeden sessiz çalar. */
+/** A kind of sound the phone has no decoder for. ExoPlayer plays it silently without an error. */
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -35,14 +35,14 @@ class UnsupportedAudioTest {
     val codecs = ShadowMediaCodecConfig.withNoDefaultSupportedCodecs()
 
     @Test
-    fun `calinamayan tur nedeniyle reddedilir`() {
+    fun `an unplayable type is refused with its reason`() {
         val importer = testContext.graph.importer
         pump { importer.import(listOf(Uri.fromFile(mp3(folder.root, "a.mp3", "a", null, null)))).join() }
         assertEquals(listOf<ImportItem>(ImportItem.Failed("a.mp3", Reason.Unsupported)), importer.items.value)
     }
 
     @Test
-    fun `cozulemeyen tur sessiz calinmaz siradakine gecilir`() {
+    fun `an undecodable type is not played silently but skipped`() {
         val player = buildPlayer(ExoPlayer.Builder(testContext).setClock(FakeClock(true)))
         val reasons = mutableListOf<Int>()
         player.addListener(SkipBroken(player))
@@ -54,14 +54,14 @@ class UnsupportedAudioTest {
         player.setMediaItems(files.map { MediaItem.fromUri(Uri.fromFile(it)) })
         player.prepare()
         player.play()
-        pumpUntil("çalınabilen şarkı") { player.currentMediaItemIndex == 2 }
+        pumpUntil("a playable song") { player.currentMediaItemIndex == 2 }
         val skip = Player.MEDIA_ITEM_TRANSITION_REASON_SEEK
         assertEquals(listOf(Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED, skip, skip), reasons)
         assertTrue(player.playWhenReady)
 
         player.setMediaItems(files.take(2).map { MediaItem.fromUri(Uri.fromFile(it)) })
         player.repeatMode = Player.REPEAT_MODE_ALL
-        pumpUntil("durma") { !player.playWhenReady }
+        pumpUntil("stopping") { !player.playWhenReady }
         player.release()
     }
 }

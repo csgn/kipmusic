@@ -13,7 +13,7 @@ import java.time.Instant
 import java.time.LocalDate
 import kotlin.coroutines.CoroutineContext
 
-/** Biten koşular. En yeni başta, silinmeyi bekleyenler görünmez. */
+/** Finished runs. Newest first, those waiting to be deleted are hidden. */
 class RunRepository(private val dao: RunDao, scope: CoroutineScope, undoMs: Long = UNDO_MS) {
     private val deletes = PendingDeletes(scope, undoMs) { dao.delete(it) }
     val undoable: StateFlow<Long?> get() = deletes.undoable
@@ -25,13 +25,13 @@ class RunRepository(private val dao: RunDao, scope: CoroutineScope, undoMs: Long
     suspend fun breathers(runId: Long): List<Breather> = dao.breathers(runId)
     suspend fun setNote(runId: Long, note: String) = dao.setNote(runId, note)
 
-    /** Aralıkta en çok dinlenenler ve kaç koşuda çaldıkları. */
+    /** The most played songs of the range and in how many runs they played. */
     suspend fun favorites(from: Long, to: Long, count: Int): List<Pair<Play, Int>> =
         dao.playsBetween(from, to).groupBy { it.title to it.artist }.values
             .map { it.first() to it.size }.sortedByDescending { it.second }.take(count)
 }
 
-/** Çekilen fotoğraf ve videolar. Dosyalar uygulama klasöründe durur. */
+/** Photos and videos taken. The files stay in the app's folder. */
 class MediaRepository(
     private val dao: MediaDao, filesDir: File, scope: CoroutineScope, undoMs: Long = UNDO_MS,
     private val io: CoroutineContext = Dispatchers.IO,
@@ -47,13 +47,13 @@ class MediaRepository(
 
     fun fileOf(media: Media) = File(dir, media.file)
 
-    /** Dosya kaydedilmeden önce [dir] içinde durmalıdır. Anıya yalnız kullanıcı ekler. */
+    /** The file must be in [dir] before it is saved. Only the user adds it to a memory. */
     suspend fun add(media: Media): Long = dao.insert(media.copy(inMemory = false))
     suspend fun setInMemory(id: Long, on: Boolean) = dao.setInMemory(id, on)
     fun delete(id: Long) = deletes.delete(id)
     fun undoDelete(id: Long) = deletes.undo(id)
 
-    /** Kaydı olmayan yarım çekimleri siler. */
+    /** Deletes unfinished captures that have no record. */
     suspend fun cleanLeftovers(known: Set<String>) = withContext(io) {
         dir.listFiles().orEmpty().filter { it.name !in known }.forEach { it.delete() }
     }
@@ -72,7 +72,7 @@ class PodcastRepository(
     val undoable: StateFlow<Long?> get() = deletes.undoable
     val shows: Flow<List<Show>> = dao.shows()
 
-    /** Bitmiş bölümler, en yeni başta. */
+    /** Finished episodes, newest first. */
     val episodes: Flow<List<Episode>> =
         combine(dao.episodes(), deletes.hidden) { all, gone -> all.filter { it.finished && it.id !in gone } }
 
@@ -88,7 +88,7 @@ class PodcastRepository(
         dao.episode(id)?.let { dao.update(change(it)) }
     }
 
-    /** Uygulama kapanınca yarım kalan kayıtlar, son yazılan süreleriyle bölüm olur. Sesi olmayan silinir. */
+    /** Recordings cut short by closing the app become episodes with their last written length. Silent ones are deleted. */
     suspend fun rescue() = dao.unfinished().forEach {
         if (withContext(io) { fileOf(it).length() } > 0 && it.durationSec > 0) dao.update(it.copy(finished = true)) else dao.delete(it.id)
     }

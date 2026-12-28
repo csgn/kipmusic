@@ -62,10 +62,10 @@ fun KipText(
     align: TextAlign = TextAlign.Start,
     fit: Boolean = false,
 ) {
-    // Uzun sözcük ortasından bölünmesin diye yazı küçülür.
+    // The text shrinks so a long word is not split in the middle.
     val density = LocalDensity.current.density
     var scale by remember(if (maxLines == 1) text.length else text, size, density) { mutableFloatStateOf(1f) }
-    // Küçülen satır ilk yüksekliğini korur, altındakiler kaymaz.
+    // A shrunken line keeps its first height, so what is below does not move.
     var line by remember { mutableStateOf(TextUnit.Unspecified) }
     val sp = LocalDensity.current
     val shrunk = !fit && scale < 1f
@@ -77,7 +77,7 @@ fun KipText(
             fontSize = size * scale,
             fontWeight = FontWeight(weight),
             fontFamily = Geist,
-            // Büyük başlıklar dizaynda sıkışık dizilir.
+            // Large titles are set tight in the design.
             letterSpacing = if (size.value >= 30f) (-0.04).em else TextUnit.Unspecified,
             lineHeightStyle = if (shrunk) LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None) else null,
             lineHeight = if (shrunk) line else if (size.value >= 30f && maxLines > 1) 1.1.em else TextUnit.Unspecified,
@@ -87,7 +87,7 @@ fun KipText(
         maxLines = maxLines,
         onTextLayout = {
             if (fit && scale > .6f && it.breaksWord()) scale -= .05f
-            // Tek satır biraz taşıyorsa kesilmez, küçülür.
+            // A single line that is slightly too long shrinks instead of being cut.
             else if (!fit && maxLines == 1 && scale == 1f && it.isLineEllipsized(0)) {
                 line = with(sp) { it.multiParagraph.height.toSp() }
                 scale = (it.size.width / it.multiParagraph.intrinsics.maxIntrinsicWidth * .98f).coerceIn(.78f, .98f)
@@ -99,7 +99,7 @@ fun KipText(
 /** Shape of the text keys. The run screen follows the corners of the chosen theme. */
 val LocalPillShape = staticCompositionLocalOf<Shape> { CircleShape }
 
-/** Yuvarlak uçlu tuş. Yazı rengi zemine göre siyah veya beyaz seçilir. */
+/** Key with round ends. The text is black or white, depending on the background. */
 @Composable
 fun Pill(
     text: String,
@@ -128,16 +128,16 @@ fun Pill(
     }
 }
 
-/** Satır bir sözcüğün ortasında bitiyor veya yazı sığmıyor. */
+/** The line ends in the middle of a word or the text does not fit. */
 private fun TextLayoutResult.breaksWord(): Boolean = hasVisualOverflow || (0 until lineCount - 1).any { line ->
     val end = getLineEnd(line)
     layoutInput.text.getOrNull(end - 1)?.isLetterOrDigit() == true && layoutInput.text.getOrNull(end)?.isLetterOrDigit() == true
 }
 
-/** Altında yazı duran kapak. Alt köşe yazıyı kesmesin diye üstten daha az yuvarlaktır. */
+/** Cover with text below. The lower corners are less round so they do not cut the text. */
 val CardShape = RoundedCornerShape(24.dp, 24.dp, 4.dp, 4.dp)
 
-/** Yalnızca simgeden oluşan tuş. Dokunma alanı en az 44 dp. */
+/** Key made of an icon only. The touch area is at least 44 dp. */
 @Composable
 fun IconKey(
     icon: ImageVector,
@@ -169,7 +169,7 @@ fun ScreenTitle(title: String, subtitle: String, onBack: (() -> Unit)?) {
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (onBack != null) {
-                IconKey(KipIcons.Back, stringResource(R.string.geri), onBack, Modifier.offset(x = (-10).dp), iconSize = 28.dp)
+                IconKey(KipIcons.Back, stringResource(R.string.back), onBack, Modifier.offset(x = (-10).dp), iconSize = 28.dp)
             }
             KipText(title, 34.sp, 700, modifier = Modifier.semantics { heading() })
         }

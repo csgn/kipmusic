@@ -8,7 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
-/** Yollar `design/prototip/` sayfalarındaki SVG'lerden alındı. */
+/** The paths were taken from the SVGs of the pages in `design/`. */
 object KipIcons {
     val Play = icon("M7 4.5v15l12.5-7.5z", filled = true)
     val Pause = icon("M6 4h4.4v16H6zM13.6 4H18v16h-4.4z", filled = true)

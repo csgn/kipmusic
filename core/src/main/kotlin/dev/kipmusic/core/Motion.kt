@@ -10,9 +10,9 @@ import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.sin
 
-// Adım formülleri `design/prototip/Main.dc.html` içindeki GP, STR, CAD ve legAt'ten taşındı.
+// The step formulas come from GP, STR, CAD and legAt in the design.
 
-/** 0-1 arasında yumuşak geçiş, uçlarda hız ve ivme sıfırdır. */
+/** A soft change between 0 and 1, speed and acceleration are zero at the ends. */
 public fun smooth(x: Double): Double {
     val u = x.coerceIn(0.0, 1.0)
     return u * u * u * (10 - 15 * u + 6 * u * u)
@@ -38,15 +38,15 @@ private val Cadence = arrayOf(
     at(0.0, 70.0), at(3.0, 95.0), at(6.0, 122.0), at(7.5, 156.0), at(10.0, 167.0), at(14.0, 180.0), at(18.0, 200.0),
 )
 
-// Yerde kalma payı, öne basış, kalça yüksekliği, salınımı, evresi, ayak kalkışı, eğimi, basış açısı, itiş açısı, geç kalkış.
+// Share of ground contact, reach, hip height, its swing, its phase, foot lift, its tilt, strike angle, push-off angle, late lift.
 private val Walk = at(.57, .43, 82.8, 1.5, .29, 1.0, .5, -17.0, 32.0, 2.0)
 private val Run = at(.21, .33, 78.7, -3.0, .15, 26.0, .37, -3.0, 18.0, 10.0)
 private val Sprint = at(.18, .25, 76.5, -4.0, .13, 25.0, .34, -2.0, 16.0, 17.0)
 
-/** Bacak açıları, derece. */
+/** Leg angles in degrees. */
 public data class Leg(val thigh: Double, val knee: Double, val ankle: Double)
 
-/** Bir hızdaki duruş. Basan ayak yere sabit kalır, kalça tek yumuşak eğride gider. */
+/** The pose at a speed. The standing foot stays fixed on the ground, the hip follows one smooth curve. */
 public class Stride(kmh: Double) {
     private val still = 1 - smooth(ramp(kmh, 0.0, 3.0))
     private val running = smooth(ramp(kmh, 5.0, 8.8))
@@ -60,7 +60,7 @@ public class Stride(kmh: Double) {
         it[2] += (86.3 - it[2]) * still
     }
 
-    /** Dururken, yürürken, koşarken ve deparda verilen değerlerin karışımı. */
+    /** A mix of the values given for standing, walking, running and sprinting. */
     public fun blend(stand: Double, walk: Double, run: Double, sprint: Double): Double =
         stand * still + walk * (1 - running) * (1 - still) + run * running * (1 - sprinting) + sprint * sprinting
 
@@ -112,7 +112,7 @@ public class Stride(kmh: Double) {
         return at(x, y, pitch - thigh - knee)
     }
 
-    /** Ayak bileği (x, y) noktasındayken uyluk ve diz açısı. */
+    /** Thigh and knee angle when the ankle is at (x, y). */
     private fun reach(x: Double, y: Double): DoubleArray {
         var d = hypot(x, y)
         if (d > MAX_REACH) d = MAX_REACH + 2.3 * (1 - exp(-(d - MAX_REACH) / 2.3))
@@ -135,17 +135,17 @@ public class Stride(kmh: Double) {
     }
 }
 
-/** Karakterin ve zeminin ortak saati. Zemin tam adım boyu kadar akar, ayak kaymaz. */
+/** The shared clock of the character and the ground. The ground flows exactly one stride, so the foot does not slide. */
 public class Motion {
     public var kmh: Double = 0.0
         private set
     private var target = 0.0
 
-    /** Adım evresi, 0-1. */
+    /** Phase of the step, 0-1. */
     public var phase: Double = .9
         private set
 
-    /** Sahne birimiyle alınan yol. */
+    /** Distance covered in scene units. */
     public var distance: Double = 140.0
         private set
     public var time: Double = 0.0
@@ -162,7 +162,7 @@ public class Motion {
         time += dt
     }
 
-    /** Animasyon kapalıyken geçişsiz duruş. */
+    /** The pose without a transition, when animation is off. */
     public fun snap(speed: Double) {
         snapSpeed(speed)
         phase = .9
@@ -173,6 +173,6 @@ public class Motion {
         target = speed
     }
 
-    /** Bir saniyede akan zemin. */
+    /** The ground flowing in one second. */
     public val groundPerSec: Double get() = table(kmh, StrideLength) * 1.12 * table(kmh, Cadence) / 120
 }

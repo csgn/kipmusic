@@ -28,7 +28,7 @@ Kesin sürümler ilk görev planındadır. Konum, kamera ve podcast araçları k
 - Saklama birimleri: metre, saniye, °C, kg, ml. Çevrim yalnızca gösterimdedir.
 - Dokunma hedefi en az 44 dp, koşu ekranındaki ana tuşlar en az 100 dp yüksekliktedir.
 - Yazı zeminle en az 4,5:1 karşıtlık taşır. Tuş yazısı zemine göre siyah veya beyaz seçilir.
-- Uygulama zemini `#000000`, yazı tipi Geist. Renk ve tabloların kaynağı `design/degerler.json`, metinlerin kaynağı `design/metinler.json` dosyasıdır. Koddaki karşılıkları test ile bu dosyalara bağlanır.
+- Uygulama zemini `#000000`, yazı tipi Geist. Renk ve tabloların kaynağı `design/values.json`, metinlerin kaynağı `design/texts.json` dosyasıdır. Koddaki karşılıkları test ile bu dosyalara bağlanır.
 - Geçiş ve sahne hedefi 60 kare/sn. Ekran kapalıyken hiçbir çizim çalışmaz.
 - Animasyon anahtarı seçilene kadar telefonun hareket ayarını izler.
 - Müzik, fotoğraf, koşu gibi kullanıcı verisi yalnızca kullanıcı isteğiyle silinir.
@@ -172,7 +172,7 @@ Aşama 2-13 durumu: kod ve otomatik testler tamam, [telefon denemesi](../../dene
 - **Tamam:** Doğrulama 16, 17, 20, 25 ve bilinen 1 km parkurda en çok %3 sapma (öneri).
 
 ### Aşama 4: Sahne
-- Prototipteki çizim ve adım formülleri taşınır, `degerler.json` tabloları kullanılır.
+- Prototipteki çizim ve adım formülleri taşınır, `values.json` tabloları kullanılır.
 - Zemin hızı ile adım aynı saate bağlıdır. Basan ayak kaymaz, gövde sıçramaz.
 - Hava ve gün önce elle seçilir. Otomatik hava Aşama 12'dedir.
 - **Tamam:** Doğrulama 7, 8, 9, 12, 19, 24.

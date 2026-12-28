@@ -55,23 +55,23 @@ import dev.kipmusic.data.Song
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
 
-/** Kütüphanede yapılabilenler. */
+/** What can be done in the library. */
 class LibraryActions(
     val add: () -> Unit = {}, val openPlayer: () -> Unit = {}, val openList: (ListRef) -> Unit = {},
     val delete: (Long) -> Unit = {}, val undo: (Long) -> Unit = {}, val favorite: (Long, Boolean) -> Unit = { _, _ -> },
     val setTag: (song: Long, tag: Long, on: Boolean) -> Unit = { _, _, _ -> }, val newTag: (song: Long, name: String) -> Unit = { _, _ -> },
     val setAlbum: (song: Long, album: Long, on: Boolean) -> Unit = { _, _, _ -> },
-    /** Şarkının seçeneklerinden açıldıysa o şarkı da albüme girer. */
+    /** If opened from a song's options, that song joins the album too. */
     val newAlbum: (name: String, color: Int, song: Long?) -> Unit = { _, _, _ -> },
-    val newKip: (name: String, color: Int, tags: Set<Long>) -> Unit = { _, _, _ -> },
+    val newMood: (name: String, color: Int, tags: Set<Long>) -> Unit = { _, _, _ -> },
     val deleteList: (ListRef) -> Unit = {},
 )
 
-enum class LibraryTab { Songs, Albums, Kips }
+enum class LibraryTab { Songs, Albums, Moods }
 
 private const val FAVORITES = -1L
 
-/** Şarkılar, albümler ve kipler. [music] yüklenene kadar `null`. [undoable] geri alınabilecek son silmedir. */
+/** Songs, albums and moods. [music] is `null` until loaded. [undoable] is the last delete that can be undone. */
 @Composable
 fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: PlayerCommands, does: LibraryActions) {
     var tab by rememberSaveable { mutableStateOf(LibraryTab.Songs) }
@@ -83,29 +83,29 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
         Column(Modifier.fillMaxSize()) {
             Header(songs?.size, does.add)
             if (music != null && songs!!.isEmpty()) KipText(
-                stringResource(R.string.kutuphane_bos), 17.sp, color = Kip.Dim, maxLines = 6, modifier = Modifier.weight(1f).padding(16.dp),
+                stringResource(R.string.library_empty), 17.sp, color = Kip.Dim, maxLines = 6, modifier = Modifier.weight(1f).padding(16.dp),
             )
             if (music != null && songs!!.isNotEmpty()) {
                 Segments(
                     listOf(
-                        LibraryTab.Songs to stringResource(R.string.sarkilar), LibraryTab.Albums to stringResource(R.string.albumler),
-                        LibraryTab.Kips to stringResource(R.string.kipler),
+                        LibraryTab.Songs to stringResource(R.string.songs), LibraryTab.Albums to stringResource(R.string.albums),
+                        LibraryTab.Moods to stringResource(R.string.moods),
                     ), tab, { tab = it }, Modifier.padding(horizontal = 12.dp),
                 )
                 Box(Modifier.weight(1f)) {
                     when (tab) {
                         LibraryTab.Songs -> Songs(music, player, commands) { menu = it }
                         LibraryTab.Albums -> Albums(music, does.openList) { sheet = true }
-                        LibraryTab.Kips -> Kips(music, does.openList) { sheet = true }
+                        LibraryTab.Moods -> Moods(music, does.openList) { sheet = true }
                     }
                 }
             }
-            undoable?.let { id -> UndoBar(stringResource(R.string.sarki_silindi), { does.undo(id) }) }
+            undoable?.let { id -> UndoBar(stringResource(R.string.song_deleted), { does.undo(id) }) }
             player.song?.let { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) }
         }
         val song = songs?.find { it.id == menu }
         when {
-            sheet && tab == LibraryTab.Kips -> music?.let { KipSheet(it, { sheet = false }, does.newKip) }
+            sheet && tab == LibraryTab.Moods -> music?.let { MoodSheet(it, { sheet = false }, does.newMood) }
             sheet -> AlbumSheet({ sheet = false }) { name, color -> does.newAlbum(name, color, menu) }
             song != null -> SongSheet(song, music, does, { sheet = true }) { menu = null }
         }
@@ -120,10 +120,10 @@ private fun Header(count: Int?, onAdd: () -> Unit) {
         Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            KipText(stringResource(R.string.muzik), 34.sp, 700, modifier = Modifier.semantics { heading() })
-            if (count != null && count > 0) KipText(stringResource(R.string.sarki_sayisi, count), 15.sp, color = Kip.Dim, maxLines = 2)
+            KipText(stringResource(R.string.music), 34.sp, 700, modifier = Modifier.semantics { heading() })
+            if (count != null && count > 0) KipText(stringResource(R.string.songs_on_phone, count), 15.sp, color = Kip.Dim, maxLines = 2)
         }
-        Pill(stringResource(R.string.muzik_ekle), onAdd, Modifier.heightIn(min = 46.dp), Kip.Accent, KipIcons.Plus, size = 16.sp)
+        Pill(stringResource(R.string.add_music), onAdd, Modifier.heightIn(min = 46.dp), Kip.Accent, KipIcons.Plus, size = 16.sp)
     }
 }
 
@@ -133,15 +133,15 @@ private fun Songs(music: Music, player: PlayerUi, commands: PlayerCommands, onMe
     val used = music.lists.songTags.mapTo(HashSet()) { it.tagId }
     val tags = music.lists.tags.filter { it.id in used }
     val anyFavorite = music.songs.any { it.favorite }
-    // Son şarkısı silinen süzgeç kendiliğinden kalkar.
+    // A filter whose last song was deleted removes itself.
     val now = filter?.takeIf { (it == FAVORITES && anyFavorite) || it in used }
     val shown = when (now) { null -> music.songs; FAVORITES -> music.songsIn(ListRef.Favorites); else -> music.songsWithAny(setOf(now)) }
     Column {
         if (tags.isNotEmpty() || anyFavorite) Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp),
         ) {
-            Chip(stringResource(R.string.tumu), now == null) { filter = null }
-            if (anyFavorite) Chip(stringResource(R.string.favoriler), now == FAVORITES) { filter = FAVORITES }
+            Chip(stringResource(R.string.all), now == null) { filter = null }
+            if (anyFavorite) Chip(stringResource(R.string.favorites), now == FAVORITES) { filter = FAVORITES }
             tags.forEach { tag -> Chip(tag.name, now == tag.id) { filter = tag.id } }
         } else Box(Modifier.height(8.dp))
         val list = if (now == FAVORITES) ListRef.Favorites else ListRef.All
@@ -151,7 +151,7 @@ private fun Songs(music: Music, player: PlayerUi, commands: PlayerCommands, onMe
     }
 }
 
-/** [onMenu] verilmezse seçenek tuşu çizilmez. */
+/** Without [onMenu] the options key is not drawn. */
 @Composable
 fun SongRow(song: Song, music: Music, current: Boolean, onPlay: () -> Unit, onMenu: (() -> Unit)?) {
     Row(
@@ -169,7 +169,7 @@ fun SongRow(song: Song, music: Music, current: Boolean, onPlay: () -> Unit, onMe
         val tags = music.tagsOf(song.id).let { own -> music.lists.tags.filter { it.id in own } }.joinToString { it.name }
         Names(song, Modifier.weight(1f), listOf(song.artist, tags).filter { it.isNotEmpty() }.joinToString(". "))
         KipText(timeText(song.durationSec), 14.sp)
-        if (onMenu != null) IconKey(KipIcons.More, stringResource(R.string.secenekler, song.title), onMenu, iconSize = 24.dp)
+        if (onMenu != null) IconKey(KipIcons.More, stringResource(R.string.options_for, song.title), onMenu, iconSize = 24.dp)
     }
 }
 
@@ -179,9 +179,9 @@ private fun Names(song: Song, modifier: Modifier, under: String = song.artist) =
     if (under.isNotEmpty()) KipText(under, 14.sp, color = Kip.Dim)
 }
 
-/** `6 şarkı, 23 dk` */
+/** `6 songs, 23 min` */
 @Composable
-fun songsText(songs: List<Song>) = stringResource(R.string.sarki_dk, songs.size, (songs.sumOf { it.durationSec } + 30) / 60)
+fun songsText(songs: List<Song>) = stringResource(R.string.songs_minutes, songs.size, (songs.sumOf { it.durationSec } + 30) / 60)
 
 @Composable
 private fun Albums(music: Music, onOpen: (ListRef) -> Unit, onNew: () -> Unit) = Column(
@@ -195,13 +195,13 @@ private fun Albums(music: Music, onOpen: (ListRef) -> Unit, onNew: () -> Unit) =
                     Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
                 ) {
                     Glyph(KipIcons.Plus, 28.dp)
-                    KipText(stringResource(R.string.yeni_album), 16.sp, 600)
+                    KipText(stringResource(R.string.new_album), 16.sp, 600)
                 } else {
                     val songs = music.songsIn(ListRef.Album(album.id))
                     Column(Modifier.weight(1f).clip(CardShape).clickable(role = Role.Button) { onOpen(ListRef.Album(album.id)) }) {
                         AlbumArt(album.color, songs, Modifier.fillMaxWidth().aspectRatio(1f))
                         KipText(album.name, 17.sp, 600, maxLines = 2, modifier = Modifier.padding(top = 8.dp, start = 2.dp))
-                        KipText(stringResource(R.string.n_sarki, songs.size), 14.sp, color = Kip.Dim, modifier = Modifier.padding(start = 2.dp))
+                        KipText(stringResource(R.string.n_songs, songs.size), 14.sp, color = Kip.Dim, modifier = Modifier.padding(start = 2.dp))
                     }
                 }
             }
@@ -210,7 +210,7 @@ private fun Albums(music: Music, onOpen: (ListRef) -> Unit, onNew: () -> Unit) =
     }
 }
 
-/** İlk şarkının kapağı önde, ikincisi arkasında plak gibi. */
+/** The first song's cover in front, the second behind it like a record. */
 @Composable
 fun AlbumArt(color: Int, songs: List<Song>, modifier: Modifier) = BoxWithConstraints(modifier.clip(RoundedCornerShape(28.dp)).background(rgb(color))) {
     val side = maxWidth * .58f
@@ -219,22 +219,22 @@ fun AlbumArt(color: Int, songs: List<Song>, modifier: Modifier) = BoxWithConstra
 }
 
 @Composable
-private fun Kips(music: Music, onOpen: (ListRef) -> Unit, onNew: () -> Unit) = Column(
+private fun Moods(music: Music, onOpen: (ListRef) -> Unit, onNew: () -> Unit) = Column(
     Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 10.dp), Arrangement.spacedBy(8.dp),
 ) {
-    Hint(stringResource(R.string.kip_aciklama))
-    music.lists.kips.forEach { kip ->
-        val ink = readableOn(rgb(kip.color))
-        val tags = music.tagsOfKip(kip.id).let { own -> music.lists.tags.filter { it.id in own } }.joinToString { it.name }
+    Hint(stringResource(R.string.mood_intro))
+    music.lists.moods.forEach { mood ->
+        val ink = readableOn(rgb(mood.color))
+        val tags = music.tagsOfMood(mood.id).let { own -> music.lists.tags.filter { it.id in own } }.joinToString { it.name }
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 92.dp).key(shape = RoundedCornerShape(26.dp), background = rgb(kip.color)) { onOpen(ListRef.Kip(kip.id)) }
+            Modifier.fillMaxWidth().heightIn(min = 92.dp).key(shape = RoundedCornerShape(26.dp), background = rgb(mood.color)) { onOpen(ListRef.Mood(mood.id)) }
                 .padding(horizontal = 16.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                KipText(kip.name, 22.sp, 700, ink)
+                KipText(mood.name, 22.sp, 700, ink)
                 KipText(tags, 15.sp, color = ink)
-                KipText(songsText(music.songsIn(ListRef.Kip(kip.id))), 15.sp, 700, ink)
+                KipText(songsText(music.songsIn(ListRef.Mood(mood.id))), 15.sp, 700, ink)
             }
             Glyph(KipIcons.Forward, 24.dp, ink)
         }
@@ -244,7 +244,7 @@ private fun Kips(music: Music, onOpen: (ListRef) -> Unit, onNew: () -> Unit) = C
         Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
     ) {
         Glyph(KipIcons.Plus, 24.dp)
-        KipText(stringResource(R.string.yeni_kip), 16.sp, 600)
+        KipText(stringResource(R.string.new_mood), 16.sp, 600)
     }
 }
 
@@ -268,7 +268,7 @@ private fun SongSheet(song: Song, music: Music, does: LibraryActions, onNewAlbum
                 if (song.artist.isNotEmpty()) KipText(song.artist, 15.sp, color = Kip.Dim)
             }
         }
-        Heading(stringResource(R.string.albumler))
+        Heading(stringResource(R.string.albums))
         val inAlbums = music.albumsOf(song.id)
         Chips {
             music.lists.albums.forEach { album -> Chip(album.name, album.id in inAlbums, background = Kip.Card3) { does.setAlbum(song.id, album.id, album.id !in inAlbums) } }
@@ -277,36 +277,36 @@ private fun SongSheet(song: Song, music: Music, does: LibraryActions, onNewAlbum
                 Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
             ) {
                 Glyph(KipIcons.Plus, 18.dp)
-                KipText(stringResource(R.string.yeni_album), 16.sp, 600)
+                KipText(stringResource(R.string.new_album), 16.sp, 600)
             }
         }
-        Heading(stringResource(R.string.etiketler))
+        Heading(stringResource(R.string.tags))
         val own = music.tagsOf(song.id)
         if (music.lists.tags.isNotEmpty()) Chips {
             music.lists.tags.forEach { tag -> Chip(tag.name, tag.id in own, background = Kip.Card3) { does.setTag(song.id, tag.id, tag.id !in own) } }
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            val hint = stringResource(R.string.yeni_etiket)
+            val hint = stringResource(R.string.new_tag)
             Field(name, { name = it.take(24) }, hint, Modifier.weight(1f), hint, onDone = ::addTag)
-            Pill(stringResource(R.string.ekle), ::addTag, Modifier.heightIn(min = 52.dp), if (name.isBlank()) Kip.Off else Color.White, size = 16.sp)
+            Pill(stringResource(R.string.add), ::addTag, Modifier.heightIn(min = 52.dp), if (name.isBlank()) Kip.Off else Color.White, size = 16.sp)
         }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             MenuRow(
-                stringResource(if (song.favorite) R.string.favoriden_cikar else R.string.favorile),
+                stringResource(if (song.favorite) R.string.remove_favorite else R.string.add_favorite),
                 if (song.favorite) KipIcons.HeartFull else KipIcons.Heart, Color.White, Modifier.weight(1f),
             ) { does.favorite(song.id, !song.favorite) }
-            MenuRow(stringResource(R.string.sarkiyi_sil), KipIcons.Trash, Kip.Error, Modifier.weight(1f)) {
+            MenuRow(stringResource(R.string.delete_song), KipIcons.Trash, Kip.Error, Modifier.weight(1f)) {
                 does.delete(song.id)
                 onClose()
             }
         }
-        BigPill(stringResource(R.string.tamam), { addTag(); onClose() })
+        BigPill(stringResource(R.string.done), { addTag(); onClose() })
     }
 }
 
-/** Yeni albüm ve yeni podcast aynı paneli kullanır. */
+/** A new album and a new podcast use the same panel. */
 @Composable
-fun AlbumSheet(onClose: () -> Unit, title: String = stringResource(R.string.yeni_album), onCreate: (String, Int) -> Unit) {
+fun AlbumSheet(onClose: () -> Unit, title: String = stringResource(R.string.new_album), onCreate: (String, Int) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     var color by rememberSaveable { mutableStateOf(ListColors[0]) }
     fun create() {
@@ -315,32 +315,32 @@ fun AlbumSheet(onClose: () -> Unit, title: String = stringResource(R.string.yeni
         onClose()
     }
     Sheet(title, onClose) {
-        KipText(stringResource(R.string.adi), 16.sp, 600)
-        Field(name, { name = it.take(40) }, stringResource(R.string.adi), Modifier.fillMaxWidth(), onDone = ::create)
-        KipText(stringResource(R.string.renk), 16.sp, 600)
+        KipText(stringResource(R.string.name_label), 16.sp, 600)
+        Field(name, { name = it.take(40) }, stringResource(R.string.name_label), Modifier.fillMaxWidth(), onDone = ::create)
+        KipText(stringResource(R.string.color), 16.sp, 600)
         ColorPicker(color) { color = it }
-        BigPill(stringResource(R.string.olustur), ::create, Modifier.padding(top = 8.dp), if (name.isBlank()) Kip.Off else Kip.Accent)
+        BigPill(stringResource(R.string.create), ::create, Modifier.padding(top = 8.dp), if (name.isBlank()) Kip.Off else Kip.Accent)
     }
 }
 
 @Composable
-private fun KipSheet(music: Music, onClose: () -> Unit, onCreate: (String, Int, Set<Long>) -> Unit) {
+private fun MoodSheet(music: Music, onClose: () -> Unit, onCreate: (String, Int, Set<Long>) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
-    var color by rememberSaveable { mutableStateOf(ListColors[music.lists.kips.size % ListColors.size]) }
+    var color by rememberSaveable { mutableStateOf(ListColors[music.lists.moods.size % ListColors.size]) }
     var chosen by remember { mutableStateOf(emptySet<Long>()) }
     val ready = name.isNotBlank() && chosen.isNotEmpty()
-    Sheet(stringResource(R.string.yeni_kip), onClose) {
-        KipText(stringResource(R.string.adi), 16.sp, 600)
-        Field(name, { name = it.take(40) }, stringResource(R.string.adi), Modifier.fillMaxWidth())
-        KipText(stringResource(R.string.etiketler), 16.sp, 600)
-        if (music.lists.tags.isEmpty()) Hint(stringResource(R.string.etiket_yok)) else Chips {
+    Sheet(stringResource(R.string.new_mood), onClose) {
+        KipText(stringResource(R.string.name_label), 16.sp, 600)
+        Field(name, { name = it.take(40) }, stringResource(R.string.name_label), Modifier.fillMaxWidth())
+        KipText(stringResource(R.string.tags), 16.sp, 600)
+        if (music.lists.tags.isEmpty()) Hint(stringResource(R.string.no_tags)) else Chips {
             music.lists.tags.forEach { tag -> Chip(tag.name, tag.id in chosen, background = Kip.Card3) { chosen = if (tag.id in chosen) chosen - tag.id else chosen + tag.id } }
         }
         val match = music.songsWithAny(chosen)
-        if (chosen.isNotEmpty()) KipText(stringResource(R.string.eslesti, match.size, (match.sumOf { it.durationSec } + 30) / 60), 16.sp, 600)
-        KipText(stringResource(R.string.renk), 16.sp, 600)
+        if (chosen.isNotEmpty()) KipText(stringResource(R.string.songs_match, match.size, (match.sumOf { it.durationSec } + 30) / 60), 16.sp, 600)
+        KipText(stringResource(R.string.color), 16.sp, 600)
         ColorPicker(color) { color = it }
-        BigPill(stringResource(R.string.olustur), {
+        BigPill(stringResource(R.string.create), {
             if (ready) {
                 onCreate(name, color, chosen)
                 onClose()
@@ -349,13 +349,13 @@ private fun KipSheet(music: Music, onClose: () -> Unit, onCreate: (String, Int, 
     }
 }
 
-/** Bir albümün veya kipin şarkıları. */
+/** The songs of an album or a mood. */
 @Composable
 fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCommands, does: LibraryActions, onBack: () -> Unit) {
     val songs = music.songsIn(ref)
     val color = when (ref) {
         is ListRef.Album -> music.lists.albums.find { it.id == ref.id }?.color
-        is ListRef.Kip -> music.lists.kips.find { it.id == ref.id }?.color
+        is ListRef.Mood -> music.lists.moods.find { it.id == ref.id }?.color
         else -> null
     } ?: ListColors[0]
     var sure by remember { mutableStateOf(false) }
@@ -366,9 +366,9 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
             Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)).background(back).padding(12.dp), Arrangement.spacedBy(8.dp),
         ) {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-                IconKey(KipIcons.Back, stringResource(R.string.geri), onBack, background = Color.Black)
-                val label = stringResource(if (ref is ListRef.Kip) R.string.kip_sil else R.string.album_sil)
-                if (sure) Pill(stringResource(R.string.silmeyi_onayla), { does.deleteList(ref); onBack() }, background = Kip.Error, size = 16.sp)
+                IconKey(KipIcons.Back, stringResource(R.string.back), onBack, background = Color.Black)
+                val label = stringResource(if (ref is ListRef.Mood) R.string.delete_mood else R.string.delete_album)
+                if (sure) Pill(stringResource(R.string.confirm_delete), { does.deleteList(ref); onBack() }, background = Kip.Error, size = 16.sp)
                 else IconKey(KipIcons.Trash, label, { sure = true }, background = Color.Black, iconSize = 22.dp)
             }
             Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -377,11 +377,11 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
                     KipText(songsText(songs), 16.sp, 600, ink)
                 }
                 if (songs.isNotEmpty()) IconKey(
-                    KipIcons.Play, stringResource(R.string.oynat), { commands.play(ref, songs.first().id) }, Modifier.size(60.dp), Color.White, 28.dp, Color.Black,
+                    KipIcons.Play, stringResource(R.string.play), { commands.play(ref, songs.first().id) }, Modifier.size(60.dp), Color.White, 28.dp, Color.Black,
                 )
             }
         }
-        if (songs.isEmpty()) Hint(stringResource(R.string.liste_bos), Modifier.padding(16.dp).weight(1f))
+        if (songs.isEmpty()) Hint(stringResource(R.string.list_empty), Modifier.padding(16.dp).weight(1f))
         else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
             items(songs, key = { it.id }) { song -> SongRow(song, music, song.id == player.song?.id, { commands.play(ref, song.id) }, null) }
         }
@@ -391,7 +391,7 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
 
 @Composable
 fun MiniPlayer(song: Song, playing: Boolean, onOpen: () -> Unit, onToggle: () -> Unit) {
-    val label = stringResource(R.string.calari_ac, song.title)
+    val label = stringResource(R.string.open_player, song.title)
     Row(
         Modifier
             .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)
@@ -421,7 +421,7 @@ fun MiniPlayer(song: Song, playing: Boolean, onOpen: () -> Unit, onToggle: () ->
         }
         IconKey(
             if (playing) KipIcons.Pause else KipIcons.Play,
-            stringResource(if (playing) R.string.muzigi_duraklat else R.string.muzigi_cal),
+            stringResource(if (playing) R.string.pause_music else R.string.play_music),
             onToggle, Modifier.size(48.dp), Color.Black, 22.dp, Color.White,
         )
     }

@@ -24,7 +24,7 @@ import java.time.ZoneId
 
 fun Context.may(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
-/** Telefonun son bildiği yer. İzin yoksa `null`. */
+/** The last place the phone knows. `null` without permission. */
 fun Context.lastPlace(): Pair<Double, Double>? {
     if (!may(Manifest.permission.ACCESS_COARSE_LOCATION) && !may(Manifest.permission.ACCESS_FINE_LOCATION)) return null
     val manager = getSystemService(LocationManager::class.java)
@@ -35,7 +35,7 @@ fun Context.lastPlace(): Pair<Double, Double>? {
     }
 }
 
-/** Saat, güneş ve hava. Konumdan veya seçilen şehirden gelir. */
+/** Time, sun and weather. They come from the location or the chosen city. */
 class Surroundings(
     settings: Flow<Settings>, scope: CoroutineScope, private val weather: WeatherClient, private val place: () -> Pair<Double, Double>?,
     private val now: () -> Instant = Instant::now,
@@ -51,17 +51,17 @@ class Surroundings(
         .stateIn(scope, SharingStarted.Eagerly, worldOf(null, Settings().dst, ZoneId.systemDefault(), null, now()))
     private val chosen: StateFlow<Settings> = settings.stateIn(scope, SharingStarted.Eagerly, Settings())
 
-    /** `null` ise hava bilinmiyor. */
+    /** When `null`, the weather is unknown. */
     val sky: StateFlow<Sky?> = _sky.asStateFlow()
 
-    /** Hava en az bir kez soruldu. */
+    /** The weather was asked for at least once. */
     val asked: StateFlow<Boolean> = _asked.asStateFlow()
 
     fun localNow(): LocalDateTime = world.value.time(now())
 
     fun seen(lat: Double, lon: Double) { coords.value = lat to lon }
 
-    /** Aynı yerin havası yarım saatte bir sorulur. Üç saatten eski hava gösterilmez. */
+    /** The weather of one place is asked for every half hour. Weather older than three hours is not shown. */
     suspend fun refresh() = lock.withLock {
         phoneZone.value = ZoneId.systemDefault()
         place()?.let { coords.value = it }

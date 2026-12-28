@@ -33,17 +33,17 @@ class TagReaderTest {
     private fun read(file: File) = pump { TagReader(testContext).read(file) }
 
     @Test
-    fun `mp3 etiketi ve kapagi okunur`() {
+    fun `mp3 tag and cover are read`() {
         val cover = byteArrayOf(1, 2, 3, 4)
-        val tags = assertNotNull(read(mp3(dir, "a.mp3", "Uzun Yol", "Işık Çağrı", cover)))
-        assertEquals("Uzun Yol", tags.title)
-        assertEquals("Işık Çağrı", tags.artist)
+        val tags = assertNotNull(read(mp3(dir, "a.mp3", "Long Road", "Light Call", cover)))
+        assertEquals("Long Road", tags.title)
+        assertEquals("Light Call", tags.artist)
         assertContentEquals(cover, tags.cover)
         assertEquals(10, tags.durationSec)
     }
 
     @Test
-    fun `bos etiket yok sayilir`() {
+    fun `an empty tag is ignored`() {
         val tags = assertNotNull(read(mp3(dir, "a.mp3", " ", null, null)))
         assertNull(tags.title)
         assertNull(tags.artist)
@@ -51,11 +51,11 @@ class TagReaderTest {
     }
 
     @Test
-    fun `uzantisiz wav okunur`() = assertEquals(3, read(wav(dir, "a", 3))?.durationSec)
+    fun `a wav without extension is read`() = assertEquals(3, read(wav(dir, "a", 3))?.durationSec)
 
     @Test
-    fun `ses olmayan dosya null`() {
+    fun `a file without sound gives null`() {
         assertNull(read(junk(dir, "b.mp3")))
-        assertNull(read(File(dir, "bos.mp3").apply { createNewFile() }))
+        assertNull(read(File(dir, "empty.mp3").apply { createNewFile() }))
     }
 }

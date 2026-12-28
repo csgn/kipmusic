@@ -62,35 +62,35 @@ class PlayerSetupTest {
 
     private fun idle(times: Int = 30) {
         var left = times
-        pumpUntil("bekleme") { Thread.sleep(4); left-- <= 0 }
+        pumpUntil("waiting") { Thread.sleep(4); left-- <= 0 }
     }
 
     @Test
-    fun `bozuk dosya atlanir`() {
+    fun `a broken file is skipped`() {
         play(wav(dir, "1", 2), junk(dir, "b"), wav(dir, "2", 2))
-        pumpUntil("son") { player.playbackState == Player.STATE_ENDED }
+        pumpUntil("last") { player.playbackState == Player.STATE_ENDED }
         assertEquals(2, player.currentMediaItemIndex)
         assertEquals(1, errors)
     }
 
     @Test
-    fun `silinmis dosya da atlanir`() {
-        play(File(dir, "yok"), wav(dir, "2", 2))
-        pumpUntil("son") { player.playbackState == Player.STATE_ENDED }
+    fun `a deleted file is skipped too`() {
+        play(File(dir, "none"), wav(dir, "2", 2))
+        pumpUntil("last") { player.playbackState == Player.STATE_ENDED }
         assertEquals(1, player.currentMediaItemIndex)
     }
 
     @Test
-    fun `sondaki bozuk dosya tekrarda basa doner`() {
+    fun `a broken file at the end wraps around on repeat`() {
         play(wav(dir, "1", 2), junk(dir, "b"), repeat = Player.REPEAT_MODE_ALL)
-        pumpUntil("iki tur") { errors == 2 && player.currentMediaItemIndex == 0 && player.isPlaying }
+        pumpUntil("two rounds") { errors == 2 && player.currentMediaItemIndex == 0 && player.isPlaying }
         assertTrue(player.playWhenReady)
     }
 
     @Test
-    fun `hepsi bozuksa durur`() {
+    fun `playback stops when everything is broken`() {
         play(junk(dir, "a"), junk(dir, "b"), junk(dir, "c"), repeat = Player.REPEAT_MODE_ALL)
-        pumpUntil("durma") { !player.playWhenReady }
+        pumpUntil("stopping") { !player.playWhenReady }
         idle()
         assertEquals(3, errors)
     }
@@ -103,9 +103,9 @@ class PlayerSetupTest {
         player.prepare()
         player.play()
         val audio = shadowOf(testContext.getSystemService(AudioManager::class.java))
-        pumpUntil("ses odağı") { audio.lastAudioFocusRequest?.listener != null }
+        pumpUntil("audio focus") { audio.lastAudioFocusRequest?.listener != null }
         focus = audio.lastAudioFocusRequest.listener
-        pumpUntil("hazır") { player.playbackState == Player.STATE_READY }
+        pumpUntil("ready") { player.playbackState == Player.STATE_READY }
     }
 
     private fun focus(change: Int) {
@@ -114,7 +114,7 @@ class PlayerSetupTest {
     }
 
     @Test
-    fun `arama gelince susar bitince surer`() {
+    fun `a call silences it and it goes on afterwards`() {
         playReal()
         focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
         assertEquals(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS, player.playbackSuppressionReason)
@@ -124,7 +124,7 @@ class PlayerSetupTest {
     }
 
     @Test
-    fun `navigasyon sesinde kisilir durmaz`() {
+    fun `navigation turns it down without stopping`() {
         playReal()
         focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
         assertTrue(player.playWhenReady)
@@ -132,7 +132,7 @@ class PlayerSetupTest {
     }
 
     @Test
-    fun `kulaklik cikinca durur kendiliginden baslamaz`() {
+    fun `unplugging the headset stops it and it does not start by itself`() {
         playReal()
         testContext.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         idle()
@@ -142,22 +142,22 @@ class PlayerSetupTest {
     }
 
     @Test
-    fun `karistirma calan sarkidan baslar ve herkesi kapsar`() {
+    fun `shuffle starts with the playing song and covers all`() {
         open { buildPlayer(ExoPlayer.Builder(testContext)) }
-        player.setMediaItems(List(20) { MediaItem.Builder().setMediaId("${it + 1}").setUri("file:///yok").build() }, 7, 0)
+        player.setMediaItems(List(20) { MediaItem.Builder().setMediaId("${it + 1}").setUri("file:///none").build() }, 7, 0)
         player.shuffleModeEnabled = true
         val first = assertNotNull(player.takeSnapshot(ListRef.All)?.shuffleOrder)
         assertEquals(7, first.first())
         assertEquals((0..19).toList(), first.sorted())
 
-        player.setMediaItems(List(5) { MediaItem.Builder().setMediaId("${it + 1}").setUri("file:///yok").build() }, 3, 0)
+        player.setMediaItems(List(5) { MediaItem.Builder().setMediaId("${it + 1}").setUri("file:///none").build() }, 3, 0)
         assertEquals(3, player.takeSnapshot(ListRef.All)?.shuffleOrder?.first())
         player.shuffleModeEnabled = false
         assertNull(player.takeSnapshot(ListRef.All)?.shuffleOrder)
     }
 
     @Test
-    fun `bos calarin sirasi yok`() {
+    fun `an empty player has no queue`() {
         open { buildPlayer(ExoPlayer.Builder(testContext)) }
         assertNull(player.takeSnapshot(ListRef.All))
     }

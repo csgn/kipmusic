@@ -70,9 +70,9 @@ fun CalendarScreen(runs: List<Run>, media: List<Media>, onNew: () -> Unit, onRun
     val photo = media.filter { it.inMemory }.groupBy { it.runId }
 
     Page {
-        Title(stringResource(R.string.takvim)) { Pill(stringResource(R.string.yeni_kosu), onNew, background = Kip.Accent, icon = KipIcons.Plus, size = 16.sp) }
+        Title(stringResource(R.string.calendar)) { Pill(stringResource(R.string.new_run), onNew, background = Kip.Accent, icon = KipIcons.Plus, size = 16.sp) }
         Segments(
-            listOf(CalendarView.Week to stringResource(R.string.gorunum_hafta), CalendarView.Month to stringResource(R.string.gorunum_ay), CalendarView.Year to stringResource(R.string.gorunum_yil)),
+            listOf(CalendarView.Week to stringResource(R.string.view_week), CalendarView.Month to stringResource(R.string.view_month), CalendarView.Year to stringResource(R.string.view_year)),
             view, { view = it },
         )
         when (view) {
@@ -86,7 +86,7 @@ fun CalendarScreen(runs: List<Run>, media: List<Media>, onNew: () -> Unit, onRun
 
 @Composable
 private fun Mover(title: String, text: String, next: Boolean, onMove: (Long) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-    IconKey(KipIcons.Back, stringResource(R.string.onceki), { onMove(-1) })
+    IconKey(KipIcons.Back, stringResource(R.string.previous), { onMove(-1) })
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         KipText(title, 19.sp, 700)
         KipText(text, 14.sp, color = Kip.Dim)
@@ -98,7 +98,7 @@ private fun Mover(title: String, text: String, next: Boolean, onMove: (Long) -> 
 
 @Composable
 fun runsText(count: Int, meters: Double): String =
-    if (count == 0) stringResource(R.string.kosu_yok) else stringResource(R.string.kosu_yol, count, LocalFmt.current.distanceUnit(meters))
+    if (count == 0) stringResource(R.string.no_runs) else stringResource(R.string.runs_distance, count, LocalFmt.current.distanceUnit(meters))
 
 @Composable
 private fun WeekView(runs: List<Run>, day: LocalDate, onPick: (LocalDate) -> Unit, onGoals: () -> Unit) {
@@ -116,7 +116,7 @@ private fun WeekView(runs: List<Run>, day: LocalDate, onPick: (LocalDate) -> Uni
             week.days.forEachIndexed { i, meters ->
                 val at = start.plusDays(i.toLong())
                 val on = at == day
-                val label = "${fmt.longDay(at)}, ${if (meters > 0) fmt.distanceUnit(meters) else fmt.res.getString(R.string.kosu_yok)}"
+                val label = "${fmt.longDay(at)}, ${if (meters > 0) fmt.distanceUnit(meters) else fmt.res.getString(R.string.no_runs)}"
                 Column(
                     Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).clickable(at <= fmt.today) { onPick(at) }
                         .clearAndSetSemantics { contentDescription = label; selected = on; onClick { onPick(at); true } },
@@ -138,12 +138,12 @@ private fun WeekView(runs: List<Run>, day: LocalDate, onPick: (LocalDate) -> Uni
     }
     Row(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Box(Modifier.width(20.dp).height(2.dp).dashLine())
-        KipText(stringResource(R.string.gunluk_hedef_n, fmt.distanceUnit(goal)), 14.sp, color = Kip.Dim)
+        KipText(stringResource(R.string.daily_goal_n, fmt.distanceUnit(goal)), 14.sp, color = Kip.Dim)
     }
     Card(gap = 8.dp) {
         val need = fmt.settings.weekMeters
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            KipText(stringResource(R.string.haftalik_hedef), 16.sp, 600)
+            KipText(stringResource(R.string.weekly_goal), 16.sp, 600)
             KipText("${fmt.distance(week.meters)} / ${fmt.distanceUnit(need)}", 22.sp, 700)
         }
         Bar((week.meters / need).toFloat(), height = 10.dp, back = Kip.Card3)
@@ -151,12 +151,12 @@ private fun WeekView(runs: List<Run>, day: LocalDate, onPick: (LocalDate) -> Uni
             val left = fmt.distanceUnit(max(0.0, need - week.meters))
             KipText(
                 when {
-                    week.meters >= need -> stringResource(R.string.haftalik_tamam)
-                    start == fmt.thisWeek -> stringResource(R.string.hedefe_kaldi, left)
-                    else -> stringResource(R.string.eksik_kaldi, left)
+                    week.meters >= need -> stringResource(R.string.weekly_goal_done)
+                    start == fmt.thisWeek -> stringResource(R.string.to_go, left)
+                    else -> stringResource(R.string.fell_short, left)
                 }, 15.sp, 500, maxLines = 2, modifier = Modifier.weight(1f),
             )
-            TextKey(stringResource(R.string.degistir), onGoals)
+            TextKey(stringResource(R.string.change), onGoals)
         }
     }
 }
@@ -208,7 +208,7 @@ private fun DayCell(at: LocalDate, runs: List<Run>, on: Boolean, withPhoto: Set<
         runs.isEmpty() && inStreak && !future -> Kip.Card3
         else -> Color.Transparent
     }
-    val label = "${fmt.longDay(at)}, ${if (runs.isEmpty()) fmt.res.getString(R.string.kosu_yok) else fmt.distanceUnit(meters)}"
+    val label = "${fmt.longDay(at)}, ${if (runs.isEmpty()) fmt.res.getString(R.string.no_runs) else fmt.distanceUnit(meters)}"
     Box(
         Modifier.size(44.dp).clip(CircleShape).clickable(!future, onClick = onPick)
             .clearAndSetSemantics { contentDescription = label; selected = on; if (!future) onClick { onPick(); true } }
@@ -224,7 +224,7 @@ private fun DayCell(at: LocalDate, runs: List<Run>, on: Boolean, withPhoto: Set<
     }
 }
 
-/** Yıl görünümünde günün rengi. */
+/** Colour of a day in the year view. */
 fun yearColor(meters: Double, future: Boolean): Color = when {
     future -> Color(0xFF17191E)
     meters <= 0 -> Color(0xFF2B2E36)
@@ -242,8 +242,8 @@ private fun YearView(runs: List<Run>, byDay: Map<LocalDate, List<Run>>, day: Loc
     Mover(year.toString(), runsText(inYear.size, meters), year < fmt.today.year) { year += it.toInt() }
     Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), Arrangement.SpaceBetween) {
         for ((value, name) in listOf(
-            fmt.whole(meters / fmt.units.distance.meters) to fmt.units.distanceName, inYear.size.toString() to stringResource(R.string.kosu_sozu),
-            stringResource(R.string.sa, inYear.sumOf { it.activeSec } / 3600) to stringResource(R.string.sure_sozu), fmt.whole(inYear.sumOf { it.kcal }) to "kcal",
+            fmt.whole(meters / fmt.units.distance.meters) to fmt.units.distanceName, inYear.size.toString() to stringResource(R.string.runs_word),
+            stringResource(R.string.hours_n, inYear.sumOf { it.activeSec } / 3600) to stringResource(R.string.time_word), fmt.whole(inYear.sumOf { it.kcal }) to "kcal",
         )) Column {
             KipText(value, 20.sp, 700)
             KipText(name, 14.sp, color = Kip.Dim)
@@ -297,16 +297,16 @@ private fun DayRuns(runs: List<Run>, all: List<Run>, day: LocalDate, photo: Map<
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         KipText(fmt.longDay(day), 17.sp, 700, modifier = Modifier.weight(1f))
         KipText(
-            if (runs.sumOf { it.distanceM } >= goal) stringResource(R.string.hedef_tamam) else stringResource(R.string.hedef_n, fmt.distanceUnit(goal)),
+            if (runs.sumOf { it.distanceM } >= goal) stringResource(R.string.goal_reached) else stringResource(R.string.goal_n, fmt.distanceUnit(goal)),
             14.sp, 600, Kip.Accent,
         )
     }
     if (runs.isEmpty()) Hint(
         stringResource(
             when {
-                day == fmt.today -> R.string.bugun_kosu_yok
-                streak(all.filter { it.counts }.map { it.day }, day, fmt.settings.maxRest) > 0 -> R.string.dinlenme
-                else -> R.string.gun_kosu_yok
+                day == fmt.today -> R.string.no_run_today
+                streak(all.filter { it.counts }.map { it.day }, day, fmt.settings.maxRest) > 0 -> R.string.rest_day
+                else -> R.string.no_run_that_day
             },
         ),
     )
@@ -329,7 +329,7 @@ fun RunRow(run: Run, media: Media?, onClick: () -> Unit) {
     }
 }
 
-/** Koşunun fotoğrafı, yoksa koşulan yerin küçük resmi. */
+/** Photo of the run, or a small picture of the place. */
 @Composable
 fun RunThumb(run: Run?, media: Media?, modifier: Modifier) {
     if (media != null) return MediaImage(media, modifier)
@@ -337,7 +337,7 @@ fun RunThumb(run: Run?, media: Media?, modifier: Modifier) {
     Part(LocalScene.current, "i-place-$place", ICON_BOX, modifier)
 }
 
-/** Seçim simgeleri 48 birimlik kareye çizildi. */
+/** The selection icons are drawn on a 48 unit square. */
 const val ICON_BOX = 48f
 
 @Composable

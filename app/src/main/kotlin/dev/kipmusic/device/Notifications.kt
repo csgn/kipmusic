@@ -24,19 +24,21 @@ const val NOTE_EPISODE = 22
 const val NOTE_WATER = 23
 
 enum class Channel(@StringRes val label: Int, val importance: Int) {
-    Run(R.string.kosu, NotificationManager.IMPORTANCE_LOW),
+    Run(R.string.run, NotificationManager.IMPORTANCE_LOW),
     Playing(R.string.podcast, NotificationManager.IMPORTANCE_LOW),
-    Water(R.string.su, NotificationManager.IMPORTANCE_DEFAULT),
+    Water(R.string.water, NotificationManager.IMPORTANCE_DEFAULT),
 }
 
 const val EXTRA_OPEN = "open"
+const val OPEN_RUN = "run"
+const val OPEN_WATER = "water"
 
 fun notification(context: Context, channel: Channel, title: String, text: String, open: String? = null): NotificationCompat.Builder {
     context.getSystemService(NotificationManager::class.java)
         .createNotificationChannel(NotificationChannel(channel.name, context.getString(channel.label), channel.importance))
     val intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN, open)
     return NotificationCompat.Builder(context, channel.name)
-        .setSmallIcon(R.drawable.ic_kosu)
+        .setSmallIcon(R.drawable.ic_run)
         .setContentTitle(title)
         .setContentText(text)
         .setContentIntent(PendingIntent.getActivity(context, channel.ordinal, intent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
@@ -44,7 +46,7 @@ fun notification(context: Context, channel: Channel, title: String, text: String
         .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
 }
 
-/** Su hatırlatması. Bir sonraki saat kurulur, çalınca kendinden sonrakini kurar. */
+/** Water reminder. The next time is set, and when it rings it sets the one after itself. */
 object WaterAlarm {
     private fun intent(context: Context) = PendingIntent.getBroadcast(
         context, NOTE_WATER, Intent(context, WaterReceiver::class.java).setAction(REMIND), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -60,7 +62,7 @@ object WaterAlarm {
         else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next.atZone(zone).toInstant().toEpochMilli(), intent(context))
     }
 
-    /** Seçilen saatlerin dışında ve hedef dolunca bildirim göstermez. */
+    /** Shows nothing outside the chosen hours or once the goal is reached. */
     suspend fun remind(context: Context, now: LocalDateTime = context.graph.surroundings.localNow()) {
         val graph = context.graph
         val settings = graph.store.settings.first()
@@ -80,14 +82,14 @@ object WaterAlarm {
         val settings = context.graph.store.settings.first()
         val words = context.localized(settings.language)
         val left = settings.units(words.resources.configuration.locales[0]).water(leftMl)
-        val note = notification(words, Channel.Water, words.getString(R.string.su_zamani), words.getString(R.string.kaldi, left), "su").setAutoCancel(true)
+        val note = notification(words, Channel.Water, words.getString(R.string.water_time), words.getString(R.string.amount_left, left), OPEN_WATER).setAutoCancel(true)
         context.getSystemService(NotificationManager::class.java).notify(NOTE_WATER, note.build())
     }
 
-    const val REMIND = "dev.kipmusic.SU"
+    const val REMIND = "dev.kipmusic.WATER"
 }
 
-/** Hatırlatma saati, telefonun açılması veya saatin değişmesi. */
+/** Reminder time, the phone starting up or the clock changing. */
 class WaterReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext

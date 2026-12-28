@@ -1,11 +1,11 @@
 package dev.kipmusic.core
 
-/** Çalınabilen listeler. [name] kayıtta ve servise giden öğede kullanılır. */
+/** The lists that can be played. [name] is used in records and in items sent to the service. */
 public sealed class ListRef(public val name: String) {
     public data object All : ListRef("All")
     public data object Favorites : ListRef("Favorites")
     public data class Album(val id: Long) : ListRef("Album:$id")
-    public data class Kip(val id: Long) : ListRef("Kip:$id")
+    public data class Mood(val id: Long) : ListRef("Mood:$id")
 
     public companion object {
         public fun of(name: String?): ListRef? {
@@ -14,7 +14,7 @@ public sealed class ListRef(public val name: String) {
                 name == "All" -> All
                 name == "Favorites" -> Favorites
                 id != null && name.startsWith("Album:") -> Album(id)
-                id != null && name.startsWith("Kip:") -> Kip(id)
+                id != null && name.startsWith("Mood:") -> Mood(id)
                 else -> null
             }
         }
@@ -27,14 +27,14 @@ public enum class Repeat {
     public fun next(): Repeat = entries[(ordinal + 1) % entries.size]
 }
 
-/** [nonEmpty] içinde [current] listesinden sonraki. Kalınan liste boşaldıysa baştan başlanır, başkası yoksa `null`. */
+/** The list after [current] in [nonEmpty]. Starts over if the current list is now empty, `null` if there is no other. */
 public fun neighborList(current: ListRef, nonEmpty: List<ListRef>, step: Int): ListRef? {
     val at = nonEmpty.indexOf(current)
     val next = if (at < 0) nonEmpty.firstOrNull() else nonEmpty[(at + step).mod(nonEmpty.size)]
     return next.takeIf { it != current }
 }
 
-/** Uygulama kapanınca saklanan çalma durumu. [shuffleOrder] karışık çalmada sıra numaralarının dizilişidir. */
+/** The playback state kept when the app closes. [shuffleOrder] is the order of the queue indexes while shuffling. */
 public data class PlaybackSnapshot(
     val list: ListRef,
     val queue: List<Long>,
@@ -43,7 +43,7 @@ public data class PlaybackSnapshot(
     val shuffleOrder: List<Int>?,
     val repeat: Repeat,
 ) {
-    /** Artık olmayan şarkıları çıkarır. Kalınan şarkı gittiyse sıradaki baştan başlar. */
+    /** Removes songs that no longer exist. If the current one is gone, the next one starts from its beginning. */
     public fun keepOnly(existing: Set<Long>): PlaybackSnapshot? {
         val kept = queue.indices.filter { queue[it] in existing }
         if (kept.isEmpty()) return null

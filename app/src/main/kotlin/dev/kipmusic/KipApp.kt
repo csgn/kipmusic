@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import java.io.OutputStream
+import java.io.File
 import java.util.Locale
 
 class KipApp : Application(), SingletonImageLoader.Factory {
@@ -61,34 +62,41 @@ class KipApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
-        // Hazır yedek, veritabanı ve ayarlar açılmadan yerine konur.
+        // A prepared backup is put in place before the database and the settings are opened.
         backup.applyRestore()
     }
 
     val backup by lazy { Backup(dataDir) }
 
-    /** Videoların ilk karesi de resim gibi gösterilir. */
+    /** The first frame of a video is shown like a picture too. */
     override fun newImageLoader(context: PlatformContext) = ImageLoader.Builder(context).components { add(VideoFrameDecoder.Factory()) }.build()
 }
 
 val Context.graph: Graph get() = (applicationContext as KipApp).graph
 
-/** Boş dil telefonunkidir. Telefonun dilleri desteklenmiyorsa Türkçe kalır. */
+/** An empty language means the phone's own. English is used when none of the phone's languages is supported. */
 fun Context.localized(language: String): Context {
     val config = Configuration(resources.configuration)
     config.setLocale(localeOf(language))
     return createConfigurationContext(config)
 }
 
-/** Telefonun bölgesi, dil aynıysa korunur. */
+/** The phone's region is kept when the language is the same. */
 fun localeOf(language: String): Locale {
     val phone = Resources.getSystem().configuration.locales
     val all = List(phone.size()) { phone[it] }
-    if (language.isEmpty()) return all.firstOrNull { it.language in Settings.Languages } ?: Locale.forLanguageTag("tr")
+    if (language.isEmpty()) return all.firstOrNull { it.language in Settings.Languages } ?: Locale.ENGLISH
     return all.firstOrNull { it.language == language } ?: Locale.forLanguageTag(language)
 }
 
-/** Uygulama boyunca tek olan nesneler. Hepsi burada kurulur. */
+/** The first versions kept the settings under another name. The only file in the folder is taken over once. */
+fun settingsFile(context: Context): File {
+    val file = context.preferencesDataStoreFile("settings")
+    if (!file.exists()) file.parentFile?.listFiles().orEmpty().singleOrNull { it.name.endsWith(".preferences_pb") }?.renameTo(file)
+    return file
+}
+
+/** Objects that live once per app. All of them are built here. */
 class Graph(private val context: Context) {
     val scope: CoroutineScope = MainScope()
 
@@ -99,17 +107,17 @@ class Graph(private val context: Context) {
 
     val store = KipStore(
         PreferenceDataStoreFactory.create(ReplaceFileCorruptionHandler { emptyPreferences() }) {
-            context.preferencesDataStoreFile("ayarlar")
+            settingsFile(context)
         },
     )
     val songs = SongRepository(db.songs(), db.lists(), context.filesDir, scope)
     val importer = Importer(context, songs, TagReader(context), scope)
     val player = PlayerClient(context, songs, scope)
 
-    /** Çizimler bir kez okunur, ekran yeniden kurulunca beklenmez. */
+    /** The drawings are read once, a rebuilt screen does not wait for them. */
     val scenes = scope.async(Dispatchers.Default, CoroutineStart.LAZY) { SceneKit.load(context) }
 
-    /** Çalma servisi yazar. */
+    /** Written by the playback service. */
     val nowPlaying = MutableStateFlow(NowPlaying())
     val surroundings = Surroundings(store.settings, scope, WeatherClient(), context::lastPlace)
     val runs = RunRepository(db.runs(), scope)
@@ -124,17 +132,17 @@ class Graph(private val context: Context) {
             is ImportItem.Added -> item.songId
             is ImportItem.Exists -> item.songId
             is ImportItem.Failed -> throw DownloadFailed(if (item.reason == Reason.NoSpace) DownloadError.NoSpace else DownloadError.NotAudio)
-            is ImportItem.Working -> error("Bitmemiş ekleme")
+            is ImportItem.Working -> error("Unfinished import")
         }
     }
 
-    /** Veritabanı günlüğü dosyaya işlenir, sonra bütün dosyalar yazılır. */
+    /** The database log is moved into its file first, then every file is written. */
     suspend fun backup(out: OutputStream) {
         db.checkpoint()
         (context.applicationContext as KipApp).backup.write(out)
     }
 
-    /** Saklanan sıranın hâlâ kütüphanede olan kısmı. */
+    /** The part of the saved queue that is still in the library. */
     suspend fun usableSnapshot(): PlaybackSnapshot? {
         val saved = store.snapshot.first() ?: return null
         return saved.keepOnly(songs.songs.first().mapTo(HashSet()) { it.id })

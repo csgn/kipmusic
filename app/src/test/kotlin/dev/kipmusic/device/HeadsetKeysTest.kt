@@ -34,21 +34,21 @@ class HeadsetKeysTest {
     private fun idle(ms: Long) = shadowOf(Looper.getMainLooper()).idleFor(ms, TimeUnit.MILLISECONDS)
 
     @Test
-    fun `kablolu uclu basis onceki sarki`() {
+    fun `triple press on a wired headset plays the previous song`() {
         repeat(3) { tap(KeyEvent.KEYCODE_HEADSETHOOK); idle(200) }
         idle(1000)
         assertEquals(listOf(Previous), done)
     }
 
     @Test
-    fun `cift basis sonraki sarki`() {
+    fun `double press plays the next song`() {
         repeat(2) { tap(KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE); idle(200) }
         idle(1000)
         assertEquals(listOf(Next), done)
     }
 
     @Test
-    fun `tek basis beklemeden sonra calar`() {
+    fun `single press plays after a wait`() {
         tap(KeyEvent.KEYCODE_HEADSETHOOK)
         idle(300)
         assertEquals(emptyList(), done)
@@ -57,7 +57,7 @@ class HeadsetKeysTest {
     }
 
     @Test
-    fun `bluetooth sonraki ve onceki atanan gorevi hemen yapar`() {
+    fun `bluetooth next and previous do the assigned action at once`() {
         map = HeadsetMap(double = Forward15)
         tap(KeyEvent.KEYCODE_MEDIA_NEXT)
         tap(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
@@ -65,7 +65,7 @@ class HeadsetKeysTest {
     }
 
     @Test
-    fun `basili tutma ve oynat tusu tuketilmez`() {
+    fun `long press and the play key are not consumed`() {
         assertFalse(keys.onKey(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_HEADSETHOOK, 1)))
         assertFalse(keys.onKey(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PLAY)))
         assertFalse(keys.onKey(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MEDIA_PAUSE)))

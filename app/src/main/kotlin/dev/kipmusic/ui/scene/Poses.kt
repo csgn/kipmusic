@@ -13,7 +13,7 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Taslaktaki sabit rastgele sayı, her karede aynı sonucu verir. */
+/** The design's fixed random number, the same result in every frame. */
 fun noise(n: Double): Double {
     val x = sin(n * 127.1) * 43758.5
     return x - floor(x)
@@ -21,13 +21,13 @@ fun noise(n: Double): Double {
 
 const val LOOP = 780.0
 
-/** Katmanların kayması. Uzak katman yavaş, yakın katman hızlı akar. */
+/** Shift of the layers. A far layer flows slowly, a near one fast. */
 class Scroll(private val distance: Double, private val time: Double) {
     fun at(factor: Double, drift: Double = 0.0): Double = -((distance * factor + time * drift) % LOOP)
     val surf: Double get() = 3.5 + 3.5 * sin(time * 1.2)
 }
 
-/** Yan kamerada koşan karakter ve akan yer. */
+/** The runner and the flowing ground in the side camera. */
 fun sidePose(m: Motion, weather: Weather, cars: Boolean, alpha: Float = 1f): Pose = Pose().apply {
     val stride = Stride(m.kmh)
     val p = m.phase
@@ -86,7 +86,7 @@ fun sidePose(m: Motion, weather: Weather, cars: Boolean, alpha: Float = 1f): Pos
     }
 }
 
-/** Ön kamera. Karakter dururken poz verir, koşarken kameraya doğru koşar. */
+/** Front camera. The character poses when standing and runs towards the camera when running. */
 fun selfiePose(m: Motion): Pose = Pose().apply {
     val w = min(1.0, m.kmh / 3.5)
     val high = .35 + .65 * ((m.kmh - 4) / 6).coerceIn(0.0, 1.0)

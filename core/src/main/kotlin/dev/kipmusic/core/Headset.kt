@@ -4,7 +4,7 @@ public enum class Press { Single, Double, Triple }
 
 public enum class HeadsetAction { PlayPause, Next, Previous, Forward15, Back15, NextList, PreviousList, Favorite }
 
-/** Çift ve üçlü basışa atanan görevler. Tek basış değiştirilemez. */
+/** Actions assigned to double and triple press. A single press cannot be changed. */
 public data class HeadsetMap(
     val double: HeadsetAction = HeadsetAction.Next,
     val triple: HeadsetAction = HeadsetAction.Previous,
@@ -23,19 +23,19 @@ public data class HeadsetMap(
     }
 }
 
-/** Arka arkaya basışları sayar. Zamanı dışarıdan alır, kendi saati yoktur. */
+/** Counts presses in a row. Time is passed in, it has no clock of its own. */
 public class TapCounter(public val windowMs: Long = 400) {
     private var count = 0
     private var lastMs = 0L
 
-    /** Üçüncü basışta hemen sonuç verir, daha önce `null`. */
+    /** Gives the result at once on the third press, `null` before that. */
     public fun press(atMs: Long): Press? {
         count++
         lastMs = atMs
         return if (count == 3) finish() else null
     }
 
-    /** Son basıştan sonra [windowMs] geçtiyse sonucu verir. */
+    /** Gives the result once [windowMs] has passed since the last press. */
     public fun timeout(atMs: Long): Press? =
         if (count > 0 && atMs - lastMs >= windowMs) finish() else null
 

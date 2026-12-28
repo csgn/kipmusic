@@ -12,7 +12,7 @@ import dev.kipmusic.core.contrast
 import dev.kipmusic.core.textOn
 import kotlin.math.roundToInt
 
-// Renk hesabı taslaktaki palOf ve sv1'den taşındı.
+// The colour maths comes from palOf and sv1 in the design.
 
 fun mix(a: Int, b: Int, k: Double): Int = channels { shift -> ((a ushr shift) and 255) * (1 - k) + ((b ushr shift) and 255) * k }
 
@@ -33,7 +33,7 @@ private const val EMPTY = "empty"
 private val Sleeves = listOf(1, 0, 2, 2, 3, 1, 0, 2, 2, 4)
 private val Loose = listOf(3, 4, 8, 9)
 
-/** Sahnenin ve karakterin bütün değerleri. Saat geçişlerinde iki gün evresi karışır. */
+/** Every value of the scene and the character. Two phases of the day mix between hours. */
 fun World.vals(look: Look, theme: KeyTheme, place: Place, weather: Weather, sun: Sun, hour: Double): Vals {
     val (a, b, t) = sun.phase(hour)
     val out = scene(place, weather, a)
@@ -59,7 +59,7 @@ fun World.vals(look: Look, theme: KeyTheme, place: Place, weather: Weather, sun:
     return out
 }
 
-/** Siyah zeminde seçilmeyen vurgu rengi beyaza döner. */
+/** An accent colour that cannot be seen on black turns white. */
 fun accentOn(rgb: Int): Int = 0xFF000000.toInt() or if (contrast(rgb and 0xFFFFFF, 0) < 3) 0xFFFFFF else rgb
 
 private fun ink(rgb: Int) = 0xFF000000.toInt() or textOn(rgb and 0xFFFFFF)

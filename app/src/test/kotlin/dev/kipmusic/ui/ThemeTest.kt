@@ -20,11 +20,11 @@ class ThemeTest {
     private fun design(file: String) = JSONObject(File("../design/$file").readText())
 
     @Test
-    fun `renkler dizayn dosyasiyla ayni`() {
-        val ui = design("degerler.json").getJSONObject("arayuz")
+    fun `colours match the design file`() {
+        val ui = design("values.json").getJSONObject("interface")
         val colors = mapOf(
-            "zemin" to Kip.Bg, "kart" to Kip.Card, "kart2" to Kip.Card2, "kart3" to Kip.Card3, "soluk" to Kip.Dim,
-            "kenar" to Kip.Edge, "vurgu" to Kip.Accent, "sicak" to Kip.Warm, "sari" to Kip.Yellow,
+            "background" to Kip.Bg, "card" to Kip.Card, "card2" to Kip.Card2, "card3" to Kip.Card3, "dim" to Kip.Dim,
+            "edge" to Kip.Edge, "accent" to Kip.Accent, "warm" to Kip.Warm, "yellow" to Kip.Yellow,
         )
         assertEquals(ui.keys().asSequence().toSet(), colors.keys)
         colors.forEach { (key, color) ->
@@ -33,14 +33,13 @@ class ThemeTest {
     }
 
     @Test
-    fun `ortak metinler dort dilde dizaynla ayni`() {
-        val keys = JSONObject(File("src/test/resources/ortak-metinler.json").readText())
-        val wrong = listOf("tr", "en", "de", "es").flatMap { lang ->
-            val texts = design("metinler.json").getJSONObject(lang)
+    fun `shared texts match the design in four languages`() {
+        val wrong = listOf("en", "tr", "de", "es").flatMap { lang ->
+            val texts = design("texts.json").getJSONObject(lang)
             val res = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(lang)) }).resources
-            keys.keys().asSequence().mapNotNull { name ->
-                // Dizayndaki örnek harfler kodda yer tutucudur.
-                val want = texts.getString(keys.getString(name)).replace(Regex("\\b[XD]\\b"), "%s")
+            texts.keys().asSequence().filter { it != "weathers" && it != "water_unit" }.mapNotNull { name ->
+                // Sample letters in the design are placeholders in the code.
+                val want = texts.getString(name).replace(Regex("\\b[XD]\\b"), "%s")
                 val got = res.getString(res.getIdentifier(name, "string", context.packageName))
                 if (want == got) null else "$lang $name: $want / $got"
             }

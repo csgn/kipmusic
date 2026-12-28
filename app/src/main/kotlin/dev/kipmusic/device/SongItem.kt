@@ -11,13 +11,13 @@ import java.io.File
 
 const val EXTRA_LIST = "kip.list"
 
-/** Arayüzden servise giden öğe: yalnızca kimlik ve liste. Dosyayı servis bulur. */
+/** The item sent from the interface to the service: only the id and the list. The service finds the file. */
 fun songId(id: Long, list: ListRef): MediaItem = MediaItem.Builder()
     .setMediaId(id.toString())
     .setMediaMetadata(MediaMetadata.Builder().setExtras(listExtras(list)).build())
     .build()
 
-/** Çalınabilir öğe. Ad, sanatçı ve kapak bildirimde ve kilit ekranında görünür. */
+/** A playable item. Title, artist and cover show in the notification and on the lock screen. */
 fun SongRepository.playable(song: Song, list: ListRef): MediaItem = MediaItem.Builder()
     .setMediaId(song.id.toString())
     .setUri(fileOf(song).toUri())

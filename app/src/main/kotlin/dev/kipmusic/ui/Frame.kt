@@ -41,16 +41,16 @@ import dev.kipmusic.core.smooth
 import dev.kipmusic.ui.scene.HandPart
 import dev.kipmusic.ui.scene.SceneState
 
-val LocalScene = staticCompositionLocalOf<SceneState> { error("Sahne verilmedi") }
+val LocalScene = staticCompositionLocalOf<SceneState> { error("No scene provided") }
 
-/** Geniş ekranda uygulamanın altında kalan boşluk, nokta olarak. Telefonda uygulama ekranı doldurur, değer `null` olur. */
+/** Room left below the app on a wide screen, in pixels. On a phone the app fills the screen and this is `null`. */
 private val LocalBelow = staticCompositionLocalOf<Int?> { null }
 
 private val WIDE = 480.dp
 private val PHONE_WIDTH = 430.dp
 private val PHONE_HEIGHT = 932.dp
 
-/** Dizayn 390 birim genişlikte çizildi. Her telefonda aynı oranla görünür. Tablette uzamaz, ortada dik bir telefon boyunda durur. */
+/** The design is drawn 390 units wide. It keeps the same proportions on every phone. On a tablet it does not stretch, it stands in the middle as an upright phone. */
 @Composable
 fun DesignSize(content: @Composable () -> Unit) {
     val real = LocalDensity.current
@@ -61,7 +61,7 @@ fun DesignSize(content: @Composable () -> Unit) {
     val bottom = bars.getBottom(real)
     val room = window.height - top - bottom
     val height = with(real) { minOf(room, PHONE_HEIGHT.roundToPx()) }
-    // Alçak ekranda en kısa telefonun oranı korunur, tuşlar üst üste binmez.
+    // On a low screen the proportions of the shortest phone are kept, so keys do not overlap.
     val width = with(real) { minOf(PHONE_WIDTH.roundToPx(), height * 9 / 16) }
     Box(Modifier.fillMaxSize().background(Color.Black).windowInsetsPadding(bars), Alignment.Center) {
         Box(with(real) { Modifier.size(width.toDp(), height.toDp()) }.clipToBounds().consumeWindowInsets(WindowInsets.safeDrawing)) {
@@ -76,21 +76,21 @@ private fun Scaled(width: Int, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides if (width > 0) Density(width / 390f, real.fontScale.coerceAtMost(1.15f)) else real, content = content)
 }
 
-/** Telefonun üst çubuğu. Tablette uygulama çubuğa değmez. */
+/** The phone's status bar. On a tablet the app does not touch it. */
 @Composable
 fun topBar(): Dp = if (LocalBelow.current != null) 0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
 @Composable
 fun bottomBar(): Dp = if (LocalBelow.current != null) 0.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
-/** Klavyenin uygulamayı alttan örttüğü yükseklik. */
+/** How much of the app the keyboard covers from below. */
 @Composable
 private fun keyboard(): Dp {
     val density = LocalDensity.current
     return with(density) { (WindowInsets.ime.getBottom(density) - (LocalBelow.current ?: 0)).coerceAtLeast(0).toDp() }
 }
 
-/** Yazı ve tuşları seçilen boyutta gösterir. Sahne ve el bunun dışında kalır, hep telefona göre çizilir. */
+/** Shows text and keys in the chosen size. The scene and the hand stay out of it, they always follow the phone. */
 @Composable
 fun Sized(content: @Composable () -> Unit) {
     val now = LocalDensity.current
@@ -101,7 +101,7 @@ fun Sized(content: @Composable () -> Unit) {
 @ReadOnlyComposable
 fun sizeScale(): Float = LocalFmt.current.settings.size.scale
 
-/** Elde tutulan telefon. İçindeki ekran telefonun kendi çubuklarını görmez. [onHome] verilirse altta ana ekran çizgisi durur. */
+/** The phone held in the hand. Its screen does not see the phone's own bars. With [onHome] the home line is at the bottom. */
 @Composable
 fun PhoneFrame(onHome: (() -> Unit)?, bleed: Boolean = false, content: @Composable () -> Unit) {
     val scene = LocalScene.current
@@ -120,7 +120,7 @@ fun PhoneFrame(onHome: (() -> Unit)?, bleed: Boolean = false, content: @Composab
             val under = if (keyboard > 0.dp) keyboard else if (onHome != null && !bleed) BAR else 0.dp
             Box(Modifier.padding(bottom = under).fillMaxSize()) { Sized(content) }
             if (onHome != null && keyboard <= 0.dp) Box(
-                Modifier.align(Alignment.BottomCenter).size(180.dp, BAR).key(stringResource(R.string.menu), onClick = onHome),
+                Modifier.align(Alignment.BottomCenter).size(180.dp, BAR).key(stringResource(R.string.home_screen), onClick = onHome),
                 Alignment.Center,
             ) { Box(Modifier.padding(top = 14.dp).size(128.dp, 5.dp).clip(CircleShape).background(Color.White)) }
         }
@@ -128,10 +128,10 @@ fun PhoneFrame(onHome: (() -> Unit)?, bleed: Boolean = false, content: @Composab
     }
 }
 
-/** Çizim değişmedikçe hazır resmi kullanılır. Üstünde ekran açılırken yüzlerce parça yeniden boyanmaz. */
+/** While the drawing is unchanged its ready picture is used. Hundreds of parts are not repainted when a screen opens over it. */
 fun Modifier.cached(): Modifier = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
 
-/** Telefon öne eğilerek aşağı iner. [turn] geçişin bütünüdür, telefon ilk yarısında gözden çıkar. */
+/** The phone tips away and drops. [turn] is the whole transition, the phone is out of sight in its first half. */
 fun Modifier.dropped(turn: () -> Float): Modifier = graphicsLayer {
     compositingStrategy = CompositingStrategy.Offscreen
     val down = smooth(turn() / .42).toFloat()
@@ -139,6 +139,6 @@ fun Modifier.dropped(turn: () -> Float): Modifier = graphicsLayer {
     translationY = down * 960.dp.toPx()
     // The top edge tips away from the eye, so the phone shrinks out of view.
     rotationX = down * 38f
-    // Taslaktaki 900 birimlik bakış uzaklığı. Buradaki değer inç başına 72 birimdir.
+    // The design looks from 900 units away. The value here is in units of 72 per inch.
     cameraDistance = 900.dp.toPx() / 72f
 }

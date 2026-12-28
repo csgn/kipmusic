@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/** Tablo gerektirmeyen küçük kayıtlar. Tanınmayan değer varsayılana döner. */
+/** Small records that need no table. An unknown value falls back to its default. */
 class KipStore(private val store: DataStore<Preferences>) {
     val headset: Flow<HeadsetMap> = store.data.map { saved ->
         val default = HeadsetMap()
@@ -37,7 +37,7 @@ class KipStore(private val store: DataStore<Preferences>) {
 
     val settings: Flow<Settings> = store.data.map { Settings.decode(it[All]) }.distinctUntilChanged()
 
-    /** Sırayla uygulanır, art arda gelen iki değişiklik birbirini ezmez. */
+    /** Applied in order, two quick changes never overwrite each other. */
     suspend fun change(edit: (Settings) -> Settings) {
         store.edit { it[All] = edit(Settings.decode(it[All])).encode() }
     }

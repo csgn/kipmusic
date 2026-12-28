@@ -54,14 +54,14 @@ import dev.kipmusic.data.Run
 import dev.kipmusic.ui.scene.SelfieView
 import kotlin.math.roundToInt
 
-/** Hedefi bir adım değiştirir. Mesafe seçilen birimin yarısı, süre beş dakika adımla gider. */
+/** Changes the goal by one step: half of the chosen unit for distance, five minutes for time. */
 fun Goal.step(by: Int, unitMeters: Double): Goal = when (type) {
     GoalType.Distance -> copy(value = ((value ?: 0.0) / unitMeters * 2).roundToInt().plus(by).coerceIn(2, 100) / 2.0 * unitMeters)
     GoalType.Time -> copy(value = ((value ?: 0.0) / 300).roundToInt().plus(by).coerceIn(1, 60) * 300.0)
     GoalType.Free -> this
 }
 
-/** [onLocate] is given while the distance cannot be measured. [list] başlangıçta seçili müziktir. [onStart] müziksiz koşuda `null` liste alır. */
+/** [list] is the music chosen at first. [onLocate] is given while the distance cannot be measured. [onStart] gets `null` for a run without music. */
 @Composable
 fun SetupScreen(
     goal: Goal, weather: String, music: Music, list: ListRef?, theme: KeyTheme,
@@ -74,12 +74,12 @@ fun SetupScreen(
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp),
         ) {
-            Title(stringResource(R.string.yeni_kosu), size = 32.sp) {
+            Title(stringResource(R.string.new_run), size = 32.sp) {
                 Pill(weather, onScene, background = Kip.Card2, size = 16.sp, weight = 600)
             }
-            Heading(stringResource(R.string.hedef))
+            Heading(stringResource(R.string.goal))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                listOf(GoalType.Distance to R.string.mesafe, GoalType.Time to R.string.sure, GoalType.Free to R.string.serbest).forEach { (type, name) ->
+                listOf(GoalType.Distance to R.string.distance, GoalType.Time to R.string.time, GoalType.Free to R.string.free).forEach { (type, name) ->
                     val on = goal.type == type
                     Box(
                         Modifier.weight(1f).heightIn(min = 46.dp).clip(CircleShape).background(if (on) Kip.Accent else Kip.Card2)
@@ -91,13 +91,13 @@ fun SetupScreen(
                 }
             }
             GoalRow(goal, unit, onGoal)
-            Heading(stringResource(R.string.muzik), Modifier.padding(top = 6.dp))
-            MusicCards(music, ListRef.of(chosen), stringResource(R.string.sonra_ekle), stringResource(R.string.muziksiz_basla)) { chosen = it?.name.orEmpty() }
-            Heading(stringResource(R.string.gorunum), Modifier.padding(top = 6.dp))
+            Heading(stringResource(R.string.music), Modifier.padding(top = 6.dp))
+            MusicCards(music, ListRef.of(chosen), stringResource(R.string.add_later), stringResource(R.string.start_without_music)) { chosen = it?.name.orEmpty() }
+            Heading(stringResource(R.string.look), Modifier.padding(top = 6.dp))
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                val names = LocalResources.current.getStringArray(R.array.temalar)
+                val names = LocalResources.current.getStringArray(R.array.theme_names)
                 KeyTheme.Ready.forEachIndexed { i, it -> ThemeSwatch(it, names[i], it == theme) { onTheme(it) } }
-                Pill(stringResource(R.string.duzenle), onEdit, background = Kip.Card2, icon = KipIcons.Person, size = 16.sp, weight = 600)
+                Pill(stringResource(R.string.edit), onEdit, background = Kip.Card2, icon = KipIcons.Person, size = 16.sp, weight = 600)
             }
         }
         if (onLocate != null) Row(
@@ -107,7 +107,7 @@ fun SetupScreen(
             KipText(stringResource(R.string.no_distance), 15.sp, 600, Kip.Error, 2, Modifier.weight(1f))
             Pill(stringResource(R.string.turn_on), onLocate, background = Color.White, size = 16.sp)
         }
-        BigPill(stringResource(R.string.kosuya_basla), { onStart(ListRef.of(chosen)) }, Modifier.padding(vertical = 4.dp), height = 66.dp)
+        BigPill(stringResource(R.string.start_run), { onStart(ListRef.of(chosen)) }, Modifier.padding(vertical = 4.dp), height = 66.dp)
     }
 }
 
@@ -117,28 +117,28 @@ private fun GoalRow(goal: Goal, unit: Double, onGoal: (Goal) -> Unit) {
     val value = goal.value ?: 0.0
     val (number, name) = when (goal.type) {
         GoalType.Distance -> fmt.distance(value) to fmt.units.distanceName
-        GoalType.Time -> (value / 60).roundToInt().toString() to stringResource(R.string.dakika)
-        GoalType.Free -> "" to stringResource(R.string.hedefsiz)
+        GoalType.Time -> (value / 60).roundToInt().toString() to stringResource(R.string.minutes)
+        GoalType.Free -> "" to stringResource(R.string.open_run)
     }
     Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         val steps = goal.type != GoalType.Free
-        if (steps) StepKey(KipIcons.Minus, stringResource(R.string.azalt), goal.step(-1, unit) != goal, 60.dp, Kip.Card2) { onGoal(goal.step(-1, unit)) }
+        if (steps) StepKey(KipIcons.Minus, stringResource(R.string.decrease), goal.step(-1, unit) != goal, 60.dp, Kip.Card2) { onGoal(goal.step(-1, unit)) }
         Row(
             Modifier.weight(1f).semantics(true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.Bottom,
         ) {
             if (number.isNotEmpty()) KipText(number, 54.sp, 700)
             KipText(name, 24.sp, 700, modifier = Modifier.padding(bottom = if (steps) 9.dp else 0.dp))
         }
-        if (steps) StepKey(KipIcons.Plus, stringResource(R.string.artir), goal.step(1, unit) != goal, 60.dp, Kip.Card2) { onGoal(goal.step(1, unit)) }
+        if (steps) StepKey(KipIcons.Plus, stringResource(R.string.increase), goal.step(1, unit) != goal, 60.dp, Kip.Card2) { onGoal(goal.step(1, unit)) }
     }
 }
 
-/** Kipler, bütün şarkılar ve müziksiz seçeneği. Boş listeler görünmez. */
+/** Moods, all songs and the option without music. Empty lists are hidden. */
 @Composable
 fun MusicCards(music: Music, chosen: ListRef?, noneTitle: String, noneText: String, onChoose: (ListRef?) -> Unit) {
-    val lists = music.lists.kips.map { ListRef.Kip(it.id) } + ListRef.All + ListRef.Favorites
+    val lists = music.lists.moods.map { ListRef.Mood(it.id) } + ListRef.All + ListRef.Favorites
     val cards = lists.map { it to music.songsIn(it).size }.filter { it.second > 0 }
-        .map { (ref, count) -> Triple(ref as ListRef?, listName(music, ref), stringResource(R.string.n_sarki, count)) } + Triple(null, noneTitle, noneText)
+        .map { (ref, count) -> Triple(ref as ListRef?, listName(music, ref), stringResource(R.string.n_songs, count)) } + Triple(null, noneTitle, noneText)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         cards.chunked(2).forEach { line ->
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
@@ -163,7 +163,7 @@ fun MusicCards(music: Music, chosen: ListRef?, noneTitle: String, noneText: Stri
 
 @Composable
 fun listName(music: Music, ref: ListRef): String =
-    music.nameOf(ref) ?: stringResource(if (ref == ListRef.Favorites) R.string.favoriler else R.string.tum_sarkilar)
+    music.nameOf(ref) ?: stringResource(if (ref == ListRef.Favorites) R.string.favorites else R.string.all_songs)
 
 @Composable
 private fun ThemeSwatch(theme: KeyTheme, label: String, on: Boolean, onClick: () -> Unit) = Box(
@@ -178,7 +178,7 @@ private fun ThemeSwatch(theme: KeyTheme, label: String, on: Boolean, onClick: ()
     )
 }
 
-/** Biten koşunun sonucu. [runs] bütün koşulardır, seri ve madalya onlardan hesaplanır. */
+/** Result of the finished run. [runs] is every run, streak and medals are computed from them. */
 @Composable
 fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals: () -> Unit, onMemory: () -> Unit, onNew: () -> Unit) {
     val fmt = LocalFmt.current
@@ -187,11 +187,11 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
     val days = streak((before + run).filter { it.counts }.map { it.day }, run.day, fmt.settings.maxRest)
     val percent = run.goal.percent(run.distanceM, run.activeSec)
     val goal = when {
-        percent == null -> stringResource(R.string.hedefsiz_tamam)
-        percent >= 100 -> stringResource(R.string.hedef_tamamlandi)
-        else -> stringResource(R.string.hedef_kadar, percent)
+        percent == null -> stringResource(R.string.free_run_done)
+        percent >= 100 -> stringResource(R.string.goal_completed)
+        else -> stringResource(R.string.goal_part, percent)
     }
-    val pauses = if (breathers.isEmpty()) null else stringResource(R.string.n_mola, breathers.size, timeText(breathers.sumOf { it.durationSec }))
+    val pauses = if (breathers.isEmpty()) null else stringResource(R.string.breaks_n, breathers.size, timeText(breathers.sumOf { it.durationSec }))
     BoxWithConstraints(Modifier.fillMaxSize().background(Kip.Bg)) {
         // On a short screen the picture gives way, so the medal below it is never cut.
         val picture = (maxHeight - 480.dp).coerceIn(120.dp, 250.dp / sizeScale())
@@ -203,17 +203,17 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
             )
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(13.dp)) {
                 Column {
-                    KipText(stringResource(R.string.kosu_kaydedildi), 36.sp, 700)
-                    KipText("${if (run.counts) stringResource(R.string.seri_n, days) else stringResource(R.string.too_short)}. ${listOfNotNull(goal, pauses).joinToString()}", 17.sp, maxLines = 2)
+                    KipText(stringResource(R.string.run_saved), 36.sp, 700)
+                    KipText("${if (run.counts) stringResource(R.string.streak_n, days) else stringResource(R.string.too_short)}. ${listOfNotNull(goal, pauses).joinToString()}", 17.sp, maxLines = 2)
                 }
                 if (percent != null) Bar(percent / 100f, height = 12.dp, back = Kip.Card3)
                 RunStats(run)
-                fresh.lastOrNull()?.let { MedalRow(stringResource(R.string.yeni_madalya, stringResource(it.look.label)), it.look.color, onMedals) }
+                fresh.lastOrNull()?.let { MedalRow(stringResource(R.string.new_medal, stringResource(it.look.label)), it.look.color, onMedals) }
             }
         }
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp)) {
-            BigPill(stringResource(R.string.aniyi_ac), onMemory, height = 64.dp)
-            BigPill(stringResource(R.string.yeni_kosu), onNew, background = Kip.Card2, height = 56.dp)
+            BigPill(stringResource(R.string.open_memory), onMemory, height = 64.dp)
+            BigPill(stringResource(R.string.new_run), onNew, background = Kip.Card2, height = 56.dp)
         }
         }
     }
@@ -223,9 +223,9 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
 fun RunStats(run: Run) {
     val fmt = LocalFmt.current
     Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-        Stat(KipIcons.Distance, fmt.units.distance(run.distanceM), "${stringResource(R.string.mesafe)} ${fmt.units.distanceName}")
-        Stat(KipIcons.Time, timeText(run.activeSec), stringResource(R.string.sure))
-        Stat(KipIcons.Pace, fmt.units.rate(run.distanceM, run.activeSec), "${stringResource(if (fmt.settings.speed) R.string.hiz else R.string.tempo)} ${fmt.units.rateName}")
-        Stat(KipIcons.Flame, fmt.whole(run.kcal), stringResource(R.string.kalori))
+        Stat(KipIcons.Distance, fmt.units.distance(run.distanceM), "${stringResource(R.string.distance)} ${fmt.units.distanceName}")
+        Stat(KipIcons.Time, timeText(run.activeSec), stringResource(R.string.time))
+        Stat(KipIcons.Pace, fmt.units.rate(run.distanceM, run.activeSec), "${stringResource(if (fmt.settings.speed) R.string.speed else R.string.pace)} ${fmt.rateName}")
+        Stat(KipIcons.Flame, fmt.whole(run.kcal), stringResource(R.string.calories))
     }
 }

@@ -33,7 +33,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
 
-/** Diskten bir kez okunan çizimler. */
+/** Drawings read from disk once. */
 class SceneKit(val drawings: Drawings, val world: World) {
     companion object {
         const val SIDE = 1
@@ -46,7 +46,7 @@ class SceneKit(val drawings: Drawings, val world: World) {
     }
 }
 
-/** Sahnenin canlı durumu: ne giyildiği, nerede ve ne zaman olunduğu, ne hızla koşulduğu. */
+/** Live state of the scene: what is worn, where and when it is, how fast the run goes. */
 @Stable
 class SceneState {
     var kit by mutableStateOf<SceneKit?>(null)
@@ -54,15 +54,15 @@ class SceneState {
     var theme by mutableStateOf(KeyTheme())
     var stage by mutableStateOf(Stage())
 
-    /** Gerçek hava. Bilinmiyorsa açık çizilir. */
+    /** The real weather. Drawn as clear when unknown. */
     var liveWeather by mutableStateOf<Weather?>(null)
     var sun by mutableStateOf(Sun(7.0, 19.0))
 
-    /** Yerel saat, ondalık. */
+    /** Local time in decimal hours. */
     var hour by mutableDoubleStateOf(12.0)
     var speed by mutableDoubleStateOf(0.0)
 
-    /** Koşu sürüyor. Göz görünümü yalnız o zaman akar. */
+    /** A run is in progress. Only then the eye view flows. */
     var running by mutableStateOf(false)
     var animated by mutableStateOf(true)
 
@@ -75,10 +75,10 @@ class SceneState {
 
     val vals: Vals? by derivedStateOf { kit?.world?.vals(look, theme, stage.place, weather, sun, shownHour) }
 
-    /** Gökyüzü üstünde okunan yazı rengi. */
+    /** Text colour readable on the sky. */
     val skyInk: Int by derivedStateOf { 0xFF000000.toInt() or textOn((vals?.color("sky") ?: 0) and 0xFFFFFF) }
 
-    /** Çizim bu değeri okur, her karede yeniden çizilir. */
+    /** The drawing reads this value and is redrawn every frame. */
     fun watch(): Long = frame
 
     fun step(dt: Double) {
@@ -89,7 +89,7 @@ class SceneState {
     val bob: Double get() = if (animated && motion.kmh > 1) 2.2 * cos(4 * PI * motion.phase) else 0.0
 }
 
-/** Sahne ekrandayken saati yürütür. Ekran kapanınca kare gelmez, çizim durur. */
+/** Runs the clock while the scene is on screen. No frames arrive with the screen off, so drawing stops. */
 @Composable
 fun SceneClock(state: SceneState, live: Boolean) {
     LaunchedEffect(state, live, state.animated, state.speed) {
@@ -110,7 +110,7 @@ private inline fun DrawScope.scaled(width: Float, block: (Canvas) -> Unit) = dra
     c.restoreToCount(saved)
 }
 
-/** Telefonun arkasındaki yer, koşanın gözünden. */
+/** The place behind the phone, seen by the runner. */
 @Composable
 fun EyeView(state: SceneState, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
@@ -128,7 +128,7 @@ private fun eye(c: Canvas, kit: SceneKit, vals: Vals, state: SceneState, side: D
     kit.drawings.drawPart(c, "g0wx", vals)
 }
 
-/** Arka kamera görüntüsü, 342 birim genişlikte. [top] ufkun üstünde bırakılan pay. */
+/** Picture of the back camera, 342 units wide. [top] is the room left above the horizon. */
 @Composable
 fun BackView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
@@ -141,7 +141,7 @@ fun BackView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifie
     }
 }
 
-/** Yan kamera. [top] görünen alanın üstte bıraktığı pay, koşu ekranında 150, tam ekranda 200. */
+/** Side camera. [top] is the room the visible area leaves above, 150 on the run screen, 200 in full screen. */
 @Composable
 fun SideView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
@@ -157,10 +157,10 @@ fun SideView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifie
 private fun SceneState.sidePose(alpha: Float = 1f) =
     sidePose(motion, weather, stage.place == Place.Road || stage.place == Place.City, alpha)
 
-/** Göz ile yan kamera arasındaki kesintisiz geçiş. [progress] 0 göz, 1 yan. [cut] koşu ekranının altta telefona bıraktığı pay. */
+/** Seamless transition between the eye and the side camera. [progress] 0 is the eye, 1 the side. [cut] is the room the run screen leaves at the bottom. */
 @Composable
 fun TurnView(state: SceneState, progress: () -> Float, modifier: Modifier, cut: Float = 0f) = Canvas(modifier) {
-    // Taslak 844 birim uzunluktadır. Daha uzun telefonda koşan aşağıda durur, geçişin sonunda oraya iner.
+    // The design is 844 units tall. On a taller phone the runner stands lower and gets there at the end of the transition.
     val extra = size.height / size.width * 390f - 844f - cut
     val kit = state.kit ?: return@Canvas
     val vals = state.vals ?: return@Canvas
@@ -181,7 +181,7 @@ fun TurnView(state: SceneState, progress: () -> Float, modifier: Modifier, cut: 
     }
 }
 
-/** Ön kamera görüntüsü. [zoom], [x] ve [y] 342 birim genişlikte yazılır. */
+/** Picture of the front camera. [zoom], [x] and [y] are given for a width of 342 units. */
 @Composable
 fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, width: Float, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
@@ -212,12 +212,12 @@ fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, width: Float,
     }
 }
 
-/** Yukarıdan bakan merceğin gövdeyi küçülten eğimi. */
+/** Tilt of a lens looking down, which makes the body smaller. */
 private val Tilt = Matrix().apply {
     setValues(floatArrayOf(.25f, .11952f, 30.47f, 0f, .29675f, 70.41f, 0f, .00072f, .545f))
 }
 
-/** Taslaktan tek parça: simge, uygulama resmi, el. [box] çizimin kendi genişliğidir. */
+/** One piece of the design: an icon, an app picture, the hand. [box] is the drawing's own width. */
 @Composable
 fun Part(state: SceneState, id: String, box: Float, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
@@ -232,7 +232,7 @@ fun Part(state: SceneState, id: String, box: Float, modifier: Modifier) = Canvas
     }
 }
 
-/** Telefonu tutan el. Taslak 390x844 çizildi, ekran ölçüsüne esner. */
+/** The hand holding the phone. Drawn for 390x844, stretched to the screen. */
 @Composable
 fun HandPart(state: SceneState, id: String, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas

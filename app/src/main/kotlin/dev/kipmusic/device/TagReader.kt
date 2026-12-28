@@ -17,13 +17,13 @@ import kotlinx.coroutines.guava.await
 import java.io.File
 import kotlin.math.roundToLong
 
-/** [playable] `false` ise telefonda bu ses türünün çözücüsü yoktur. */
+/** [playable] is `false` when the phone has no decoder for this kind of sound. */
 class Tags(val title: String?, val artist: String?, val durationSec: Long, val cover: ByteArray?, val playable: Boolean)
 
-/** Dosyayı çaların kendi okuyucusuyla açar. Burada açılamayan dosya çalınamaz da. */
+/** Opens the file with the player's own reader. A file that fails here cannot be played either. */
 @OptIn(UnstableApi::class)
 class TagReader(private val context: Context) {
-    /** Ses içermeyen dosyada `null`. */
+    /** `null` for a file without sound. */
     suspend fun read(file: File): Tags? = try {
         MetadataRetriever.Builder(context, MediaItem.fromUri(Uri.fromFile(file))).build().use { retriever ->
             val groups = retriever.retrieveTrackGroups().await()
@@ -48,7 +48,7 @@ class TagReader(private val context: Context) {
         null
     }
 
-    /** Çözücü yoksa ExoPlayer hata vermez, şarkıyı sessiz geçer. Ham ses çözücü istemez. */
+    /** Without a decoder ExoPlayer reports no error and plays silence. Raw sound needs no decoder. */
     private fun canPlay(format: Format): Boolean = format.sampleMimeType == MimeTypes.AUDIO_RAW ||
         MediaCodecUtil.getDecoderInfosSoftMatch(MediaCodecSelector.DEFAULT, format, false, false).isNotEmpty()
 

@@ -33,16 +33,16 @@ import kotlin.math.abs
 
 data class EpisodeUi(
     val id: Long, val playing: Boolean = false, val positionMs: Long = 0, val durationMs: Long = 0, val volume: Int = 0,
-    /** Bu anda arkada çalan şarkı. */
+    /** The song playing in the background at this moment. */
     val song: String? = null,
     val title: String = "",
 )
 
-/** Bölümün [ms] anında çalan şarkı ve şarkının içindeki yer. */
+/** The song playing at [ms] of the episode and the position inside it. */
 fun List<EpisodeMusic>.at(ms: Long): Pair<EpisodeMusic, Long>? =
     lastOrNull { ms >= it.offsetMs && ms < it.offsetMs + it.durationMs }?.let { it to it.songPositionMs + ms - it.offsetMs }
 
-/** Bölümü ve arkasındaki müziği birlikte çalar. Ses kaydı saattir, müzik ona uyar. */
+/** Plays the episode together with the music behind it. The voice is the clock, the music follows it. */
 @OptIn(UnstableApi::class)
 class EpisodePlayer(
     private val context: Context, private val podcasts: PodcastRepository, private val songs: SongRepository, private val scope: CoroutineScope,
@@ -63,7 +63,7 @@ class EpisodePlayer(
         library = songs.byIds(pieces.mapNotNull { it.songId })
         val speech = AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build()
         val voice = ExoPlayer.Builder(context)
-            // Kayıt akış biçimindedir, süre ve atlama sabit hızdan hesaplanır.
+            // The recording is a plain stream, length and seeking are computed from its constant rate.
             .setMediaSourceFactory(DefaultMediaSourceFactory(context, DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)))
             .setAudioAttributes(speech, true)
             .setHandleAudioBecomingNoisy(true)
@@ -144,7 +144,7 @@ class EpisodePlayer(
     }
 }
 
-/** Ekran kapanınca bölüm susmasın diye çalarken açık kalır. */
+/** Held while playing so the episode does not go silent when the screen turns off. */
 class EpisodeService : Service() {
     private var watching: Job? = null
 
@@ -159,7 +159,7 @@ class EpisodeService : Service() {
         watching = graph.scope.launch {
             graph.episodes.now.collect {
                 if (it?.playing != true) {
-                    // Atlarken kısa süre durmuş görünür.
+                    // Seeking looks like a short stop.
                     delay(1_500)
                     if (graph.episodes.now.value?.playing != true) stopSelf()
                 }

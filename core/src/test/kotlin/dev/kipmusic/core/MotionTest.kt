@@ -7,10 +7,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Beklenen sayılar `design/prototip/Main.dc.html` formüllerinden hesaplandı. */
+/** The expected numbers were computed from the formulas of the design. */
 class MotionTest {
     @Test
-    fun `adim taslakla ayni`() {
+    fun `the step matches the design`() {
         fun check(kmh: Double, phase: Double, vararg expected: Double) {
             val pose = Stride(kmh)
             val leg = pose.leg(phase)
@@ -26,7 +26,7 @@ class MotionTest {
     }
 
     @Test
-    fun `hiz yumusak uyar`() {
+    fun `speed follows softly`() {
         val m = Motion()
         m.snap(0.0)
         repeat(60) { m.step(1 / 60.0, 10.6) }
@@ -37,7 +37,7 @@ class MotionTest {
     }
 
     @Test
-    fun `isik taslakla ayni`() {
+    fun `the light matches the design`() {
         val sun = Sun(8.0, 17.0)
         val morning = sun.lightAt(9.0)
         assertEquals(58.9, morning.x, 0.05)
@@ -56,14 +56,14 @@ class MotionTest {
     }
 
     @Test
-    fun `istanbul gun dogumu`() {
+    fun `sunrise in istanbul`() {
         val sun = sunOf(LocalDate.of(2026, 12, 28), ZoneId.of("Europe/Istanbul"), 41.0, 29.0)
         assertEquals(8.47, sun.rise, 0.15)
         assertEquals(17.67, sun.set, 0.2)
     }
 
     @Test
-    fun `kutup gunu sinirlanir`() {
+    fun `a polar day is limited`() {
         val sun = sunOf(LocalDate.of(2026, 6, 21), ZoneId.of("Europe/Oslo"), 78.0, 15.0)
         assertTrue(sun.set - sun.rise < 24 && sun.set > sun.rise)
         assertTrue(abs(sun.lightAt(12.0).x) < 400)

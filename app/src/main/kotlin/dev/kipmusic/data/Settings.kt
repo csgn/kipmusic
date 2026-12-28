@@ -13,24 +13,24 @@ import dev.kipmusic.core.WaterReminder
 import java.util.Locale
 import org.json.JSONObject
 
-/** Yazı ve tuşların boyutu. [scale] dizayndaki ölçünün katıdır, sahne ve el değişmez. */
+/** Size of text and keys. [scale] multiplies the design's measure, the scene and the hand do not change. */
 enum class ScreenSize(val scale: Float) { Small(.78f), Medium(.88f), Large(1f) }
 
-/** Kullanıcının seçimleri. Metre, kg ve ml tutar. */
+/** The user's choices. Kept in metres, kg and ml. */
 data class Settings(
     val mile: Boolean = false,
     val speed: Boolean = false,
     val fahrenheit: Boolean = false,
     val pound: Boolean = false,
     val ounce: Boolean = false,
-    /** Boşsa telefonun dili. */
+    /** Empty means the phone's language. */
     val language: String = "",
     val h12: Boolean = false,
     val sundayFirst: Boolean = false,
-    /** `null` ise saat ve hava konumdan gelir. */
+    /** When `null`, time and weather come from the location. */
     val city: City? = null,
     val dst: Dst = Dst.Auto,
-    /** `null` ise telefonun hareket ayarı izlenir. */
+    /** When `null`, the phone's motion setting is followed. */
     val animation: Boolean? = null,
     val weightKg: Double = 70.0,
     val dayMeters: Double = 6_000.0,
@@ -43,9 +43,9 @@ data class Settings(
     val theme: KeyTheme = KeyTheme(),
     val stage: Stage = Stage(),
     val goal: Goal = Goal(GoalType.Distance, 6_000.0),
-    /** Özeti açılan son haftanın ilk günü. */
+    /** First day of the last week whose review was opened. */
     val seenWeek: String = "",
-    /** Podcast kaydederken müzik sesi, 0-100. */
+    /** Music volume while recording a podcast, 0-100. */
     val duck: Int = 20,
     val size: ScreenSize = ScreenSize.Medium,
 ) {
@@ -65,7 +65,7 @@ data class Settings(
         .toString()
 
     companion object {
-        /** Eksik veya tanınmayan değer varsayılanda kalır. */
+        /** A missing or unknown value stays at its default. */
         fun decode(text: String?): Settings {
             val j = runCatching { JSONObject(text ?: "{}") }.getOrElse { JSONObject() }
             val d = Settings()
@@ -95,6 +95,6 @@ data class Settings(
             )
         }
 
-        val Languages = listOf("tr", "en", "de", "es")
+        val Languages = listOf("en", "tr", "de", "es")
     }
 }

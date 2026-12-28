@@ -21,18 +21,18 @@ import java.io.File
 import java.util.UUID
 import kotlin.coroutines.CoroutineContext
 
-/** Mikrofonu bir dosyaya yazar. */
+/** Writes the microphone to a file. */
 interface VoiceRecorder {
     fun start(file: File)
     fun pause()
     fun resume()
     fun stop()
 
-    /** Son sorudan beri en yüksek ses, 0-1. */
+    /** The loudest sound since last asked, 0-1. */
     fun level(): Float
 }
 
-/** ADTS akışı sonradan kapatılmayı istemez. Uygulama kapanırsa o ana kadar yazılan kısım çalınır. */
+/** An ADTS stream needs no closing. If the app closes, what was written so far still plays. */
 class Microphone(private val context: Context) : VoiceRecorder {
     private var recorder: MediaRecorder? = null
 
@@ -58,7 +58,7 @@ class Microphone(private val context: Context) : VoiceRecorder {
     override fun pause() { recorder?.pause() }
     override fun resume() { recorder?.resume() }
     override fun stop() {
-        // Hiç ses yazılmadan durdurulursa hata atar, dosya yine de kapanır.
+        // Stopping before any sound was written throws, the file is still closed.
         try { recorder?.stop() } catch (_: RuntimeException) {}
         recorder?.release()
         recorder = null
@@ -71,7 +71,7 @@ data class NowPlaying(val songId: Long? = null, val positionMs: Long = 0, val pl
 
 data class PodcastNow(val episodeId: Long, val sec: Long = 0, val paused: Boolean = false, val levels: List<Float> = emptyList())
 
-/** Koşarken ses kaydı. Müzik kaydedilmez, hangi şarkının nereden çaldığı yazılır. */
+/** Voice recording during a run. The music is not recorded, only which song played from where. */
 class PodcastRecorder(
     private val dao: PodcastDao,
     private val voice: VoiceRecorder,
@@ -95,7 +95,7 @@ class PodcastRecorder(
 
     private val Take.ms get() = beforeMs + if (paused) 0 else clockMs() - startedAt
 
-    /** Mikrofon açılamazsa `false`, hiçbir kayıt kalmaz. */
+    /** `false` if the microphone cannot be opened, no record is left behind. */
     suspend fun start(showId: Long, runId: Long?, title: String, volume: Int, utc: Long, zoneId: String): Boolean {
         if (take != null) return false
         val file = File(dir, "${UUID.randomUUID()}.aac")
@@ -149,7 +149,7 @@ class PodcastRecorder(
         state.value = state.value?.copy(paused = false)
     }
 
-    /** Biten bölümün kimliği. */
+    /** Id of the finished episode. */
     suspend fun finish(volume: Int): Long? {
         val done = take ?: return null
         take = null
@@ -162,7 +162,7 @@ class PodcastRecorder(
         return done.episode.id
     }
 
-    /** Aynı şarkı kesintisiz sürüyorsa parça bölünmez. */
+    /** The piece is not split while the same song goes on without a break. */
     private suspend fun follow(take: Take, playing: NowPlaying) {
         val ms = take.ms
         val open = take.piece

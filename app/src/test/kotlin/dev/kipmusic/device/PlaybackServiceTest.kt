@@ -44,7 +44,7 @@ class PlaybackServiceTest {
     private fun start(): ServiceController<PlaybackService> {
         val controller = Robolectric.buildService(PlaybackService::class.java).create()
         running = controller
-        pumpUntil("geri yükleme") { controller.get().restored.isCompleted }
+        pumpUntil("restore") { controller.get().restored.isCompleted }
         return controller
     }
 
@@ -64,7 +64,7 @@ class PlaybackServiceTest {
     private fun store(value: PlaybackSnapshot?) = pump { graph.store.setSnapshot(value) }
 
     @Test
-    fun `kapanip acilinca sira ayni`() {
+    fun `the queue is the same after a restart`() {
         val ids = listOf("a", "b", "c").map { add(it).id }
         val saved = PlaybackSnapshot(ListRef.Favorites, ids, 1, 84_000, listOf(1, 2, 0), Repeat.All)
         store(saved)
@@ -77,12 +77,12 @@ class PlaybackServiceTest {
         player.repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
         service.stop()
         val expected = saved.copy(index = 2, positionMs = 5_000, repeat = Repeat.One)
-        pumpUntil("saklama") { stored() == expected }
+        pumpUntil("saving") { stored() == expected }
         assertEquals(expected, start().get().player.takeSnapshot(ListRef.Favorites))
     }
 
     @Test
-    fun `silinmis sarki acilista siraya girmez`() {
+    fun `a deleted song does not enter the queue at launch`() {
         val a = add("a").id
         store(PlaybackSnapshot(ListRef.All, listOf(99, a), 0, 9_000, null, Repeat.Off))
         val player = start().get().player
@@ -91,26 +91,26 @@ class PlaybackServiceTest {
     }
 
     @Test
-    fun `calarken silinen sarki siradan cikar`() {
+    fun `a song deleted while playing leaves the queue`() {
         val (a, b) = listOf("a", "b").map { add(it).id }
         store(PlaybackSnapshot(ListRef.All, listOf(a, b), 0, 0, null, Repeat.Off))
         val player = start().get().player
         graph.songs.delete(a)
-        pumpUntil("çıkarma") { player.mediaItemCount == 1 }
+        pumpUntil("removal") { player.mediaItemCount == 1 }
         assertEquals("$b", player.currentMediaItem?.mediaId)
     }
 
     @Test
-    fun `controller yalniz kimlik gonderir servis dosyayi bulur`() {
+    fun `the controller sends only the id and the service finds the file`() {
         val songs = listOf("a", "b").map { add(it) }
         val service = start().get()
         val pending = MediaController.Builder(testContext, service.session.token).buildAsync()
-        pumpUntil("bağlantı") { pending.isDone }
+        pumpUntil("connection") { pending.isDone }
         val controller = pending.get()
         controller.setMediaItems(
             listOf(songId(77, ListRef.All), songId(songs[0].id, ListRef.All), songId(songs[1].id, ListRef.All)), 2, C.TIME_UNSET,
         )
-        pumpUntil("sıra") { service.player.mediaItemCount == 2 }
+        pumpUntil("queue") { service.player.mediaItemCount == 2 }
         val item: MediaItem = service.player.currentMediaItem!!
         assertEquals("b", item.mediaMetadata.title)
         assertEquals(graph.songs.fileOf(songs[1]).toUri(), item.localConfiguration!!.uri)
@@ -119,23 +119,23 @@ class PlaybackServiceTest {
     }
 
     @Test
-    fun `bos kutuphanede sira saklanmaz`() {
+    fun `with an empty library no queue is kept`() {
         store(null)
         start().stop()
         assertNull(stored())
     }
 
     @Test
-    fun `sira bitince saklanan yer sifirlanir`() {
+    fun `the saved position resets when the queue ends`() {
         val ids = listOf("a", "b", "c").map { add(it).id }
         store(PlaybackSnapshot(ListRef.All, ids, 0, 0, listOf(1, 2, 0), Repeat.Off))
         val service = start()
         val player = service.get().player
-        pumpUntil("hazır") { player.playbackState == Player.STATE_READY }
+        pumpUntil("ready") { player.playbackState == Player.STATE_READY }
         player.seekTo(player.duration)
         player.play()
-        pumpUntil("son") { player.playbackState == Player.STATE_ENDED }
+        pumpUntil("last") { player.playbackState == Player.STATE_ENDED }
         service.stop()
-        pumpUntil("saklama", 3_000) { stored().let { it?.index == 1 && it.positionMs == 0L } }
+        pumpUntil("saving", 3_000) { stored().let { it?.index == 1 && it.positionMs == 0L } }
     }
 }

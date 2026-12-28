@@ -21,11 +21,11 @@ import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Geniş ekranda uygulama uzamaz, ortada dik bir telefon boyunda durur. Bir dp iki noktadır. */
+/** On a wide screen the app does not stretch, it stands in the middle as an upright phone. One dp is two pixels. */
 class TabletTest : ScreenTestBase() {
     private fun area(): Pair<Rect, Rect> {
-        design { Box(Modifier.fillMaxSize().testTag("ekran")) }
-        return rule.onNodeWithTag("ekran").fetchSemanticsNode().boundsInRoot to rule.onRoot().fetchSemanticsNode().boundsInRoot
+        design { Box(Modifier.fillMaxSize().testTag("screen")) }
+        return rule.onNodeWithTag("screen").fetchSemanticsNode().boundsInRoot to rule.onRoot().fetchSemanticsNode().boundsInRoot
     }
 
     private fun centered(width: Float, height: Float) {
@@ -35,44 +35,44 @@ class TabletTest : ScreenTestBase() {
     }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w800dp-h1280dp-xhdpi")
-    fun `dik tablette telefon boyunda ortadadir`() = centered(430f, 932f)
+    @Config(qualifiers = "en-rUS-w800dp-h1280dp-xhdpi")
+    fun `on an upright tablet it is phone sized and centred`() = centered(430f, 932f)
 
     @Test
-    @Config(qualifiers = "tr-rTR-w1280dp-h800dp-land-xhdpi")
-    fun `yan tablette de dik durur`() = centered(430f, 800f)
+    @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-xhdpi")
+    fun `it stays upright on a sideways tablet`() = centered(430f, 800f)
 
     @Test
-    @Config(qualifiers = "tr-rTR-w1024dp-h600dp-land-xhdpi")
-    fun `alcak tablette oran korunur`() = centered(337.5f, 600f)
+    @Config(qualifiers = "en-rUS-w1024dp-h600dp-land-xhdpi")
+    fun `the proportions are kept on a low tablet`() = centered(337.5f, 600f)
 
     @Test
-    fun `telefonda ekrani doldurur`() = centered(390f, 844f)
+    fun `it fills the screen on a phone`() = centered(390f, 844f)
 
     @Test
-    @Config(qualifiers = "tr-rTR-w1280dp-h800dp-land-xhdpi")
-    fun `tablette ana ekran`() {
+    @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-xhdpi")
+    fun `home screen on a tablet`() {
         phone(bare = true) { HomeScreen(5, null, null, false, PlayerUi(), { _, _ -> }, {}) }
         rule.shot("Tablet")
     }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w800dp-h1280dp-xhdpi")
-    fun `tablette kosu`() {
+    @Config(qualifiers = "en-rUS-w800dp-h1280dp-xhdpi")
+    fun `run on a tablet`() {
         val none = RunActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         design { RunScreen(RunNow(1, Goal(GoalType.Free, null), 3420.0, 1180, 1200, kmh = 10.4), RunMode.Normal, PlayerUi(), "", SaidCommands(), "14°C", null, null, 20, none) }
-        rule.shot("TabletKosu")
+        rule.shot("TabletRun")
     }
 
     @Test
-    fun `telefon yan cevrilince ekran dik kalir`() {
+    fun `the screen stays upright when a phone is turned`() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, activity.requestedOrientation)
     }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w1280dp-h800dp-land-xhdpi")
-    fun `tablet cevrilebilir`() {
+    @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-xhdpi")
+    fun `a tablet can be turned`() {
         val activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, activity.requestedOrientation)
     }

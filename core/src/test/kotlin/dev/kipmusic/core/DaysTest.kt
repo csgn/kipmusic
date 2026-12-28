@@ -14,7 +14,7 @@ class DaysTest {
     private fun utc(text: String) = Instant.parse(text).epochSecond
 
     @Test
-    fun `seri dinlenmeyle bozulmaz`() {
+    fun `rest does not break the streak`() {
         assertEquals(4, streak(dec(1, 2, 4, 7), LocalDate.of(2026, 12, 9)))
         assertEquals(4, streak(dec(1, 2, 4, 7), LocalDate.of(2026, 12, 10)))
         assertEquals(0, streak(dec(1, 2, 4, 7), LocalDate.of(2026, 12, 11)))
@@ -26,13 +26,13 @@ class DaysTest {
     }
 
     @Test
-    fun `gun kosunun kendi diliminden gelir`() {
+    fun `the day comes from the time zone of the run`() {
         assertEquals(LocalDate.of(2026, 12, 29), dayOf(utc("2026-12-28T22:30:00Z"), "Europe/Istanbul"))
-        assertEquals(LocalDate.of(2026, 12, 28), dayOf(utc("2026-12-28T22:30:00Z"), "Yok/Boyle"))
+        assertEquals(LocalDate.of(2026, 12, 28), dayOf(utc("2026-12-28T22:30:00Z"), "No/Such"))
     }
 
     @Test
-    fun `yaz saati gecisi sureyi degistirmez`() {
+    fun `a clock change does not alter the time`() {
         val berlin = ZoneId.of("Europe/Berlin")
         val a = LocalDateTime.of(2027, 3, 28, 1, 30).atZone(berlin).toEpochSecond()
         val b = LocalDateTime.of(2027, 3, 28, 3, 30).atZone(berlin).toEpochSecond()
@@ -40,14 +40,14 @@ class DaysTest {
     }
 
     @Test
-    fun `hafta ilk gune gore baslar`() {
+    fun `the week starts on its first day`() {
         val monday = LocalDate.of(2026, 12, 28)
         assertEquals(monday, weekStart(monday, mondayFirst = true))
         assertEquals(LocalDate.of(2026, 12, 27), weekStart(monday, mondayFirst = false))
     }
 
     @Test
-    fun `su hatirlatma saatleri`() {
+    fun `water reminder times`() {
         val r = WaterReminder(on = true, everyHours = 2, startHour = 9, endHour = 22)
         assertEquals(listOf(9, 11, 13, 15, 17, 19, 21), r.hours())
         assertEquals(LocalDateTime.of(2026, 12, 28, 11, 0), r.next(LocalDateTime.of(2026, 12, 28, 9, 0), false))
@@ -57,14 +57,14 @@ class DaysTest {
     }
 
     @Test
-    fun `birimler yalniz gosterimde cevrilir`() {
+    fun `units are converted only for display`() {
         val metric = Units()
         val us = Units(DistanceUnit.Mile, speed = true, fahrenheit = true, pound = true, ounce = true)
-        assertEquals("6,40", metric.distance(6400.0))
-        assertEquals("3,98", us.distance(6400.0))
-        assertEquals("0,00", metric.distance(0.0))
+        assertEquals("6.40", metric.distance(6400.0))
+        assertEquals("3.98", us.distance(6400.0))
+        assertEquals("0.00", metric.distance(0.0))
         assertEquals("5:42", metric.rate(6400.0, 2189))
-        assertEquals("6,5", us.rate(6400.0, 2189))
+        assertEquals("6.5", us.rate(6400.0, 2189))
         assertEquals("18°", metric.temperature(18.0))
         assertEquals("64°", us.temperature(18.0))
         assertEquals("154 lb", us.weight(70.0))
@@ -75,7 +75,7 @@ class DaysTest {
     }
 
     @Test
-    fun `madalyalar`() {
+    fun `medals`() {
         fun run(km: Double, day: Int = 1, hour: Int = 9, weather: String = "clear") =
             RunFacts(LocalDate.of(2026, 12, day), hour, km * 1000, (km * 360).toLong(), (km * 72.5).toInt(), weather)
         assertTrue(medals(emptyList()).none { it.earned })
@@ -94,18 +94,18 @@ class DaysTest {
     }
 
     @Test
-    fun `yeni madalya oncesi ve sonrasi farkidir`() {
+    fun `a new medal is the difference between before and after`() {
         val runs = List(10) { RunFacts(LocalDate.of(2026, 1, 1 + 7 * it.coerceAtMost(3)), 9, 9_900.0, 100, 700, "clear") }
         val last = RunFacts(LocalDate.of(2026, 6, 1), 9, 1_100.0, 100, 70, "clear")
         assertEquals(listOf(Medal.Total100), newMedals(runs, runs + last))
     }
 
     @Test
-    fun `kosulmadan biten kayit seriye ve madalyaya sayilmaz`() {
+    fun `a record without running earns no streak day and no medal`() {
         fun run(meters: Double, sec: Long) = RunFacts(LocalDate.of(2026, 12, 28), 20, meters, sec, 0, "rain")
         assertFalse(run(0.0, 82).counts)
         assertTrue(medals(listOf(run(0.0, 82))).none { it.percent > 0 })
-        // Konumsuz uzun koşu da kısa ama ölçülen koşu da sayılır.
+        // A long run without location counts, and so does a short measured one.
         assertTrue(run(0.0, 300).counts)
         assertTrue(run(100.0, 60).counts)
     }

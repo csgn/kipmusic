@@ -65,7 +65,7 @@ import dev.kipmusic.data.Show
 import kotlinx.coroutines.delay
 import java.io.File
 
-/** Fotoğraf ve videolar, koşularına göre. En yeni başta. */
+/** Photos and videos by run. Newest first. */
 @Composable
 fun GalleryScreen(media: List<Media>, runs: List<Run>, onShoot: () -> Unit, onOpen: (Long) -> Unit, onMemory: (Long) -> Unit) {
     val fmt = LocalFmt.current
@@ -77,22 +77,22 @@ fun GalleryScreen(media: List<Media>, runs: List<Run>, onShoot: () -> Unit, onOp
         item {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    KipText(stringResource(R.string.galeri), 34.sp, 700, modifier = Modifier.semantics { heading() })
+                    KipText(stringResource(R.string.gallery), 34.sp, 700, modifier = Modifier.semantics { heading() })
                     if (media.isNotEmpty()) KipText(
-                        stringResource(R.string.ani_sayisi, media.size, media.mapNotNull { it.runId }.distinct().size), 15.sp, color = Kip.Dim,
+                        stringResource(R.string.memories_runs, media.size, media.mapNotNull { it.runId }.distinct().size), 15.sp, color = Kip.Dim,
                     )
                 }
-                Pill(stringResource(R.string.cek), onShoot, Modifier.heightIn(min = 46.dp), Kip.Accent, KipIcons.Camera)
+                Pill(stringResource(R.string.capture), onShoot, Modifier.heightIn(min = 46.dp), Kip.Accent, KipIcons.Camera)
             }
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf(null to R.string.tumu, MediaType.Photo to R.string.fotograf, MediaType.Video to R.string.video).forEach { (value, name) ->
+                listOf(null to R.string.all, MediaType.Photo to R.string.photo, MediaType.Video to R.string.video).forEach { (value, name) ->
                     Chip(stringResource(name), type == value) { type = value }
                 }
             }
         }
-        if (shown.isEmpty()) item { Hint(stringResource(R.string.galeri_bos), Modifier.padding(top = 16.dp)) }
+        if (shown.isEmpty()) item { Hint(stringResource(R.string.gallery_empty), Modifier.padding(top = 16.dp)) }
         groups.forEach { (key, items) ->
             val run = key.first?.let(byId::get)
             item(key = "$key") {
@@ -102,7 +102,7 @@ fun GalleryScreen(media: List<Media>, runs: List<Run>, onShoot: () -> Unit, onOp
                     Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
                 ) {
                     KipText(fmt.dayOrToday(run?.day ?: items.first().day), 17.sp, 700)
-                    KipText(run?.let { "${fmt.distanceUnit(it.distanceM)}, ${fmt.place(it.place)}" } ?: stringResource(R.string.kosusuz), 15.sp, color = Kip.Dim, modifier = Modifier.weight(1f))
+                    KipText(run?.let { "${fmt.distanceUnit(it.distanceM)}, ${fmt.place(it.place)}" } ?: stringResource(R.string.outside_run), 15.sp, color = Kip.Dim, modifier = Modifier.weight(1f))
                     if (run != null) Glyph(KipIcons.Forward, 22.dp)
                 }
             }
@@ -111,13 +111,13 @@ fun GalleryScreen(media: List<Media>, runs: List<Run>, onShoot: () -> Unit, onOp
     }
 }
 
-/** Koşusuna, koşu dışındaysa gününe göre toplanır. */
+/** Grouped by run, or by day outside a run. */
 private fun grouped(media: List<Media>, runs: List<Run>): List<Pair<Pair<Long?, java.time.LocalDate?>, List<Media>>> {
     val known = runs.mapTo(HashSet()) { it.id }
     return media.sortedByDescending { it.takenUtc }.groupBy { if (it.runId in known) it.runId to null else null to it.day }.toList()
 }
 
-/** Kaydırınca galeride yan yana duran sıra izlenir. */
+/** Swiping follows the order shown in the gallery. */
 fun galleryOrder(media: List<Media>, runs: List<Run>): List<Media> = grouped(media, runs).flatMap { it.second }
 
 val Media.day get() = localOf(takenUtc, zoneId).toLocalDate()
@@ -133,7 +133,7 @@ private fun Thumb(media: Media, modifier: Modifier, onOpen: () -> Unit) {
     val fmt = LocalFmt.current
     val at = localOf(media.takenUtc, media.zoneId)
     val video = media.type == MediaType.Video
-    val label = "${stringResource(if (video) R.string.video else R.string.fotograf)}, ${fmt.day(at.toLocalDate())} ${fmt.clock(at)}"
+    val label = "${stringResource(if (video) R.string.video else R.string.photo)}, ${fmt.day(at.toLocalDate())} ${fmt.clock(at)}"
     Box(
         modifier.aspectRatio(.77f).clip(RoundedCornerShape(24.dp)).clickable(onClick = onOpen)
             .clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { onOpen(); true } },
@@ -149,7 +149,7 @@ private fun Thumb(media: Media, modifier: Modifier, onOpen: () -> Unit) {
     }
 }
 
-/** Tek fotoğraf veya video. [all] galerinin sırasıdır, sağa ve sola kaydırılır. [song] çekilirken çalan şarkıdır. */
+/** One photo or video. [all] is the gallery's order, swiped left and right. [song] is what played while capturing. */
 @Composable
 fun PhotoScreen(
     media: Media, all: List<Media>, run: Run?, song: Play?, onMove: (Long) -> Unit, onInMemory: (Boolean) -> Unit, onDelete: () -> Unit,
@@ -169,35 +169,35 @@ fun PhotoScreen(
         ) {
             if (video) Video(media) else MediaImage(media, Modifier.fillMaxSize())
             Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                IconKey(KipIcons.Back, stringResource(R.string.geri), onBack, background = Kip.Card2)
+                IconKey(KipIcons.Back, stringResource(R.string.back), onBack, background = Kip.Card2)
                 Box(Modifier.heightIn(min = 34.dp).clip(CircleShape).background(Kip.Card2).padding(horizontal = 14.dp), Alignment.Center) {
                     KipText("${at + 1} / ${all.size}", 16.sp, 600)
                 }
-                IconKey(KipIcons.Trash, stringResource(if (video) R.string.videoyu_sil else R.string.fotografi_sil), onDelete, background = Kip.Card2, iconSize = 22.dp)
+                IconKey(KipIcons.Trash, stringResource(if (video) R.string.delete_video else R.string.delete_photo), onDelete, background = Kip.Card2, iconSize = 22.dp)
             }
-            if (at > 0) IconKey(KipIcons.Back, stringResource(R.string.onceki_ani), { move(-1) }, Modifier.align(Alignment.CenterStart).padding(start = 10.dp), background = Kip.Card2)
-            if (at < all.lastIndex) IconKey(KipIcons.Forward, stringResource(R.string.sonraki_ani), { move(1) }, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), background = Kip.Card2)
+            if (at > 0) IconKey(KipIcons.Back, stringResource(R.string.previous_memory), { move(-1) }, Modifier.align(Alignment.CenterStart).padding(start = 10.dp), background = Kip.Card2)
+            if (at < all.lastIndex) IconKey(KipIcons.Forward, stringResource(R.string.next_memory), { move(1) }, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), background = Kip.Card2)
         }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), Arrangement.spacedBy(4.dp)) {
             val time = localOf(media.takenUtc, media.zoneId)
             KipText("${fmt.day(time.toLocalDate())}, ${fmt.clock(time)}", 20.sp, 700)
             KipText(
-                run?.let { "${fmt.distanceUnit(it.distanceM)}, ${timeText(it.activeSec)}, ${fmt.rateUnit(it.distanceM, it.activeSec)}" } ?: stringResource(R.string.kosusuz), 16.sp,
+                run?.let { "${fmt.distanceUnit(it.distanceM)}, ${timeText(it.activeSec)}, ${fmt.rateUnit(it.distanceM, it.activeSec)}" } ?: stringResource(R.string.outside_run), 16.sp,
             )
             if (run != null) {
                 Row(Modifier.heightIn(min = 26.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Glyph(KipIcons.Note, 18.dp, Kip.Dim)
                     val name = song?.let { listOf(it.title, it.artist).filter(String::isNotEmpty).joinToString() }
-                    KipText(if (name == null) stringResource(R.string.muziksiz_kosu) else stringResource(R.string.calan, name), 15.sp, color = Kip.Dim)
+                    KipText(if (name == null) stringResource(R.string.run_without_music) else stringResource(R.string.now_playing, name), 15.sp, color = Kip.Dim)
                 }
-                ToggleRow(stringResource(R.string.anida_goster), media.inMemory, onInMemory)
-                BigPill(stringResource(R.string.kosu_anisi), onMemory, background = Color.White, height = 54.dp)
+                ToggleRow(stringResource(R.string.show_in_memory), media.inMemory, onInMemory)
+                BigPill(stringResource(R.string.open_run_memory), onMemory, background = Color.White, height = 54.dp)
             }
         }
     }
 }
 
-/** Videonun kendi oranı korunur, alanı doldurur. */
+/** The video keeps its own proportions and fills the area. */
 @Composable
 private fun Video(media: Media) {
     val context = LocalContext.current
@@ -218,7 +218,7 @@ private fun Video(media: Media) {
         AndroidView(::TextureView, Modifier.then(if (ratio > 0) Modifier.aspectRatio(ratio) else Modifier.fillMaxSize()), update = { player.setVideoTextureView(it) })
         if (!playing) Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = .15f)))
         Box(
-            Modifier.size(76.dp).key(stringResource(if (playing) R.string.videoyu_duraklat else R.string.videoyu_oynat), background = Color.Black.copy(alpha = if (playing) .25f else .85f)) {
+            Modifier.size(76.dp).key(stringResource(if (playing) R.string.pause_video else R.string.play_video), background = Color.Black.copy(alpha = if (playing) .25f else .85f)) {
                 if (playing) player.pause() else {
                     if (player.playbackState == Player.STATE_ENDED) player.seekTo(0)
                     player.play()
@@ -228,18 +228,18 @@ private fun Video(media: Media) {
     }
 }
 
-/** Koşuya saate göre verilen ad. */
+/** Name given to a run by its time of day. */
 @Composable
 fun runTitle(run: Run): String = stringResource(
     when (run.local.hour) {
-        in 4..10 -> R.string.t_sabah
-        in 11..16 -> R.string.t_gunduz
-        in 17..21 -> R.string.t_aksam
-        else -> R.string.t_gece
+        in 4..10 -> R.string.title_morning
+        in 11..16 -> R.string.title_day
+        in 17..21 -> R.string.title_evening
+        else -> R.string.title_night
     }, LocalFmt.current.place(run.place),
 )
 
-/** Bir koşunun anısı: ölçüler, fotoğraflar, podcast, dinlenenler ve not. */
+/** The memory of a run: measures, photos, podcast, songs and a note. */
 @Composable
 fun MemoryScreen(
     run: Run, breathers: List<Breather>, media: List<Media>, episodes: List<Episode>, shows: List<Show>, plays: List<Play>,
@@ -251,7 +251,7 @@ fun MemoryScreen(
         Box(Modifier.fillMaxWidth().height(262.dp).clip(RoundedCornerShape(38.dp))) {
             val cover = inside.firstOrNull()
             if (cover != null) MediaImage(cover, Modifier.fillMaxSize()) else dev.kipmusic.ui.scene.SelfieView(LocalScene.current, 1f, 0f, 0f, 342f, Modifier.fillMaxSize())
-            IconKey(KipIcons.Back, stringResource(R.string.geri), onBack, Modifier.padding(12.dp), background = Kip.Card2)
+            IconKey(KipIcons.Back, stringResource(R.string.back), onBack, Modifier.padding(12.dp), background = Kip.Card2)
         }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp)) {
             Column {
@@ -259,19 +259,19 @@ fun MemoryScreen(
                 KipText("${fmt.longDay(run.day)}, ${fmt.clock(run.local)}", 15.sp, color = Kip.Dim)
             }
             RunStats(run)
-            val pauses = if (breathers.isEmpty()) stringResource(R.string.molasiz)
-            else stringResource(R.string.n_nefes, breathers.size, timeText(breathers.sumOf { it.durationSec }))
+            val pauses = if (breathers.isEmpty()) stringResource(R.string.no_breaks)
+            else stringResource(R.string.breaks_time, breathers.size, timeText(breathers.sumOf { it.durationSec }))
             val sky = listOfNotNull(fmt.weather(run.weather).replaceFirstChar { it.lowercase(fmt.locale) }, run.tempC?.let(fmt.units::temperature)).joinToString(" ")
             KipText("${fmt.place(run.place)}, $sky. $pauses", 16.sp, maxLines = 2)
             inside.chunked(2).forEach { Pair(it, onPhoto) }
             val others = media.filter { !it.inMemory }
-            if (others.isNotEmpty()) BigPill(stringResource(R.string.fotograf_ekle), { onPhoto(others.first().id) }, background = Kip.Card2, height = 50.dp, icon = KipIcons.Plus)
+            if (others.isNotEmpty()) BigPill(stringResource(R.string.add_photo), { onPhoto(others.first().id) }, background = Kip.Card2, height = 50.dp, icon = KipIcons.Plus)
             if (episodes.isNotEmpty()) {
                 Heading(stringResource(R.string.podcast), Modifier.padding(top = 6.dp))
                 episodes.forEach { item -> EpisodeRow(item, shows.find { it.id == item.showId }, run) { onEpisode(item.id) } }
             }
             if (plays.isNotEmpty()) {
-                Heading(stringResource(R.string.dinlenenler), Modifier.padding(top = 6.dp))
+                Heading(stringResource(R.string.played_songs), Modifier.padding(top = 6.dp))
                 plays.sortedBy { it.startUtc }.forEach { play ->
                     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         KipText(fmt.clock(localOf(play.startUtc, run.zoneId)), 15.sp, color = Kip.Dim)
@@ -282,7 +282,7 @@ fun MemoryScreen(
                     }
                 }
             }
-            Heading(stringResource(R.string.not_sozu), Modifier.padding(top = 6.dp))
+            Heading(stringResource(R.string.note), Modifier.padding(top = 6.dp))
             var note by rememberSaveable(run.id) { mutableStateOf(run.note) }
             val save by rememberUpdatedState(onNote)
             LaunchedEffect(note) {
@@ -290,10 +290,10 @@ fun MemoryScreen(
                 delay(500)
                 save(note)
             }
-            // Yazar yazmaz çıkılırsa da son harfler kalır.
+            // The last letters are kept even when leaving right after typing.
             DisposableEffect(run.id) { onDispose { save(note) } }
-            Field(note, { note = it }, stringResource(R.string.not_sozu), Modifier.fillMaxWidth(), stringResource(R.string.not_ipucu), lines = 3)
-            BigPill(stringResource(R.string.kosuyu_sil), onDelete, Modifier.padding(top = 8.dp), Kip.Card2, 50.dp, KipIcons.Trash)
+            Field(note, { note = it }, stringResource(R.string.note), Modifier.fillMaxWidth(), stringResource(R.string.note_hint), lines = 3)
+            BigPill(stringResource(R.string.delete_run), onDelete, Modifier.padding(top = 8.dp), Kip.Card2, 50.dp, KipIcons.Trash)
         }
     }
 }

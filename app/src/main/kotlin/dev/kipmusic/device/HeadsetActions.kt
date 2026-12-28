@@ -10,7 +10,7 @@ import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.neighborList
 import dev.kipmusic.data.SongRepository
 
-/** Kulaklık görevlerinin çalardaki karşılığı. */
+/** What the headset actions do in the player. */
 @OptIn(UnstableApi::class)
 class HeadsetActions(private val player: Player, private val songs: SongRepository) {
     suspend fun perform(action: HeadsetAction) {

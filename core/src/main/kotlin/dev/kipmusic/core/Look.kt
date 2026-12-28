@@ -1,6 +1,6 @@
 package dev.kipmusic.core
 
-/** Karakterin seçilen parçaları. Sıra, taslaktaki parça numaralarıdır. */
+/** The chosen parts of the character. The order is that of the part numbers in the design. */
 public enum class Pick(public val default: Int, public val options: List<Int>) {
     Sex(2, listOf(0, 1, 2)),
     Build(1, listOf(0, 1, 2)),
@@ -18,11 +18,11 @@ public enum class Pick(public val default: Int, public val options: List<Int>) {
     Glass(0, listOf(0, 1, 2, 3)),
     Bag(0, listOf(0, 1, 2, 3, 4)),
 
-    /** Birden çok takı seçilir: saat 1, bileklik 2, kolye 4, küpe 8. */
+    /** Several pieces of jewellery can be chosen: watch 1, bracelet 2, necklace 4, earrings 8. */
     Jewel(0, (0..15).toList()),
 }
 
-/** Karakterin seçilen renkleri. */
+/** The chosen colours of the character. */
 public enum class Dye(public val default: Int) {
     Skin(0xD79A6C), Hair(0x2A1A14), Top(0xFF7A59), Bottom(0x6E97FF), Shoe(0xFFFFFF), Sock(0xFFFFFF),
     Glove(0x8E95A3), Head(0xFFFFFF), Phone(0x6E97FF), Glass(0x1A1C21), Bag(0x2FA39A), Jewel(0xF2C14E),
@@ -37,7 +37,7 @@ public class Look private constructor(private val picks: Map<Pick, Int>, private
     public fun with(pick: Pick, value: Int): Look = Look(if (value in pick.options) picks + (pick to value) else picks, dyes)
     public fun with(dye: Dye, rgb: Int): Look = Look(picks, dyes + (dye to (rgb and 0xFFFFFF)))
 
-    /** Desen yalnız düz üstlerde, kablo yalnız kablo takılabilen kulaklıkta seçilir. */
+    /** A pattern is only for plain tops, a wire only for headphones that can have one. */
     public fun allows(pick: Pick): Boolean = when (pick) {
         Pick.Pattern -> this[Pick.Top] in listOf(0, 1, 2, 4, 5)
         Pick.Wire -> this[Pick.Phone] < 2
@@ -68,7 +68,7 @@ public class Look private constructor(private val picks: Map<Pick, Int>, private
     }
 }
 
-/** Tuşların renkleri ve köşesi. Köşe: 0 yuvarlak, 1 yumuşak, 2 düz. */
+/** Colours and corners of the keys. Corner: 0 round, 1 soft, 2 square. */
 public data class KeyTheme(
     val main: Int = 0xFFFFFF,
     val side: Int = 0x1A1C21,
@@ -99,7 +99,7 @@ public enum class Place(public val key: String) {
 
 public enum class Weather { Clear, Cloud, Rain, Storm, Snow, Fog }
 
-/** Sahne seçimi. Hava ve gün `null` ise gerçek havaya ve saate uyar. */
+/** The chosen scene. When `null`, weather and day follow the real weather and time. */
 public data class Stage(val place: Place = Place.Beach, val weather: Weather? = null, val part: DayPart? = null) {
     public fun encode(): String = "${place.name},${weather?.name.orEmpty()},${part?.name.orEmpty()}"
 

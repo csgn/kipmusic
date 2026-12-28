@@ -23,7 +23,7 @@ import dev.kipmusic.ui.scene.vals
 import org.junit.Test
 import kotlin.test.assertEquals
 
-/** Çizimler taslağın görüntüleriyle gözle karşılaştırılır, burada her yerin hatasız çizildiği denetlenir. */
+/** The drawings are compared with the design by eye. Here every place is checked to draw without errors. */
 class SceneTest : ScreenTestBase() {
     private val state = SceneState().apply {
         kit = Kit
@@ -34,7 +34,7 @@ class SceneTest : ScreenTestBase() {
     }
 
     @Test
-    fun `yan kamera`() {
+    fun `side camera`() {
         rule.setContent { SideView(state, 200f, Modifier.fillMaxSize()) }
         for ((place, weather, part) in listOf(
             Triple(Place.Beach, Weather.Clear, DayPart.Day), Triple(Place.Road, Weather.Rain, DayPart.Dusk),
@@ -43,12 +43,12 @@ class SceneTest : ScreenTestBase() {
         )) {
             state.stage = Stage(place, weather, part)
             rule.waitForIdle()
-            rule.shot("Yan-$place")
+            rule.shot("Side-$place")
         }
     }
 
     @Test
-    fun `goz ve gecis`() {
+    fun `eye view and transition`() {
         state.stage = Stage(Place.Beach)
         val p = androidx.compose.runtime.mutableFloatStateOf(0f)
         rule.setContent { if (p.floatValue == 0f) EyeView(state, Modifier.fillMaxSize()) else TurnView(state, { p.floatValue }, Modifier.fillMaxSize()) }
@@ -56,7 +56,7 @@ class SceneTest : ScreenTestBase() {
             state.stage = Stage(place)
             p.floatValue = at
             rule.waitForIdle()
-            rule.shot("Goz-$place-$at")
+            rule.shot("Eye-$place-$at")
         }
     }
 
@@ -74,9 +74,9 @@ class SceneTest : ScreenTestBase() {
         rule.shot("Selfie-2")
     }
 
-    /** Her seçeneğin bir çizimi ve bir küçük resmi vardır. */
+    /** Every option has a drawing and a small picture. */
     @Test
-    fun `butun secenekler cizilir`() {
+    fun `every option is drawn`() {
         val missing = Pick.entries.flatMap { pick -> pick.options.map { Look().with(pick, it) } }.flatMap { look ->
             Kit.world.vals(look, KeyTheme(), Place.Beach, Weather.Clear, Sun(7.0, 19.0), 12.0).parts.let { p ->
                 listOf(

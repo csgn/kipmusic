@@ -68,17 +68,17 @@ fun PlayerScreen(
                         .padding(16.dp),
                     Arrangement.spacedBy(10.dp),
                 ) {
-                    KipText(ui.song?.title ?: stringResource(R.string.muzik_yok), 36.sp, 700, modifier = Modifier.semantics { heading() })
-                    // Sanatçı boşken de satır yer tutar, tuşlar yerinden oynamaz.
+                    KipText(ui.song?.title ?: stringResource(R.string.no_music), 36.sp, 700, modifier = Modifier.semantics { heading() })
+                    // The row keeps its place without an artist, so the keys do not move.
                     KipText(ui.song?.artist.orEmpty(), 18.sp)
                     if (ui.song != null) {
                         Position(ui, commands::seekTo)
                         Keys(ui, commands)
-                    } else BigPill(stringResource(if (empty) R.string.muzik_ekle else R.string.pick_song), if (empty) onAdd else onLibrary, icon = if (empty) KipIcons.Plus else KipIcons.Note)
+                    } else BigPill(stringResource(if (empty) R.string.add_music else R.string.pick_song), if (empty) onAdd else onLibrary, icon = if (empty) KipIcons.Plus else KipIcons.Note)
                 }
             }
             Pill(
-                stringResource(R.string.kulaklik_tuslari), onHeadset,
+                stringResource(R.string.headset_keys), onHeadset,
                 Modifier
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
@@ -104,7 +104,7 @@ private fun CoverHeader(ui: PlayerUi, list: String, onFavorite: () -> Unit, onLi
             Arrangement.SpaceBetween,
             Alignment.CenterVertically,
         ) {
-            val label = stringResource(R.string.kutuphaneyi_ac, list)
+            val label = stringResource(R.string.open_library, list)
             Row(
                 Modifier
                     .weight(1f, false)
@@ -127,7 +127,7 @@ private fun CoverHeader(ui: PlayerUi, list: String, onFavorite: () -> Unit, onLi
             ui.song?.let { song ->
                 IconKey(
                     if (song.favorite) KipIcons.HeartFull else KipIcons.Heart,
-                    stringResource(if (song.favorite) R.string.favoriden_cikar else R.string.favorile),
+                    stringResource(if (song.favorite) R.string.remove_favorite else R.string.add_favorite),
                     onFavorite, Modifier.size(48.dp), iconSize = 28.dp, background = Color.Black,
                 )
             }
@@ -142,7 +142,7 @@ private fun Position(ui: PlayerUi, onSeek: (Long) -> Unit) {
     val now = timeText(if (dragged != null) (fraction * ui.durationMs).toLong() / 1000 else ui.positionMs / 1000)
     val total = timeText(ui.durationMs / 1000)
     Column {
-        Slider(fraction, stringResource(R.string.sarki_konumu), "$now / $total", { dragged = it }) {
+        Slider(fraction, stringResource(R.string.song_position), "$now / $total", { dragged = it }) {
             dragged = null
             if (ui.durationMs > 0) onSeek((it.toDouble() * ui.durationMs).toLong())
         }
@@ -156,28 +156,28 @@ private fun Position(ui: PlayerUi, onSeek: (Long) -> Unit) {
 @Composable
 private fun Keys(ui: PlayerUi, commands: PlayerCommands) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-        val shuffle = stringResource(if (ui.shuffle) R.string.acik else R.string.kapali)
+        val shuffle = stringResource(if (ui.shuffle) R.string.on else R.string.off)
         IconKey(
-            KipIcons.Shuffle, stringResource(R.string.karistir), { commands.setShuffle(!ui.shuffle) },
+            KipIcons.Shuffle, stringResource(R.string.shuffle), { commands.setShuffle(!ui.shuffle) },
             Modifier.size(48.dp).semantics { stateDescription = shuffle }, if (ui.shuffle) Kip.Accent else Kip.Off,
         )
-        IconKey(KipIcons.Previous, stringResource(R.string.onceki_sarki), commands::previous, Modifier.size(60.dp), iconSize = 36.dp)
+        IconKey(KipIcons.Previous, stringResource(R.string.previous_song), commands::previous, Modifier.size(60.dp), iconSize = 36.dp)
         IconKey(
             if (ui.playing) KipIcons.Pause else KipIcons.Play,
-            stringResource(if (ui.playing) R.string.muzigi_duraklat else R.string.muzigi_cal),
+            stringResource(if (ui.playing) R.string.pause_music else R.string.play_music),
             commands::toggle, Modifier.size(92.dp, 76.dp), Color.Black, 40.dp, Kip.Accent,
         )
-        IconKey(KipIcons.Next, stringResource(R.string.sonraki_sarki), commands::next, Modifier.size(60.dp), iconSize = 36.dp)
+        IconKey(KipIcons.Next, stringResource(R.string.next_song), commands::next, Modifier.size(60.dp), iconSize = 36.dp)
         Box {
             val repeat = stringResource(
                 when (ui.repeat) {
-                    Repeat.Off -> R.string.kapali
-                    Repeat.All -> R.string.tekrar_liste
-                    Repeat.One -> R.string.tekrar_sarki
+                    Repeat.Off -> R.string.off
+                    Repeat.All -> R.string.repeat_list
+                    Repeat.One -> R.string.repeat_song
                 },
             )
             IconKey(
-                KipIcons.Repeat, stringResource(R.string.tekrarla), { commands.setRepeat(ui.repeat.next()) },
+                KipIcons.Repeat, stringResource(R.string.repeat), { commands.setRepeat(ui.repeat.next()) },
                 Modifier.size(48.dp).semantics { stateDescription = repeat }, if (ui.repeat == Repeat.Off) Kip.Off else Kip.Accent,
             )
             if (ui.repeat == Repeat.One) {

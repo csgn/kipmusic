@@ -18,18 +18,18 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 
-/** İşi arka planda yürütür, bu sırada ana döngüyü döndürür. Media3 ana döngüye iş bırakır. */
+/** Runs the work in the background and turns the main loop meanwhile. Media3 posts work to the main loop. */
 fun <T> pump(block: suspend () -> T): T {
     val work = CoroutineScope(Dispatchers.Default).async { block() }
-    pumpUntil("arka plan işi") { work.isCompleted }
+    pumpUntil("background work") { work.isCompleted }
     return runBlocking { work.await() }
 }
 
-/** [done] olana kadar ana döngüyü ve zamanı 10 ms'lik adımlarla ilerletir. */
+/** Moves the main loop and time in 10 ms steps until [done]. */
 fun pumpUntil(what: String, timeoutMs: Long = 15_000, done: () -> Boolean) {
     val end = System.nanoTime() + timeoutMs * 1_000_000
     while (!done()) {
-        check(System.nanoTime() < end) { "Beklenen olmadı: $what" }
+        check(System.nanoTime() < end) { "Did not happen: $what" }
         shadowOf(Looper.getMainLooper()).idleFor(10, TimeUnit.MILLISECONDS)
         Thread.sleep(1)
     }
@@ -40,7 +40,7 @@ val testContext: Context get() = ApplicationProvider.getApplicationContext()
 fun song(
     file: String,
     title: String = file.substringBeforeLast('.'),
-    artist: String = "Kuzey Hattı",
+    artist: String = "North Line",
     durationSec: Long = 217,
     favorite: Boolean = false,
     id: Long = 0,

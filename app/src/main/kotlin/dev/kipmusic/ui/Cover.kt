@@ -22,7 +22,7 @@ import kotlin.math.sin
 
 const val COVERS_DIR = "covers"
 
-/** Dosyadaki kapak. Kapak yoksa veya açılamazsa altındaki çizim görünür. */
+/** Cover from the file. Without one, or if it cannot be opened, the drawing below shows. */
 @Composable
 fun SongCover(songId: Long, coverFile: String?, modifier: Modifier = Modifier) {
     Box(modifier) {

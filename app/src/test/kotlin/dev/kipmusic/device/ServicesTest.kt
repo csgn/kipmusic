@@ -35,14 +35,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36], qualifiers = "tr-rTR")
+@Config(sdk = [36], qualifiers = "en-rUS")
 class ServicesTest {
     private val graph get() = testContext.graph
     private val zone = ZoneId.of("Europe/Istanbul")
     private val notes get() = shadowOf(testContext.getSystemService(NotificationManager::class.java))
     private val alarms get() = shadowOf(testContext.getSystemService(AlarmManager::class.java))
 
-    /** Ana iş parçacığını ilerletir, dosya ve veritabanı işlerinin bitmesine de zaman verir. */
+    /** Moves the main thread and gives file and database work time to finish. */
     private fun until(what: String, done: () -> Boolean) {
         repeat(200) {
             if (done()) return
@@ -58,12 +58,12 @@ class ServicesTest {
             graph.run.start(Goal(GoalType.Distance, 5000.0), "beach", "clear", null, zone.id)
             started = true
         }
-        until("koşu başlamadı") { started }
+        until("the run did not start") { started }
         return Robolectric.buildService(RunService::class.java, Intent()).create().startCommand(0, 1)
     }
 
     @Test
-    fun `konum izniyle mesafe olculur kosu bitince servis kapanir`() {
+    fun `with location permission distance is measured and the service closes after the run`() {
         shadowOf(testContext as Application).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
         val service = startRun()
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION, service.get().foregroundServiceType)
@@ -80,34 +80,34 @@ class ServicesTest {
             ShadowLooper.idleMainLooper()
         }
         assertTrue(graph.run.now.value!!.meters in 60.0..100.0, "${graph.run.now.value}")
-        until("bildirim yok") { notes.getNotification(NOTE_RUN) != null }
+        until("no notification") { notes.getNotification(NOTE_RUN) != null }
         var id: Long? = null
         graph.scope.launch { id = graph.run.finish() }
-        until("bitmedi") { id != null }
+        until("did not finish") { id != null }
         ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS)
-        until("servis kapanmadı") { shadowOf(service.get()).isStoppedBySelf }
+        until("the service did not close") { shadowOf(service.get()).isStoppedBySelf }
         service.destroy()
     }
 
     @Test
-    fun `konum izni yoksa sure yine olculur`() {
+    fun `without location permission time is still measured`() {
         val service = startRun()
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH, service.get().foregroundServiceType)
         repeat(12) { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); Thread.sleep(5); ShadowLooper.idleMainLooper() }
-        until("süre ilerlemedi") { graph.run.now.value!!.activeSec >= 5 }
+        until("time did not move") { graph.run.now.value!!.activeSec >= 5 }
         assertEquals(0.0, graph.run.now.value!!.meters)
         service.destroy()
     }
 
     @Test
-    fun `servis geri sayimi bekler vazgecilince kapanir`() {
+    fun `the service waits for the countdown and closes on cancel`() {
         graph.run.starting.value = true
         val service = Robolectric.buildService(RunService::class.java, Intent()).create().startCommand(0, 1)
         repeat(3) { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS) }
         assertTrue(!shadowOf(service.get()).isStoppedBySelf)
         graph.run.starting.value = false
         ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
-        until("servis kapanmadı") { shadowOf(service.get()).isStoppedBySelf }
+        until("the service did not close") { shadowOf(service.get()).isStoppedBySelf }
         service.destroy()
     }
 
@@ -116,7 +116,7 @@ class ServicesTest {
     private fun millis(time: LocalDateTime) = time.atZone(zone).toInstant().toEpochMilli()
 
     @Test
-    fun `su hatirlatmasi siradaki saate kurulur hedef dolunca yarina kalir`() = runBlocking {
+    fun `the water reminder is set for the next time and moves to tomorrow once the goal is reached`() = runBlocking {
         remindEvery(2)
         WaterAlarm.schedule(testContext, at(10, 30), zone)
         assertEquals(millis(at(11)), alarms.peekNextScheduledAlarm()?.triggerAtMs)
@@ -129,13 +129,13 @@ class ServicesTest {
     }
 
     @Test
-    fun `gece ve hedef dolunca bildirim gelmez`() = runBlocking {
+    fun `no notification at night or once the goal is reached`() = runBlocking {
         remindEvery(1)
         WaterAlarm.remind(testContext, at(3))
         assertNull(notes.getNotification(NOTE_WATER))
         WaterAlarm.remind(testContext, at(15))
         val note = assertNotNull(notes.getNotification(NOTE_WATER))
-        assertEquals("2500 ml kaldı", note.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals("2500 ml left", note.extras.getString(Notification.EXTRA_TEXT))
         testContext.getSystemService(NotificationManager::class.java).cancelAll()
         graph.water.add(2500, at(15).atZone(zone).toEpochSecond(), zone.id)
         WaterAlarm.remind(testContext, at(16))
@@ -143,7 +143,7 @@ class ServicesTest {
     }
 
     @Test
-    fun `bolumde o an calan sarki bulunur`() {
+    fun `the song playing in an episode is found`() {
         val pieces = listOf(EpisodeMusic(episodeId = 1, songId = 7, offsetMs = 1000, durationMs = 5000, songPositionMs = 60_000), EpisodeMusic(episodeId = 1, songId = 8, offsetMs = 9000, durationMs = 1000, songPositionMs = 0))
         assertNull(pieces.at(500))
         assertEquals(7L to 61_500L, pieces.at(2500)!!.let { it.first.songId to it.second })

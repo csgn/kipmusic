@@ -56,7 +56,7 @@ import kotlin.math.sin
 private val Blue = Color(0xFF2353D0)
 private val BlueBack = Color(0xFF1A3E9C)
 
-/** [added] geri alınabilecek son bardak. [blocked] bildirim izni yoksa `true`. */
+/** [added] is the last glass that can be undone. [blocked] is `true` without the notification permission. */
 @Composable
 fun WaterScreen(
     all: List<Water>, blocked: Boolean, onAdd: suspend (Int) -> Long, onDelete: (Long) -> Unit,
@@ -81,10 +81,10 @@ fun WaterScreen(
     Box(Modifier.fillMaxSize().background(Kip.Bg)) {
         Waves(today / goal.toFloat())
         Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = BAR)) {
-            Title(stringResource(R.string.su)) {
+            Title(stringResource(R.string.water)) {
                 val r = fmt.settings.reminder
                 Pill(
-                    if (r.on) stringResource(R.string.saatte_bir, r.everyHours) else stringResource(R.string.hatirlatma_kapali), { reminder = true },
+                    if (r.on) stringResource(R.string.every_n_hours, r.everyHours) else stringResource(R.string.reminder_off), { reminder = true },
                     background = Kip.Card2, icon = KipIcons.Bell, size = 15.sp, weight = 600,
                 )
             }
@@ -94,15 +94,15 @@ fun WaterScreen(
                 KipText(fmt.water(today).ifEmpty { "0" }, 104.sp, 700)
                 KipText("/ ${fmt.water(goal)} ${fmt.waterUnit}", 20.sp, 600)
                 KipText(
-                    if (today >= goal) stringResource(R.string.su_tamam) else stringResource(R.string.su_kaldi, "${fmt.water(goal - today)} ${fmt.waterUnit}"),
+                    if (today >= goal) stringResource(R.string.water_goal_done) else stringResource(R.string.water_left, "${fmt.water(goal - today)} ${fmt.waterUnit}"),
                     17.sp, 500, modifier = Modifier.padding(top = 6.dp),
                 )
             }
             val undo = added
-            if (undo != null) UndoBar(stringResource(R.string.su_eklendi), { added = null; onDelete(undo) }, Modifier.padding(bottom = 8.dp))
+            if (undo != null) UndoBar(stringResource(R.string.water_added), { added = null; onDelete(undo) }, Modifier.padding(bottom = 8.dp))
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                 for ((icon, name, ml) in listOf(
-                    Triple(KipIcons.Glass, R.string.bardak, 200), Triple(KipIcons.Mug, R.string.kupa, 300), Triple(KipIcons.Bottle, R.string.sise, 500),
+                    Triple(KipIcons.Glass, R.string.glass, 200), Triple(KipIcons.Mug, R.string.mug, 300), Triple(KipIcons.Bottle, R.string.bottle, 500),
                 )) Column(
                     Modifier.weight(1f).height(116.dp).key(shape = RoundedCornerShape(30.dp), background = Color.White) { if (pending == null) pending = ml },
                     Arrangement.Center, Alignment.CenterHorizontally,
@@ -112,19 +112,19 @@ fun WaterScreen(
                     KipText(fmt.units.water(ml), 15.sp, 500, Color.Black)
                 }
             }
-            BigPill(stringResource(R.string.su_gecmis), { history = true }, Modifier.padding(vertical = 10.dp), Color.Black, 56.dp)
+            BigPill(stringResource(R.string.water_history), { history = true }, Modifier.padding(vertical = 10.dp), Color.Black, 56.dp)
         }
         if (history) HistorySheet(all, goal, onDelete) { history = false }
         if (reminder) ReminderSheet(fmt.settings.reminder, goal, blocked, onReminder, onGoal, onAllow) { reminder = false }
     }
 }
 
-/** Su, hedefe yaklaştıkça yükselir. Tuşların arkasını her zaman kaplar. */
+/** The water rises towards the goal. It always covers the area behind the keys. */
 @Composable
 private fun Waves(part: Float) {
     val animated = LocalAnimated.current
-    val level by animateFloatAsState(part.coerceIn(0f, 1f), tween(if (animated) 700 else 0), label = "su")
-    val shift = if (!animated) 0f else rememberInfiniteTransition("dalga").animateFloat(0f, 1f, infiniteRepeatable(tween(5_000, easing = LinearEasing)), "dalga").value
+    val level by animateFloatAsState(part.coerceIn(0f, 1f), tween(if (animated) 700 else 0), label = "level")
+    val shift = if (!animated) 0f else rememberInfiniteTransition("wave").animateFloat(0f, 1f, infiniteRepeatable(tween(5_000, easing = LinearEasing)), "wave").value
     Canvas(Modifier.fillMaxSize()) {
         val low = 230.dp.toPx()
         val y = size.height - low - (size.height * .55f - low).coerceAtLeast(0f) * level * .35f
@@ -150,7 +150,7 @@ private fun DrawScope.wave(y: Float, shift: Float, color: Color) {
 @Composable
 private fun HistorySheet(all: List<Water>, goal: Int, onDelete: (Long) -> Unit, onClose: () -> Unit) {
     val fmt = LocalFmt.current
-    Sheet(stringResource(R.string.su_gecmis), onClose, BAR / sizeScale(), { BigPill(stringResource(R.string.tamam), onClose) }) {
+    Sheet(stringResource(R.string.water_history), onClose, BAR / sizeScale(), { BigPill(stringResource(R.string.done), onClose) }) {
         val days = List(7) { fmt.today.minusDays(6L - it) }
         val sums = days.map { all.total(it) }
         val most = max(goal * 1.1, sums.max().toDouble())
@@ -168,17 +168,17 @@ private fun HistorySheet(all: List<Water>, goal: Int, onDelete: (Long) -> Unit, 
         }
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             val known = sums.filter { it > 0 }
-            KipText(stringResource(R.string.ortalama, "${fmt.water(if (known.isEmpty()) 0 else (known.average() / 10).roundToInt() * 10)} ${fmt.waterUnit}"), 15.sp, 600)
-            KipText(stringResource(R.string.hedef_n, "${fmt.water(goal)} ${fmt.waterUnit}"), 15.sp, color = Kip.Dim)
+            KipText(stringResource(R.string.average, "${fmt.water(if (known.isEmpty()) 0 else (known.average() / 10).roundToInt() * 10)} ${fmt.waterUnit}"), 15.sp, 600)
+            KipText(stringResource(R.string.goal_n, "${fmt.water(goal)} ${fmt.waterUnit}"), 15.sp, color = Kip.Dim)
         }
         val today = all.on(fmt.today)
-        if (today.isEmpty()) Hint(stringResource(R.string.su_bos))
+        if (today.isEmpty()) Hint(stringResource(R.string.no_water_today))
         today.sortedByDescending { it.utc }.forEach { drink ->
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                 val at = fmt.clock(localOf(drink.utc, drink.zoneId))
                 KipText(at, 17.sp, 600, modifier = Modifier.width(84.dp))
                 KipText(fmt.units.water(drink.ml), 17.sp, modifier = Modifier.weight(1f))
-                IconKey(KipIcons.Trash, stringResource(R.string.kaydi_sil, "$at ${fmt.units.water(drink.ml)}"), { onDelete(drink.id) }, iconSize = 22.dp)
+                IconKey(KipIcons.Trash, stringResource(R.string.delete_entry, "$at ${fmt.units.water(drink.ml)}"), { onDelete(drink.id) }, iconSize = 22.dp)
             }
         }
     }
@@ -189,21 +189,21 @@ private fun ReminderSheet(
     r: WaterReminder, goal: Int, blocked: Boolean, onChange: (WaterReminder) -> Unit, onGoal: (Int) -> Unit, onAllow: () -> Unit, onClose: () -> Unit,
 ) {
     val fmt = LocalFmt.current
-    Sheet(stringResource(R.string.hatirlatici), onClose, BAR / sizeScale()) {
-        ToggleRow(stringResource(R.string.hatirlat), r.on) { onChange(r.copy(on = it)); if (it && blocked) onAllow() }
-        ToggleRow(stringResource(R.string.kosudan_sonra), r.afterRun) { onChange(r.copy(afterRun = it)) }
-        StepRow(stringResource(R.string.aralik), r.everyHours.toString(), stringResource(R.string.saat_sozu), r.everyHours > 1, r.everyHours < 6) { onChange(r.copy(everyHours = r.everyHours + it)) }
-        StepRow(stringResource(R.string.baslangic), fmt.clock(r.startHour.toDouble()), "", r.startHour > 5, r.startHour < r.endHour - 1) { onChange(r.copy(startHour = r.startHour + it)) }
-        StepRow(stringResource(R.string.bitis), fmt.clock(r.endHour.toDouble()), "", r.endHour > r.startHour + 1, r.endHour < 23) { onChange(r.copy(endHour = r.endHour + it)) }
-        StepRow(stringResource(R.string.gunluk_hedef), fmt.water(goal), if (fmt.settings.ounce) "oz" else "L", goal > 1000, goal < 5000) { onGoal(goal + it * 100) }
+    Sheet(stringResource(R.string.reminder), onClose, BAR / sizeScale()) {
+        ToggleRow(stringResource(R.string.remind), r.on) { onChange(r.copy(on = it)); if (it && blocked) onAllow() }
+        ToggleRow(stringResource(R.string.after_run_too), r.afterRun) { onChange(r.copy(afterRun = it)) }
+        StepRow(stringResource(R.string.interval), r.everyHours.toString(), stringResource(R.string.hours_word), r.everyHours > 1, r.everyHours < 6) { onChange(r.copy(everyHours = r.everyHours + it)) }
+        StepRow(stringResource(R.string.from_time), fmt.clock(r.startHour.toDouble()), "", r.startHour > 5, r.startHour < r.endHour - 1) { onChange(r.copy(startHour = r.startHour + it)) }
+        StepRow(stringResource(R.string.until_time), fmt.clock(r.endHour.toDouble()), "", r.endHour > r.startHour + 1, r.endHour < 23) { onChange(r.copy(endHour = r.endHour + it)) }
+        StepRow(stringResource(R.string.daily_goal), fmt.water(goal), if (fmt.settings.ounce) "oz" else "L", goal > 1000, goal < 5000) { onGoal(goal + it * 100) }
         Hint(
             when {
-                r.on && blocked -> stringResource(R.string.bildirim_kapali)
-                r.on -> stringResource(R.string.gunde_n, r.hours().size)
-                else -> stringResource(R.string.hatirlatma_gelmez)
+                r.on && blocked -> stringResource(R.string.notifications_blocked)
+                r.on -> stringResource(R.string.reminders_a_day, r.hours().size)
+                else -> stringResource(R.string.no_reminders)
             },
         )
-        if (r.on && blocked) BigPill(stringResource(R.string.izin_ver), onAllow, background = Kip.Card3)
-        BigPill(stringResource(R.string.tamam), onClose)
+        if (r.on && blocked) BigPill(stringResource(R.string.allow), onAllow, background = Kip.Card3)
+        BigPill(stringResource(R.string.done), onClose)
     }
 }

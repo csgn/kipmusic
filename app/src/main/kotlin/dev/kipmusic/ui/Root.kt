@@ -78,16 +78,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** Uygulama dışından gelen istek. */
+/** A request from outside the app. */
 sealed interface Asked {
     data object Run : Asked
     data object Water : Asked
 
-    /** Başka uygulamadan paylaşılan yazı. */
+    /** Text shared from another app. */
     data class Add(val text: String) : Asked
 }
 
-/** Seçilen dilin metinleri. Etkinlik değişmez, yalnız kaynaklar değişir. */
+/** Texts in the chosen language. The activity stays the same, only the resources change. */
 private fun Activity.words(language: String): Context = ContextThemeWrapper(this, 0).apply {
     applyOverrideConfiguration(Configuration().apply { fontScale = 0f; setLocale(localeOf(language)) })
 }
@@ -100,7 +100,7 @@ fun Root(graph: Graph, asked: Asked?, onAsked: () -> Unit) {
     LaunchedEffect(graph) {
         graph.store.settings.collect {
             val old = settings
-            // Karakter düzenlenirken değişen başka ayar, deneneni geri almaz.
+            // Another setting changed while editing the character does not undo what is being tried.
             if (old == null || old.look != it.look || old.theme != it.theme || old.stage != it.stage) scene.restore(it.look, it.theme, it.stage)
             settings = it
         }
@@ -123,7 +123,7 @@ fun Root(graph: Graph, asked: Asked?, onAsked: () -> Unit) {
     ) { DesignSize { Stage(graph, now, tools, asked, onAsked) } }
 }
 
-/** Dakikada bir değişen yerel saat. */
+/** Local time, changing once a minute. */
 @Composable
 private fun Graph.clock(): LocalDateTime {
     val world by surroundings.world.collectAsStateWithLifecycle()
@@ -148,7 +148,7 @@ private const val NOTICE_MS = 3_000L
 const val OPEN_MS = 300
 private val Bare = setOf(Screen.Home, Screen.Camera, Screen.WeekStory, Screen.Wardrobe, Screen.Photo)
 
-/** Göz görünümü ve elde telefon, ya da yan kamera ve koşu. Aralarındaki geçiş kesintisizdir. */
+/** The eye view with the phone in hand, or the side camera with the run. The transition between them is seamless. */
 @Composable
 private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?, onAsked: () -> Unit) {
     val scene = LocalScene.current
@@ -181,7 +181,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
         }
         onAsked()
     }
-    // Koşu bitmişse koşu ekranında kalınmaz.
+    // The run screen is left once the run is over.
     LaunchedEffect(stack.current, run == null, starting == null) {
         if (stack.current.screen == Screen.Run && run == null && starting == null) stack.back()
     }
@@ -194,7 +194,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     val framed = kept[0]
 
     val fmt = LocalFmt.current
-    val weather = settings.stage.weather?.let(fmt::weather) ?: skyText(sky) ?: stringResource(R.string.hava_yok)
+    val weather = settings.stage.weather?.let(fmt::weather) ?: skyText(sky) ?: stringResource(R.string.weather_unknown)
     val does = remember(graph, context) { RunJobs(graph, context, stack) }
 
     starting?.let { start ->
@@ -202,12 +202,12 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             left = 3
             graph.run.starting.value = true
             try {
-                // Servis yalnız ekran açıkken başlatılabilir. Şimdi açılır, geri sayımda telefon cebe konabilir.
+                // The service can only be started while the screen is on. It opens now, so the phone can go into a pocket during the countdown.
                 RunService.start(context.applicationContext)
-                // Ekran kapanınca çizim durur, geçiş bitmese de sayım başlar.
+                // Drawing stops when the screen turns off. Counting starts even if the transition has not ended.
                 withTimeoutOrNull(TURN_MS + 400L) { snapshotFlow { turn.value }.first { it >= 1f } }
                 repeat(3) { delay(1_000); left-- }
-                // Hedef başlamadan hemen önce değişmiş olabilir.
+                // The goal may have changed right before the start.
                 does.start(start.list, graph.store.settings.first())
             } finally {
                 graph.run.starting.value = false
@@ -226,7 +226,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        // Dönüş yalnız çizimi oynatır, ekran yalnız başında ve sonunda yeniden kurulur.
+        // The turn moves only the drawing, the screen is rebuilt only at its start and end.
         val start by remember { derivedStateOf { turn.value <= 0f } }
         val end by remember { derivedStateOf { turn.value >= 1f } }
         val shownRun = run
@@ -264,10 +264,10 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     }
 }
 
-/** Geri sayımı bekleyen koşu. */
+/** A run waiting for the countdown. */
 class Starting(val list: ListRef?)
 
-/** Sahneyi saate, havaya ve koşunun hızına bağlar. */
+/** Links the scene to the time, the weather and the speed of the run. */
 @Composable
 private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean) {
     val scene = LocalScene.current
@@ -300,7 +300,7 @@ private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean) {
     val live = going || editing || moving || falls
     LaunchedEffect(going, kmh, editing) {
         scene.running = going
-        // Hız bilinmezken koşan durmaz, orta bir hızla koşar.
+        // With an unknown speed the runner does not stop but runs at a medium pace.
         if (!editing) scene.speed = if (going) kmh ?: 9.0 else 0.0
         if (!live) scene.motion.snap(scene.speed)
     }
@@ -309,7 +309,7 @@ private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean) {
 
 val Falling = setOf(Weather.Rain, Weather.Storm, Weather.Snow)
 
-/** Ana ekran altta durur, açılan ekran dokunulan simgeden büyür ve oraya küçülür. */
+/** Home stays below, an opened screen grows from the touched icon and shrinks back into it. */
 @Composable
 private fun Apps(route: Route, page: @Composable (Route, (Screen, Offset?) -> Unit) -> Unit) {
     val saved = rememberSaveableStateHolder()
@@ -335,7 +335,7 @@ private fun Apps(route: Route, page: @Composable (Route, (Screen, Offset?) -> Un
         },
     ) {
         val covered by remember { derivedStateOf { open.value >= 1f } }
-        if (home || !covered) saved.SaveableStateProvider("ana") { page(Route(Screen.Home), note) }
+        if (home || !covered) saved.SaveableStateProvider("home") { page(Route(Screen.Home), note) }
         val top = last
         if (top != null) Box(
             Modifier.fillMaxSize().graphicsLayer {
@@ -377,11 +377,11 @@ private fun BoxScope.NoticeText(jobs: RunJobs, running: Boolean) {
 @Composable
 private fun Unfinished(run: Run, onCarryOn: () -> Unit, onSave: () -> Unit) {
     val fmt = LocalFmt.current
-    Sheet(stringResource(R.string.yarim_kosu), {}) {
+    Sheet(stringResource(R.string.unfinished_run), {}) {
         KipText("${fmt.dayOrToday(run.day)}, ${fmt.clock(run.local)}", 16.sp, color = Kip.Dim)
-        KipText(stringResource(R.string.yarim_aciklama, fmt.distanceUnit(run.distanceM), timeText(run.activeSec)), 17.sp, maxLines = 5)
-        BigPill(stringResource(R.string.surdur), onCarryOn, Modifier.padding(top = 6.dp))
-        BigPill(stringResource(R.string.kaydet), onSave, background = Kip.Card3)
+        KipText(stringResource(R.string.unfinished_intro, fmt.distanceUnit(run.distanceM), timeText(run.activeSec)), 17.sp, maxLines = 5)
+        BigPill(stringResource(R.string.resume), onCarryOn, Modifier.padding(top = 6.dp))
+        BigPill(stringResource(R.string.save), onSave, background = Kip.Card3)
     }
 }
 

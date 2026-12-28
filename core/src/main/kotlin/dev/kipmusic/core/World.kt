@@ -21,7 +21,7 @@ public enum class City(public val zone: String, public val lat: Double, public v
 
 public enum class Dst { Auto, On, Off }
 
-/** Uygulamanın saati ve yeri. [name] konumla gelen dilimin adıdır, seçilen şehirde kullanılmaz. */
+/** Time and place of the app. [name] is the zone's name when it comes from the location, unused for a chosen city. */
 public data class World(val name: String, val zone: ZoneId, val lat: Double, val lon: Double, val hasDst: Boolean) {
     public fun time(at: Instant): LocalDateTime = LocalDateTime.ofInstant(at, zone)
     public fun hour(at: Instant): Double = time(at).toLocalTime().toSecondOfDay() / 3600.0
@@ -51,13 +51,13 @@ public fun worldOf(city: City?, dst: Dst, phoneZone: ZoneId, coords: Pair<Double
         name = zone.id.substringAfterLast('/').replace('_', ' '),
         zone = fixed,
         lat = city?.lat ?: coords?.first ?: 41.0,
-        // Konum yoksa boylam, dilimin ortası sayılır.
+        // Without a location the longitude is taken as the middle of the zone.
         lon = city?.lon ?: coords?.second ?: (winter / 240.0),
         hasDst = jan != jul,
     )
 }
 
-/** Sıradaki saat değişimi: günü ve ileri mi alındığı. */
+/** The next clock change: its day and whether the clock goes forward. */
 public fun nextShift(zone: ZoneId, now: Instant): Pair<LocalDate, Boolean>? {
     val next = zone.rules.nextTransition(now) ?: return null
     if (Duration.between(now, next.instant).toDays() > 370) return null
@@ -71,14 +71,14 @@ public fun clockText(hour: Double, h12: Boolean): String {
     return if (h12) "${(h + 11) % 12 + 1}:$m ${if (h < 12) "AM" else "PM"}" else "%02d:%s".format(Locale.ROOT, h, m)
 }
 
-/** Yedi günün toplamı. [days] günlük metredir. */
+/** Total of seven days. [days] is metres per day. */
 public data class Week(val start: LocalDate, val runs: List<RunFacts>, val days: List<Double>) {
     val meters: Double get() = days.sum()
     val count: Int get() = runs.size
     val seconds: Long get() = runs.sumOf { it.activeSec }
     val kcal: Int get() = runs.sumOf { it.kcal }
 
-    /** En uzun koşulan günün sırası. */
+    /** Index of the day with the longest distance. */
     val best: Int? get() = days.indices.maxByOrNull { days[it] }?.takeIf { days[it] > 0 }
 }
 

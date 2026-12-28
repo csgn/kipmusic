@@ -34,7 +34,7 @@ import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Telefondan gelen ekran kaydında görülen hatalar. */
+/** Faults seen in a screen recording from a real device. */
 class RecordingTest : ScreenTestBase() {
     private val said = mutableListOf<String>()
     private val now = RunNow(1, Goal(GoalType.Distance, 7000.0), 3420.0, 1180, 1200, kmh = 10.4)
@@ -43,24 +43,24 @@ class RecordingTest : ScreenTestBase() {
 
     private fun running(run: RunNow, mode: RunMode, player: PlayerUi = PlayerUi(), fix: String? = null) = design {
         RunScreen(
-            run, mode, player, "", SaidCommands(), "Yağmur", fix, null, 20,
+            run, mode, player, "", SaidCommands(), "Rain", fix, null, 20,
             RunActions(resume = { said += "resume" }, finish = { said += "finish" }, mode = { said += "$it" }, music = { said += "music" }),
         )
     }
 
-    /** Kesilmeden, bütünüyle görünür. */
+    /** Visible as a whole, nothing cut off. */
     private fun SemanticsNodeInteraction.assertWhole() {
         assertIsDisplayed()
         val node: SemanticsNode = fetchSemanticsNode()
         val full = Rect(node.positionInRoot, androidx.compose.ui.geometry.Size(node.size.width.toFloat(), node.size.height.toFloat()))
-        assertEquals(full.height, node.boundsInRoot.height, 1f, "kesik: $full ${node.boundsInRoot}")
+        assertEquals(full.height, node.boundsInRoot.height, 1f, "cut off: $full ${node.boundsInRoot}")
     }
 
     @After
     fun plain() = Kip.apply(KeyTheme())
 
     @Test
-    fun `telefon gecisin yarisinda ekrandan cikmis olur`() {
+    fun `the phone has left the screen by mid transition`() {
         var turn by mutableFloatStateOf(0f)
         design { Box(Modifier.fillMaxSize().dropped { turn }.background(Color.Red)) }
         fun red(): Double {
@@ -77,72 +77,72 @@ class RecordingTest : ScreenTestBase() {
     }
 
     @Test
-    fun `tam ekranda mola belli olur ve kosuya devam edilir`() {
+    fun `a break shows in full screen and the run can be resumed`() {
         running(now.copy(paused = true, breakSec = 5), RunMode.Full)
         rule.mainClock.advanceTimeBy(HIDE_MS + 1_000)
-        rule.shot("TamMola")
-        rule.onNodeWithText("Süre durdu").assertIsDisplayed()
-        rule.onNodeWithText("Koşuya devam et").performClick()
+        rule.shot("FullBreak")
+        rule.onNodeWithText("Time paused").assertIsDisplayed()
+        rule.onNodeWithText("Continue run").performClick()
         assertEquals(listOf("resume"), said)
     }
 
     @Test
-    fun `uzun su gecmisinde grafik ve tamam gorunur`() {
+    fun `chart and done stay visible with a long water history`() {
         val all = List(60) { Water(it.toLong(), utc - it, zone, 500) }
         phone(bleed = true) { WaterScreen(all, false, { 1 }, {}, {}, {}, {}) }
-        rule.onNodeWithText("Bugün ve son 7 gün").performClick()
-        rule.shot("SuUzun")
-        rule.onNodeWithText("Tamam").assertWhole()
-        rule.onNodeWithText("Ortalama", substring = true).assertWhole()
-        val line = rule.onNodeWithContentDescription("Ana ekran").fetchSemanticsNode().boundsInRoot
-        assertTrue(rule.onNodeWithText("Tamam").fetchSemanticsNode().boundsInRoot.bottom <= line.top + 28, "çizgi tuşun üstünde")
+        rule.onNodeWithText("Today and last 7 days").performClick()
+        rule.shot("WaterLong")
+        rule.onNodeWithText("Done").assertWhole()
+        rule.onNodeWithText("Average", substring = true).assertWhole()
+        val line = rule.onNodeWithContentDescription("Home screen").fetchSemanticsNode().boundsInRoot
+        assertTrue(rule.onNodeWithText("Done").fetchSemanticsNode().boundsInRoot.bottom <= line.top + 28, "the line covers the key")
     }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w1280dp-h800dp-land-xhdpi")
-    fun `kosu surerken butun simgelerin adi gorunur`() {
+    @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-xhdpi")
+    fun `every icon name is visible during a run`() {
         phone(bare = true) { HomeScreen(0, null, now, false, PlayerUi(), { _, _ -> }, {}) }
-        rule.shot("TabletKosuAna")
-        rule.onNodeWithText("Ayarlar").assertWhole()
+        rule.shot("TabletRunHome")
+        rule.onNodeWithText("Settings").assertWhole()
     }
 
     @Test
-    @Config(qualifiers = "tr-rTR-w1280dp-h800dp-land-xhdpi")
-    fun `ozette yeni madalya kesilmez`() {
+    @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-xhdpi")
+    fun `a new medal is not cut off in the summary`() {
         val run = Run(1, utc, utc + 2400, zone, 6200.0, 2400, 2500, 400, "beach", "", null, GoalType.Distance, 7000.0, state = RunState.Finished)
         phone { SummaryScreen(run, listOf(run), emptyList(), {}, {}, {}) }
-        rule.shot("TabletOzet")
-        rule.onNodeWithText("Yeni madalya", substring = true).assertWhole()
+        rule.shot("TabletSummary")
+        rule.onNodeWithText("New medal", substring = true).assertWhole()
     }
 
     @Test
-    fun `kare kosede kosu tuslarinin hepsi karedir`() {
+    fun `all run keys are square with square corners`() {
         Kip.apply(KeyTheme().copy(corner = 2))
         running(now, RunMode.Full, PlayerUi(a))
-        rule.shot("KareTam")
-        val box = rule.onNodeWithText("Durdur").fetchSemanticsNode().boundsInRoot
+        rule.shot("SquareFull")
+        val box = rule.onNodeWithText("Pause").fetchSemanticsNode().boundsInRoot
         val map = rule.onRoot().captureToImage().toPixelMap()
         assertEquals(Kip.Side, map[box.left.toInt() + 6, box.top.toInt() + 6])
     }
 
     @Test
-    fun `muzik yokken kosuda bos tus durmaz`() {
+    fun `no useless key during a run without music`() {
         running(now, RunMode.Normal)
-        rule.shot("KosuMuziksiz")
-        rule.onNodeWithContentDescription("Sonraki şarkı").assertDoesNotExist()
-        rule.onNodeWithText("Müzik ekle").performClick()
+        rule.shot("RunNoMusic")
+        rule.onNodeWithContentDescription("Next song").assertDoesNotExist()
+        rule.onNodeWithText("Add music").performClick()
         assertEquals(listOf("music"), said)
     }
 
     @Test
-    fun `yagmur yazilarin arkasinda soner`() {
+    fun `rain fades behind the text`() {
         scene.stage = scene.stage.copy(weather = dev.kipmusic.core.Weather.Rain)
-        running(now, RunMode.Normal, PlayerUi(a), "Mesafe ölçülmüyor")
-        rule.shot("KosuYagmur")
+        running(now, RunMode.Normal, PlayerUi(a), "Distance not measured")
+        rule.shot("RunRain")
     }
 
     @Test
-    fun `gecis goruntusu`() {
+    fun `pictures of the transition`() {
         val music = dev.kipmusic.data.Music(listOf(a), dev.kipmusic.data.Lists())
         var turn by mutableFloatStateOf(0f)
         design {
@@ -153,6 +153,6 @@ class RecordingTest : ScreenTestBase() {
                 }
             }
         }
-        listOf(0f, .1f, .2f, .3f, .4f).forEachIndexed { i, t -> turn = t; rule.waitForIdle(); rule.shot("Gecis-$i") }
+        listOf(0f, .1f, .2f, .3f, .4f).forEachIndexed { i, t -> turn = t; rule.waitForIdle(); rule.shot("Turn-$i") }
     }
 }

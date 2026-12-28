@@ -65,24 +65,24 @@ class ImporterTest {
         assertIs<ImportItem.Failed>(importer.items.value.single { it.name == name }).reason
 
     @Test
-    fun `etiketsiz dosya adiyla gorunur`() {
-        import(wav(dir, "Kıyı Boyu.wav", 3))
+    fun `an untagged file shows by its name`() {
+        import(wav(dir, "Shoreline.wav", 3))
         val song = songs().single()
-        assertEquals("Kıyı Boyu", song.title)
+        assertEquals("Shoreline", song.title)
         assertEquals("", song.artist)
         assertIs<ImportItem.Added>(importer.items.value.single())
     }
 
     @Test
-    fun `etiket ve kapak kaydedilir`() {
-        import(mp3(dir, "01 track.mp3", "Uzun Yol", "Deniz Kolektif", byteArrayOf(1, 2, 3)))
+    fun `tag and cover are saved`() {
+        import(mp3(dir, "01 track.mp3", "Long Road", "Sea Collective", byteArrayOf(1, 2, 3)))
         val song = songs().single()
-        assertEquals("Uzun Yol" to "Deniz Kolektif", song.title to song.artist)
+        assertEquals("Long Road" to "Sea Collective", song.title to song.artist)
         assertEquals(3, File(repo.coversDir, song.coverFile!!).length())
     }
 
     @Test
-    fun `asil dosya silinse de kopya durur`() {
+    fun `the copy stays when the original is deleted`() {
         val file = wav(dir, "a.wav", 3)
         import(file)
         file.delete()
@@ -90,7 +90,7 @@ class ImporterTest {
     }
 
     @Test
-    fun `ayni icerik baska adla eklenmez`() {
+    fun `the same content under another name is not added`() {
         val file = wav(dir, "a.wav", 3)
         import(file)
         import(file.copyTo(File(dir, "b.mp3")))
@@ -100,7 +100,7 @@ class ImporterTest {
     }
 
     @Test
-    fun `silinmeyi bekleyen sarki yeniden eklenince kalir`() {
+    fun `adding a song that waits to be deleted keeps it`() {
         val file = wav(dir, "a.wav", 3)
         import(file)
         repo.delete(songs().single().id)
@@ -109,7 +109,7 @@ class ImporterTest {
     }
 
     @Test
-    fun `bozuk dosya digerlerini durdurmaz`() {
+    fun `a broken file does not stop the others`() {
         import(junk(dir, "b.mp3"), wav(dir, "a.wav", 3))
         assertEquals(1, songs().size)
         assertEquals(Reason.NotAudio, reasonOf("b.mp3"))
@@ -117,7 +117,7 @@ class ImporterTest {
     }
 
     @Test
-    fun `yer bitince yarim dosya kalmaz`() {
+    fun `a full disk leaves no half written file`() {
         importFailing(IOException("write failed", ErrnoException("write", OsConstants.ENOSPC)))
         assertEquals(Reason.NoSpace, reasonOf("a.wav"))
         assertEquals(0, stored())
@@ -125,16 +125,16 @@ class ImporterTest {
     }
 
     @Test
-    fun `okunamayan dosya nedeniyle yazilir`() {
-        importFailing(IOException("koptu"))
+    fun `an unreadable file is written with its reason`() {
+        importFailing(IOException("connection lost"))
         assertEquals(Reason.Unreadable, reasonOf("a.wav"))
-        import(File(dir, "yok.mp3"))
-        assertEquals(Reason.Unreadable, reasonOf("yok.mp3"))
+        import(File(dir, "none.mp3"))
+        assertEquals(Reason.Unreadable, reasonOf("none.mp3"))
         assertEquals(0, stored())
     }
 
     @Test
-    fun `onceki acilistan kalan gecici dosya temizlenir`() {
+    fun `a temporary file from an earlier launch is cleaned`() {
         import(wav(dir, "a.wav", 3))
         File(repo.musicDir, "x.tmp").writeText("y")
         pump { importer.cleanLeftovers() }
@@ -142,7 +142,7 @@ class ImporterTest {
     }
 
     private fun importFailing(error: IOException) {
-        val uri = Uri.parse("content://dosyalar/a.wav")
+        val uri = Uri.parse("content://files/a.wav")
         shadowOf(testContext.contentResolver).registerInputStreamSupplier(uri) {
             object : InputStream() {
                 private var left = 100
@@ -153,16 +153,16 @@ class ImporterTest {
     }
 
     @Test
-    fun `beklenmeyen hata digerlerini durdurmaz`() {
-        val bad = Uri.parse("content://dosyalar/kotu.mp3")
-        shadowOf(testContext.contentResolver).registerInputStreamSupplier(bad) { throw IllegalStateException("sağlayıcı çöktü") }
+    fun `an unexpected error does not stop the others`() {
+        val bad = Uri.parse("content://files/bad.mp3")
+        shadowOf(testContext.contentResolver).registerInputStreamSupplier(bad) { throw IllegalStateException("the provider crashed") }
         pump { importer.import(listOf(bad, Uri.fromFile(wav(dir, "a.wav", 3)))).join() }
-        assertEquals(Reason.Unreadable, reasonOf("kotu.mp3"))
+        assertEquals(Reason.Unreadable, reasonOf("bad.mp3"))
         assertEquals(1, songs().size)
     }
 
     @Test
-    fun `kayit yazilamazsa dosya ve kapak kalmaz`() {
+    fun `if the record cannot be written no file or cover stays`() {
         val full = object : SongDao by db.songs() {
             override suspend fun insert(song: Song): Long = throw SQLiteFullException()
         }
@@ -174,15 +174,15 @@ class ImporterTest {
     }
 
     @Test
-    fun `ikinci secim birincisi surerken gorunur`() {
+    fun `a second choice shows while the first goes on`() {
         val gate = CountDownLatch(1)
-        val slow = Uri.parse("content://dosyalar/yavas.mp3")
+        val slow = Uri.parse("content://files/slow.mp3")
         shadowOf(testContext.contentResolver).registerInputStreamSupplier(slow) { gate.await(); throw IOException() }
         val first = importer.import(listOf(slow))
-        pumpUntil("ilk") { importer.items.value.size == 1 }
+        pumpUntil("first") { importer.items.value.size == 1 }
         val second = importer.import(listOf(Uri.fromFile(wav(dir, "a.wav", 3))))
         try {
-            pumpUntil("ikinci", 3_000) { importer.items.value.map { it.name } == listOf("a.wav", "yavas.mp3") }
+            pumpUntil("second", 3_000) { importer.items.value.map { it.name } == listOf("a.wav", "slow.mp3") }
         } finally {
             gate.countDown()
         }

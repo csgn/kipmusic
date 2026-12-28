@@ -30,7 +30,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Kulaklık görevleri gerçek servisin üstünde: çalışırken ve uygulama kapalıyken. */
+/** Headset actions on the real service: while it runs and while the app is closed. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class HeadsetServiceTest {
@@ -58,7 +58,7 @@ class HeadsetServiceTest {
         .setData(data)
         .putExtra(Intent.EXTRA_KEY_EVENT, KeyEvent(KeyEvent.ACTION_DOWN, code))
 
-    /** Servis kapalıyken gelen tuş: sistem önce servisi başlatır, sonra tuşu iletir. */
+    /** A key pressed while the service is closed: the system starts the service first, then delivers the key. */
     private fun coldPress(code: Int, times: Int = 1) {
         running = Robolectric.buildService(PlaybackService::class.java, key(code)).create()
         repeat(times) { running!!.startCommand(0, it + 1) }
@@ -66,40 +66,40 @@ class HeadsetServiceTest {
 
     private fun openRestored() {
         running = Robolectric.buildService(PlaybackService::class.java).create()
-        pumpUntil("geri yükleme") { service.restored.isCompleted }
-        pumpUntil("hazır") { player.playbackState == Player.STATE_READY }
+        pumpUntil("restore") { service.restored.isCompleted }
+        pumpUntil("ready") { player.playbackState == Player.STATE_READY }
     }
 
     private fun perform(action: HeadsetAction) = service.perform(action).let { job -> pumpUntil("$action") { job.isCompleted } }
 
     @Test
-    fun `kapaliyken tek basis kalinan sarkiyi calar`() {
+    fun `single press while closed plays the last song`() {
         store(addSongs("a", "b", "c"), index = 1, positionMs = 84_000)
         coldPress(KeyEvent.KEYCODE_HEADSETHOOK)
-        pumpUntil("çalma") { player.playWhenReady }
+        pumpUntil("playback") { player.playWhenReady }
         assertEquals(1, player.currentMediaItemIndex)
         assertTrue(player.currentPosition >= 84_000)
-        pumpUntil("ön plan bildirimi") { shadowOf(service).lastForegroundNotification != null }
+        pumpUntil("foreground notification") { shadowOf(service).lastForegroundNotification != null }
     }
 
     @Test
-    fun `kapaliyken cift basis sonrakini calar`() {
+    fun `double press while closed plays the next one`() {
         store(addSongs("a", "b", "c"))
         coldPress(KeyEvent.KEYCODE_HEADSETHOOK, times = 2)
-        pumpUntil("çalma") { player.playWhenReady }
+        pumpUntil("playback") { player.playWhenReady }
         assertEquals(1, player.currentMediaItemIndex)
     }
 
     @Test
-    fun `kapaliyken oynat tusu karisik dizilisi korur`() {
+    fun `the play key while closed keeps the shuffled order`() {
         store(addSongs("a", "b", "c"), index = 1, order = listOf(1, 2, 0))
         coldPress(KeyEvent.KEYCODE_MEDIA_PLAY)
-        pumpUntil("çalma") { player.playWhenReady }
+        pumpUntil("playback") { player.playWhenReady }
         assertEquals(listOf(1, 2, 0), player.takeSnapshot(ListRef.All)?.shuffleOrder)
     }
 
     @Test
-    fun `calacak sey yoksa basis servisi baslatmaz`() {
+    fun `with nothing to play a press does not start the service`() {
         val receiver = KipButtonReceiver()
         assertFalse(receiver.canStart(testContext))
         store(listOf(99))
@@ -109,16 +109,16 @@ class HeadsetServiceTest {
     }
 
     @Test
-    fun `kayitli gorev kulakliktan calisir`() {
+    fun `a saved action works from the headset`() {
         store(addSongs("a", "b"), positionMs = 20_000)
         pump { graph.store.setHeadset(HeadsetMap(triple = HeadsetAction.Back15)) }
         openRestored()
         running!!.withIntent(key(KeyEvent.KEYCODE_MEDIA_PREVIOUS)).startCommand(0, 1)
-        pumpUntil("geri") { player.currentPosition in 5_000..6_000 }
+        pumpUntil("back") { player.currentPosition in 5_000..6_000 }
     }
 
     @Test
-    fun `bildirimdeki sonraki tusu hep sonraki sarki`() {
+    fun `next in the notification is always the next song`() {
         store(addSongs("a", "b"))
         pump { graph.store.setHeadset(HeadsetMap(double = HeadsetAction.Favorite)) }
         openRestored()
@@ -127,7 +127,7 @@ class HeadsetServiceTest {
     }
 
     @Test
-    fun `15 sn atlama sarkinin disina cikmaz`() {
+    fun `a 15 s jump stays inside the song`() {
         store(addSongs("a", "b"), positionMs = 4_000)
         openRestored()
         perform(HeadsetAction.Back15)
@@ -141,7 +141,7 @@ class HeadsetServiceTest {
     }
 
     @Test
-    fun `favorile acik kapali degisir`() {
+    fun `favourite switches on and off`() {
         val ids = addSongs("a")
         store(ids)
         openRestored()
@@ -152,7 +152,7 @@ class HeadsetServiceTest {
     }
 
     @Test
-    fun `tek dolu liste varsa liste degismez`() {
+    fun `with one filled list the list does not change`() {
         store(addSongs("a", "b"), index = 1, positionMs = 9_000)
         openRestored()
         val before = player.takeSnapshot(ListRef.All)
@@ -161,7 +161,7 @@ class HeadsetServiceTest {
     }
 
     @Test
-    fun `sonraki liste favorileri calar`() {
+    fun `next list plays the favourites`() {
         val ids = addSongs("a", "b", "c")
         pump { graph.songs.setFavorite(ids[2], true) }
         store(ids)
@@ -171,16 +171,16 @@ class HeadsetServiceTest {
         assertEquals("${ids[2]}", assertNotNull(player.currentMediaItem).mediaId)
         assertEquals(ListRef.Favorites, player.currentMediaItem!!.listRef)
         assertFalse(player.playWhenReady)
-        pumpUntil("saklama") { pump { graph.store.snapshot.first() }?.list == ListRef.Favorites }
+        pumpUntil("saving") { pump { graph.store.snapshot.first() }?.list == ListRef.Favorites }
     }
 
     @Test
-    fun `yukleme bitmeden gelen oynat karistirma ve tekrari korur`() {
+    fun `play before loading ends keeps shuffle and repeat`() {
         val ids = addSongs("a", "b", "c")
         pump { graph.store.setSnapshot(PlaybackSnapshot(ListRef.All, ids, 1, 0, listOf(1, 2, 0), Repeat.All)) }
         val button = key(KeyEvent.KEYCODE_MEDIA_PLAY, Uri.parse("androidx://media3.session/1"))
         running = Robolectric.buildService(PlaybackService::class.java, button).create().startCommand(0, 1)
-        pumpUntil("çalma") { player.playWhenReady && service.restored.isCompleted && player.mediaItemCount == 3 }
+        pumpUntil("playback") { player.playWhenReady && service.restored.isCompleted && player.mediaItemCount == 3 }
         val now = assertNotNull(player.takeSnapshot(ListRef.All))
         assertNotNull(now.shuffleOrder)
         assertEquals(Repeat.All to 1, now.repeat to now.index)

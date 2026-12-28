@@ -13,7 +13,7 @@ import org.xmlpull.v1.XmlPullParser
 import org.xmlpull.v1.XmlPullParserFactory
 import java.io.InputStream
 
-/** Çizimdeki boşlukların değerleri: renkler, sayılar ve parça adları. */
+/** Values for the gaps in a drawing: colours, numbers and part names. */
 class Vals {
     val colors = HashMap<String, Int>()
     val nums = HashMap<String, Float>()
@@ -23,13 +23,13 @@ class Vals {
     fun num(key: String): Float = nums[key] ?: 1f
 }
 
-/** Bir karede oynayan parçaların yeri. Adı geçmeyen parça çizimdeki yerinde kalır. */
+/** Where the moving parts are in one frame. A part not named stays where it was drawn. */
 class Pose {
     val moves = HashMap<String, Matrix>()
     val alphas = HashMap<String, Float>()
     val ovals = HashMap<String, RectF>()
 
-    /** Selfiede bacak çizgileri ve ayaklar: sol, sağ. */
+    /** Leg lines and feet of the selfie: left, right. */
     var legs: Array<FloatArray>? = null
     var feet: Array<Matrix>? = null
 
@@ -61,7 +61,7 @@ private class Turn(val kind: String, val args: List<Amount>, val fixed: Matrix?)
                 "scaleX" -> setScale(v[0], 1f)
                 "rotate" -> setRotate(v[0], at(1, 0f), at(2, 0f))
                 "matrix" -> setValues(floatArrayOf(v[0], v[2], v[4], v[1], v[3], v[5], 0f, 0f, 1f))
-                else -> error("Tanınmayan dönüşüm: $kind")
+                else -> error("Unknown transform: $kind")
             }
         }
     }
@@ -93,7 +93,7 @@ private class Node(val tag: String) {
     var foot = -1
     val restyles get() = fill != null || stroke != null || width != null || cap != null || join != null
 
-    /** Yarı saydam grupta üst üste binen parçalar tek katman olarak çizilir. */
+    /** Overlapping parts of a half transparent group are drawn as one layer. */
     val layered by lazy { tag == "g" && children.any { it.name != "rain" && it.name != "snow" } && !dots() }
     private fun dots(): Boolean = children.all { it.tag == "circle" || it.tag == "ellipse" }
 }
@@ -109,8 +109,8 @@ private class Style(
 }
 
 /**
- * Onaylı taslaktan taşınan çizimler. Dosyalar SVG'nin küçük bir altkümesidir, `{{ad}}` boşlukları
- * her karede [Vals] ile dolar. Dosyaları `design/kaynak/tasi.py` üretir.
+ * Drawings carried over from the approved design. The files are a small subset of SVG, their `{{name}}` gaps
+ * are filled from [Vals] in every frame. The files are generated from the design sources.
  */
 class Drawings(files: List<InputStream>) {
     private val ids = HashMap<String, Node>()
@@ -120,7 +120,7 @@ class Drawings(files: List<InputStream>) {
 
     fun has(id: String) = id in ids
 
-    /** [file] sıra numaralı dosyayı baştan sona çizer. */
+    /** Draws the numbered file from start to end. */
     fun drawFile(canvas: Canvas, file: Int, vals: Vals, pose: Pose = Still) {
         val pen = Pen(canvas, vals, pose)
         roots[file].children.forEach { pen.draw(it, Style(), 1f) }
@@ -258,7 +258,7 @@ class Drawings(files: List<InputStream>) {
         for (i in 0 until parser.attributeCount) out[parser.getAttributeName(i)] = parser.getAttributeValue(i)
         out.remove("style")?.split(';')?.forEach { rule ->
             val key = rule.substringBefore(':').trim()
-            // Stil dönüşümü, öznitelikteki dönüşümün yerine geçer.
+            // A transform in the style replaces the one in the attribute.
             if (key.isNotEmpty()) out[key] = rule.substringAfter(':').trim()
         }
         return out
@@ -317,7 +317,7 @@ class Drawings(files: List<InputStream>) {
             text.startsWith("url(#") -> Ink.Gradient(text.removeSurrounding("url(#", ")"))
             text.length == 4 -> Ink.Fixed(0xFF000000.toInt() or text.drop(1).map { "$it$it" }.joinToString("").toInt(16))
             text.startsWith("#") -> Ink.Fixed(0xFF000000.toInt() or text.drop(1).toInt(16))
-            else -> error("Tanınmayan renk: $text")
+            else -> error("Unknown colour: $text")
         }
 
         private val Call = Regex("""(\w+)\(([^)]*)\)""")

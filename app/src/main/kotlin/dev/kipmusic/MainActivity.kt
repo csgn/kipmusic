@@ -12,19 +12,21 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import dev.kipmusic.device.EXTRA_OPEN
+import dev.kipmusic.device.OPEN_RUN
+import dev.kipmusic.device.OPEN_WATER
 import dev.kipmusic.device.RunService
 import dev.kipmusic.ui.Asked
 import dev.kipmusic.ui.Root
 
 class MainActivity : ComponentActivity() {
-    /** Bildirimden veya başka uygulamadan gelen istek. Yerine getirilince `null` olur. */
+    /** Request from a notification or another app. Becomes `null` once handled. */
     private var asked by mutableStateOf<Asked?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Telefon yan çevrilince ekran dik kalır. Tablet çevrilir, uygulama ortada yine dik durur.
+        // On a phone the screen stays upright when turned. A tablet turns, the app still stands upright in the middle.
         if (resources.configuration.smallestScreenWidthDp < 600) requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        // Zemin hep siyah, telefonun teması açık olsa da simgeler beyaz kalır.
+        // The background is always black, so the icons stay white even when the phone uses a light theme.
         val bars = SystemBarStyle.dark(Color.TRANSPARENT)
         enableEdgeToEdge(bars, bars)
         if (savedInstanceState == null) asked = askedBy(intent)
@@ -40,8 +42,8 @@ class MainActivity : ComponentActivity() {
         intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0 -> null
         intent.action == Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)?.let(Asked::Add)
         else -> when (intent.getStringExtra(EXTRA_OPEN)) {
-            "kosu" -> Asked.Run
-            "su" -> Asked.Water
+            OPEN_RUN -> Asked.Run
+            OPEN_WATER -> Asked.Water
             else -> null
         }
     }
@@ -49,7 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         graph.player.connect()
-        // Servis kapatılmışsa ölçüm sürsün diye yeniden açılır.
+        // Started again so the measuring goes on if the service was closed.
         if (graph.run.now.value != null) RunService.start(this)
     }
 

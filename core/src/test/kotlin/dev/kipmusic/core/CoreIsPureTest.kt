@@ -7,7 +7,7 @@ import kotlin.test.assertTrue
 
 class CoreIsPureTest {
     @Test
-    fun `cekirdek android gormez`() {
+    fun `the core does not see android`() {
         assertFailsWith<ClassNotFoundException> { Class.forName("android.content.Context") }
         val sources = File("src/main").walk().filter { it.extension == "kt" }
         assertTrue(sources.none { file -> file.readLines().any { it.startsWith("import android") } })

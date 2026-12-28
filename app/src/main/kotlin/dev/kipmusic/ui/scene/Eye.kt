@@ -20,21 +20,21 @@ import kotlin.math.sign
 import kotlin.math.sin
 import kotlin.math.tan
 
-// Taslaktaki draw3'ün karşılığı: iki kamera için tek üç boyutlu yer.
-// X koşu yönü, Z denize doğru, Y yukarı. Koşan kişi başlangıç noktasında durur.
+// Counterpart of draw3 in the design: one three-dimensional place for two cameras.
+// X is the running direction, Z points to the sea, Y up. The runner stands at the origin.
 
 const val FOCAL = 330.0
 
-/** Odağı, uzaklığı, yüksekliği ve ufku olan kamera. */
+/** A camera with focus, distance, height and horizon. */
 class Camera(val angle: Double, val distance: Double, val height: Double, val horizon: Double) {
     companion object {
-        /** [side] 0 iken koşanın gözü, 1 iken yan kamera. [up] bakışın telefondan ufka kalkışı. */
+        /** [side] 0 is the runner's eye, 1 the side camera. [up] is the gaze rising from the phone to the horizon. */
         fun between(side: Double, up: Double, bob: Double = 0.0) =
             Camera(PI / 2 * side, 330 * side, 163 - 29 * side, 66 + 234 * up + 19 * side + bob * (1 - side))
     }
 }
 
-/** Çizim kalemi. Selfiede aynı yer aşağı bakan mercekle çizilir. */
+/** The drawing pen. In a selfie the same place is drawn through a lens looking down. */
 interface WorldPen {
     fun sky(horizon: Double)
     fun ground(y: Double, color: String)
@@ -137,7 +137,7 @@ class CanvasPen(private val canvas: Canvas, private val vals: Vals) : WorldPen {
     }
 }
 
-/** Yukarıda tutulup aşağı eğilen ön kamera. Göz görünümünü yeniden yansıtır. */
+/** A front camera held high and tilted down. Projects the eye view again. */
 class TiltedPen(private val to: WorldPen) : WorldPen {
     private val c = cos(27 * PI / 180)
     private val s = sin(27 * PI / 180)
@@ -174,7 +174,7 @@ class TiltedPen(private val to: WorldPen) : WorldPen {
     }
 }
 
-/** Çokgenin [side] değeri artı olan kısmı. */
+/** The part of a polygon where [side] is positive. */
 private inline fun clipped(q: Poly, side: (Double, Double) -> Double): Poly {
     val out = DoubleArray(q.size * 2)
     var n = 0
@@ -202,8 +202,8 @@ private inline fun map(q: Poly, to: (Double, Double, Int) -> Unit) {
 private const val NEAR = 6.0
 
 /**
- * Yeri [camera] gözüyle çizer. [side] 0 iken göz görünümü, 1 iken yan görünüm. [moved] koşulan yol,
- * durağan resimde `null`. [reversed] selfiede yer geriye akar.
+ * Draws the place through [camera]. [side] 0 is the eye view, 1 the side view. [moved] is the distance run,
+ * `null` in a still picture. With [reversed] the ground flows backwards for a selfie.
  */
 class EyePainter(
     private val world: World,
@@ -258,7 +258,7 @@ class EyePainter(
         map(q) { x, z, i -> project(x, z).let { out[i] = it.x; out[i + 1] = it.y } }
     }
 
-    /** Yerdeki çokgen, kameranın arkasında kalanı kesilir. */
+    /** A polygon on the ground, the part behind the camera is cut off. */
     private fun flat(q: Poly): Poly = projected(clipped(q) { x, z -> depth(x, z) - NEAR })
 
     private fun sky(azimuth: Double, up: Double): DoubleArray? {
@@ -268,7 +268,7 @@ class EyePainter(
 
     private fun azimuth(x: Double) = PI / 2 - atan((x - 195) / FOCAL)
 
-    /** Yan sahnedeki noktanın yerdeki karşılığı. */
+    /** Where a point of the side scene is on the ground. */
     private fun fromSide(q: Poly, dx: Double = 0.0, dy: Double = 0.0): Poly = DoubleArray(q.size).also { out ->
         map(q) { x, y, i ->
             val d = FOCAL * 134 / (y + dy - 169)
@@ -279,7 +279,7 @@ class EyePainter(
 
     private fun mod(a: Double) = ((a % LOOP) + LOOP) % LOOP
 
-    /** Göz görünümünde akan nesnenin yeri. [period] boyunca döner. */
+    /** Position of an object flowing through the eye view. Repeats over [period]. */
     private fun flow(x: Double, period: Double, margin: Double = 90.0) =
         if (moved == null) x else margin + (((x - margin - travel) % period) + period) % period
 
@@ -424,7 +424,7 @@ class EyePainter(
         }
     }
 
-    /** Dik duran dikdörtgen: duvar, bina yüzü. */
+    /** An upright rectangle: a wall, the face of a building. */
     private fun upright(x0: Double, z0: Double, x1: Double, z1: Double, low: Double, high: Double): Poly {
         val c = listOf(Triple(x0, z0, low), Triple(x1, z1, low), Triple(x1, z1, high), Triple(x0, z0, high))
         val o = ArrayList<Double>()
@@ -656,7 +656,7 @@ class EyePainter(
             Triple(480.0, 324.0, 30.0), Triple(620.0, 314.0, 20.0),
         )
 
-        /** Yan görünümün düz çizimini [camera] ile yansıtan dönüşüm. Kamera arkasındaysa `null`. */
+        /** Transform that projects the flat side drawing through [camera]. `null` when it is behind the camera. */
         fun runnerPlane(camera: Camera): Matrix? {
             val sn = sin(camera.angle)
             val cs = cos(camera.angle)

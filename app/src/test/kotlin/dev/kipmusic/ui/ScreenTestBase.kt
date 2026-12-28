@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDateTime
 
-/** Çizimler bütün denemelerde bir kez okunur. */
+/** The drawings are read once for all tests. */
 internal val Kit by lazy { SceneKit.load(testContext) }
 
 @RunWith(RobolectricTestRunner::class)
@@ -36,7 +36,7 @@ abstract class ScreenTestBase {
     @get:Rule
     val rule = createComposeRule()
 
-    protected val a = song("a", "Sabah Ayazı", id = 1)
+    protected val a = song("a", "Morning Frost", id = 1)
 
     protected val today: LocalDateTime = LocalDateTime.of(2026, 12, 28, 18, 40)
     protected val scene = SceneState().apply {
@@ -46,7 +46,7 @@ abstract class ScreenTestBase {
         animated = false
     }
 
-    /** Ekranı elde tutulan telefonda gösterir. [bare] ekranda ana ekran çizgisi olmaz. */
+    /** Shows the screen on the phone in the hand. With [bare] there is no home line. */
     protected fun phone(settings: Settings = Settings(), bare: Boolean = false, bleed: Boolean = false, content: @Composable () -> Unit) = design(settings) {
         EyeView(scene, Modifier.fillMaxSize())
         PhoneFrame(if (bare) null else ({}), bleed, content)
@@ -61,7 +61,7 @@ abstract class ScreenTestBase {
     protected fun click(text: String) = rule.onNodeWithText(text).performClick()
 }
 
-/** Gelen komutları sırayla yazar. */
+/** Writes down the commands in order. */
 class SaidCommands : PlayerCommands {
     val said = mutableListOf<String>()
     override fun play(list: ListRef, songId: Long) { said += "play $list $songId" }

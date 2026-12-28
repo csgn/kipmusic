@@ -15,7 +15,7 @@ import dev.kipmusic.core.PlaybackSnapshot
 import dev.kipmusic.core.Repeat
 import kotlin.random.Random
 
-/** Arama ve navigasyon sesine uyan, kulaklık çıkınca duran, ekran kapalıyken çalan ExoPlayer. */
+/** An ExoPlayer that yields to calls and navigation, stops when the headset is unplugged and plays with the screen off. */
 @OptIn(UnstableApi::class)
 fun buildPlayer(builder: ExoPlayer.Builder): ExoPlayer {
     val music = AudioAttributes.Builder()
@@ -38,11 +38,11 @@ fun buildPlayer(builder: ExoPlayer.Builder): ExoPlayer {
     return player
 }
 
-/** Açılamayan veya telefonun çözemediği şarkıyı atlar. Arka arkaya bütün sıra bozuksa durur. */
+/** Skips a song that cannot be opened or decoded. Stops when the whole queue in a row is broken. */
 class SkipBroken(private val player: Player) : Player.Listener {
     private var inARow = 0
 
-    /** Kendi atlaması dışındaki her geçişte sayım baştan başlar. */
+    /** Counting starts over at every change except its own skip. */
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         if (reason != Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) inARow = 0
     }
@@ -52,7 +52,7 @@ class SkipBroken(private val player: Player) : Player.Listener {
         skip()
     }
 
-    /** Aynı türde iki şarkı arka arkaya gelince onTracksChanged çağrılmaz, bu yüzden her durumda bakılır. */
+    /** onTracksChanged is not called for two songs of the same type in a row, so every state is checked. */
     override fun onEvents(player: Player, events: Player.Events) {
         val changed = events.containsAny(
             Player.EVENT_TRACKS_CHANGED,
@@ -77,12 +77,12 @@ class SkipBroken(private val player: Player) : Player.Listener {
     }
 
     private companion object {
-        /** Bu kadar çalmış şarkı baştan bozuk sayılmaz. */
+        /** A song that has played this long is not considered broken from the start. */
         const val PLAYED_MS = 3_000L
     }
 }
 
-/** Sıra boşsa `null`. Sonuna kadar çalınmış sıra, sonraki açılışta baştan başlar. */
+/** `null` when the queue is empty. A queue played to its end starts from the top at the next launch. */
 fun Player.takeSnapshot(list: ListRef): PlaybackSnapshot? {
     if (mediaItemCount == 0) return null
     val order = if (!shuffleModeEnabled) null else {
@@ -101,7 +101,7 @@ fun Player.takeSnapshot(list: ListRef): PlaybackSnapshot? {
     )
 }
 
-/** Karıştırma, tekrar ve dizilişi geri kurar. Şarkılar önceden sıraya konmuş olmalıdır. */
+/** Restores shuffle, repeat and the order. The songs must be in the queue already. */
 @OptIn(UnstableApi::class)
 fun ExoPlayer.restoreModes(snapshot: PlaybackSnapshot) {
     repeat = snapshot.repeat
@@ -131,7 +131,7 @@ private fun currentFirst(count: Int, first: Int): DefaultShuffleOrder {
     return DefaultShuffleOrder(order.toIntArray(), Random.nextLong())
 }
 
-/** Yeni sıra kurulunca seçilen şarkıyı başa koyar. Yoksa öncesindeki şarkılar hiç çalmazdı. */
+/** Puts the chosen song first in a new queue. Otherwise the songs before it would never play. */
 @OptIn(UnstableApi::class)
 private class CurrentFirst(private val order: ShuffleOrder) : ShuffleOrder by order {
     override fun cloneAndSet(insertionCount: Int, startIndex: Int): ShuffleOrder =

@@ -11,7 +11,7 @@ import java.util.Locale
 
 data class Sky(val weather: Weather, val tempC: Double)
 
-/** Hava, Open-Meteo'dan gelir. Yer yaklaşık 1 km'ye yuvarlanıp gönderilir. */
+/** Weather comes from Open-Meteo. The place is rounded to about 1 km before it is sent. */
 class WeatherClient(private val get: suspend (String) -> String = ::download) {
     suspend fun now(lat: Double, lon: Double): Sky? = try {
         val place = String.format(Locale.ROOT, "latitude=%.2f&longitude=%.2f", lat, lon)
@@ -24,7 +24,7 @@ class WeatherClient(private val get: suspend (String) -> String = ::download) {
     }
 }
 
-/** WMO hava kodu. */
+/** WMO weather code. */
 fun weatherOf(code: Int): Weather = when (code) {
     0, 1 -> Weather.Clear
     2, 3 -> Weather.Cloud

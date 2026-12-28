@@ -50,7 +50,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MainActivityTest {
-    /** Robolectric servisi kendisi başlatmaz. Bağlantı PlayerClientTest'te denenir. */
+    /** Robolectric does not start the service by itself. The connection is tested in PlayerClientTest. */
     @get:Rule(order = 0)
     val noService = object : ExternalResource() {
         override fun before() = shadowOf(testContext as Application)
@@ -71,141 +71,141 @@ class MainActivityTest {
         rule.onNodeWithText(text).performClick()
     }
 
-    /** Hem çizim saatini hem ana döngüyü ilerletir. */
+    /** Moves both the drawing clock and the main loop. */
     private fun settle(what: String, done: () -> Boolean) = pumpUntil(what) {
         rule.mainClock.advanceTimeBy(50)
         done()
     }
 
-    /** Ana ekrandaki simge. Aynı yazı sayfada da geçebilir, simge sondadır. */
+    /** An icon on Home. The same text can be on the page too, the icon is last. */
     private fun app(name: String) {
-        label("Karakter")
+        label("Character")
         rule.onAllNodesWithText(name).onLast().performClick()
-        rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription("Karakter").fetchSemanticsNodes().isEmpty() }
+        rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription("Character").fetchSemanticsNodes().isEmpty() }
     }
 
     private fun back() = rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
     private fun openMusic() {
-        app("Müzik")
-        see("Müzik ekle")
+        app("Music")
+        see("Add music")
     }
 
     @Test
-    fun `acilista ana ekran gelir her simge acilir`() {
-        val ids = listOf("Koşu", "Müzik", "Çalar", "Takvim", "Galeri", "Başarımlar", "Podcast", "Su", "Ayarlar")
+    fun `home comes first and every icon opens`() {
+        val ids = listOf("Run", "Music", "Player", "Calendar", "Gallery", "Awards", "Podcast", "Water", "Settings")
         for (name in ids) {
             app(name)
-            rule.onNodeWithContentDescription("Karakter").assertDoesNotExist()
-            label("Ana ekran").performClick()
-            label("Karakter").assertExists()
+            rule.onNodeWithContentDescription("Character").assertDoesNotExist()
+            label("Home screen").performClick()
+            label("Character").assertExists()
         }
     }
 
     @Test
-    fun `dondurunce acik ekran korunur`() {
+    fun `the open screen survives a rotation`() {
         openMusic()
-        click("Müzik ekle")
-        see("Telefondan dosya seç")
+        click("Add music")
+        see("Pick files from phone")
         rule.activityRule.scenario.recreate()
-        see("Telefondan dosya seç")
+        see("Pick files from phone")
         back()
-        see("Müzik")
+        see("Music")
     }
 
     @Test
-    fun `veri buluta yedeklenmez`() {
+    fun `data is not backed up to the cloud`() {
         assertEquals(0, rule.activity.applicationInfo.flags and ApplicationInfo.FLAG_ALLOW_BACKUP)
     }
 
     @Test
-    fun `acik temada da durum cubugu okunur`() {
+    fun `the status bar is readable in a light theme`() {
         val window = rule.activity.window
         assertFalse(WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)
     }
 
     private fun addSongs(count: Int) {
-        runBlocking { repeat(count) { testContext.graph.songs.add(song("s$it", "Şarkı %03d".format(it))) } }
-        see("Şarkı 000")
+        runBlocking { repeat(count) { testContext.graph.songs.add(song("s$it", "Song %03d".format(it))) } }
+        see("Song 000")
     }
 
     @Test
-    fun `baska ekrana gidilse de silme geri alinir`() {
+    fun `a delete can be undone from another screen`() {
         openMusic()
         addSongs(2)
-        label("Seçenekler: Şarkı 000").performClick()
-        click("Şarkıyı sil")
-        click("Müzik ekle")
-        label("Geri").performClick()
-        click("Geri al")
-        see("Şarkı 000")
+        label("Options: Song 000").performClick()
+        click("Delete song")
+        click("Add music")
+        label("Back").performClick()
+        click("Undo")
+        see("Song 000")
     }
 
     @Test
-    fun `donunce listede ayni yer gorunur`() {
+    fun `going back shows the same place in the list`() {
         openMusic()
         addSongs(60)
         rule.onNode(hasScrollToIndexAction()).performScrollToIndex(40)
-        click("Müzik ekle")
-        label("Geri").performClick()
-        see("Şarkı 040")
+        click("Add music")
+        label("Back").performClick()
+        see("Song 040")
     }
 
     @Test
-    fun `kosu baslar mola verir biter ve takvimde gorunur`() {
+    fun `a run starts pauses finishes and shows in the calendar`() {
         shadowOf(testContext as Application).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
         )
-        app("Koşu")
-        click("Koşuya başla")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Durdur").fetchSemanticsNodes().isNotEmpty() }
-        rule.shot("AkisKosu")
+        app("Run")
+        click("Start run")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
+        rule.shot("FlowRun")
         assertEquals(RunService::class.java.name, generateSequence { shadowOf(testContext as Application).nextStartedService }.last().component?.className)
-        // Ayarlara girilip dönülünce koşu sürer.
-        label("Ana ekran").performClick()
-        app("Ayarlar")
-        label("Ana ekran").performClick()
-        see("Koşuya dön")
-        rule.shot("AkisAna")
-        click("Koşuya dön")
-        click("Durdur")
-        label("Bitirmek için basılı tut").performTouchInput { down(center) }
+        // The run goes on after a visit to the settings.
+        label("Home screen").performClick()
+        app("Settings")
+        label("Home screen").performClick()
+        see("Back to run")
+        rule.shot("FlowHome")
+        click("Back to run")
+        click("Pause")
+        label("Hold to finish").performTouchInput { down(center) }
         rule.mainClock.advanceTimeBy(1_000)
         rule.onRoot().performTouchInput { up() }
-        see("Koşu kaydedildi")
-        rule.shot("AkisOzet")
-        label("Ana ekran").performClick()
-        app("Takvim")
+        see("Run saved")
+        rule.shot("FlowSummary")
+        label("Home screen").performClick()
+        app("Calendar")
         rule.waitForIdle()
         assertEquals(1, runBlocking { testContext.graph.runs.runs.first() }.size)
     }
 
     @Test
-    fun `hedefsiz kosu kisa dokunusla da bitirilir`() {
+    fun `a run without a goal finishes with a short tap`() {
         shadowOf(testContext as Application).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
         )
-        app("Koşu")
-        click("Serbest")
-        click("Koşuya başla")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Durdur").fetchSemanticsNodes().isNotEmpty() }
-        click("Durdur")
-        label("Bitirmek için basılı tut").performTouchInput { click() }
-        see("Koşu bitsin mi?")
-        rule.shot("AkisBitir")
-        click("Koşuyu bitir")
-        see("Koşu kaydedildi")
+        app("Run")
+        click("Free")
+        click("Start run")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
+        click("Pause")
+        label("Hold to finish").performTouchInput { click() }
+        see("Finish this run?")
+        rule.shot("FlowFinish")
+        click("Finish run")
+        see("Run saved")
         assertEquals(GoalType.Free, runBlocking { testContext.graph.runs.runs.first() }.single().goalType)
     }
 
-    /** Geçiş yalnız çizimi oynatır. Ekran her karede baştan kurulursa telefonda takılır. */
+    /** The transition only moves the drawing. Rebuilding the screen every frame would stutter on a phone. */
     @OptIn(InternalComposeTracingApi::class)
     @Test
-    fun `gecisler ekrani her karede yeniden kurmaz`() {
+    fun `transitions do not rebuild the screen every frame`() {
         shadowOf(testContext as Application).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
         )
-        label("Karakter")
+        label("Character")
         val built = HashMap<String, Int>()
         Composer.setTracer(object : CompositionTracer {
             override fun isTraceInProgress() = true
@@ -213,96 +213,96 @@ class MainActivityTest {
             override fun traceEventEnd() = Unit
         })
         try {
-            app("Koşu")
-            see("Koşuya başla")
+            app("Run")
+            see("Start run")
             val opened = built["dev.kipmusic.ui.Apps"] ?: 0
-            assertTrue(opened in 1..8, "Açılışta $opened kurulum")
+            assertTrue(opened in 1..8, "$opened rebuilds while opening")
             built.clear()
-            click("Koşuya başla")
-            rule.waitUntil(15_000) { rule.onAllNodesWithText("Vazgeç").fetchSemanticsNodes().isNotEmpty() }
+            click("Start run")
+            rule.waitUntil(15_000) { rule.onAllNodesWithText("Cancel").fetchSemanticsNodes().isNotEmpty() }
             val turned = built["dev.kipmusic.ui.Stage"] ?: 0
-            assertTrue(turned in 1..12, "Dönüşte $turned kurulum")
+            assertTrue(turned in 1..12, "$turned rebuilds while turning")
         } finally {
             Composer.setTracer(null)
         }
     }
 
     @Test
-    fun `boyut secimi ekrani kucultur ve saklanir`() {
-        fun height() = rule.onAllNodesWithText("Hedefler").onFirst().fetchSemanticsNode().size.height
-        app("Ayarlar")
-        see("Hedefler")
-        click("Büyük")
-        settle("büyümedi") { runBlocking { testContext.graph.store.settings.first().size } == ScreenSize.Large }
+    fun `the size choice shrinks the screen and is kept`() {
+        fun height() = rule.onAllNodesWithText("Goals").onFirst().fetchSemanticsNode().size.height
+        app("Settings")
+        see("Goals")
+        click("Large")
+        settle("did not grow") { runBlocking { testContext.graph.store.settings.first().size } == ScreenSize.Large }
         rule.waitForIdle()
         val large = height()
-        click("Küçük")
-        settle("küçülmedi") { runBlocking { testContext.graph.store.settings.first().size } == ScreenSize.Small }
+        click("Small")
+        settle("did not shrink") { runBlocking { testContext.graph.store.settings.first().size } == ScreenSize.Small }
         rule.waitForIdle()
         assertTrue(height() < large * .85, "${height()} / $large")
     }
 
     @Test
-    fun `geri tusu geri sayimi keser kosu baslamaz`() {
+    fun `the back key stops the countdown and no run starts`() {
         shadowOf(testContext as Application).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
         )
-        app("Koşu")
-        click("Koşuya başla")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Vazgeç").fetchSemanticsNodes().isNotEmpty() }
+        app("Run")
+        click("Start run")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Cancel").fetchSemanticsNodes().isNotEmpty() }
         back()
-        see("Koşuya başla")
+        see("Start run")
         assertNull(testContext.graph.run.now.value)
     }
 
     @Test
-    fun `geri sayimda ekran kapansa da kosu baslar`() {
+    fun `the run starts even if the screen turns off during the countdown`() {
         shadowOf(testContext as Application).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
         )
-        app("Koşu")
-        click("Koşuya başla")
-        // Arka plandan servis açılamaz, bu yüzden tuşa basıldığı an açılır.
+        app("Run")
+        click("Start run")
+        // A service cannot start from the background, so it starts when the key is pressed.
         rule.waitUntil(8_000) { shadowOf(testContext as Application).peekNextStartedService()?.component?.className == RunService::class.java.name }
         assertNull(testContext.graph.run.now.value)
         rule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
-        // Ekran kapalıyken çizim durur, süre akar.
-        settle("koşu başlamadı") { testContext.graph.run.now.value != null }
+        // With the screen off drawing stops while time goes on.
+        settle("the run did not start") { testContext.graph.run.now.value != null }
         assertFalse(testContext.graph.run.starting.value)
     }
 
     @Test
-    fun `dil degisince butun yazilar degisir`() {
-        app("Ayarlar")
-        click("Dil")
-        click("English")
-        see("Language")
+    fun `changing the language changes every text`() {
+        app("Settings")
+        click("Language")
+        click("Deutsch")
+        see("Sprache")
     }
 
     @Test
-    fun `vazgecilen karakter eski haline doner secilen saklanir`() {
+    fun `a cancelled character goes back and a chosen one is kept`() {
         val before = runBlocking { testContext.graph.store.settings.first().look }
         val other = rule.activity.resources.getStringArray(R.array.o_Sex)[(Pick.Sex.options.indexOf(before[Pick.Sex]) + 1) % 3]
-        label("Karakter").performClick()
+        label("Character").performClick()
         click(other)
-        click("Vazgeç")
-        rule.waitUntil(8_000) { rule.onAllNodesWithText("Vazgeç").fetchSemanticsNodes().isEmpty() }
-        label("Karakter").performClick()
-        see("Vazgeç")
+        click("Cancel")
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Cancel").fetchSemanticsNodes().isEmpty() }
+        label("Character").performClick()
+        see("Cancel")
         assertEquals(before, runBlocking { testContext.graph.store.settings.first().look })
         click(other)
-        label("Kaydet").performClick()
+        label("Save").performClick()
         rule.waitForIdle()
-        settle("karakter saklanmadı") { runBlocking { testContext.graph.store.settings.first().look } != before }
+        settle("the character was not saved") { runBlocking { testContext.graph.store.settings.first().look } != before }
     }
 
     @Test
-    fun `su eklenir ve silinir`() {
-        app("Su")
-        rule.waitUntil(8_000) { rule.onAllNodesWithText("Bardak", substring = true).fetchSemanticsNodes().isNotEmpty() }
-        rule.onNodeWithText("Bardak", substring = true).performClick()
-        settle("su eklenmedi") { runBlocking { testContext.graph.water.all.first() }.size == 1 }
-        see("Su eklendi")
+    fun `water is added and deleted`() {
+        app("Water")
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Glass", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Glass", substring = true).performClick()
+        settle("water was not added") { runBlocking { testContext.graph.water.all.first() }.size == 1 }
+        see("Water added")
     }
 
     private fun allow(vararg more: String) = shadowOf(testContext as Application).grantPermissions(
@@ -310,69 +310,69 @@ class MainActivityTest {
     )
 
     private fun startRun() {
-        app("Koşu")
-        click("Koşuya başla")
-        rule.waitUntil(15_000) { rule.onAllNodesWithText("Durdur").fetchSemanticsNodes().isNotEmpty() }
+        app("Run")
+        click("Start run")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Pause").fetchSemanticsNodes().isNotEmpty() }
     }
 
     private fun gone(text: String) = rule.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isEmpty()
 
     @Test
-    fun `kosu surerken takvimdeki yeni kosu kosuya doner`() {
+    fun `new run in the calendar returns to the run in progress`() {
         allow()
         startRun()
-        label("Ana ekran").performClick()
-        app("Takvim")
-        see("Yeni koşu")
+        label("Home screen").performClick()
+        app("Calendar")
+        see("New run")
         rule.mainClock.autoAdvance = false
-        rule.onNodeWithText("Yeni koşu").performClick()
+        rule.onNodeWithText("New run").performClick()
         repeat(12) {
             rule.mainClock.advanceTimeBy(50)
-            assertTrue(rule.onAllNodesWithText("Koşuya başla").fetchSemanticsNodes().isEmpty(), "Yeni koşu ekranı açıldı")
-            assertTrue(gone("Karakter"), "Ana ekran göründü")
+            assertTrue(rule.onAllNodesWithText("Start run").fetchSemanticsNodes().isEmpty(), "the new run screen opened")
+            assertTrue(gone("Character"), "home was visible")
         }
         rule.mainClock.autoAdvance = true
-        see("Durdur")
+        see("Pause")
     }
 
     @Test
-    fun `kameradan kosuya ana ekran gorunmeden donulur`() {
+    fun `the camera returns to the run without showing home`() {
         allow()
         startRun()
-        label("Fotoğraf veya video çek").performClick()
-        label("Kapat")
+        label("Take a photo or video").performClick()
+        label("Close")
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        label("Kapat").performClick()
+        label("Close").performClick()
         repeat(8) {
             rule.mainClock.advanceTimeBy(50)
-            assertTrue(gone("Karakter"), "Ana ekran göründü")
+            assertTrue(gone("Character"), "home was visible")
         }
-        // Koşu ortasında geçiş kısadır.
+        // In the middle of a run the transition is short.
         rule.mainClock.advanceTimeBy(900)
-        assertTrue(gone("Kapat"), "Geçiş uzun sürdü")
+        assertTrue(gone("Close"), "the transition took too long")
         rule.mainClock.autoAdvance = true
-        see("Durdur")
+        see("Pause")
     }
 
     @Test
-    fun `sahne icin secilen hava kosuya yazilmaz`() {
+    fun `weather picked for the scene is not written to the run`() {
         allow()
         runBlocking { testContext.graph.store.change { it.copy(stage = it.stage.copy(weather = dev.kipmusic.core.Weather.Rain)) } }
         startRun()
-        click("Durdur")
-        label("Bitirmek için basılı tut").performTouchInput { click() }
-        click("Koşuyu bitir")
-        see("Koşu kaydedildi")
+        click("Pause")
+        label("Hold to finish").performTouchInput { click() }
+        click("Finish run")
+        see("Run saved")
         assertEquals("", runBlocking { testContext.graph.runs.runs.first() }.single().weather)
     }
 
     @Test
-    fun `acilan ekranin arkasi gorunmez`() {
-        label("Karakter")
+    fun `nothing shows through an opening screen`() {
+        label("Character")
         rule.waitForIdle()
         rule.mainClock.autoAdvance = false
-        rule.onAllNodesWithText("Koşu").onLast().performClick()
+        rule.onAllNodesWithText("Run").onLast().performClick()
         rule.mainClock.advanceTimeBy(240)
         val map = rule.onRoot().captureToImage().toPixelMap()
         val water = Color(0xFF9FD5F5)
@@ -382,12 +382,12 @@ class MainActivityTest {
     }
 
     @Test
-    fun `kaydedilen bolum ekranda soylenir`() {
+    fun `a saved episode is announced on screen`() {
         allow(Manifest.permission.RECORD_AUDIO)
         startRun()
-        label("Podcast kaydet").performClick()
-        click("Bitir ve kaydet")
-        see("Bölüm kaydedildi")
-        rule.shot("BolumNotu")
+        label("Record podcast").performClick()
+        click("Finish and save")
+        see("Episode saved")
+        rule.shot("EpisodeNotice")
     }
 }

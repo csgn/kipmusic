@@ -9,8 +9,8 @@ import dev.kipmusic.graph
 import kotlinx.coroutines.runBlocking
 
 /**
- * Uygulama kapalıyken basılan kulaklık tuşu. Ön plan servisi başlayıp çalmazsa Android uygulamayı
- * çökmüş sayar, bu yüzden çalacak şarkı yoksa servis hiç başlatılmaz.
+ * A headset key pressed while the app is closed. If a foreground service starts and plays nothing, Android treats
+ * the app as crashed, so without a song to play the service is never started.
  */
 @OptIn(UnstableApi::class)
 class KipButtonReceiver : MediaButtonReceiver() {

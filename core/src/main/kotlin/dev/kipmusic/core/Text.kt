@@ -2,7 +2,7 @@ package dev.kipmusic.core
 
 import kotlin.math.pow
 
-/** Süreyi `0:59`, `29:18` veya `1:01:01` olarak yazar. */
+/** Writes a time as `0:59`, `29:18` or `1:01:01`. */
 public fun timeText(seconds: Long): String {
     val s = seconds.coerceAtLeast(0)
     val hours = s / 3600
@@ -11,13 +11,13 @@ public fun timeText(seconds: Long): String {
     return if (hours > 0) "$hours:${minutes.toString().padStart(2, '0')}:$rest" else "$minutes:$rest"
 }
 
-/** İki `0xRRGGBB` renk arasındaki WCAG karşıtlık oranı, 1-21. */
+/** WCAG contrast ratio between two `0xRRGGBB` colours, 1-21. */
 public fun contrast(a: Int, b: Int): Double {
     val (dark, light) = listOf(luminance(a), luminance(b)).sorted()
     return (light + 0.05) / (dark + 0.05)
 }
 
-/** Zeminde daha iyi okunan yazı rengi: siyah veya beyaz. */
+/** The text colour that reads better on the background: black or white. */
 public fun textOn(background: Int): Int =
     if (contrast(background, 0x000000) >= contrast(background, 0xFFFFFF)) 0x000000 else 0xFFFFFF
 

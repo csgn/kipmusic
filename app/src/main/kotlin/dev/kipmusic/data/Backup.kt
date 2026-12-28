@@ -12,17 +12,17 @@ import java.util.zip.ZipOutputStream
 import java.util.zip.Deflater
 
 /**
- * Bütün veri ve medya tek ZIP dosyasında. Geri yükleme önce ayrı bir klasöre açılır, eksiksiz çıkarsa
- * [applyRestore] bir sonraki açılışta, veritabanı açılmadan yerine koyar. Yarım kalan yedek var olan veriye dokunmaz.
+ * All data and media in one ZIP file. A restore is first unpacked into a separate folder. If it is complete,
+ * [applyRestore] puts it in place at the next launch, before the database opens. A broken backup never touches existing data.
  */
 class Backup(private val dataDir: File) {
     private val staging = File(dataDir, "restore")
     private val ready = File(dataDir, "restore.ready")
 
-    /** Yazılan bütün dosyalar. Veritabanı günlüğü önceden boşaltılmış olmalıdır. */
+    /** Every file that is written. The database log must be emptied beforehand. */
     suspend fun write(out: OutputStream) = withContext(Dispatchers.IO) {
         ZipOutputStream(out.buffered()).use { zip ->
-            // Müzik, video ve fotoğraf zaten sıkışıktır.
+            // Music, video and photos are already compressed.
             zip.setLevel(Deflater.BEST_SPEED)
             for (folder in Folders) File(dataDir, folder).walkTopDown().filter { it.isFile && wanted(it) }.forEach { file ->
                 zip.putNextEntry(ZipEntry(file.relativeTo(dataDir).invariantSeparatorsPath))
@@ -34,7 +34,7 @@ class Backup(private val dataDir: File) {
         }
     }
 
-    /** Yedeği açar ve hazırlar. Bozuk veya başka bir dosyaysa [IOException] atar, var olan veri aynı kalır. */
+    /** Unpacks and prepares the backup. Throws [IOException] for a broken or foreign file, existing data stays the same. */
     suspend fun prepareRestore(input: InputStream) = withContext(Dispatchers.IO) {
         ready.delete()
         staging.deleteRecursively()
@@ -46,12 +46,12 @@ class Backup(private val dataDir: File) {
                     if (entry.name == MARK) { complete = true; continue }
                     val target = File(staging, entry.name)
                     val safe = target.canonicalPath.startsWith(staging.canonicalPath + File.separator)
-                    if (!safe || Folders.none { entry.name.startsWith("$it/") }) throw IOException("Tanınmayan yedek")
+                    if (!safe || Folders.none { entry.name.startsWith("$it/") }) throw IOException("Unknown backup")
                     target.parentFile!!.mkdirs()
                     target.outputStream().use { zip.copyTo(it) }
                 }
             }
-            if (!complete || !File(staging, "databases/$DB_NAME").exists()) throw IOException("Yedek eksik")
+            if (!complete || !File(staging, "databases/$DB_NAME").exists()) throw IOException("Backup incomplete")
             ready.createNewFile()
         } catch (e: Exception) {
             staging.deleteRecursively()
@@ -59,18 +59,18 @@ class Backup(private val dataDir: File) {
         }
     }
 
-    /** Hazır yedek varsa yerine koyar. Uygulama açılırken, hiçbir dosya açılmadan çağrılır. */
+    /** Puts a prepared backup in place. Called while the app starts, before any file is opened. */
     fun applyRestore(): Boolean {
         if (!ready.exists()) return false
         for (folder in Folders) {
             val from = File(staging, folder)
             val to = File(dataDir, folder)
-            // Yarıda kesilirse kalan klasörler sonraki açılışta taşınır.
+            // If interrupted, the remaining folders are moved at the next launch.
             if (!from.exists() && !to.exists()) continue
             if (from.exists()) {
                 to.deleteRecursively()
                 to.parentFile!!.mkdirs()
-                if (!from.renameTo(to)) throw IOException("Yedek yerine konamadı: $folder")
+                if (!from.renameTo(to)) throw IOException("Backup not put in place: $folder")
             }
         }
         ready.delete()

@@ -54,7 +54,7 @@ fun AddScreen(
             link = ""
         }
     }
-    // Android arka plandaki uygulamayı durdurabilir, ekleme yarım kalırdı.
+    // Android may stop an app in the background, adding would be left half done.
     val working = items.any { it is ImportItem.Working } || downloads.any { it.status == DownloadState.Queued || it.status == DownloadState.Running }
     val view = LocalView.current
     DisposableEffect(working) {
@@ -66,35 +66,35 @@ fun AddScreen(
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        item { ScreenTitle(stringResource(R.string.muzik_ekle), stringResource(R.string.telefondaki_dosyalar), onBack) }
+        item { ScreenTitle(stringResource(R.string.add_music), stringResource(R.string.link_or_file), onBack) }
         item {
-            val label = stringResource(R.string.youtube_linki)
+            val label = stringResource(R.string.youtube_link)
             Column(Modifier.padding(top = 6.dp), Arrangement.spacedBy(8.dp)) {
                 KipText(label, 18.sp, 700, modifier = Modifier.semantics { heading() })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Field(link, { link = it; wrong = false }, label, Modifier.weight(1f), "https://youtu.be/…", onDone = ::download)
-                    Pill(stringResource(R.string.indir), ::download, Modifier.heightIn(min = 52.dp), Kip.Accent)
+                    Pill(stringResource(R.string.download), ::download, Modifier.heightIn(min = 52.dp), Kip.Accent)
                 }
-                if (wrong) KipText(stringResource(R.string.link_gecersiz), 15.sp, 600, Kip.Error, 2, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                if (wrong) KipText(stringResource(R.string.invalid_link), 15.sp, 600, Kip.Error, 2, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
         item {
             Pill(
-                stringResource(R.string.dosya_sec), onPick,
+                stringResource(R.string.pick_files), onPick,
                 Modifier.padding(top = 6.dp).fillMaxWidth().heightIn(min = 56.dp), Kip.Card2, KipIcons.File,
             )
         }
         if (downloads.isNotEmpty()) item {
-            KipText(stringResource(R.string.indirilenler), 18.sp, 700, modifier = Modifier.padding(top = 12.dp).semantics { heading() })
+            KipText(stringResource(R.string.downloads), 18.sp, 700, modifier = Modifier.padding(top = 12.dp).semantics { heading() })
         }
         items(downloads) { DownloadRow(it, { onRetry(it.id) }) { onRemove(it.id) } }
         if (items.isNotEmpty()) item {
             KipText(
-                stringResource(R.string.eklenenler), 18.sp, 700,
+                stringResource(R.string.added), 18.sp, 700,
                 modifier = Modifier.padding(top = 12.dp).semantics { heading() },
             )
         }
-        if (working) item { KipText(stringResource(R.string.acik_kalmali), 15.sp, color = Kip.Dim, maxLines = 3) }
+        if (working) item { KipText(stringResource(R.string.keep_app_open), 15.sp, color = Kip.Dim, maxLines = 3) }
         items(items) { ItemRow(it) }
     }
 }
@@ -102,14 +102,14 @@ fun AddScreen(
 @Composable
 private fun ItemRow(item: ImportItem) {
     val status = when (item) {
-        is ImportItem.Working -> R.string.ekleniyor
-        is ImportItem.Added -> R.string.hazir
-        is ImportItem.Exists -> R.string.zaten_var
+        is ImportItem.Working -> R.string.adding
+        is ImportItem.Added -> R.string.ready
+        is ImportItem.Exists -> R.string.already_added
         is ImportItem.Failed -> when (item.reason) {
-            Reason.NotAudio -> R.string.ses_degil
-            Reason.Unsupported -> R.string.desteklenmiyor
-            Reason.Unreadable -> R.string.okunamadi
-            Reason.NoSpace -> R.string.yer_yok
+            Reason.NotAudio -> R.string.not_audio
+            Reason.Unsupported -> R.string.unsupported_format
+            Reason.Unreadable -> R.string.unreadable
+            Reason.NoSpace -> R.string.no_space
         }
     }
     Column(Modifier.fillMaxWidth().heightIn(min = 56.dp), Arrangement.Center) {
@@ -122,17 +122,17 @@ private fun ItemRow(item: ImportItem) {
 private fun DownloadRow(item: Download, onRetry: () -> Unit, onRemove: () -> Unit) {
     val failed = item.status == DownloadState.Failed
     val status = when (item.status) {
-        DownloadState.Queued -> stringResource(R.string.bekliyor)
-        DownloadState.Running -> stringResource(R.string.iniyor, item.progress)
-        DownloadState.Done -> stringResource(R.string.hazir)
+        DownloadState.Queued -> stringResource(R.string.waiting)
+        DownloadState.Running -> stringResource(R.string.downloading, item.progress)
+        DownloadState.Done -> stringResource(R.string.ready)
         DownloadState.Failed -> stringResource(
             when (DownloadError.entries.find { it.name == item.error }) {
-                DownloadError.BadLink -> R.string.hata_link
-                DownloadError.Gone -> R.string.hata_kaldirilmis
-                DownloadError.Outdated -> R.string.hata_eski
-                DownloadError.NoSpace -> R.string.yer_yok
-                DownloadError.NotAudio -> R.string.ses_degil
-                DownloadError.Connection, null -> R.string.hata_baglanti
+                DownloadError.BadLink -> R.string.error_link
+                DownloadError.Gone -> R.string.error_removed
+                DownloadError.Outdated -> R.string.error_outdated
+                DownloadError.NoSpace -> R.string.no_space
+                DownloadError.NotAudio -> R.string.not_audio
+                DownloadError.Connection, null -> R.string.error_connection
             },
         )
     }
@@ -143,8 +143,8 @@ private fun DownloadRow(item: Download, onRetry: () -> Unit, onRemove: () -> Uni
                 KipText(name, 17.sp, 600)
                 KipText(status, 14.sp, color = if (failed) Kip.Error else Color.White, maxLines = 3)
             }
-            if (failed) TextKey(stringResource(R.string.tekrar_dene), onRetry)
-            if (item.status != DownloadState.Running) IconKey(KipIcons.Close, stringResource(R.string.listeden_kaldir, name), onRemove, tint = Kip.Dim, iconSize = 20.dp)
+            if (failed) TextKey(stringResource(R.string.try_again), onRetry)
+            if (item.status != DownloadState.Running) IconKey(KipIcons.Close, stringResource(R.string.remove_from_list, name), onRemove, tint = Kip.Dim, iconSize = 20.dp)
         }
         if (item.status == DownloadState.Running) Bar(item.progress / 100f)
     }

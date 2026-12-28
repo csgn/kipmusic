@@ -14,13 +14,13 @@ class DownloadFailed(val reason: DownloadError, cause: Throwable? = null) : Exce
 
 class Fetched(val file: File, val title: String, val artist: String, val cover: File?)
 
-/** İndirici bozulunca yalnız bu arayüzün karşılığı değişir. */
+/** When the downloader breaks, only the implementation of this interface changes. */
 fun interface AudioDownloader {
-    /** [onProgress] yüzde ve bulunduysa video adını verir. Olmazsa [DownloadFailed] atar. */
+    /** [onProgress] gives the percentage and the video title once known. Throws [DownloadFailed] on failure. */
     suspend fun download(url: String, dir: File, onProgress: (Int, String?) -> Unit): Fetched
 }
 
-/** Linkler sırayla iner. Uygulama kapanırsa yarım kalan sonraki açılışta yeniden iner. */
+/** Links download one after another. One cut short by closing the app starts again at the next launch. */
 class DownloadQueue(
     private val dao: DownloadDao,
     private val downloader: AudioDownloader,
@@ -55,7 +55,7 @@ class DownloadQueue(
     private suspend fun one(start: Download) {
         var item = start.copy(status = DownloadState.Running)
         dao.update(item)
-        val dir = File(temp, "indirme-${item.id}")
+        val dir = File(temp, "download-${item.id}")
         try {
             dir.deleteRecursively()
             dir.mkdirs()

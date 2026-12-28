@@ -18,7 +18,7 @@ import dev.kipmusic.R
 import dev.kipmusic.core.KeyTheme
 import dev.kipmusic.ui.scene.accentOn
 
-/** `design/degerler.json` içindeki arayüz renkleri. Eşitliği ThemeTest denetler. */
+/** Interface colours from the design's value file. ThemeTest checks that they match. */
 object Kip {
     val Bg = Color(0xFF000000)
     val Card = Color(0xFF121317)
@@ -29,12 +29,12 @@ object Kip {
     private val DefaultAccent = Color(0xFF6E97FF)
     private var chosen by mutableStateOf(KeyTheme())
 
-    /** Seçilen temanın vurgu rengi, siyah üstünde okunur olanı. */
+    /** Accent colour of the chosen theme, in a form readable on black. */
     val Accent: Color get() = if (chosen.accent == KeyTheme().accent) DefaultAccent else Color(accentOn(chosen.accent))
     val Main: Color get() = Color(0xFF000000.toInt() or chosen.main)
     val Side: Color get() = Color(0xFF000000.toInt() or chosen.side)
 
-    /** Koşu ekranındaki büyük ve küçük tuşların köşesi. */
+    /** Corners of the large and small keys on the run screen. */
     val BigCorner: Dp get() = listOf(44.dp, 22.dp, 4.dp)[chosen.corner]
     val SmallCorner: Dp get() = listOf(26.dp, 14.dp, 3.dp)[chosen.corner]
 
@@ -47,10 +47,10 @@ object Kip {
     val Warm = Color(0xFFFF7A59)
     val Yellow = Color(0xFFF2C14E)
 
-    /** Kapalı duran karıştır ve tekrar simgesi. */
+    /** The shuffle and repeat icons when off. */
     val Off = Color(0xFF8E929B)
 
-    /** Hata yazısı, siyah üstünde okunur kırmızı. */
+    /** Error text, a red readable on black. */
     val Error = Color(0xFFFFB3A8)
 }
 

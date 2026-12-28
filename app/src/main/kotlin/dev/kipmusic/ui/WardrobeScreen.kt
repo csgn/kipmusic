@@ -84,7 +84,7 @@ enum class WardrobeMode { Body, Clothes, Extras, Scene, Theme, Speed }
 
 private class Option(val icon: String, val name: String, val on: Boolean, val choose: () -> Unit)
 
-/** [names] ve [colors] aynı sıradadır. */
+/** [names] and [colors] are in the same order. */
 private class Paint(val colors: List<Int>, val names: List<String>, val now: Int, val choose: (Int) -> Unit)
 
 private class Tool(val name: String, val icon: String, val options: List<Option>, val paint: Paint? = null, val dim: Boolean = false)
@@ -111,14 +111,14 @@ private val Dyes = mapOf(
     Pick.Head to Dye.Head, Pick.Phone to Dye.Phone, Pick.Glass to Dye.Glass, Pick.Bag to Dye.Bag, Pick.Jewel to Dye.Jewel,
 )
 
-/** Takılmayan parçanın değeri. Rengi seçilmez, aracı soluk durur. */
+/** Value of a part that is not worn. It has no colour to choose and its tool is faded. */
 private fun Look.empty(pick: Pick) = when (pick) {
     Pick.Hair, Pick.Beard, Pick.Sock, Pick.Glove, Pick.Head, Pick.Glass, Pick.Bag, Pick.Jewel -> this[pick] == 0
     Pick.Phone -> this[pick] == 2
     else -> false
 }
 
-/** Kamera gibi çalışan düzenleme ekranı. Seçimler sahnede hemen görünür, yalnız deklanşörle saklanır. */
+/** Editing screen that works like a camera. Choices show in the scene at once, only the shutter saves them. */
 @Composable
 fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit, onCancel: () -> Unit) {
     val scene = LocalScene.current
@@ -132,7 +132,7 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
     fun save() {
         if (flash.isRunning) return
         if (!animated) return onSave()
-        // Kamera gibi parlar, sonra kaydeder.
+        // Flashes like a camera, then saves.
         scope.launch {
             flash.snapTo(1f)
             flash.animateTo(0f, tween(420))
@@ -149,9 +149,9 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
             },
         ) {
             View(mode, scene)
-            if (mode == WardrobeMode.Speed) Note(stringResource(R.string.hiz_not), Modifier.padding(12.dp), Kip.Card2)
+            if (mode == WardrobeMode.Speed) Note(stringResource(R.string.speed_note), Modifier.padding(12.dp), Kip.Card2)
             else ToolRow(tools, tool, scene) { tool = it }
-            if (mode == WardrobeMode.Scene && skyUnknown && scene.stage.weather == null) Note(stringResource(R.string.hava_alinamadi), Modifier.padding(start = 12.dp, end = 12.dp, top = 72.dp), Kip.Accent)
+            if (mode == WardrobeMode.Scene && skyUnknown && scene.stage.weather == null) Note(stringResource(R.string.no_weather), Modifier.padding(start = 12.dp, end = 12.dp, top = 72.dp), Kip.Accent)
             if (mode == WardrobeMode.Theme) SampleKeys(Modifier.align(Alignment.BottomCenter))
             Box(Modifier.fillMaxSize().drawBehind { if (flash.value > 0f) drawRect(Color.White, alpha = flash.value) })
         }
@@ -160,16 +160,16 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
                 KipText(now.title(), 16.sp, 600, modifier = Modifier.padding(top = 9.dp))
                 if (now.options.isNotEmpty()) Options(now, scene)
                 if (now.paint != null && !now.dim) Colors(now.paint)
-                if (mode == WardrobeMode.Scene && tool > 0) KipText(stringResource(R.string.oto_aciklama), 13.sp, color = Kip.Dim, maxLines = 2, align = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp))
+                if (mode == WardrobeMode.Scene && tool > 0) KipText(stringResource(R.string.automatic_note), 13.sp, color = Kip.Dim, maxLines = 2, align = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp))
             }
         }
         ModeRow(mode) { mode = it }
         Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 22.dp, bottom = 16.dp, top = 2.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Box(Modifier.width(110.dp)) { TextKey(stringResource(R.string.vazgec), onCancel, color = Color.White) }
-            Shutter(stringResource(R.string.kamerayla_kaydet), Color.White, onClick = ::save)
+            Box(Modifier.width(110.dp)) { TextKey(stringResource(R.string.cancel), onCancel, color = Color.White) }
+            Shutter(stringResource(R.string.save_look), Color.White, onClick = ::save)
             Box(Modifier.width(102.dp), Alignment.CenterEnd) {
                 if (mode < WardrobeMode.Theme) IconKey(
-                    KipIcons.Flip, stringResource(R.string.kamerayi_cevir), { mode = if (mode == WardrobeMode.Scene) WardrobeMode.Body else WardrobeMode.Scene }, Modifier.size(52.dp), background = Kip.Card2,
+                    KipIcons.Flip, stringResource(R.string.flip_camera), { mode = if (mode == WardrobeMode.Scene) WardrobeMode.Body else WardrobeMode.Scene }, Modifier.size(52.dp), background = Kip.Card2,
                 )
             }
         }
@@ -178,14 +178,14 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
 
 @Composable
 private fun Tool.title(): String = if (options.isNotEmpty() || paint == null) name
-else "$name: ${paint.colors.indexOf(paint.now).let { if (it < 0) stringResource(R.string.baska_renk).lowercase(LocalFmt.current.locale) else paint.names[it] }}"
+else "$name: ${paint.colors.indexOf(paint.now).let { if (it < 0) stringResource(R.string.other_color).lowercase(LocalFmt.current.locale) else paint.names[it] }}"
 
 @Composable
 private fun Note(text: String, modifier: Modifier, color: Color) = Box(
     modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color).padding(horizontal = 16.dp, vertical = 11.dp),
 ) { KipText(text, 15.sp, 600, readableOn(color), 3, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
 
-/** Kamera yön değiştirince görüntü yana döner. */
+/** The picture turns sideways when the camera flips. */
 @Composable
 private fun View(mode: WardrobeMode, scene: SceneState) {
     val side = when (mode) { WardrobeMode.Theme, WardrobeMode.Speed -> 2; WardrobeMode.Scene -> 1; else -> 0 }
@@ -200,12 +200,12 @@ private fun View(mode: WardrobeMode, scene: SceneState) {
     }
     BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { scaleX = turn.value.coerceAtLeast(.02f) }) {
         val fill = Modifier.fillMaxSize()
-        // Yükseklik, çizimin 342 birimlik genişliğine göre.
+        // Height for the drawing's width of 342 units.
         val tall = maxHeight / maxWidth * 342f
         when (shown) {
             0 -> SelfieView(scene, 1.45f, -101f, -5f + (tall - 408f) * .5f, 342f, fill)
             1 -> BackView(scene, tall / 2 - 66f, fill)
-            // Koşan, tuşların hemen üstünde durur.
+            // The runner stands right above the keys.
             else -> SideView(scene, tall * 390f / 342f - 401f, fill)
         }
         if (shown < 2) Box(
@@ -261,29 +261,29 @@ private fun Colors(paint: Paint) {
         paint.colors.forEachIndexed { i, color -> Swatch(rgb(color), paint.names[i], color == paint.now) { paint.choose(color) } }
         val own = paint.now !in paint.colors
         Box(
-            Modifier.size(44.dp).key(stringResource(R.string.baska_renk)) { mixing = true }.then(if (own) Modifier.border(3.dp, Color.White, CircleShape) else Modifier),
+            Modifier.size(44.dp).key(stringResource(R.string.other_color)) { mixing = true }.then(if (own) Modifier.border(3.dp, Color.White, CircleShape) else Modifier),
             Alignment.Center,
         ) { Box(Modifier.size(34.dp).clip(CircleShape).background(if (own) rgb(paint.now) else Color(0xFF4A4F5B)), Alignment.Center) { Glyph(KipIcons.Plus, 18.dp, if (own) readableOn(rgb(paint.now)) else Color.White) } }
     }
     if (mixing) androidx.compose.ui.window.Dialog({ mixing = false }) { Mixer(paint.now, paint.choose) { mixing = false } }
 }
 
-/** Kendi rengini karıştırma. */
+/** Mixing one's own colour. */
 @Composable
 private fun Mixer(first: Int, onColor: (Int) -> Unit, onClose: () -> Unit) {
     var hsv by remember { mutableStateOf(FloatArray(3).also { android.graphics.Color.colorToHSV(0xFF000000.toInt() or first, it) }) }
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Kip.Card2).padding(18.dp), Arrangement.spacedBy(10.dp)) {
         Box(Modifier.fillMaxWidth().height(64.dp).clip(RoundedCornerShape(20.dp)).background(Color(android.graphics.Color.HSVToColor(hsv))))
-        listOf(R.string.hue to 360f, R.string.doygunluk to 1f, R.string.parlaklik to 1f).forEachIndexed { i, (name, most) ->
+        listOf(R.string.hue to 360f, R.string.saturation to 1f, R.string.brightness to 1f).forEachIndexed { i, (name, most) ->
             fun set(part: Float) {
                 hsv = hsv.copyOf().also { it[i] = part * most * if (i == 0) .999f else 1f }
                 onColor(android.graphics.Color.HSVToColor(hsv) and 0xFFFFFF)
             }
             val part = hsv[i] / most
             KipText(stringResource(name), 15.sp, 600)
-            Slider(part, stringResource(name), stringResource(R.string.yuzde, (part * 100).roundToInt()), { if (it != null) set(it) }, ::set)
+            Slider(part, stringResource(name), stringResource(R.string.percent, (part * 100).roundToInt()), { if (it != null) set(it) }, ::set)
         }
-        BigPill(stringResource(R.string.tamam), onClose)
+        BigPill(stringResource(R.string.done), onClose)
     }
 }
 
@@ -291,7 +291,7 @@ private fun Mixer(first: Int, onColor: (Int) -> Unit, onClose: () -> Unit) {
 private fun ModeRow(mode: WardrobeMode, onMode: (WardrobeMode) -> Unit) {
     val cell = 82.dp
     val x by animateDpAsState(cell * -mode.ordinal, tween(if (LocalAnimated.current) 220 else 0), label = "")
-    val names = LocalResources.current.getStringArray(R.array.modlar)
+    val names = LocalResources.current.getStringArray(R.array.modes)
     BoxWithConstraints(Modifier.fillMaxWidth().height(44.dp).clipToBounds()) {
         Row(Modifier.requiredWidth(cell * 6).offset(x = (maxWidth - cell) / 2 + x + (cell * 6 - maxWidth) / 2)) {
             WardrobeMode.entries.forEach { value ->
@@ -304,7 +304,7 @@ private fun ModeRow(mode: WardrobeMode, onMode: (WardrobeMode) -> Unit) {
     }
 }
 
-/** Temanın koşu tuşlarında nasıl duracağı. */
+/** How the theme will look on the run keys. */
 @Composable
 private fun SampleKeys(modifier: Modifier) = Row(modifier.padding(horizontal = 14.dp, vertical = 10.dp).clearAndSetSemantics {}, Arrangement.spacedBy(8.dp)) {
     val shape = RoundedCornerShape(Kip.BigCorner)
@@ -314,7 +314,7 @@ private fun SampleKeys(modifier: Modifier) = Row(modifier.padding(horizontal = 1
     side(KipIcons.Previous, Modifier.weight(1f))
     Row(Modifier.weight(1.7f).height(62.dp).clip(shape).background(Kip.Main).padding(horizontal = 6.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
         Glyph(KipIcons.Pause, 28.dp, readableOn(Kip.Main))
-        KipText(stringResource(R.string.duraklat), 18.sp, 700, readableOn(Kip.Main), modifier = Modifier.weight(1f, false))
+        KipText(stringResource(R.string.pause), 18.sp, 700, readableOn(Kip.Main), modifier = Modifier.weight(1f, false))
     }
     side(KipIcons.Next, Modifier.weight(1f))
 }
@@ -322,23 +322,23 @@ private fun SampleKeys(modifier: Modifier) = Row(modifier.padding(horizontal = 1
 @Composable
 private fun SpeedPanel(scene: SceneState) {
     val fmt = LocalFmt.current
-    val names = LocalResources.current.getStringArray(R.array.adimlar)
+    val names = LocalResources.current.getStringArray(R.array.gaits)
     val gait = gaitOf(scene.speed).ordinal
     KipText(names[gait], 16.sp, 600, modifier = Modifier.padding(top = 9.dp))
-    Options(Tool("hiz", "", listOf(0.0, 4.8, 10.6, 16.5).mapIndexed { i, kmh -> Option("i-gait-$i", names[i], i == gait) { scene.speed = kmh } }), scene)
+    Options(Tool("speed", "", listOf(0.0, 4.8, 10.6, 16.5).mapIndexed { i, kmh -> Option("i-gait-$i", names[i], i == gait) { scene.speed = kmh } }), scene)
     val shown = String.format(Locale.ROOT, "%.1f", scene.speed).toDouble()
     val text = "${fmt.units.copy(speed = true).rateOf(shown)} ${fmt.units.copy(speed = true).rateName}"
-    Box(Modifier.padding(horizontal = 20.dp)) { Slider((scene.speed / 18).toFloat(), stringResource(R.string.hiz), text, { if (it != null) scene.speed = it * 18.0 }) { scene.speed = it * 18.0 } }
+    Box(Modifier.padding(horizontal = 20.dp)) { Slider((scene.speed / 18).toFloat(), stringResource(R.string.speed), text, { if (it != null) scene.speed = it * 18.0 }) { scene.speed = it * 18.0 } }
 }
 
 @Composable
 private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
     val res = LocalResources.current
-    val cloth = res.getStringArray(R.array.renkler).toList()
+    val cloth = res.getStringArray(R.array.colors).toList()
     val look = scene.look
     val stage = scene.stage
     val theme = scene.theme
-    val titles = res.getStringArray(R.array.araclar)
+    val titles = res.getStringArray(R.array.tools)
 
     fun pick(pick: Pick): Tool? {
         if (!look.allows(pick)) return null
@@ -352,36 +352,36 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
         }
         val dye = Dyes[pick]
         val (colors, names) = when (pick) {
-            Pick.Hair -> HairColors to res.getStringArray(R.array.renk_sac).toList()
-            Pick.Jewel -> Metal to res.getStringArray(R.array.renk_metal).toList()
+            Pick.Hair -> HairColors to res.getStringArray(R.array.hair_colors).toList()
+            Pick.Jewel -> Metal to res.getStringArray(R.array.metal_colors).toList()
             else -> Cloth to cloth
         }
         val icon = if (pick == Pick.Jewel) (0..3).firstOrNull { look[pick] and (1 shl it) != 0 }?.let { it + 1 } ?: 1 else look[pick]
         val empty = look.empty(pick)
-        // Boş parçanın aracında ilk gerçek seçenek soluk görünür.
+        // The tool of an empty part shows its first real option, faded.
         val face = if (empty && pick != Pick.Jewel) pick.options.first { it != look[pick] } else icon
         return Tool(titles[pick.ordinal], "i-$key-$face", options, dye?.let { d -> Paint(colors, names, look[d]) { scene.look = scene.look.with(d, it) } }, empty)
     }
 
-    val places = res.getStringArray(R.array.yer_hava_gun)
+    val places = res.getStringArray(R.array.place_weather_time)
     return when (mode) {
         WardrobeMode.Body -> listOfNotNull(
             pick(Pick.Sex),
-            Tool(res.getStringArray(R.array.ten)[0], "i-skin-0", emptyList(), Paint(Skin, res.getStringArray(R.array.renk_ten).toList(), look[Dye.Skin]) { scene.look = scene.look.with(Dye.Skin, it) }),
+            Tool(res.getStringArray(R.array.skin)[0], "i-skin-0", emptyList(), Paint(Skin, res.getStringArray(R.array.skin_colors).toList(), look[Dye.Skin]) { scene.look = scene.look.with(Dye.Skin, it) }),
             pick(Pick.Build), pick(Pick.Hair), pick(Pick.Beard),
         )
         WardrobeMode.Clothes -> listOf(Pick.Top, Pick.Pattern, Pick.Bottom, Pick.Shoe, Pick.Sock, Pick.Glove).mapNotNull(::pick)
         WardrobeMode.Extras -> listOf(Pick.Head, Pick.Phone, Pick.Wire, Pick.Glass, Pick.Bag, Pick.Jewel).mapNotNull(::pick)
         WardrobeMode.Scene -> {
             val skies = listOf<Weather?>(null) + Weather.entries
-            val skyNames = listOf(stringResource(R.string.otomatik)) + res.getStringArray(R.array.havalar)
+            val skyNames = listOf(stringResource(R.string.automatic)) + res.getStringArray(R.array.weathers)
             val parts = listOf<DayPart?>(null) + DayPart.entries
             listOf(
-                Tool(places[0], "i-place-${stage.place.ordinal}", res.getStringArray(R.array.yerler).mapIndexed { i, name ->
+                Tool(places[0], "i-place-${stage.place.ordinal}", res.getStringArray(R.array.places).mapIndexed { i, name ->
                     Option("i-place-$i", name, stage.place.ordinal == i) { scene.stage = scene.stage.copy(place = Place.entries[i]) }
                 }),
                 Tool(places[1], "i-wx-${key(stage.weather)}", skies.mapIndexed { i, it -> Option("i-wx-${key(it)}", skyNames[i], stage.weather == it) { scene.stage = scene.stage.copy(weather = it) } }),
-                Tool(places[2], "i-time-${key(stage.part)}", res.getStringArray(R.array.gunler).mapIndexed { i, name ->
+                Tool(places[2], "i-time-${key(stage.part)}", res.getStringArray(R.array.day_parts).mapIndexed { i, name ->
                     Option("i-time-${key(parts[i])}", name, stage.part == parts[i]) { scene.stage = scene.stage.copy(part = parts[i]) }
                 }),
             )
@@ -389,10 +389,10 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
         WardrobeMode.Theme -> {
             fun paint(now: Int, set: (KeyTheme, Int) -> KeyTheme) = Paint(KeyColors, KeyNames.map(cloth::get), now) { scene.theme = set(scene.theme, it) }
             listOf(
-                Tool(stringResource(R.string.ana_tus), "i-main-0", emptyList(), paint(theme.main) { t, c -> t.copy(main = c) }),
-                Tool(stringResource(R.string.yan_tus), "i-side-0", emptyList(), paint(theme.side) { t, c -> t.copy(side = c) }),
-                Tool(stringResource(R.string.vurgu), "i-acc-0", emptyList(), paint(theme.accent) { t, c -> t.copy(accent = c) }),
-                Tool(stringResource(R.string.kose), "i-r-${theme.corner}", res.getStringArray(R.array.koseler).mapIndexed { i, name ->
+                Tool(stringResource(R.string.main_key), "i-main-0", emptyList(), paint(theme.main) { t, c -> t.copy(main = c) }),
+                Tool(stringResource(R.string.side_keys), "i-side-0", emptyList(), paint(theme.side) { t, c -> t.copy(side = c) }),
+                Tool(stringResource(R.string.accent), "i-acc-0", emptyList(), paint(theme.accent) { t, c -> t.copy(accent = c) }),
+                Tool(stringResource(R.string.corners), "i-r-${theme.corner}", res.getStringArray(R.array.corner_names).mapIndexed { i, name ->
                     Option("i-r-$i", name, theme.corner == i) { scene.theme = scene.theme.copy(corner = i) }
                 }),
             )
@@ -403,7 +403,7 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
 
 private fun key(value: Enum<*>?) = value?.name?.lowercase() ?: "auto"
 
-/** Seçimlerin sahneye geri konması. */
+/** Puts the choices back into the scene. */
 fun SceneState.restore(look: Look, theme: KeyTheme, stage: Stage) {
     this.look = look
     this.theme = theme

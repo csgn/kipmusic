@@ -41,21 +41,21 @@ fun HeadsetScreen(map: HeadsetMap, onChange: (HeadsetMap) -> Unit, onBack: () ->
             .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 14.dp),
         Arrangement.spacedBy(18.dp),
     ) {
-        ScreenTitle(stringResource(R.string.kulaklik_tuslari), stringResource(R.string.kulaklik_aciklama), onBack)
+        ScreenTitle(stringResource(R.string.headset_keys), stringResource(R.string.headset_intro), onBack)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
-            Section(R.string.tek_basis, R.string.degistirilemez, Modifier.weight(1f))
+            Section(R.string.single_press, R.string.cannot_change, Modifier.weight(1f))
             KipText(
                 stringResource(nameOf(HeadsetAction.PlayPause)), 17.sp, 700, maxLines = 3,
                 modifier = Modifier.weight(1.4f), align = TextAlign.End,
             )
         }
-        Options(R.string.cift_basis, R.string.cift_aciklama, HeadsetMap.DoubleOptions, map.double) { onChange(map.copy(double = it)) }
-        Options(R.string.uclu_basis, R.string.uclu_aciklama, HeadsetMap.TripleOptions, map.triple) { onChange(map.copy(triple = it)) }
-        KipText(stringResource(R.string.uclu_uyari), 15.sp, maxLines = 4)
+        Options(R.string.double_press, R.string.double_press_sub, HeadsetMap.DoubleOptions, map.double) { onChange(map.copy(double = it)) }
+        Options(R.string.triple_press, R.string.triple_press_sub, HeadsetMap.TripleOptions, map.triple) { onChange(map.copy(triple = it)) }
+        KipText(stringResource(R.string.triple_press_note), 15.sp, maxLines = 4)
         Box(
             Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { onChange(HeadsetMap()) },
             Alignment.CenterStart,
-        ) { KipText(stringResource(R.string.varsayilana_don), 17.sp, 700, Kip.Accent) }
+        ) { KipText(stringResource(R.string.back_to_default), 17.sp, 700, Kip.Accent) }
     }
 }
 
@@ -84,12 +84,12 @@ private fun Options(
 
 @StringRes
 private fun nameOf(action: HeadsetAction): Int = when (action) {
-    HeadsetAction.PlayPause -> R.string.oynat_duraklat
-    HeadsetAction.Next -> R.string.sonraki_sarki
-    HeadsetAction.Previous -> R.string.onceki_sarki
-    HeadsetAction.Forward15 -> R.string.ileri_15
-    HeadsetAction.Back15 -> R.string.geri_15
-    HeadsetAction.NextList -> R.string.sonraki_liste
-    HeadsetAction.PreviousList -> R.string.onceki_liste
-    HeadsetAction.Favorite -> R.string.favorile
+    HeadsetAction.PlayPause -> R.string.play_or_pause
+    HeadsetAction.Next -> R.string.next_song
+    HeadsetAction.Previous -> R.string.previous_song
+    HeadsetAction.Forward15 -> R.string.forward_15
+    HeadsetAction.Back15 -> R.string.back_15
+    HeadsetAction.NextList -> R.string.next_list
+    HeadsetAction.PreviousList -> R.string.previous_list
+    HeadsetAction.Favorite -> R.string.add_favorite
 }

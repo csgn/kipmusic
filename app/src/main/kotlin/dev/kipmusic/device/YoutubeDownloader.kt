@@ -13,7 +13,7 @@ import kotlinx.coroutines.runInterruptible
 import org.json.JSONObject
 import java.io.File
 
-/** yt-dlp ile yalnız sesi indirir. Neden belli olmayan hatada önce indiriciyi günceller, sonra bir kez daha dener. */
+/** Downloads only the sound with yt-dlp. On an unclear error it updates the downloader first, then tries once more. */
 class YoutubeDownloader(private val context: Context) : AudioDownloader {
     private var ready = false
 
@@ -32,7 +32,7 @@ class YoutubeDownloader(private val context: Context) : AudioDownloader {
         } catch (e: DownloadFailed) {
             throw e
         } catch (e: InterruptedException) {
-            throw CancellationException("İndirme durduruldu", e)
+            throw CancellationException("Download stopped", e)
         } catch (e: Exception) {
             throw DownloadFailed(reasonOf(e.message.orEmpty()), e)
         }
@@ -41,14 +41,14 @@ class YoutubeDownloader(private val context: Context) : AudioDownloader {
     private fun fetch(url: String, dir: File, onProgress: (Int, String?) -> Unit): Fetched {
         val request = YoutubeDLRequest(url)
             .addOption("-f", "bestaudio[ext=m4a]/bestaudio")
-            .addOption("-o", File(dir, "ses.%(ext)s").path)
+            .addOption("-o", File(dir, "sound.%(ext)s").path)
             .addOption("--no-playlist")
             .addOption("--no-mtime")
             .addOption("--write-info-json")
             .addOption("--write-thumbnail")
             .addOption("--fixup", "never")
             .addOption("--socket-timeout", "20")
-        val info = File(dir, "ses.info.json")
+        val info = File(dir, "sound.info.json")
         var title: String? = null
         try {
             YoutubeDL.getInstance().execute(request, null) { percent, _, _ ->
@@ -61,7 +61,7 @@ class YoutubeDownloader(private val context: Context) : AudioDownloader {
             throw DownloadFailed(reasonOf(e.message.orEmpty()), e)
         }
         val json = runCatching { JSONObject(info.readText()) }.getOrElse { JSONObject() }
-        val files = dir.listFiles().orEmpty().filter { it.name.startsWith("ses.") && it != info }
+        val files = dir.listFiles().orEmpty().filter { it.name.startsWith("sound.") && it != info }
         val pictures = setOf("jpg", "jpeg", "png", "webp")
         val sound = files.filter { it.extension !in pictures }.maxByOrNull { it.length() } ?: throw DownloadFailed(DownloadError.NotAudio)
         return Fetched(
@@ -75,7 +75,7 @@ class YoutubeDownloader(private val context: Context) : AudioDownloader {
     private fun JSONObject.text(key: String) = if (isNull(key)) null else optString(key).trim().takeIf { it.isNotEmpty() }
 }
 
-/** yt-dlp'nin hata yazısından kullanıcıya söylenecek neden. */
+/** The reason told to the user, taken from yt-dlp's error text. */
 fun reasonOf(message: String): DownloadError {
     fun has(vararg words: String) = words.any { it in message.lowercase() }
     return when {

@@ -27,23 +27,23 @@ class HeadsetScreenTest : ScreenTestBase() {
     }
 
     @Test
-    fun `gorev secilir ve varsayilana doner`() {
+    fun `an action is chosen and reset to default`() {
         show()
-        rule.shot("Kulaklik")
-        rule.onNodeWithText("Sonraki şarkı").assertIsSelected()
-        click("15 sn ileri")
+        rule.shot("Headset")
+        rule.onNodeWithText("Next song").assertIsSelected()
+        click("15 s forward")
         assertEquals(HeadsetMap(double = Forward15), map)
-        rule.onNodeWithText("15 sn ileri").assertIsSelected()
-        click("15 sn geri")
+        rule.onNodeWithText("15 s forward").assertIsSelected()
+        click("15 s back")
         assertEquals(HeadsetMap(Forward15, Back15), map)
-        click("Varsayılana dön")
+        click("Back to default")
         assertEquals(HeadsetMap(), map)
     }
 
     @Test
-    fun `yazi buyutulunce tasma yok`() {
+    fun `nothing overflows with larger text`() {
         show(fontScale = 2f)
-        rule.shot("KulaklikBuyuk")
-        rule.onNodeWithText("Varsayılana dön").performScrollTo().assertIsDisplayed()
+        rule.shot("HeadsetLarge")
+        rule.onNodeWithText("Back to default").performScrollTo().assertIsDisplayed()
     }
 }

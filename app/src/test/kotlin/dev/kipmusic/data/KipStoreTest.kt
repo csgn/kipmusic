@@ -47,13 +47,13 @@ class KipStoreTest {
     }
 
     @Test
-    fun `ayar yeniden acilinca durur`() = runTest {
+    fun `settings survive a restart`() = runTest {
         session { it.setHeadset(HeadsetMap(double = HeadsetAction.Forward15)) }
         session { assertEquals(HeadsetMap(double = HeadsetAction.Forward15), it.headset.first()) }
     }
 
     @Test
-    fun `sira yeniden acilinca durur`() = runTest {
+    fun `the queue survives a restart`() = runTest {
         val saved = PlaybackSnapshot(ListRef.Favorites, listOf(3, 5), 1, 84_000, listOf(1, 0), Repeat.One)
         session { it.setSnapshot(saved) }
         session { assertEquals(saved, it.snapshot.first()) }
@@ -62,17 +62,17 @@ class KipStoreTest {
     }
 
     @Test
-    fun `bozuk ayar varsayilana doner`() = runTest {
+    fun `a broken setting falls back to the default`() = runTest {
         val scope = CoroutineScope(coroutineContext + Job())
         val raw = PreferenceDataStoreFactory.create(scope = scope) { File(testContext.filesDir, "raw.preferences_pb") }
-        raw.edit { it[stringPreferencesKey("headsetDouble")] = "yok_boyle"; it[stringPreferencesKey("snapshot")] = "x" }
+        raw.edit { it[stringPreferencesKey("headsetDouble")] = "no_such"; it[stringPreferencesKey("snapshot")] = "x" }
         assertEquals(HeadsetMap(), KipStore(raw).headset.first())
         assertNull(KipStore(raw).snapshot.first())
         scope.coroutineContext.job.cancelAndJoin()
     }
 
     @Test
-    fun `secimler yeniden acilinca durur`() = runTest {
+    fun `choices survive a restart`() = runTest {
         val chosen = Settings(
             mile = true, language = "de", h12 = true, city = City.Tokyo, dst = Dst.On, animation = false, weightKg = 82.5, weekMeters = 30_000.0,
             reminder = WaterReminder(true, 3, 8, 20, false), look = Look().with(Pick.Hair, 4), theme = KeyTheme.Ready[2],
@@ -83,10 +83,10 @@ class KipStoreTest {
     }
 
     @Test
-    fun `bozuk secim yalniz kendi varsayilanina doner`() {
+    fun `a broken choice falls back to its own default only`() {
         val read = Settings.decode("""{"h12":true,"city":"Mars","waterGoal":-5,"remindFrom":20,"remindTo":9,"goalType":"Free","look":"x=9"}""")
         assertEquals(Settings(h12 = true, reminder = WaterReminder(startHour = 20), goal = Goal(GoalType.Free, null)), read)
-        assertEquals(Settings(), Settings.decode("bozuk"))
+        assertEquals(Settings(), Settings.decode("broken"))
         assertEquals(Settings(), Settings.decode(null))
     }
 }

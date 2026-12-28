@@ -37,7 +37,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** Yan kameradaki koşu ve tuşları. */
+/** The run in the side camera and its keys. */
 @Composable
 fun RunLayer(
     graph: Graph, settings: Settings, run: RunNow, mode: RunMode, weather: String, tools: Tools, jobs: RunJobs, stack: BackStack, onMode: (RunMode) -> Unit,
@@ -47,11 +47,11 @@ fun RunLayer(
     val music by graph.songs.music.collectAsStateWithLifecycle(null)
     val player by graph.player.ui.collectAsStateWithLifecycle()
     val voice by graph.podcast.now.collectAsStateWithLifecycle()
-    val title = stringResource(R.string.bolum_adi, fmt.day(fmt.today))
-    val show = stringResource(R.string.ilk_podcast)
+    val title = stringResource(R.string.episode_title, fmt.day(fmt.today))
+    val show = stringResource(R.string.first_podcast)
     val fix = when {
         !tools.locationOn -> R.string.no_distance_short
-        run.lostSec > LOST_SEC && !run.paused -> R.string.konum_yok
+        run.lostSec > LOST_SEC && !run.paused -> R.string.waiting_location
         else -> null
     }
     RunScreen(
@@ -68,10 +68,10 @@ fun RunLayer(
     )
 }
 
-/** Bu kadar süre konum gelmezse söylenir. */
+/** Said when no location arrives for this long. */
 private const val LOST_SEC = 15
 
-/** Telefonda açık olan ekran. */
+/** The screen open on the phone. */
 @Composable
 fun Page(
     route: Route, graph: Graph, settings: Settings, tools: Tools, stack: BackStack, run: RunNow?, sky: Sky?, weather: String, shared: String,
@@ -108,7 +108,7 @@ fun Page(
             )
         }
         Screen.Setup -> {
-            // Koşu sürerken yenisi başlatılmaz.
+            // No new run is started while one is in progress.
             if (run != null && stack.current == route) LaunchedEffect(Unit) { stack.openOnly(Screen.Run) }
             music?.let { all ->
                 SetupScreen(
@@ -122,7 +122,7 @@ fun Page(
                         add(Manifest.permission.ACCESS_COARSE_LOCATION)
                         if (android.os.Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
                     }
-                    // İzin verilmese de koşulur, yalnız mesafe ölçülmez.
+                    // The run starts even without the permission, only the distance is not measured.
                     tools.request(*wanted.toTypedArray()) { onStart(Starting(list)) }
                 }
             }
@@ -135,8 +135,8 @@ fun Page(
             val undoable by graph.songs.undoable.collectAsStateWithLifecycle()
             LibraryScreen(music, undoable, player, graph.player, libraryActions(graph, stack))
         }
-        Screen.Album, Screen.Kip -> {
-            val ref = if (route.screen == Screen.Album) ListRef.Album(route.id) else ListRef.Kip(route.id)
+        Screen.Album, Screen.Mood -> {
+            val ref = if (route.screen == Screen.Album) ListRef.Album(route.id) else ListRef.Mood(route.id)
             Found(music?.takeIf { it.nameOf(ref) != null }, music != null, back) { ListScreen(ref, it, player, graph.player, libraryActions(graph, stack), back) }
         }
         Screen.Player -> PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { open(Screen.Library) }, { open(Screen.Headset) }, music?.songs.isNullOrEmpty()) { open(Screen.Add) }
@@ -189,7 +189,7 @@ fun Page(
         Screen.Language -> LanguageScreen(change, back)
         Screen.Goals -> GoalsScreen(change, back)
         Screen.Backup -> {
-            // Bitmiş işin sonucu sayfaya yeniden girince görünmez.
+            // The result of finished work does not show when the page is opened again.
             DisposableEffect(Unit) { onDispose { if (tools.backup != BackupState.Writing && tools.backup != BackupState.Reading) tools.backup = BackupState.Idle } }
             BackupScreen(tools.backup, run != null, tools.writeBackup, tools.readBackup, back)
         }
@@ -217,7 +217,7 @@ fun Page(
             val ask = { tools.requestOrSettings(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO) }
             LaunchedEffect(Unit) { if (!allowed) tools.request(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO) }
             val voice by graph.podcast.now.collectAsStateWithLifecycle()
-            // Podcast kaydedilirken mikrofon videoyla paylaşılmaz.
+            // The microphone is not shared with the video while a podcast is recorded.
             val camera = rememberCamera(allowed, graph.media.dir, voice == null && tools.may(Manifest.permission.RECORD_AUDIO))
             val mine = if (run == null) allMedia else allMedia.filter { it.runId == run.id }
             CameraScreen(
@@ -228,7 +228,7 @@ fun Page(
         Screen.Podcast -> PodcastScreen(shows, episodes.orEmpty(), allRuns, { name, color -> graph.scope.launch { graph.podcasts.addShow(name, color) } }) { open(Screen.Episode, it) }
         Screen.Episode -> Found(episodes?.find { it.id == route.id }, episodes != null, back) { one ->
             LaunchedEffect(one.id) { graph.episodes.open(one) }
-            // Çalan bölüm ekrandan çıkınca da çalar, duran bölüm bırakılır.
+            // A playing episode goes on after leaving the screen, a stopped one is released.
             DisposableEffect(one.id) { onDispose { if (graph.episodes.now.value?.playing != true) graph.episodes.close() } }
             val now by graph.episodes.now.collectAsStateWithLifecycle()
             EpisodeScreen(
@@ -258,7 +258,7 @@ fun Page(
     if (route.screen != Screen.Home) Undo(graph, Modifier.align(Alignment.BottomCenter))
 }
 
-/** Kayıt silinmişse ekran kapanır. Yeni yazılan kayıt bir an geç gelebilir. */
+/** The screen closes if the record was deleted. A freshly written record may arrive a moment later. */
 @Composable
 private fun <T : Any> Found(value: T?, loaded: Boolean, onMissing: () -> Unit, content: @Composable (T) -> Unit) {
     if (value != null) return content(value)
@@ -269,16 +269,16 @@ private fun <T : Any> Found(value: T?, loaded: Boolean, onMissing: () -> Unit, c
     }
 }
 
-/** Fotoğraf, bölüm ve koşu silmeleri hangi ekrana geçilirse geçilsin geri alınır. */
+/** Deleting a photo, an episode or a run can be undone from any screen. */
 @Composable
 private fun Undo(graph: Graph, modifier: Modifier) {
     val media by graph.media.undoable.collectAsStateWithLifecycle()
     val episode by graph.podcasts.undoable.collectAsStateWithLifecycle()
     val run by graph.runs.undoable.collectAsStateWithLifecycle()
     val below = modifier.padding(bottom = 6.dp)
-    media?.let { UndoBar(stringResource(R.string.ani_silindi), { graph.media.undoDelete(it) }, below) }
-        ?: episode?.let { UndoBar(stringResource(R.string.bolum_silindi), { graph.podcasts.undoDelete(it) }, below) }
-        ?: run?.let { UndoBar(stringResource(R.string.kosu_silindi), { graph.runs.undoDelete(it) }, below) }
+    media?.let { UndoBar(stringResource(R.string.media_deleted), { graph.media.undoDelete(it) }, below) }
+        ?: episode?.let { UndoBar(stringResource(R.string.episode_deleted), { graph.podcasts.undoDelete(it) }, below) }
+        ?: run?.let { UndoBar(stringResource(R.string.run_deleted), { graph.runs.undoDelete(it) }, below) }
 }
 
 private fun libraryActions(graph: Graph, stack: BackStack): LibraryActions {
@@ -289,14 +289,14 @@ private fun libraryActions(graph: Graph, stack: BackStack): LibraryActions {
         {
             when (it) {
                 is ListRef.Album -> stack.open(Screen.Album, it.id)
-                is ListRef.Kip -> stack.open(Screen.Kip, it.id)
+                is ListRef.Mood -> stack.open(Screen.Mood, it.id)
                 else -> Unit
             }
         },
         songs::delete, songs::undoDelete, { id, on -> go { songs.setFavorite(id, on) } }, { song, tag, on -> go { songs.setTag(song, tag, on) } },
         { song, name -> go { songs.setTag(song, songs.addTag(name), true) } }, { song, album, on -> go { songs.setInAlbum(song, album, on) } },
         { name, color, song -> go { val album = songs.addAlbum(name, color); if (song != null) songs.setInAlbum(song, album, true) } },
-        { name, color, tags -> go { songs.addKip(name, color, tags) } },
-        { ref -> go { if (ref is ListRef.Album) songs.deleteAlbum(ref.id) else if (ref is ListRef.Kip) songs.deleteKip(ref.id) } },
+        { name, color, tags -> go { songs.addMood(name, color, tags) } },
+        { ref -> go { if (ref is ListRef.Album) songs.deleteAlbum(ref.id) else if (ref is ListRef.Mood) songs.deleteMood(ref.id) } },
     )
 }

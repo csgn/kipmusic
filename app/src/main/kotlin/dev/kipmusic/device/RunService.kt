@@ -25,7 +25,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-/** Koşu sürerken açık kalır, ekran kapalıyken de konum alır. Konum izni yoksa yalnız süre ölçülür. */
+/** Stays open during a run and gets the location with the screen off. Without the permission only time is measured. */
 class RunService : Service() {
     private val scope = MainScope()
     private lateinit var graph: Graph
@@ -51,7 +51,7 @@ class RunService : Service() {
         try {
             ServiceCompat.startForeground(this, NOTE_RUN, note(this, ""), type)
         } catch (_: RuntimeException) {
-            // Telefon arka planda izin vermedi. Ölçüm uygulama açıkken sürer, dönünce yeniden denenir.
+            // The phone did not allow it in the background. Measuring goes on while the app is open and is retried on return.
             stopSelf()
             return START_NOT_STICKY
         }
@@ -70,7 +70,7 @@ class RunService : Service() {
                 words = localized(settings.language)
                 val units = settings.units(words.resources.configuration.locales[0])
                 val next = "${units.distance(now.meters)} ${units.distanceName}, ${timeText(now.activeSec)}"
-                // Bildirim her saniye değil, on saniyede bir yenilenir.
+                // The notification is refreshed every ten seconds, not every second.
                 if (text.isEmpty() || now.elapsedSec % 10 == 0L || now.paused) {
                     text = next
                     getSystemService(NotificationManager::class.java).notify(NOTE_RUN, note(words, text, now.paused))
@@ -83,7 +83,7 @@ class RunService : Service() {
     }
 
     private fun note(words: Context, text: String, paused: Boolean = false) =
-        notification(words, Channel.Run, words.getString(if (paused) R.string.mola else R.string.kosu_suruyor), text, "kosu").setOngoing(true).build()
+        notification(words, Channel.Run, words.getString(if (paused) R.string.run_break else R.string.run_in_progress), text, OPEN_RUN).setOngoing(true).build()
 
     private fun listen() {
         if (listening) return
@@ -94,7 +94,7 @@ class RunService : Service() {
             LocationManagerCompat.requestLocationUpdates(manager, provider, request, listener, Looper.getMainLooper())
             listening = true
         } catch (_: SecurityException) {
-            // İzin tam bu sırada geri alınmış olabilir, süre ölçümü sürer.
+            // The permission may have just been taken back, the time is still measured.
         }
     }
 
@@ -107,9 +107,9 @@ class RunService : Service() {
     companion object {
         private const val MIC = "mic"
 
-        /** Uygulama görünürken çağrılır. [mic] podcast kaydı için mikrofonu da açık tutar. */
+        /** Called while the app is visible. [mic] also keeps the microphone open for a podcast. */
         fun start(context: Context, mic: Boolean = false) {
-            // Uygulama o an arkaya geçtiyse telefon izin vermez, uygulama kapanmamalıdır.
+            // If the app has just gone to the background the phone refuses, the app must not crash.
             runCatching { context.startForegroundService(Intent(context, RunService::class.java).putExtra(MIC, mic)) }
         }
     }

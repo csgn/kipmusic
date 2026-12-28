@@ -3,7 +3,7 @@ package dev.kipmusic.ui.scene
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Bir çokgen: x0, y0, x1, y1, ... */
+/** A polygon: x0, y0, x1, y1, ... */
 typealias Poly = DoubleArray
 
 class Sprite(val color: String, val points: Poly, val width: Double)
@@ -36,7 +36,7 @@ class Swatch(val color: Int, val snow: Double)
 class Tint(val multiply: DoubleArray, val add: Int, val amount: Double, val lit: Double)
 class WeatherLook(val gray: Double, val sun: Double, val cloud: Double)
 
-/** `assets/scene/world.json`: yerlerin haritası ve renkleri. İki kamera da bunu okur. */
+/** `assets/scene/world.json`: map and colours of the places. Both cameras read it. */
 class World(json: String) {
     private val root = JSONObject(json)
 
@@ -90,7 +90,7 @@ class World(json: String) {
     }
     val wetGrounds: Map<String, List<String>> = root.getJSONObject("WETK").entries { v -> (v as JSONArray).map { it as String } }
 
-    /** Gün evresinin renkleri. `star` sayıdır. */
+    /** Colours of a phase of the day. `star` is a number. */
     val times: Map<String, Map<String, Int>> = root.getJSONObject("TIMES").entries { v ->
         (v as JSONObject).entries { it as? String }.mapNotNull { (k, c) -> c?.let { k to it.rgb() } }.toMap()
     }

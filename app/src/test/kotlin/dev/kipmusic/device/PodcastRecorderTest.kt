@@ -36,7 +36,7 @@ class PodcastRecorderTest {
     private val said = mutableListOf<String>()
     private var broken = false
     private val voice = object : VoiceRecorder {
-        override fun start(file: File) { if (broken) throw IOException(); file.writeText("ses"); said += "start" }
+        override fun start(file: File) { if (broken) throw IOException(); file.writeText("sound"); said += "start" }
         override fun pause() { said += "pause" }
         override fun resume() { said += "resume" }
         override fun stop() { said += "stop" }
@@ -51,9 +51,9 @@ class PodcastRecorderTest {
     }
 
     @Test
-    fun `calan sarkinin yeri yazilir`() = test { recorder, show ->
+    fun `the position of the playing song is written`() = test { recorder, show ->
         playing.value = NowPlaying(1, 60_000, true)
-        assertTrue(recorder.start(show, null, "Bölüm", 20, 1, "UTC"))
+        assertTrue(recorder.start(show, null, "Episode", 20, 1, "UTC"))
         delay(10_000)
         playing.value = NowPlaying(1, 70_000, true)
         delay(5_000)
@@ -71,9 +71,9 @@ class PodcastRecorderTest {
     }
 
     @Test
-    fun `duraklatilan sure kayda girmez`() = test { recorder, show ->
+    fun `paused time is not recorded`() = test { recorder, show ->
         playing.value = NowPlaying(1, 0, true)
-        recorder.start(show, null, "Bölüm", 20, 1, "UTC")
+        recorder.start(show, null, "Episode", 20, 1, "UTC")
         delay(10_000)
         recorder.pause()
         delay(30_000)
@@ -87,16 +87,16 @@ class PodcastRecorderTest {
     }
 
     @Test
-    fun `uygulama kapanirsa son saniyeler kalir`() = test { recorder, show ->
-        recorder.start(show, null, "Bölüm", 20, 1, "UTC")
+    fun `if the app closes the last seconds stay`() = test { recorder, show ->
+        recorder.start(show, null, "Episode", 20, 1, "UTC")
         delay(23_000)
         assertEquals(20, db.podcasts().unfinished().single().durationSec)
     }
 
     @Test
-    fun `mikrofon acilamazsa kayit kalmaz`() = test { recorder, show ->
+    fun `no record stays if the microphone does not open`() = test { recorder, show ->
         broken = true
-        assertFalse(recorder.start(show, null, "Bölüm", 20, 1, "UTC"))
+        assertFalse(recorder.start(show, null, "Episode", 20, 1, "UTC"))
         assertEquals(emptyList(), db.podcasts().episodes().first())
         assertEquals(emptyList(), folder.root.listFiles()!!.toList())
     }

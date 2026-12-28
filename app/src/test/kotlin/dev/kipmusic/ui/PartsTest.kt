@@ -36,39 +36,39 @@ class PartsTest {
     val rule = createComposeRule()
 
     @Test
-    fun `kucuk simge de en az 44 dp dokunulur`() {
-        rule.setContent { IconKey(KipIcons.Back, "Geri", {}, iconSize = 16.dp) }
-        rule.onNodeWithContentDescription("Geri").assertTouchHeightIsEqualTo(48.dp).assertTouchWidthIsEqualTo(48.dp)
+    fun `even a small icon has a 44 dp touch area`() {
+        rule.setContent { IconKey(KipIcons.Back, "Back", {}, iconSize = 16.dp) }
+        rule.onNodeWithContentDescription("Back").assertTouchHeightIsEqualTo(48.dp).assertTouchWidthIsEqualTo(48.dp)
     }
 
     @Test
-    fun `tus basilinca calisir`() {
+    fun `a key works when pressed`() {
         var clicks = 0
-        rule.setContent { Pill("Tamam", { clicks++ }, background = Kip.Accent) }
-        rule.onNodeWithText("Tamam").performClick()
+        rule.setContent { Pill("Done", { clicks++ }, background = Kip.Accent) }
+        rule.onNodeWithText("Done").performClick()
         assertEquals(1, clicks)
     }
 
     @Test
-    fun `parcalarin gorunumu`() {
+    fun `look of the parts`() {
         rule.setContent {
             Column(Modifier.fillMaxSize().background(Kip.Bg).padding(20.dp), Arrangement.spacedBy(12.dp)) {
-                ScreenTitle("Müzik ekle", "Şarkı ğüşıöç İĞÜŞÖÇ", onBack = {})
-                Pill("Müzik ekle", {}, Modifier.height(46.dp), Kip.Accent, KipIcons.Plus)
-                Pill("Telefondan dosya seç", {}, Modifier.fillMaxWidth().height(56.dp), Kip.Card2, KipIcons.File)
+                ScreenTitle("Add music", "Song fgjpqy ABQ", onBack = {})
+                Pill("Add music", {}, Modifier.height(46.dp), Kip.Accent, KipIcons.Plus)
+                Pill("Pick files from phone", {}, Modifier.fillMaxWidth().height(56.dp), Kip.Card2, KipIcons.File)
                 Row {
                     listOf(
                         KipIcons.Play, KipIcons.Pause, KipIcons.Next, KipIcons.Previous, KipIcons.Shuffle, KipIcons.Repeat,
-                    ).forEach { IconKey(it, "simge", {}) }
+                    ).forEach { IconKey(it, "icon", {}) }
                 }
                 Row {
                     listOf(KipIcons.Heart, KipIcons.HeartFull, KipIcons.Plus, KipIcons.File, KipIcons.Back, KipIcons.More, KipIcons.List)
-                        .forEach { IconKey(it, "simge", {}) }
+                        .forEach { IconKey(it, "icon", {}) }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (id in 0L..4L) SongCover(id, null, Modifier.size(60.dp))
                 }
-                listOf(400, 500, 600, 700).forEach { KipText("Sabah Ayazı $it", 24.sp, it) }
+                listOf(400, 500, 600, 700).forEach { KipText("Morning Frost $it", 24.sp, it) }
             }
         }
         rule.shot("parts")

@@ -57,12 +57,12 @@ import dev.kipmusic.data.MediaType
 import java.io.File
 import java.util.UUID
 
-/** Çekilen, daha saklanıp saklanmayacağı seçilmeyen dosya. */
+/** A captured file, not yet chosen to be kept or not. */
 data class Shot(val type: MediaType, val file: File, val durationSec: Long? = null)
 
-/** Kamera işleri. Ekran bunun üstünden denenir. */
+/** The camera's work. The screen is tested through this. */
 interface Shooter {
-    /** Süren videonun süresi, çekilmiyorsa `null`. */
+    /** Length of the current video, `null` when not recording. */
     val recordingSec: Long?
     val shot: Shot?
     val failed: Int?
@@ -71,11 +71,11 @@ interface Shooter {
     fun startVideo()
     fun stopVideo()
     fun flip()
-    /** Seçim yapıldı. [keep] değilse dosya silinir. */
+    /** The choice was made. Without [keep] the file is deleted. */
     fun done(keep: Boolean)
 }
 
-/** [run] doğruysa çekilen, süren koşuya bağlanır ve anıya eklenip eklenmeyeceği sorulur. */
+/** With [run] the capture is linked to the current run and the user is asked about the memory. */
 @Composable
 fun CameraScreen(
     camera: Shooter, allowed: Boolean, inRun: Boolean, moving: Boolean, last: Media?, count: Int, onAllow: () -> Unit, onKeep: (Shot, Boolean) -> Unit,
@@ -88,29 +88,29 @@ fun CameraScreen(
         Column {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card), Alignment.Center) {
                 if (allowed) camera.Preview(Modifier.fillMaxSize()) else Column(Modifier.padding(28.dp), Arrangement.spacedBy(14.dp)) {
-                    KipText(stringResource(R.string.kamera_izni), 18.sp, 600, maxLines = 4)
-                    BigPill(stringResource(R.string.izin_ver), onAllow)
+                    KipText(stringResource(R.string.camera_permission), 18.sp, 600, maxLines = 4)
+                    BigPill(stringResource(R.string.allow), onAllow)
                 }
                 Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    IconKey(KipIcons.Close, stringResource(R.string.kapat), { if (sec != null) camera.stopVideo() else onClose() }, background = Kip.Card2)
+                    IconKey(KipIcons.Close, stringResource(R.string.close), { if (sec != null) camera.stopVideo() else onClose() }, background = Kip.Card2)
                     if (sec != null) Box(Modifier.heightIn(min = 36.dp).clip(CircleShape).background(Color(0xFFC73A3F)).padding(horizontal = 14.dp), Alignment.Center) {
                         KipText(timeText(sec), 17.sp, 700)
                     } else Box(Modifier.heightIn(min = 36.dp).clip(CircleShape).background(Kip.Card2).padding(horizontal = 14.dp), Alignment.Center) {
-                        KipText(stringResource(R.string.cekince_sorulur), 15.sp, 600)
+                        KipText(stringResource(R.string.asks_after_capture), 15.sp, 600)
                     }
                 }
-                val note = camera.failed ?: R.string.kosarken_dur.takeIf { moving }
+                val note = camera.failed ?: R.string.stop_while_shooting.takeIf { moving }
                 if (note != null) Box(Modifier.align(Alignment.BottomCenter).padding(14.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black).padding(horizontal = 14.dp, vertical = 8.dp)) {
                     KipText(stringResource(note), 15.sp, 600, if (camera.failed != null) Kip.Error else Color.White, 3, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
                 }
             }
             Row(Modifier.fillMaxWidth().height(58.dp), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
-                if (sec == null) for ((value, name) in listOf(false to R.string.fotograf, true to R.string.video)) Chip(stringResource(name), video == value, background = Color.Transparent) { video = value }
+                if (sec == null) for ((value, name) in listOf(false to R.string.photo, true to R.string.video)) Chip(stringResource(name), video == value, background = Color.Transparent) { video = value }
             }
             Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 26.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Box(Modifier.size(56.dp)) {
                     if (last != null && sec == null) {
-                        Box(Modifier.align(Alignment.BottomStart).size(52.dp).key(stringResource(R.string.galeriyi_ac), RoundedCornerShape(14.dp), onClick = onGallery).border(2.dp, Color.White, RoundedCornerShape(14.dp))) {
+                        Box(Modifier.align(Alignment.BottomStart).size(52.dp).key(stringResource(R.string.open_gallery), RoundedCornerShape(14.dp), onClick = onGallery).border(2.dp, Color.White, RoundedCornerShape(14.dp))) {
                             MediaImage(last, Modifier.fillMaxSize())
                         }
                         if (count > 0) Box(Modifier.align(Alignment.TopEnd).size(22.dp).clip(CircleShape).background(Kip.Accent), Alignment.Center) {
@@ -118,7 +118,7 @@ fun CameraScreen(
                         }
                     }
                 }
-                val label = stringResource(if (sec != null) R.string.videoyu_bitir else if (video) R.string.videoyu_baslat else R.string.fotograf_cek)
+                val label = stringResource(if (sec != null) R.string.stop_video else if (video) R.string.start_video else R.string.take_photo)
                 Shutter(label, if (video) Color(0xFFE5484D) else Color.White, sec != null) {
                     when {
                         !allowed -> onAllow()
@@ -128,7 +128,7 @@ fun CameraScreen(
                     }
                 }
                 Box(Modifier.size(56.dp)) {
-                    if (sec == null) IconKey(KipIcons.Flip, stringResource(R.string.kamerayi_cevir), camera::flip, Modifier.size(52.dp), background = Kip.Card2)
+                    if (sec == null) IconKey(KipIcons.Flip, stringResource(R.string.flip_camera), camera::flip, Modifier.size(52.dp), background = Kip.Card2)
                 }
             }
         }
@@ -142,23 +142,23 @@ fun Shutter(label: String, color: Color, square: Boolean = false, onClick: () ->
     Modifier.size(76.dp).border(4.dp, Color.White, CircleShape).key(label, onClick = onClick), Alignment.Center,
 ) { Box(Modifier.size(if (square) 32.dp else 60.dp).clip(if (square) RoundedCornerShape(8.dp) else CircleShape).background(color)) }
 
-/** Çekim sormadan anıya girmez. Panel yalnız bir seçimle kapanır. */
+/** A capture never enters a memory unasked. The panel closes only with a choice. */
 @Composable
 private fun ShotSheet(shot: Shot, inRun: Boolean, onKeep: (Boolean) -> Unit, onDelete: () -> Unit) {
     val video = shot.type == MediaType.Video
-    Sheet(stringResource(if (video) R.string.video_cekildi else R.string.fotograf_cekildi), { onKeep(false) }) {
+    Sheet(stringResource(if (video) R.string.video_recorded else R.string.photo_taken), { onKeep(false) }) {
         val preview = Media(runId = null, type = shot.type, file = shot.file.name, takenUtc = 0, zoneId = "UTC")
         MediaImage(preview, Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(26.dp)))
-        KipText(stringResource(if (inRun) R.string.aniya_eklensin_mi else R.string.kaydedilsin_mi), 18.sp, 600)
+        KipText(stringResource(if (inRun) R.string.ask_add_to_memory else R.string.ask_save), 18.sp, 600)
         if (inRun) {
-            BigPill(stringResource(R.string.aniya_ekle), { onKeep(true) })
-            BigPill(stringResource(R.string.galeride_kalsin), { onKeep(false) }, background = Kip.Card3, height = 54.dp)
-        } else BigPill(stringResource(R.string.galeriye_kaydet), { onKeep(false) })
-        BigPill(stringResource(R.string.sil), onDelete, background = Kip.Card3, height = 54.dp)
+            BigPill(stringResource(R.string.add_to_memory), { onKeep(true) })
+            BigPill(stringResource(R.string.keep_in_gallery), { onKeep(false) }, background = Kip.Card3, height = 54.dp)
+        } else BigPill(stringResource(R.string.save_to_gallery), { onKeep(false) })
+        BigPill(stringResource(R.string.delete), onDelete, background = Kip.Card3, height = 54.dp)
     }
 }
 
-/** Telefonun kamerası. [voice] doğruysa videoya ses de alınır. */
+/** The phone's camera. With [voice] the video has sound too. */
 private class PhoneCamera(private val context: Context, private val dir: File, private val controller: LifecycleCameraController, private val voice: () -> Boolean) : Shooter {
     override var recordingSec by mutableStateOf<Long?>(null)
     override var shot by mutableStateOf<Shot?>(null)
@@ -172,7 +172,7 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
         {
             PreviewView(it).apply {
                 layoutParams = ViewGroup.LayoutParams(-1, -1)
-                // Köşeleri yuvarlanabilsin diye.
+                // So the corners can be rounded.
                 implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                 scaleType = PreviewView.ScaleType.FILL_CENTER
                 controller = this@PhoneCamera.controller
@@ -206,7 +206,7 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
         busy = false
         recordingSec = null
         file.delete()
-        failed = R.string.cekim_hata
+        failed = R.string.capture_failed
     }
 
     @SuppressLint("MissingPermission")
@@ -229,7 +229,7 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
         }
     }
 
-    /** Yer bitince veya uygulama arkaya geçince kesilen video da izlenir, saklanır. */
+    /** A video cut short by a full disk or by leaving the app can still be watched and kept. */
     private fun finished(event: VideoRecordEvent.Finalize, file: File) {
         recording = null
         val sec = lengthOf(file)
@@ -237,7 +237,7 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
         busy = false
         recordingSec = null
         shot = Shot(MediaType.Video, file, sec)
-        if (event.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) failed = R.string.cekim_hata
+        if (event.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) failed = R.string.capture_failed
     }
 
     private fun lengthOf(file: File): Long? = MediaMetadataRetriever().run {
@@ -269,7 +269,7 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
     }
 }
 
-/** Ön kamerayla açılır. Telefonda kamera yoksa veya başka uygulama kullanıyorsa yazıyla söyler. */
+/** Opens with the front camera. Says so in words when there is no camera or another app is using it. */
 @Composable
 fun rememberCamera(allowed: Boolean, dir: File, voice: Boolean): Shooter {
     val context = LocalContext.current.applicationContext
@@ -286,7 +286,7 @@ fun rememberCamera(allowed: Boolean, dir: File, voice: Boolean): Shooter {
                 controller.cameraSelector = listOf(CameraSelector.DEFAULT_FRONT_CAMERA, CameraSelector.DEFAULT_BACK_CAMERA).first(controller::hasCamera)
                 controller.bindToLifecycle(owner)
             } catch (_: Exception) {
-                camera.failed = R.string.kamera_hata
+                camera.failed = R.string.camera_failed
             }
         }, ContextCompat.getMainExecutor(context))
     }

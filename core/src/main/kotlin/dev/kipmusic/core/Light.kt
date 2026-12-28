@@ -10,7 +10,7 @@ import kotlin.math.tan
 
 public enum class DayPart { Dawn, Day, Dusk, Night }
 
-/** Işığın sahnedeki yeri ve gölgenin yönü. [eyeX] ve [eyeY] göz görünümündeki yeridir. */
+/** Place of the light in the scene and direction of the shadow. [eyeX] and [eyeY] are its place in the eye view. */
 public data class Light(
     val x: Double,
     val y: Double,
@@ -19,12 +19,12 @@ public data class Light(
     val sunUp: Boolean,
     val shadowX: Double,
     val shadowY: Double,
-    /** Öne düşen gölge, selfiede kullanılır. */
+    /** Shadow falling forward, used in a selfie. */
     val frontY: Double,
     val shadow: Double,
 )
 
-/** Yerel saatle gün doğumu ve batımı, ondalık saat. */
+/** Sunrise and sunset in local time, decimal hours. */
 public data class Sun(val rise: Double, val set: Double) {
     public fun lightAt(hour: Double): Light {
         val up = hour in rise..set
@@ -44,7 +44,7 @@ public data class Sun(val rise: Double, val set: Double) {
         )
     }
 
-    /** İki gün evresi ve aralarındaki geçiş payı. */
+    /** Two phases of the day and how far the change between them is. */
     public fun phase(hour: Double): Triple<DayPart, DayPart, Double> {
         val keys = listOf(
             rise - 1 to DayPart.Night, rise + .2 to DayPart.Dawn, rise + .9 to DayPart.Dawn, rise + 2 to DayPart.Day,
@@ -57,7 +57,7 @@ public data class Sun(val rise: Double, val set: Double) {
         return Triple(a, b, if (a == b || to <= from) 0.0 else (hour - from) / (to - from))
     }
 
-    /** Elle seçilen gün evresinin saati. */
+    /** The hour of a phase of the day chosen by hand. */
     public fun hourOf(part: DayPart): Double = when (part) {
         DayPart.Dawn -> rise + .6
         DayPart.Day -> rise + (set - rise) * .34
@@ -66,7 +66,7 @@ public data class Sun(val rise: Double, val set: Double) {
     }
 }
 
-/** Güneşin o günkü yolu. Kutup günlerinde gün uzunluğu sınırlanır. */
+/** Path of the sun on that day. On polar days the length of the day is limited. */
 public fun sunOf(day: LocalDate, zone: ZoneId, lat: Double, lon: Double): Sun {
     val offsetHours = zone.rules.getOffset(day.atTime(12, 0)).totalSeconds / 3600.0
     val tilt = -23.44 * cos(2 * PI * (day.dayOfYear + 10) / 365) * PI / 180

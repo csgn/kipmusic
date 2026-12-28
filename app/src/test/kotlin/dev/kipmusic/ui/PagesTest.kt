@@ -55,7 +55,7 @@ import kotlin.test.assertTrue
 
 private const val ZONE = "Europe/Istanbul"
 
-/** Bütün ekranlar örnek kayıtlarla açılır, resmi yazılır ve ana işi denenir. */
+/** Every screen opens with sample records, its picture is written and its main job is tried. */
 class PagesTest : ScreenTestBase() {
     private fun utc(day: Int, hour: Int, month: Int = 12) = LocalDate.of(2026, month, day).atTime(hour, 5).atZone(ZoneId.of(ZONE)).toEpochSecond()
 
@@ -79,46 +79,46 @@ class PagesTest : ScreenTestBase() {
             Media(3, 3, MediaType.Photo, "2.jpg", utc(24, 7) + 600, ZONE, inMemory = true), Media(4, null, MediaType.Photo, "0.jpg", utc(23, 12), ZONE),
         )
     }
-    private val songs = listOf(a, song("b", "Uzun Yol", "Deniz Kolektif", 254, id = 2), song("c", "Son Kilometre", "Ara Sokak", 198, id = 3))
+    private val songs = listOf(a, song("b", "Long Road", "Sea Collective", 254, id = 2), song("c", "Last Mile", "Side Street", 198, id = 3))
     private val music = Music(songs, Lists())
     private val player = PlayerUi(a, ListRef.All, true, 84_000, 217_000)
     private val sky = Sky(Weather.Clear, 14.0)
-    private val shows = listOf(Show(1, "Koşarken düşündüklerim", 0xFF7A59), Show(2, "Pazar uzunu", 0x6E97FF))
+    private val shows = listOf(Show(1, "Running thoughts", 0xFF7A59), Show(2, "Sunday long run", 0x6E97FF))
     private val episodes = listOf(
-        Episode(1, 1, 1, "Yağmur bitince", "a.aac", 754, 25, utc(28, 7) + 300, ZONE, true), Episode(2, 2, 3, "On kilometre", "b.aac", 420, 25, utc(24, 7) + 300, ZONE, true),
+        Episode(1, 1, 1, "When the rain stops", "a.aac", 754, 25, utc(28, 7) + 300, ZONE, true), Episode(2, 2, 3, "Ten kilometres", "b.aac", 420, 25, utc(24, 7) + 300, ZONE, true),
     )
-    private val plays = listOf(Play(1, 1, 1, "Sabah Ayazı", "Kuzey Hattı", utc(28, 7)), Play(2, 1, 2, "Uzun Yol", "Deniz Kolektif", utc(28, 7) + 217))
+    private val plays = listOf(Play(1, 1, 1, "Morning Frost", "North Line", utc(28, 7)), Play(2, 1, 2, "Long Road", "Sea Collective", utc(28, 7) + 217))
     private val said = mutableListOf<String>()
     private fun label(text: String) = rule.onNodeWithContentDescription(text)
 
     @Test
-    fun `ana ekran`() {
+    fun `home screen`() {
         phone(bare = true) { HomeScreen(5, sky, null, true, player, { screen, _ -> said += screen.name }, { said += "toggle" }) }
         rule.shot("Main")
         rule.onNodeWithText("18:40").assertIsDisplayed()
-        click("Haftanın özeti hazır")
-        click("Galeri")
+        click("Weekly recap is ready")
+        click("Gallery")
         assertEquals(listOf("WeekStory", "Gallery"), said)
     }
 
     @Test
-    fun `kosu surerken ana ekrandan donulur`() {
+    fun `home leads back to the run in progress`() {
         phone(bare = true) { HomeScreen(5, null, now, false, PlayerUi(), { screen, _ -> said += screen.name }, {}) }
-        rule.shot("MainKosu")
-        rule.onNodeWithText("Koşuya dön", substring = true).performClick()
+        rule.shot("MainRun")
+        rule.onNodeWithText("Back to run", substring = true).performClick()
         assertEquals(listOf("Run"), said)
     }
 
     @Test
-    fun `yeni kosu`() {
+    fun `new run`() {
         var goal by mutableStateOf(Goal(GoalType.Distance, 6000.0))
-        phone { SetupScreen(goal, "14°C Açık", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, {}, {}) { said += "start ${it?.name}" } }
-        rule.shot("YeniKosu")
-        label("Artır").performClick()
+        phone { SetupScreen(goal, "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, {}, {}) { said += "start ${it?.name}" } }
+        rule.shot("NewRun")
+        label("Increase").performClick()
         assertTrue(goal.value!! > 6000)
-        click("Serbest")
+        click("Free")
         assertEquals(GoalType.Free, goal.type)
-        rule.onNodeWithText("Koşuya başla").performClick()
+        rule.onNodeWithText("Start run").performClick()
         assertEquals(listOf("start ${ListRef.All.name}"), said)
     }
 
@@ -131,7 +131,7 @@ class PagesTest : ScreenTestBase() {
         scene.motion.snap(10.6)
         design {
             RunScreen(
-                run, mode, playing, "Tüm şarkılar", commands, "14°C Açık", fix, voice, 20,
+                run, mode, playing, "All songs", commands, "14°C Clear", fix, voice, 20,
                 RunActions(
                     { said += "menu" }, { said += "music" }, { said += "scene" }, { said += "camera" }, { said += "pause" }, { said += "resume" }, { said += "finish" },
                     { said += "$it" }, { said += "record" }, {}, {}, { said += "voice" },
@@ -143,142 +143,142 @@ class PagesTest : ScreenTestBase() {
     private val commands = SaidCommands()
 
     @Test
-    fun `kosu ekrani`() {
-        running(fix = "Konum bekleniyor")
-        rule.shot("Kosu")
-        listOf("Ekranı kilitle", "Ana ekran", "Podcast kaydet").forEach { label(it).performClick() }
-        click("Durdur")
+    fun `run screen`() {
+        running(fix = "Waiting for location")
+        rule.shot("Run")
+        listOf("Lock screen", "Home screen", "Record podcast").forEach { label(it).performClick() }
+        click("Pause")
         assertEquals(listOf("Locked", "menu", "record", "pause"), said)
     }
 
     @Test
-    fun `kosu tuslari muzige komut yollar`() {
+    fun `the run keys send commands to the music`() {
         running()
-        label("Sonraki şarkı").performClick()
-        label("Önceki şarkı").performClick()
-        rule.onNodeWithText("Müziği duraklat").performClick()
+        label("Next song").performClick()
+        label("Previous song").performClick()
+        rule.onNodeWithText("Pause music").performClick()
         assertEquals(listOf("next", "previous", "toggle"), commands.said)
     }
 
     @Test
-    fun `muziksiz kosu`() {
+    fun `run without music`() {
         running(playing = PlayerUi())
-        rule.shot("KosuMuziksiz")
-        click("Müzik ekle")
+        rule.shot("RunNoMusic")
+        click("Add music")
         assertEquals(listOf("music"), said)
     }
 
     @Test
-    fun `molada devam bir dokunus bitirme basili tutma ister`() {
+    fun `during a break resuming takes one tap and finishing a long press`() {
         running(now.copy(paused = true, breakSec = 42))
-        rule.shot("Mola")
-        rule.onNodeWithText("Koşuya devam", substring = true).performClick()
+        rule.shot("Break")
+        rule.onNodeWithText("Continue run", substring = true).performClick()
         assertEquals(listOf("resume"), said)
-        label("Bitirmek için basılı tut").performTouchInput { click() }
+        label("Hold to finish").performTouchInput { click() }
         assertEquals(listOf("resume"), said)
     }
 
     @Test
-    fun `podcast paneli`() {
+    fun `podcast panel`() {
         running(voice = PodcastNow(1, 65, false, List(40) { (it % 7) / 7f }))
-        rule.shot("PodKayit")
-        rule.onNodeWithText("Bitir ve kaydet").performClick()
+        rule.shot("PodRecord")
+        rule.onNodeWithText("Finish and save").performClick()
         assertEquals(listOf("voice"), said)
     }
 
     @Test
-    fun `tam ekran ve kilit`() {
+    fun `full screen and lock`() {
         running(mode = RunMode.Full)
-        rule.shot("TamTus")
+        rule.shot("FullKeys")
         rule.mainClock.advanceTimeBy(HIDE_MS + 500)
-        rule.shot("Tam")
-        // İlk dokunuş müziği değiştirmez, yalnız tuşları gösterir.
-        label("Tuşları göster").performClick()
+        rule.shot("Full")
+        // The first touch does not change the music, it only shows the keys.
+        label("Show buttons").performClick()
         assertTrue(commands.said.isEmpty())
-        label("Sonraki şarkı").assertIsDisplayed()
+        label("Next song").assertIsDisplayed()
     }
 
     @Test
-    fun `tam ekranda da kosu durdurulur`() {
+    fun `the run can be paused in full screen`() {
         running(mode = RunMode.Full)
-        click("Durdur")
+        click("Pause")
         assertEquals(listOf("pause", "Normal"), said)
     }
 
     @Test
-    fun `podcast kaydederken molada bitirme tusu gorunur`() {
+    fun `the finish key shows during a break while recording a podcast`() {
         running(now.copy(paused = true, breakSec = 5), voice = PodcastNow(1, 65, false, emptyList()))
-        label("Bitirmek için basılı tut").assertIsDisplayed()
+        label("Hold to finish").assertIsDisplayed()
     }
 
     @Test
-    fun `kilitliyken dokunma komut yollamaz`() {
+    fun `touches send no commands while locked`() {
         running(mode = RunMode.Locked)
-        rule.shot("Kilit")
-        label("Açmak için basılı tut").performTouchInput { click() }
-        rule.onNodeWithContentDescription("Sonraki şarkı").assertDoesNotExist()
+        rule.shot("Lock")
+        label("Hold to unlock").performTouchInput { click() }
+        rule.onNodeWithContentDescription("Next song").assertDoesNotExist()
         assertTrue(said.isEmpty() && commands.said.isEmpty())
     }
 
     @Test
-    fun `geri sayim`() {
+    fun `countdown`() {
         design { Countdown(3) { said += "cancel" } }
-        rule.shot("GeriSayim")
-        click("Vazgeç")
+        rule.shot("Countdown")
+        click("Cancel")
         assertEquals(listOf("cancel"), said)
     }
 
     @Test
-    fun `kosu ozeti`() {
+    fun `run summary`() {
         phone { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, { said += "memory" }, {}) }
-        rule.shot("Ozet")
-        click("Anıyı aç")
+        rule.shot("Summary")
+        click("Open memory")
         assertEquals(listOf("memory"), said)
     }
 
     @Test
-    fun `takvim uc gorunum`() {
+    fun `three calendar views`() {
         phone { CalendarScreen(runs, media, {}, { said += "run $it" }, {}) }
-        rule.shot("Takvim")
-        click("Hafta")
-        rule.shot("TakvimHafta")
-        click("Yıl")
-        rule.shot("TakvimYil")
+        rule.shot("Calendar")
+        click("Week")
+        rule.shot("CalendarWeek")
+        click("Year")
+        rule.shot("CalendarYear")
     }
 
     @Test
-    fun `basarimlar`() {
+    fun `achievements`() {
         phone { MedalsScreen(runs, {}, {}) }
-        rule.shot("Basarim")
+        rule.shot("Awards")
     }
 
     @Test
-    fun `hafta ozeti sayfalari`() {
+    fun `pages of the week review`() {
         val week = weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21))
         phone(bare = true) { WeekStoryScreen(week, media[2], runs[2], listOf(plays[0] to 3, plays[1] to 1), 20_000.0, {}, {}, { said += "close" }) }
         repeat(5) {
             if (it == 2) rule.waitUntil(5_000) { Thread.sleep(300); rule.waitForIdle(); true }
-            rule.shot("Hafta-$it")
-            if (it < 4) click("Devam")
+            rule.shot("Recap-$it")
+            if (it < 4) click("Continue")
         }
-        label("Kapat").performClick()
+        label("Close").performClick()
         assertEquals(listOf("close"), said)
     }
 
     @Test
-    fun `su`() {
+    fun `water`() {
         val water = listOf(Water(1, utc(28, 9), ZONE, 250), Water(2, utc(28, 12), ZONE, 500), Water(3, utc(27, 12), ZONE, 1500), Water(4, utc(26, 12), ZONE, 2500))
         phone(Settings(reminder = WaterReminder(on = true)), bleed = true) { WaterScreen(water, true, { said += "add $it"; 9 }, {}, {}, {}, {}) }
-        rule.shot("Su")
-        rule.onNodeWithText("Bardak", substring = true).performClick()
+        rule.shot("Water")
+        rule.onNodeWithText("Glass", substring = true).performClick()
         rule.waitForIdle()
         assertTrue(said.single().startsWith("add "))
-        rule.onNodeWithText("Her 2 saatte bir", substring = true).performClick()
-        rule.shot("SuHatirlat")
+        rule.onNodeWithText("Every 2 hours", substring = true).performClick()
+        rule.shot("WaterReminder")
     }
 
     @Test
-    fun `ayar sayfalari`() {
+    fun `settings pages`() {
         val world = worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH)
         val at = Instant.ofEpochSecond(utc(28, 18))
         var page by mutableStateOf(0)
@@ -292,84 +292,84 @@ class PagesTest : ScreenTestBase() {
                 else -> BackupScreen(BackupState.Idle, false, {}, { said += "restore" }, {})
             }
         }
-        listOf("Ayarlar", "Birim", "Saat", "Dil", "Hedefler", "Yedek").forEachIndexed { i, name ->
+        listOf("Settings", "Units", "Watch", "Language", "Goals", "Backup").forEachIndexed { i, name ->
             page = i
             rule.waitForIdle()
             rule.shot(name)
         }
-        // Geri yükleme önce sorar.
-        click("Yedekten geri yükle")
+        // A restore asks first.
+        click("Restore a backup")
         assertTrue(said.isEmpty())
-        click("Sil ve geri yükle")
+        click("Replace and restore")
         assertEquals(listOf("restore"), said)
     }
 
     @Test
-    fun `galeri suzulur`() {
+    fun `the gallery is filtered`() {
         phone { GalleryScreen(media, runs, {}, { said += "photo $it" }, { said += "run $it" }) }
         rule.waitForIdle()
-        rule.shot("Galeri")
-        rule.onAllNodesWithText("Bugün").onFirst().performClick()
+        rule.shot("Gallery")
+        rule.onAllNodesWithText("Today").onFirst().performClick()
         assertEquals(listOf("run 1"), said)
         click("Video")
         rule.onNodeWithText("0:14", useUnmergedTree = true).assertExists()
-        rule.onNodeWithText("Koşu dışında").assertDoesNotExist()
+        rule.onNodeWithText("Outside a run").assertDoesNotExist()
     }
 
     @Test
-    fun `fotograf`() {
+    fun `photo`() {
         val order = galleryOrder(media, runs)
         assertEquals(listOf(2L, 1L, 3L, 4L), order.map { it.id })
         phone(bare = true) { PhotoScreen(media[0], order, runs[0], plays[0], { said += "move $it" }, { said += "memory $it" }, { said += "delete" }, {}, {}) }
-        rule.shot("Foto")
-        label("Sonraki anı").performClick()
-        label("Önceki anı").performClick()
-        label("Fotoğrafı sil").performClick()
-        label("Koşunun anısında göster").performClick()
+        rule.shot("Photo")
+        label("Next memory").performClick()
+        label("Previous memory").performClick()
+        label("Delete photo").performClick()
+        label("Show in the run’s memory").performClick()
         assertEquals(listOf("move 3", "move 2", "delete", "memory false"), said)
-        rule.onNodeWithText("Çalan: Sabah Ayazı, Kuzey Hattı").assertIsDisplayed()
+        rule.onNodeWithText("Playing: Morning Frost, North Line").assertIsDisplayed()
     }
 
     @Test
-    fun `ani ve notu`() {
+    fun `memory and its note`() {
         phone {
             MemoryScreen(
                 runs[0], listOf(Breather(1, 600, 70)), media.filter { it.runId == 1L }, episodes.take(1), shows, plays,
                 { said += "photo $it" }, { said += "episode $it" }, { said += "note $it" }, { said += "delete" }, {},
             )
         }
-        rule.shot("Ani")
-        rule.onNodeWithText("Yağmur bitince").performScrollTo().performClick()
-        label("Not").performScrollTo().performTextInput("İyi geçti")
+        rule.shot("Memory")
+        rule.onNodeWithText("When the rain stops").performScrollTo().performClick()
+        label("Note").performScrollTo().performTextInput("It went well")
         rule.mainClock.advanceTimeBy(600)
         rule.waitForIdle()
-        rule.shot("AniAlt")
-        assertEquals(listOf("episode 1", "note İyi geçti"), said)
+        rule.shot("MemoryLow")
+        assertEquals(listOf("episode 1", "note It went well"), said)
     }
 
     @Test
-    fun `podcast ve bolum`() {
+    fun `podcast and episode`() {
         var open by mutableStateOf(false)
         phone {
             if (!open) PodcastScreen(shows, episodes, runs, { name, _ -> said += "new $name" }) { said += "open $it" }
             else EpisodeScreen(
-                episodes[0], shows[0], runs[0], media[0], EpisodeUi(1, true, 60_000, 754_000, 25, "Sabah Ayazı", "Yağmur bitince"),
+                episodes[0], shows[0], runs[0], media[0], EpisodeUi(1, true, 60_000, 754_000, 25, "Morning Frost", "When the rain stops"),
                 EpisodeActions({ said += "toggle" }, { said += "seek $it" }, { said += "volume $it" }, { said += "rename $it" }),
             )
         }
         rule.shot("Podcast")
-        rule.onNodeWithText("Yağmur bitince").assertIsDisplayed()
-        click("Pazar uzunu")
-        rule.onNodeWithText("Yağmur bitince").assertDoesNotExist()
-        click("On kilometre")
+        rule.onNodeWithText("When the rain stops").assertIsDisplayed()
+        click("Sunday long run")
+        rule.onNodeWithText("When the rain stops").assertDoesNotExist()
+        click("Ten kilometres")
         assertEquals(listOf("open 2"), said)
         said.clear()
         open = true
         rule.waitForIdle()
-        rule.shot("Bolum")
-        click("-15 sn")
-        click("+30 sn")
-        label("Duraklat").performClick()
+        rule.shot("Episode")
+        click("-15 s")
+        click("+30 s")
+        label("Pause").performClick()
         assertEquals(listOf("seek 45000", "seek 90000", "toggle"), said)
     }
 
@@ -387,49 +387,49 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
-    fun `cekilen fotograf sormadan aniya girmez`() {
+    fun `a captured photo enters no memory unasked`() {
         val camera = FakeCamera()
         phone(bare = true) { CameraScreen(camera, true, true, true, media[0], 2, {}, { shot, memory -> said += "keep ${shot.type} $memory" }, {}, {}) }
-        rule.shot("Kamera")
-        label("Fotoğraf çek").performClick()
-        rule.shot("Cekim")
+        rule.shot("Camera")
+        label("Take photo").performClick()
+        rule.shot("Capture")
         assertTrue(said.isEmpty())
-        click("Galeride kalsın")
+        click("Keep in gallery")
         click("Video")
-        label("Videoyu başlat").performClick()
-        label("Videoyu bitir").performClick()
-        click("Anıya ekle")
-        label("Videoyu başlat").performClick()
-        label("Videoyu bitir").performClick()
-        click("Sil")
+        label("Start video").performClick()
+        label("Stop video").performClick()
+        click("Add to memory")
+        label("Start video").performClick()
+        label("Stop video").performClick()
+        click("Delete")
         assertEquals(listOf("keep Photo false", "keep Video true"), said)
         assertEquals(listOf("done true", "done true", "done false"), camera.said)
     }
 
     @Test
-    fun `kamera izni yoksa yol gosterir`() {
+    fun `without camera permission the way is shown`() {
         phone(bare = true) { CameraScreen(FakeCamera(), false, false, false, null, 0, { said += "allow" }, { _, _ -> }, {}, {}) }
-        rule.shot("KameraIzin")
-        click("İzin ver")
+        rule.shot("CameraPermission")
+        click("Allow")
         assertEquals(listOf("allow"), said)
     }
 
     @Test
-    fun `karakter duzenlemesi butun turlerde`() {
+    fun `the character editor in every mode`() {
         phone(bare = true) { WardrobeScreen(WardrobeMode.Body, true, { said += "save" }, { said += "cancel" }) }
         WardrobeMode.entries.forEach { mode ->
-            val name = testContext.resources.getStringArray(dev.kipmusic.R.array.modlar)[mode.ordinal]
+            val name = testContext.resources.getStringArray(dev.kipmusic.R.array.modes)[mode.ordinal]
             if (mode != WardrobeMode.Body) click(name)
             rule.waitForIdle()
-            rule.shot("Karakter-$mode")
+            rule.shot("Character-$mode")
         }
-        label("Kaydet").performClick()
-        click("Vazgeç")
+        label("Save").performClick()
+        click("Cancel")
         assertEquals(listOf("save", "cancel"), said)
     }
 
     @Test
-    fun `secim sahneye hemen gecer`() {
+    fun `a choice reaches the scene at once`() {
         phone(bare = true) { WardrobeScreen(WardrobeMode.Clothes, false, {}, {}) }
         val before = scene.look[Pick.Top]
         rule.onAllNodesWithText(testContext.resources.getStringArray(dev.kipmusic.R.array.o_Top)[if (before == 0) 1 else 0]).onFirst().performClick()
@@ -437,10 +437,10 @@ class PagesTest : ScreenTestBase() {
         assertNotEquals(before, scene.look[Pick.Top])
     }
 
-    /** En uzun yazılar Almancada. Resimler gözle bakılır, ekranlar hatasız açılmalı. */
+    /** German has the longest texts. The pictures are checked by eye, the screens must open without errors. */
     @Test
     @org.robolectric.annotation.Config(qualifiers = "de-rDE-w390dp-h844dp-xhdpi")
-    fun `almanca ekranlar`() {
+    fun `screens in german`() {
         var page by mutableStateOf(0)
         val none = RunActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         design {

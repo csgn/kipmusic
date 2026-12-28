@@ -49,23 +49,23 @@ import dev.kipmusic.ui.scene.Part
 import dev.kipmusic.ui.scene.SelfieView
 
 private enum class App(val screen: Screen, @StringRes val label: Int, val art: String) {
-    Run(Screen.Setup, R.string.kosu, "app-run"),
-    Music(Screen.Library, R.string.muzik, "app-music"),
-    Player(Screen.Player, R.string.calar, "app-player"),
-    Calendar(Screen.Calendar, R.string.takvim, "app-calendar"),
-    Gallery(Screen.Gallery, R.string.galeri, "app-gallery"),
-    Medals(Screen.Medals, R.string.basarimlar, "app-medals"),
+    Run(Screen.Setup, R.string.run, "app-run"),
+    Music(Screen.Library, R.string.music, "app-music"),
+    Player(Screen.Player, R.string.player, "app-player"),
+    Calendar(Screen.Calendar, R.string.calendar, "app-calendar"),
+    Gallery(Screen.Gallery, R.string.gallery, "app-gallery"),
+    Medals(Screen.Medals, R.string.awards, "app-medals"),
     Podcast(Screen.Podcast, R.string.podcast, "app-podcast"),
-    Water(Screen.Water, R.string.su, "app-water"),
-    Character(Screen.Wardrobe, R.string.karakter, "app-character"),
-    Settings(Screen.Settings, R.string.ayarlar, "app-settings"),
+    Water(Screen.Water, R.string.water, "app-water"),
+    Character(Screen.Wardrobe, R.string.character, "app-character"),
+    Settings(Screen.Settings, R.string.settings, "app-settings"),
 }
 
-/** Hava yazısı: `18° Açık`. Bilinmiyorsa `null`. */
+/** Weather text: `18° Clear`. `null` when unknown. */
 @Composable
 fun skyText(sky: Sky?): String? = sky?.let { "${LocalFmt.current.units.temperature(it.tempC)} ${LocalFmt.current.weather(it.weather)}" }
 
-/** [onOpen] açılan ekranı ve hangi noktadan büyüyeceğini alır. */
+/** [onOpen] gets the screen to open and the point it grows from. */
 @Composable
 fun HomeScreen(
     streak: Int, sky: Sky?, run: RunNow?, weekReady: Boolean, player: PlayerUi, onOpen: (Screen, Offset?) -> Unit, onToggle: () -> Unit,
@@ -80,7 +80,7 @@ fun HomeScreen(
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 val clock = fmt.clock(fmt.now)
                 KipText(clock, if (clock.length > 5) 46.sp else 66.sp, 700, modifier = Modifier.weight(1f, false))
-                val label = "${stringResource(R.string.basarimlar)}: ${stringResource(R.string.seri_n, streak)}"
+                val label = "${stringResource(R.string.awards)}: ${stringResource(R.string.streak_n, streak)}"
                 Row(
                     Modifier.heightIn(min = 44.dp).key(label, background = Kip.Card2) { onOpen(Screen.Medals, null) }.padding(horizontal = 14.dp),
                     Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
@@ -97,14 +97,14 @@ fun HomeScreen(
                 Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
             ) {
                 val ink = readableOn(Kip.Accent)
-                KipText(stringResource(R.string.kosuya_don), 19.sp, 700, ink, modifier = Modifier.weight(1f))
+                KipText(stringResource(R.string.back_to_run), 19.sp, 700, ink, modifier = Modifier.weight(1f))
                 KipText("${fmt.units.distance(run.meters)} ${fmt.units.distanceName}", 19.sp, 700, ink)
                 KipText(timeText(run.activeSec), 19.sp, 700, ink)
             }
-            weekReady -> MedalRow(stringResource(R.string.ozet_hazir), YellowBright) { onOpen(Screen.WeekStory, null) }
+            weekReady -> MedalRow(stringResource(R.string.recap_ready), YellowBright) { onOpen(Screen.WeekStory, null) }
         }
         Row(Modifier.fillMaxWidth().height(132.dp), Arrangement.spacedBy(12.dp)) {
-            val character = stringResource(R.string.karakter)
+            val character = stringResource(R.string.character)
             SelfieView(
                 scene, .84f, -66f, -22f, 151f,
                 Modifier.weight(1f).fillMaxSize().cached().key(character, RoundedCornerShape(26.dp)) { onOpen(Screen.Wardrobe, null) },
@@ -138,7 +138,7 @@ fun MedalRow(text: String, color: Color, onClick: () -> Unit) = Row(
 @Composable
 private fun NowCard(player: PlayerUi, modifier: Modifier, onOpen: () -> Unit, onToggle: () -> Unit) {
     val song = player.song
-    val label = if (song == null) stringResource(R.string.muzik_ekle) else stringResource(R.string.calari_ac, song.title)
+    val label = if (song == null) stringResource(R.string.add_music) else stringResource(R.string.open_player, song.title)
     Box(modifier.clip(RoundedCornerShape(26.dp)).background(Kip.Card2)) {
         Column(
             Modifier.fillMaxSize().clickable(onClick = onOpen).clearAndSetSemantics {
@@ -148,13 +148,13 @@ private fun NowCard(player: PlayerUi, modifier: Modifier, onOpen: () -> Unit, on
             if (song != null) SongCover(song.id, song.coverFile, Modifier.fillMaxWidth().weight(1f))
             else Part(LocalScene.current, "app-player", 84f, Modifier.fillMaxWidth().weight(1f))
             Column(Modifier.height(58.dp).padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.Center) {
-                KipText(song?.title ?: stringResource(R.string.muzik_yok), 16.sp, 700)
-                KipText(song?.artist ?: stringResource(R.string.muzik_ekle), 13.sp, color = Kip.Dim)
+                KipText(song?.title ?: stringResource(R.string.no_music), 16.sp, 700)
+                KipText(song?.artist ?: stringResource(R.string.add_music), 13.sp, color = Kip.Dim)
             }
         }
         if (song != null) IconKey(
             if (player.playing) KipIcons.Pause else KipIcons.Play,
-            stringResource(if (player.playing) R.string.muzigi_duraklat else R.string.muzigi_cal), onToggle,
+            stringResource(if (player.playing) R.string.pause_music else R.string.play_music), onToggle,
             Modifier.align(Alignment.TopEnd).padding(end = 8.dp, top = 22.dp).size(46.dp), readableOn(Kip.Accent), 22.dp, Kip.Accent,
         )
     }
@@ -178,7 +178,7 @@ private fun AppIcon(app: App, modifier: Modifier, onOpen: (Offset) -> Unit) {
     }
 }
 
-/** Uygulama resimlerinin zemini. */
+/** Background of the app pictures. */
 private val AppColors = mapOf(
     "app-run" to Color(0xFFFF7A59), "app-music" to Color(0xFF8B5CD6), "app-player" to Color(0xFF1D3B73), "app-calendar" to Color.White,
     "app-gallery" to Color(0xFF2FA39A), "app-medals" to YellowBright, "app-podcast" to Color(0xFFE5484D), "app-water" to Color(0xFF9FD5F5),

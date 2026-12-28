@@ -11,7 +11,7 @@ import kotlinx.coroutines.launch
 
 const val UNDO_MS = 6_000L
 
-/** Geri alınabilen silme. Kayıt hemen gizlenir, [undoMs] sonra gerçekten silinir. */
+/** Delete with undo. The record is hidden at once and really deleted after [undoMs]. */
 class PendingDeletes(
     private val scope: CoroutineScope,
     private val undoMs: Long = UNDO_MS,
@@ -20,10 +20,10 @@ class PendingDeletes(
     private val jobs = MutableStateFlow<Map<Long, Job>>(emptyMap())
     private val last = MutableStateFlow<Long?>(null)
 
-    /** Silinmeyi bekleyen, ekranda görünmeyen kayıtlar. */
+    /** Records waiting to be deleted, not shown on screen. */
     val hidden: StateFlow<Map<Long, Job>> = jobs.asStateFlow()
 
-    /** Geri alınabilecek son silme. Ekran değişse de durur. */
+    /** The last delete that can be undone. Stays when the screen changes. */
     val undoable: StateFlow<Long?> = last.asStateFlow()
 
     fun delete(id: Long) {

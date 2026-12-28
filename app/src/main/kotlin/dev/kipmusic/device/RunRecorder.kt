@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** Süren koşunun anlık hali. */
+/** The current state of the run in progress. */
 data class RunNow(
     val id: Long,
     val goal: Goal,
@@ -27,17 +27,17 @@ data class RunNow(
     val activeSec: Long = 0,
     val elapsedSec: Long = 0,
     val paused: Boolean = false,
-    /** Süren molanın süresi. */
+    /** Length of the current break. */
     val breakSec: Long = 0,
-    /** `null` ise hız bilinmiyor. */
+    /** When `null`, the speed is unknown. */
     val kmh: Double? = null,
-    /** Son güvenilir konumdan beri geçen süre. */
+    /** Time since the last reliable location. */
     val lostSec: Long = 0,
 ) {
     val percent: Int? get() = goal.percent(meters, activeSec)
 }
 
-/** Koşuyu ölçer ve kaydeder. Süre, saat değişse de doğru kalsın diye [clockMs] sayacından gelir. */
+/** Measures and records the run. Time comes from the [clockMs] counter so it stays right when the clock changes. */
 class RunRecorder(
     private val dao: RunDao,
     private val scope: CoroutineScope,
@@ -45,7 +45,7 @@ class RunRecorder(
     private val utc: () -> Long,
     private val weightKg: suspend () -> Double,
 ) {
-    /** Geri sayım sürüyor. Servis o sırada açık kalır, ekran kapansa da koşu başlar. */
+    /** The countdown is running. The service stays open meanwhile, so the run starts even if the screen turns off. */
     val starting = MutableStateFlow(false)
 
     private class Live(var run: Run, val tracker: RunTracker, val zeroMs: Long) {
@@ -59,7 +59,7 @@ class RunRecorder(
     val now: StateFlow<RunNow?> = state.asStateFlow()
     private var playing: Song? = null
 
-    /** Kayıtlar verildiği sırayla yazılır. */
+    /** Records are written in the order they were given. */
     private val writing = Mutex()
     private fun write(block: suspend () -> Unit) {
         scope.launch { writing.withLock { block() } }
@@ -119,7 +119,7 @@ class RunRecorder(
         publish()
     }
 
-    /** Biten koşunun kimliği. */
+    /** Id of the finished run. */
     suspend fun finish(): Long? {
         val live = live ?: return null
         resume()
@@ -131,7 +131,7 @@ class RunRecorder(
         return run.id
     }
 
-    /** Önceki açılıştan yarım kalan koşu. */
+    /** A run left unfinished by an earlier launch. */
     suspend fun unfinished(): Run? = if (live != null) null else dao.open()
 
     suspend fun carryOn(run: Run) {
@@ -145,7 +145,7 @@ class RunRecorder(
         run.copy(state = RunState.Finished, endUtc = run.startUtc + run.elapsedSec, kcal = kcal(run.distanceM, weightKg())),
     )
 
-    /** Çalan şarkı. Duraklatıp sürdürmek yeni kayıt açmaz. */
+    /** The song playing. Pausing and resuming opens no new record. */
     fun song(song: Song?) {
         playing = song
         val live = live ?: return

@@ -41,43 +41,50 @@ import dev.kipmusic.data.ScreenSize
 import dev.kipmusic.data.Settings
 import dev.kipmusic.localeOf
 import java.time.Instant
+import java.util.Locale
 import kotlin.math.roundToInt
 
-private val LanguageNames = mapOf("tr" to "Türkçe", "en" to "English", "de" to "Deutsch", "es" to "Español")
+/** A language under its own name. */
+fun languageName(code: String): String {
+    val own = Locale.forLanguageTag(code)
+    return own.getDisplayLanguage(own).replaceFirstChar { it.titlecase(own) }
+}
+
+private val LanguageNames = Settings.Languages.associateWith(::languageName)
 
 @Composable
 fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Settings) -> Unit, onOpen: (Screen) -> Unit) {
     val s = LocalFmt.current.settings
     Page {
-        Title(stringResource(R.string.ayarlar))
-        LinkRow(stringResource(R.string.birimler), listOf(if (s.mile) "mi" else "km", if (s.fahrenheit) "°F" else "°C", if (s.pound) "lb" else "kg").joinToString(), { onOpen(Screen.Units) })
-        LinkRow(stringResource(R.string.saat_konum), "${worldName(world, s)}, ${stringResource(if (s.h12) R.string.saat_12 else R.string.saat_24)}", { onOpen(Screen.Time) })
+        Title(stringResource(R.string.settings))
+        LinkRow(stringResource(R.string.units), listOf(if (s.mile) "mi" else "km", if (s.fahrenheit) "°F" else "°C", if (s.pound) "lb" else "kg").joinToString(), { onOpen(Screen.Units) })
+        LinkRow(stringResource(R.string.time_place), "${worldName(world, s)}, ${stringResource(if (s.h12) R.string.clock_12 else R.string.clock_24)}", { onOpen(Screen.Time) })
         val language = LanguageNames[s.language.ifEmpty { localeOf("").language }]
-        LinkRow(stringResource(R.string.dil), if (s.language.isEmpty()) "${stringResource(R.string.telefon_dili)}, $language" else language.orEmpty(), { onOpen(Screen.Language) })
+        LinkRow(stringResource(R.string.language), if (s.language.isEmpty()) "${stringResource(R.string.phone_language)}, $language" else language.orEmpty(), { onOpen(Screen.Language) })
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2).padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                KipText(stringResource(R.string.animasyonlar), 17.sp, 600)
-                KipText(stringResource(if (animated) R.string.acik else R.string.kapali), 14.sp, color = Kip.Dim)
+                KipText(stringResource(R.string.animations), 17.sp, 600)
+                KipText(stringResource(if (animated) R.string.on else R.string.off), 14.sp, color = Kip.Dim)
             }
-            Toggle(animated, stringResource(R.string.animasyonlar)) { on -> change { it.copy(animation = on) } }
+            Toggle(animated, stringResource(R.string.animations)) { on -> change { it.copy(animation = on) } }
         }
         UnitRow(
-            stringResource(R.string.boyut),
-            listOf(ScreenSize.Small to stringResource(R.string.kucuk), ScreenSize.Medium to stringResource(R.string.orta), ScreenSize.Large to stringResource(R.string.buyuk)),
+            stringResource(R.string.size),
+            listOf(ScreenSize.Small to stringResource(R.string.small), ScreenSize.Medium to stringResource(R.string.medium), ScreenSize.Large to stringResource(R.string.large)),
             s.size,
         ) { v -> change { it.copy(size = v) } }
-        LinkRow(stringResource(R.string.karakter_tema), stringResource(R.string.karakter_tema_s), { onOpen(Screen.Wardrobe) })
-        LinkRow(stringResource(R.string.hedefler), stringResource(R.string.hedefler_s), { onOpen(Screen.Goals) })
-        LinkRow(stringResource(R.string.kulaklik_tuslari), stringResource(R.string.kulaklik_s), { onOpen(Screen.Headset) })
-        LinkRow(stringResource(R.string.yedek), stringResource(R.string.yedek_s), { onOpen(Screen.Backup) })
+        LinkRow(stringResource(R.string.character_theme), stringResource(R.string.character_theme_sub), { onOpen(Screen.Wardrobe) })
+        LinkRow(stringResource(R.string.goals), stringResource(R.string.goals_sub), { onOpen(Screen.Goals) })
+        LinkRow(stringResource(R.string.headset_keys), stringResource(R.string.headset_keys_sub), { onOpen(Screen.Headset) })
+        LinkRow(stringResource(R.string.backup), stringResource(R.string.backup_sub), { onOpen(Screen.Backup) })
     }
 }
 
 @Composable
-private fun worldName(world: World, s: Settings) = s.city?.let { LocalResources.current.getStringArray(R.array.sehirler)[it.ordinal] } ?: world.name
+private fun worldName(world: World, s: Settings) = s.city?.let { LocalResources.current.getStringArray(R.array.cities)[it.ordinal] } ?: world.name
 
 @Composable
 private fun <T> UnitRow(name: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) = Row(
@@ -92,75 +99,75 @@ private fun <T> UnitRow(name: String, options: List<Pair<T, String>>, chosen: T,
 fun UnitsScreen(change: ((Settings) -> Settings) -> Unit, onBack: () -> Unit) {
     val s = LocalFmt.current.settings
     Page {
-        Title(stringResource(R.string.birimler), onBack)
-        UnitRow(stringResource(R.string.mesafe), listOf(false to "km", true to "mi"), s.mile) { v -> change { it.copy(mile = v) } }
-        UnitRow(stringResource(R.string.kosu_ekraninda), listOf(false to stringResource(R.string.tempo), true to stringResource(R.string.hiz)), s.speed) { v -> change { it.copy(speed = v) } }
-        UnitRow(stringResource(R.string.sicaklik), listOf(false to "°C", true to "°F"), s.fahrenheit) { v -> change { it.copy(fahrenheit = v) } }
-        UnitRow(stringResource(R.string.agirlik), listOf(false to "kg", true to "lb"), s.pound) { v -> change { it.copy(pound = v) } }
-        UnitRow(stringResource(R.string.su), listOf(false to "ml", true to "fl oz"), s.ounce) { v -> change { it.copy(ounce = v) } }
-        Hint(stringResource(R.string.birim_not), Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
+        Title(stringResource(R.string.units), onBack)
+        UnitRow(stringResource(R.string.distance), listOf(false to "km", true to "mi"), s.mile) { v -> change { it.copy(mile = v) } }
+        UnitRow(stringResource(R.string.on_run_screen), listOf(false to stringResource(R.string.pace), true to stringResource(R.string.speed)), s.speed) { v -> change { it.copy(speed = v) } }
+        UnitRow(stringResource(R.string.temperature), listOf(false to "°C", true to "°F"), s.fahrenheit) { v -> change { it.copy(fahrenheit = v) } }
+        UnitRow(stringResource(R.string.weight), listOf(false to "kg", true to "lb"), s.pound) { v -> change { it.copy(pound = v) } }
+        UnitRow(stringResource(R.string.water), listOf(false to "ml", true to "fl oz"), s.ounce) { v -> change { it.copy(ounce = v) } }
+        Hint(stringResource(R.string.units_note), Modifier.padding(horizontal = 14.dp, vertical = 6.dp))
     }
 }
 
-/** [located] konum izni verildiyse `true`. */
+/** [located] is `true` when the location permission is given. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TimeScreen(world: World, at: Instant, located: Boolean, onAllow: () -> Unit, change: ((Settings) -> Settings) -> Unit, onBack: () -> Unit) {
     val fmt = LocalFmt.current
     val s = fmt.settings
     Page {
-        Title(stringResource(R.string.saat_konum), onBack)
+        Title(stringResource(R.string.time_place), onBack)
         Column(Modifier.padding(horizontal = 8.dp)) {
             KipText(fmt.clock(fmt.now), 48.sp, 700)
             KipText("${worldName(world, s)}, UTC${world.offsetText(at)}", 15.sp, color = Kip.Dim)
             val sun = world.sun(at)
-            KipText("${stringResource(R.string.dogus)} ${fmt.clock(sun.rise)}, ${stringResource(R.string.batis)} ${fmt.clock(sun.set)}", 15.sp, color = Kip.Dim)
+            KipText("${stringResource(R.string.sunrise)} ${fmt.clock(sun.rise)}, ${stringResource(R.string.sunset)} ${fmt.clock(sun.set)}", 15.sp, color = Kip.Dim)
         }
         Card {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    KipText(stringResource(R.string.konuma_gore), 17.sp, 600)
-                    KipText(stringResource(R.string.konuma_gore_s), 14.sp, color = Kip.Dim, maxLines = 3)
+                    KipText(stringResource(R.string.by_location), 17.sp, 600)
+                    KipText(stringResource(R.string.by_location_sub), 14.sp, color = Kip.Dim, maxLines = 3)
                 }
-                Toggle(s.city == null, stringResource(R.string.konuma_gore)) { on -> change { it.copy(city = if (on) null else City.Istanbul) } }
+                Toggle(s.city == null, stringResource(R.string.by_location)) { on -> change { it.copy(city = if (on) null else City.Istanbul) } }
             }
             if (s.city == null && !located) {
-                KipText(stringResource(R.string.konum_izin), 14.sp, color = Kip.Dim, maxLines = 4)
-                BigPill(stringResource(R.string.izin_ver), onAllow, background = Kip.Card3, height = 50.dp)
+                KipText(stringResource(R.string.location_blocked), 14.sp, color = Kip.Dim, maxLines = 4)
+                BigPill(stringResource(R.string.allow), onAllow, background = Kip.Card3, height = 50.dp)
             }
         }
         if (s.city != null) Card {
-            KipText(stringResource(R.string.sehir), 17.sp, 600)
-            val names = LocalResources.current.getStringArray(R.array.sehirler)
+            KipText(stringResource(R.string.city), 17.sp, 600)
+            val names = LocalResources.current.getStringArray(R.array.cities)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 City.entries.forEach { city -> Chip(names[city.ordinal], s.city == city, background = Kip.Card3) { change { it.copy(city = city) } } }
             }
         }
         Card {
-            KipText(stringResource(R.string.yaz_saati), 17.sp, 600)
+            KipText(stringResource(R.string.daylight_saving), 17.sp, 600)
             if (world.hasDst) Segments(
-                listOf(Dst.Auto to stringResource(R.string.otomatik), Dst.On to stringResource(R.string.acik), Dst.Off to stringResource(R.string.kapali)),
+                listOf(Dst.Auto to stringResource(R.string.automatic), Dst.On to stringResource(R.string.on), Dst.Off to stringResource(R.string.off)),
                 s.dst, { v -> change { it.copy(dst = v) } }, background = Kip.Card3,
             )
             val shift = nextShift(world.zone, at)
             KipText(
                 when {
-                    !world.hasDst -> stringResource(R.string.yaz_yok)
-                    s.dst != Dst.Auto -> stringResource(R.string.elle)
-                    shift == null -> stringResource(R.string.yaz_yok)
-                    else -> stringResource(if (shift.second) R.string.saat_ileri else R.string.saat_geri, fmt.dayYear(shift.first))
+                    !world.hasDst -> stringResource(R.string.no_clock_change)
+                    s.dst != Dst.Auto -> stringResource(R.string.set_by_hand)
+                    shift == null -> stringResource(R.string.no_clock_change)
+                    else -> stringResource(if (shift.second) R.string.clocks_forward else R.string.clocks_back, fmt.dayYear(shift.first))
                 }, 14.sp, color = Kip.Dim, maxLines = 3,
             )
         }
         Card {
-            KipText(stringResource(R.string.saat_bicimi), 17.sp, 600)
-            Segments(listOf(false to stringResource(R.string.saat_24), true to stringResource(R.string.saat_12)), s.h12, { v -> change { it.copy(h12 = v) } }, background = Kip.Card3)
+            KipText(stringResource(R.string.clock_format), 17.sp, 600)
+            Segments(listOf(false to stringResource(R.string.clock_24), true to stringResource(R.string.clock_12)), s.h12, { v -> change { it.copy(h12 = v) } }, background = Kip.Card3)
         }
         Card {
-            KipText(stringResource(R.string.hafta_ilk), 17.sp, 600)
-            Segments(listOf(false to stringResource(R.string.pazartesi), true to stringResource(R.string.pazar)), s.sundayFirst, { v -> change { it.copy(sundayFirst = v) } }, background = Kip.Card3)
+            KipText(stringResource(R.string.first_weekday), 17.sp, 600)
+            Segments(listOf(false to stringResource(R.string.monday), true to stringResource(R.string.sunday)), s.sundayFirst, { v -> change { it.copy(sundayFirst = v) } }, background = Kip.Card3)
         }
-        Hint(stringResource(R.string.hava_kaynak))
+        Hint(stringResource(R.string.weather_source))
     }
 }
 
@@ -168,9 +175,9 @@ fun TimeScreen(world: World, at: Instant, located: Boolean, onAllow: () -> Unit,
 fun LanguageScreen(change: ((Settings) -> Settings) -> Unit, onBack: () -> Unit) {
     val s = LocalFmt.current.settings
     Page {
-        Title(stringResource(R.string.dil), onBack)
+        Title(stringResource(R.string.language), onBack)
         val phone = LanguageNames.getValue(localeOf("").language)
-        (listOf(Triple("", stringResource(R.string.telefon_dili), phone)) + LanguageNames.map { Triple(it.key, it.value, "") }).forEach { (code, name, text) ->
+        (listOf(Triple("", stringResource(R.string.phone_language), phone)) + LanguageNames.map { Triple(it.key, it.value, "") }).forEach { (code, name, text) ->
             val on = s.language == code
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2)
@@ -189,7 +196,7 @@ fun LanguageScreen(change: ((Settings) -> Settings) -> Unit, onBack: () -> Unit)
     }
 }
 
-/** Mesafe hedefini seçilen birimde bir adım değiştirir. */
+/** Changes the distance goal by one step in the chosen unit. */
 fun stepMeters(meters: Double, by: Int, unit: Double, step: Double, range: ClosedRange<Double>): Double =
     ((meters / unit / step).roundToInt() + by).times(step).coerceIn(range) * unit
 
@@ -199,21 +206,21 @@ fun GoalsScreen(change: ((Settings) -> Settings) -> Unit, onBack: () -> Unit) {
     val s = fmt.settings
     val unit = fmt.units.distance.meters
     Page {
-        Title(stringResource(R.string.hedefler), onBack)
+        Title(stringResource(R.string.goals), onBack)
         Card(gap = 2.dp) {
-            StepRow(stringResource(R.string.gunluk_mesafe), fmt.distance(s.dayMeters), fmt.units.distanceName) { by -> change { it.copy(dayMeters = stepMeters(it.dayMeters, by, unit, .5, 1.0..50.0)) } }
-            StepRow(stringResource(R.string.haftalik_mesafe), fmt.distance(s.weekMeters), fmt.units.distanceName) { by -> change { it.copy(weekMeters = stepMeters(it.weekMeters, by, unit, 1.0, 1.0..300.0)) } }
-            StepRow(stringResource(R.string.kosu_sayisi), s.weekRuns.toString(), "", s.weekRuns > 1, s.weekRuns < 14) { by -> change { it.copy(weekRuns = it.weekRuns + by) } }
+            StepRow(stringResource(R.string.daily_distance), fmt.distance(s.dayMeters), fmt.units.distanceName) { by -> change { it.copy(dayMeters = stepMeters(it.dayMeters, by, unit, .5, 1.0..50.0)) } }
+            StepRow(stringResource(R.string.weekly_distance), fmt.distance(s.weekMeters), fmt.units.distanceName) { by -> change { it.copy(weekMeters = stepMeters(it.weekMeters, by, unit, 1.0, 1.0..300.0)) } }
+            StepRow(stringResource(R.string.run_count), s.weekRuns.toString(), "", s.weekRuns > 1, s.weekRuns < 14) { by -> change { it.copy(weekRuns = it.weekRuns + by) } }
         }
         Card(gap = 2.dp) {
-            StepRow(stringResource(R.string.dinlenme_siniri), s.maxRest.toString(), stringResource(R.string.gun_sozu), s.maxRest > 0, s.maxRest < 7) { by -> change { it.copy(maxRest = it.maxRest + by) } }
-            KipText(stringResource(R.string.hedef_not), 14.sp, color = Kip.Dim, maxLines = 3)
+            StepRow(stringResource(R.string.rest_limit), s.maxRest.toString(), stringResource(R.string.days_word), s.maxRest > 0, s.maxRest < 7) { by -> change { it.copy(maxRest = it.maxRest + by) } }
+            KipText(stringResource(R.string.rest_note), 14.sp, color = Kip.Dim, maxLines = 3)
         }
         Card(gap = 2.dp) {
             val (number, name) = fmt.units.weight(s.weightKg).split(' ')
             val one = if (s.pound) 1 / 2.20462 else 1.0
-            StepRow(stringResource(R.string.agirlik), number, name, s.weightKg > 30, s.weightKg < 250) { by -> change { it.copy(weightKg = ((it.weightKg / one).roundToInt() + by) * one) } }
-            KipText(stringResource(R.string.kilo_not), 14.sp, color = Kip.Dim, maxLines = 3)
+            StepRow(stringResource(R.string.weight), number, name, s.weightKg > 30, s.weightKg < 250) { by -> change { it.copy(weightKg = ((it.weightKg / one).roundToInt() + by) * one) } }
+            KipText(stringResource(R.string.weight_note), 14.sp, color = Kip.Dim, maxLines = 3)
         }
     }
 }
@@ -225,29 +232,29 @@ fun BackupScreen(state: BackupState, running: Boolean, onWrite: () -> Unit, onRe
     var asking by remember { mutableStateOf(false) }
     val busy = state == BackupState.Writing || state == BackupState.Reading
     Page(gap = 12.dp) {
-        Title(stringResource(R.string.yedek), onBack)
-        Hint(stringResource(R.string.yedek_aciklama))
-        BigPill(stringResource(R.string.yedek_al), { if (!busy) onWrite() })
-        BigPill(stringResource(R.string.yedek_yukle), { if (!busy && !running) asking = true }, background = Kip.Card2)
+        Title(stringResource(R.string.backup), onBack)
+        Hint(stringResource(R.string.backup_intro))
+        BigPill(stringResource(R.string.create_backup), { if (!busy) onWrite() })
+        BigPill(stringResource(R.string.restore_backup), { if (!busy && !running) asking = true }, background = Kip.Card2)
         val text = when (state) {
             BackupState.Idle -> null
-            BackupState.Writing -> R.string.yedek_yaziliyor
-            BackupState.Written -> R.string.yedek_hazir
-            BackupState.Reading -> R.string.yedek_okunuyor
-            BackupState.WriteFailed -> R.string.yedek_hata
-            BackupState.Broken -> R.string.yedek_bozuk
+            BackupState.Writing -> R.string.writing_backup
+            BackupState.Written -> R.string.backup_ready
+            BackupState.Reading -> R.string.reading_backup
+            BackupState.WriteFailed -> R.string.backup_failed
+            BackupState.Broken -> R.string.backup_broken
         }
         val bad = state == BackupState.WriteFailed || state == BackupState.Broken
         if (text != null) KipText(
             stringResource(text), 16.sp, 600, if (bad) Kip.Error else androidx.compose.ui.graphics.Color.White, 4,
             Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
         )
-        if (busy) Hint(stringResource(R.string.acik_kalmali))
-        if (running) Hint(stringResource(R.string.yedek_kosu))
+        if (busy) Hint(stringResource(R.string.keep_app_open))
+        if (running) Hint(stringResource(R.string.not_during_run))
     }
-    if (asking) Sheet(stringResource(R.string.yedek_yukle), { asking = false }) {
-        Hint(stringResource(R.string.yedek_soru))
-        BigPill(stringResource(R.string.yedek_degistir), { asking = false; onRestore() }, background = Kip.Error)
-        BigPill(stringResource(R.string.vazgec), { asking = false }, background = Kip.Card3)
+    if (asking) Sheet(stringResource(R.string.restore_backup), { asking = false }) {
+        Hint(stringResource(R.string.restore_question))
+        BigPill(stringResource(R.string.replace_restore), { asking = false; onRestore() }, background = Kip.Error)
+        BigPill(stringResource(R.string.cancel), { asking = false }, background = Kip.Card3)
     }
 }
