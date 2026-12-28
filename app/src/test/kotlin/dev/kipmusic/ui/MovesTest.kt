@@ -122,8 +122,8 @@ class MovesTest : ScreenTestBase() {
             rule.shot(if (paused) "BarsFullBreak" else "BarsFull")
             val above = rule.onNodeWithText(if (paused) "Time paused" else "Pause run", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
             val music = rule.onNodeWithContentDescription("Pause music").fetchSemanticsNode().boundsInRoot
-            // The key is 76 high and the bars rise up to 15 above it.
-            assertTrue(music.top - above.bottom >= music.height * 15 / 76, "$paused $above $music")
+            // The key is 100 high and the bars rise up to 15 above it.
+            assertTrue(music.top - above.bottom >= music.height * 15 / 100, "$paused $above $music")
         }
     }
 

@@ -1,9 +1,8 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.rotate
 import dev.kipmusic.core.contrast
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -75,13 +74,13 @@ import kotlinx.coroutines.launch
 val RUN_PANEL = 142.dp
 
 /** The same with the large distance and the keys in it. */
-private val OPEN_PANEL = 262.dp
+private val OPEN_PANEL = 296.dp
 
 /** Height of the panel, [part] is 0 when it is up and 1 when it is pulled down. */
 fun panelHeight(part: Float): Dp = lerp(OPEN_PANEL, RUN_PANEL, part)
 
 /** What stands at the lower edge of a run, the column of keys above a small panel is higher than a large panel. */
-val DECK = 440.dp
+val DECK = 480.dp
 
 private const val FOLD_MS = 460
 
@@ -208,11 +207,13 @@ private fun floorTint(): Color {
     return if (contrast(Kip.Accent.toArgb() and 0xFFFFFF, scene.floor.toArgb() and 0xFFFFFF) >= 3) Kip.Accent else scene.floorInk
 }
 
-/** A key as light or as dark as the ground gets an edge. */
+/** The colour of a key. No key needs an outline: a light one turns dark on ground as light as itself, a dark one gets lighter on dark ground. */
 @Composable
-private fun Modifier.edged(color: Color, shape: Shape, part: Float): Modifier {
+private fun keyColor(color: Color): Color {
     val scene = LocalScene.current
-    return if (part < .5f && contrast(color.toArgb() and 0xFFFFFF, scene.floor.toArgb() and 0xFFFFFF) < 1.6) border(1.5.dp, scene.floorInk.copy(alpha = .35f), shape) else this
+    if (contrast(color.toArgb() and 0xFFFFFF, scene.floor.toArgb() and 0xFFFFFF) >= 1.25) return color
+    // Grey on light ground would look switched off.
+    return if (scene.floorInk == Color.Black) Color.Black else lerp(color, scene.floorInk, .2f)
 }
 
 @Composable
@@ -237,10 +238,10 @@ internal fun RowScope.RunNumbers(run: RunNow, ink: Color, tint: Color, size: Int
 }
 
 /** The large round key in the middle, and with it the height of the row. */
-internal val ROW_KEYS = 76.dp
+internal val ROW_KEYS = 100.dp
 
 /** The round keys at its sides. */
-private val SIDE_KEY = 60.dp
+private val SIDE_KEY = 80.dp
 
 /** Height of the keys while they stand in a column. */
 private val COLUMN = ROW_KEYS + (SIDE_KEY + 20.dp) * 2
@@ -273,7 +274,8 @@ internal fun RunKeys(
     val main = Modifier.between(Spot(middle, top), Spot(x, columnLow - (COLUMN + ROW_KEYS) / 2), part).size(ROW_KEYS)
     // Round, unless the runner has chosen square corners for everything.
     val shape = if (Kip.BigCorner > 4.dp) CircleShape else RoundedCornerShape(Kip.BigCorner)
-    val ink = readableOn(Kip.Side)
+    val aside = keyColor(Kip.Side)
+    val ink = readableOn(aside)
     val (icon, text) = when {
         paused -> KipIcons.Play to R.string.continue_run
         !has && player.list == ListRef.Other -> KipIcons.Note to R.string.open_music_app
@@ -281,7 +283,7 @@ internal fun RunKeys(
         player.playing -> KipIcons.Pause to R.string.pause_music
         else -> KipIcons.Play to R.string.play_music
     }
-    val color by animateColorAsState(if (paused) Kip.Accent else Kip.Main, if (LocalAnimated.current) tween(250) else snap(), label = "main key")
+    val color by animateColorAsState(keyColor(if (paused) Kip.Accent else Kip.Main), if (LocalAnimated.current) tween(250) else snap(), label = "main key")
     val toggle: () -> Unit = { if (has) commands.toggle() else does.music() }
     // Words do not fit into the round key, so what it does stands above it. The column has no room for them.
     if (paused || !has) KipText(
@@ -289,27 +291,27 @@ internal fun RunKeys(
         modifier = Modifier.offset(middle - 60.dp, top - 24.dp).width(ROW_KEYS + 120.dp).alpha((1 - 4 * part).coerceAtLeast(0f)).clearAndSetSemantics {},
     )
     Box(
-        main.bars(!paused && has && player.playing, color).edged(color, shape, part).key(stringResource(text), shape, color) { if (paused) does.resume() else toggle() },
+        main.bars(!paused && has && player.playing, color).key(stringResource(text), shape, color) { if (paused) does.resume() else toggle() },
         Alignment.Center,
-    ) { Glyph(icon, 38.dp, readableOn(color)) }
+    ) { Glyph(icon, 50.dp, readableOn(color)) }
     // Without music there is nothing to skip.
     if (alone) return
     if (paused) {
-        Box(first.edged(Kip.Side, shape, part).key(stringResource(if (player.playing) R.string.pause_music else R.string.play_music), shape, Kip.Side, toggle), Alignment.Center) {
+        Box(first.key(stringResource(if (player.playing) R.string.pause_music else R.string.play_music), shape, aside, toggle), Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Glyph(if (player.playing) KipIcons.Pause else KipIcons.Play, 26.dp, ink)
+                Glyph(if (player.playing) KipIcons.Pause else KipIcons.Play, 34.dp, ink)
                 KipText(stringResource(R.string.music), 14.sp, 700, ink, modifier = Modifier.clearAndSetSemantics {})
             }
         }
-        HoldKey(stringResource(R.string.hold_to_finish), does.finish, last.edged(Kip.Side, shape, part), shape, Kip.Side, Recording, onEnd) {
+        HoldKey(stringResource(R.string.hold_to_finish), does.finish, last, shape, aside, Recording, onEnd) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Glyph(KipIcons.Stop, 26.dp, ink)
+                Glyph(KipIcons.Stop, 34.dp, ink)
                 KipText(stringResource(R.string.finish), 14.sp, 700, ink)
             }
         }
     } else {
-        Box(first.edged(Kip.Side, shape, part).key(stringResource(R.string.previous_song), shape, Kip.Side) { commands.previous() }, Alignment.Center) { Glyph(KipIcons.Previous, 30.dp, ink) }
-        Box(last.edged(Kip.Side, shape, part).key(stringResource(R.string.next_song), shape, Kip.Side) { commands.next() }, Alignment.Center) { Glyph(KipIcons.Next, 30.dp, ink) }
+        Box(first.key(stringResource(R.string.previous_song), shape, aside) { commands.previous() }, Alignment.Center) { Glyph(KipIcons.Previous, 40.dp, ink) }
+        Box(last.key(stringResource(R.string.next_song), shape, aside) { commands.next() }, Alignment.Center) { Glyph(KipIcons.Next, 40.dp, ink) }
     }
 }
 

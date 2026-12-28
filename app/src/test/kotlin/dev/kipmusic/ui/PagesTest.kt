@@ -433,6 +433,9 @@ class PagesTest : ScreenTestBase() {
             for (key in listOf(first, main, last)) assertEquals(key.width, key.height, 1f, "$names")
             assertEquals(first.width, last.width, 1f)
             assertTrue(main.width > first.width)
+            // Large enough to hit while running.
+            val wide = rule.onRoot().fetchSemanticsNode().size.width
+            assertTrue(first.width >= .175f * wide && main.width >= .22f * wide, "$first $main of $wide")
         }
     }
 
