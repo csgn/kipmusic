@@ -1,0 +1,45 @@
+package dev.kipmusic.data
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import dev.kipmusic.core.HeadsetAction
+import dev.kipmusic.core.HeadsetMap
+import dev.kipmusic.core.PlaybackSnapshot
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+
+/** Tablo gerektirmeyen küçük kayıtlar. Tanınmayan değer varsayılana döner. */
+class KipStore(private val store: DataStore<Preferences>) {
+    val headset: Flow<HeadsetMap> = store.data.map { saved ->
+        val default = HeadsetMap()
+        HeadsetMap(
+            double = action(saved[Double], HeadsetMap.DoubleOptions) ?: default.double,
+            triple = action(saved[Triple], HeadsetMap.TripleOptions) ?: default.triple,
+        )
+    }.distinctUntilChanged()
+
+    suspend fun setHeadset(map: HeadsetMap) {
+        store.edit {
+            it[Double] = map.double.name
+            it[Triple] = map.triple.name
+        }
+    }
+
+    val snapshot: Flow<PlaybackSnapshot?> =
+        store.data.map { it[Snapshot]?.let(PlaybackSnapshot::decode) }.distinctUntilChanged()
+
+    suspend fun setSnapshot(value: PlaybackSnapshot?) {
+        store.edit { if (value == null) it.remove(Snapshot) else it[Snapshot] = value.encode() }
+    }
+
+    private fun action(name: String?, options: List<HeadsetAction>) = options.find { it.name == name }
+
+    private companion object {
+        val Double = stringPreferencesKey("headsetDouble")
+        val Triple = stringPreferencesKey("headsetTriple")
+        val Snapshot = stringPreferencesKey("snapshot")
+    }
+}
