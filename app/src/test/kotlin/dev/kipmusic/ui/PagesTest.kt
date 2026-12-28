@@ -929,6 +929,7 @@ class PagesTest : ScreenTestBase() {
         override var shot by mutableStateOf<Shot?>(null)
         override val failed: Int? = null
         override var front by mutableStateOf(true)
+        override val veil = Veil()
         val said = mutableListOf<String>()
         @androidx.compose.runtime.Composable override fun Preview(modifier: androidx.compose.ui.Modifier) = Unit
         override fun photo() { shot = Shot(MediaType.Photo, File("0.jpg")) }
@@ -956,6 +957,24 @@ class PagesTest : ScreenTestBase() {
         click("Delete")
         assertEquals(listOf("keep Photo false", "keep Video true"), said)
         assertEquals(listOf("done true", "done true", "done false"), camera.said)
+    }
+
+    @Test
+    fun `the last picture stays blurred over the camera until the other lens has a picture`() {
+        val camera = FakeCamera()
+        phone(bare = true) { CameraScreen(camera, true, false, false, null, 0, {}, { _, _ -> }, {}, {}) }
+        fun middle() = rule.onRoot().captureToImage().asAndroidBitmap().let { it.getPixel(it.width / 2, it.height / 3) }
+        val bare = middle()
+        camera.veil.cover(android.graphics.Bitmap.createBitmap(300, 600, android.graphics.Bitmap.Config.ARGB_8888).apply { eraseColor(android.graphics.Color.RED) })
+        assertTrue(camera.veil.picture!!.width <= 40, "the picture is still sharp")
+        // The old lens still reports its picture for a moment.
+        camera.veil.streams(true)
+        rule.waitForIdle()
+        assertEquals(android.graphics.Color.RED, middle())
+        camera.veil.streams(false)
+        camera.veil.streams(true)
+        rule.waitForIdle()
+        assertEquals(bare, middle())
     }
 
     @Test

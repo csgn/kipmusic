@@ -62,6 +62,24 @@ class MovesTest : ScreenTestBase() {
     private fun apart(a: IntArray, b: IntArray) = a.indices.count { a[it] != b[it] }
 
     @Test
+    fun `the picture blurs while the camera of the editor turns around`() {
+        moving { WardrobeScreen(WardrobeMode.Clothes, false, {}, {}) }
+        // Hard edges where only the picture is.
+        fun edges(): Int {
+            val map = rule.onRoot().captureToImage().toPixelMap()
+            return (130 until 560 step 4).sumOf { y -> (20 until map.width - 20).count { x -> kotlin.math.abs(map[x, y].green - map[x + 1, y].green) > .12f } }
+        }
+        val sharp = edges()
+        rule.onNodeWithContentDescription("Flip camera").performClick()
+        rule.mainClock.advanceTimeBy(110)
+        rule.shot("Flip-Blur")
+        val half = edges()
+        assertTrue(half < sharp / 3, "$half of $sharp edges are still sharp")
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.shot("Flip-After")
+    }
+
+    @Test
     fun `an untouched run goes to full screen by itself`() {
         running()
         rule.mainClock.advanceTimeBy(IDLE_MS - 3_000)

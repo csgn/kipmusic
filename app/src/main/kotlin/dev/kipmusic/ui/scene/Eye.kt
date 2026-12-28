@@ -6,6 +6,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.Shader
 import androidx.core.graphics.PathParser
 import dev.kipmusic.core.smooth
@@ -45,6 +46,9 @@ interface WorldPen {
     fun polys(list: List<Poly>, color: String, alpha: Double)
     fun line(q: Poly, color: String, width: Double, alpha: Double)
     fun ball(x: Double, y: Double, r: Double, alpha: Double)
+
+    /** Light without an edge, brightest in the middle. */
+    fun light(x: Double, y: Double, rx: Double, ry: Double, color: String, alpha: Double, opacity: String)
 }
 
 class CanvasPen(private val canvas: Canvas, private val vals: Vals) : WorldPen {
@@ -129,7 +133,17 @@ class CanvasPen(private val canvas: Canvas, private val vals: Vals) : WorldPen {
         }
     }
 
+    override fun light(x: Double, y: Double, rx: Double, ry: Double, color: String, alpha: Double, opacity: String) {
+        if (alpha <= 0 || vals.num(opacity) == 0f) return
+        val box = RectF((x - rx).toFloat(), (y - ry).toFloat(), (x + rx).toFloat(), (y + ry).toFloat())
+        paint.color = faded(0xFF000000.toInt(), alpha.toFloat() * vals.num(opacity))
+        paint.shader = oval(box, IntArray(Falloff.size) { faded(vals.color(color), Falloff[it].second) }, FloatArray(Falloff.size) { Falloff[it].first })
+        canvas.drawOval(box, paint)
+        paint.shader = null
+    }
+
     private companion object {
+        val Falloff = listOf(0f to 1f, .12f to .7f, .3f to .34f, .6f to .1f, 1f to 0f)
         val Moon: Path = PathParser.createPathFromPathData("M21 13.5A9.3 9.3 0 1 1 10.5 3A8 8 0 0 0 21 13.5Z")
         val BallSlices = listOf(
             Triple("#FFFFFF", 0f, 360f), Triple("#2F7DE1", -90f, 62f), Triple("#2F7DE1", 30f, 60f),
@@ -163,6 +177,11 @@ class TiltedPen(private val to: WorldPen) : WorldPen {
     override fun ball(x: Double, y: Double, r: Double, alpha: Double) = Unit
     override fun dot(x: Double, y: Double, r: Double, opacity: String, alpha: Double) {
         if (y > limit) turn(doubleArrayOf(x, y)).let { to.dot(it[0], it[1], r, opacity, alpha) }
+    }
+    override fun light(x: Double, y: Double, rx: Double, ry: Double, color: String, alpha: Double, opacity: String) {
+        if (y - ry <= limit) return
+        val q = turn(doubleArrayOf(x, y, x + 1, y, x, y + 1))
+        to.light(q[0], q[1], rx * hypot(q[2] - q[0], q[3] - q[1]), ry * hypot(q[4] - q[0], q[5] - q[1]), color, alpha, opacity)
     }
     override fun poly(q: Poly, color: String, alpha: Double, opacity: String?) = to.poly(turn(clip(q)), color, alpha, opacity)
     override fun polys(list: List<Poly>, color: String, alpha: Double) = to.polys(list.map { turn(clip(it)) }, color, alpha)
@@ -321,6 +340,10 @@ class EyePainter(
                 o[i + 1] = y + py * k
             }
             if (part.width > 0) pen.line(o, part.color, part.width * k, alpha) else pen.poly(o, part.color, alpha)
+        }
+        if (name == "lamp") {
+            pen.light(x + mirror * 34 * k, y + 3 * k, 95 * k, 13 * k, "gl", alpha, "oBeam")
+            pen.light(x + mirror * 34 * k, y - 172 * k, 64 * k, 64 * k, "gl", alpha, "oLit")
         }
     }
 
@@ -510,6 +533,10 @@ class EyePainter(
             face(listOf(corner(ax, from, ay), corner(bx, from, by), corner(bx, to, by), corner(ax, to, ay)))
         val end = shell.points[shell.points.size - 2]
         pen.poly(across(-end - 4, 0.0, end + 4, 0.0, z0 - 5, z1 + 5), "#000000", alpha * .22)
+        // The headlights fall on the road ahead of the car. Many faint layers leave no edge.
+        for (n in 1..BEAM) pen.poly(
+            flat(puddle(at + dir * (end + 110) * Lane.SIZE, (z0 + z1) / 2, 125 * Lane.SIZE * n / BEAM, lane.width * .62 * n / BEAM, 20, false)), "gl", alpha / BEAM, "oBeam",
+        )
         // The camera is at the start of x. The end of the car that points there is seen, the other is hidden by it.
         val seen = if (at * dir > 0) -1 else 1
         for (z in listOf(z0, z1 - 16)) pen.poly(across(seen * 70.0, 0.0, seen * 70.0, -20.0, z, z + 16), "gt", alpha)
@@ -523,10 +550,15 @@ class EyePainter(
         val plate = seen * (end + 1)
         if (abs(at) > end * Lane.SIZE) {
             if (lane.sprite == "van" && seen < 0) pen.poly(across(plate, -78.0, plate, -50.0, z0 + 10, z1 - 10), "gw", alpha)
-            for (z in listOf(z0 + 5, z1 - 23)) pen.poly(across(plate, -35.0, plate, -25.0, z, z + 18), if (seen > 0) "gl" else "ga", alpha)
+            for (z in listOf(z0 + 5, z1 - 23)) pen.poly(across(plate, -35.0, plate, -25.0, z, z + 18), if (seen > 0) "gl" else "gr", alpha)
         }
         for (part in world.sprites.getValue(lane.sprite)) {
             pen.poly(face(List(part.points.size / 2) { corner(part.points[it * 2], z0, part.points[it * 2 + 1]) }), part.color, alpha)
+        }
+        // The end of the car that faces the camera shines.
+        if (abs(at) > end * Lane.SIZE) for (z in listOf(z0 + 14, z1 - 14)) {
+            val q = project(at + dir * plate * Lane.SIZE, z, 30 * Lane.SIZE)
+            if (q.depth > 40) (30 * Lane.SIZE * q.scale).let { pen.light(q.x, q.y, it, it, if (seen > 0) "gl" else "gr", alpha, "oLit") }
         }
     }
 
@@ -699,10 +731,11 @@ class EyePainter(
             .13, 1.0, .05, -14.0, -.04, -28.0, -.12, -30.0, -.2, -22.0, -.3, -34.0, -.45, -38.0, -.62, -26.0, -.8, 1.0,
         )
         private val EyePalms = listOf(
-            doubleArrayOf(2300.0, -440.0, 2.6, 1.0), doubleArrayOf(1500.0, -440.0, 2.45, -1.0),
-            doubleArrayOf(1000.0, -450.0, 2.3, 1.0), doubleArrayOf(640.0, -360.0, 2.1, -1.0),
+            doubleArrayOf(2300.0, -460.0, 3.3, 1.0), doubleArrayOf(1500.0, -460.0, 3.1, -1.0),
+            doubleArrayOf(1000.0, -470.0, 3.0, 1.0), doubleArrayOf(640.0, -390.0, 2.8, -1.0),
         )
-        private val SidePalms = listOf(Triple(560.0, 302.0, 1.5), Triple(120.0, 300.0, 1.75))
+        private val SidePalms = listOf(Triple(560.0, 302.0, 1.85), Triple(120.0, 300.0, 2.1))
+        private const val BEAM = 12
         private val Shells = mapOf(
             "car" to Shell(
                 listOf(-97.0, -14.0, -97.0, -36.0, -58.0, -43.0, -34.0, -66.0, 22.0, -67.0, 50.0, -43.0, 96.0, -31.0, 97.0, -14.0),

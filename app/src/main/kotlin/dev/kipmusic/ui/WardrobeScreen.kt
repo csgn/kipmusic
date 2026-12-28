@@ -49,6 +49,8 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalResources
@@ -82,6 +84,7 @@ import dev.kipmusic.ui.scene.SideView
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import kotlin.math.sqrt
 
 enum class WardrobeMode { Body, Measures, Clothes, Extras, Scene, Theme, Speed }
 
@@ -195,7 +198,7 @@ private fun Note(text: String, modifier: Modifier, color: Color) = Box(
     modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color).padding(horizontal = 16.dp, vertical = 11.dp),
 ) { KipText(text, 15.sp, 600, readableOn(color), 3, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
 
-/** The picture turns sideways when the camera flips. */
+/** The picture turns sideways and blurs when the camera flips. */
 @Composable
 private fun View(mode: WardrobeMode, scene: SceneState) {
     val side = when (mode) { WardrobeMode.Theme, WardrobeMode.Speed -> 2; WardrobeMode.Scene -> 1; else -> 0 }
@@ -208,7 +211,13 @@ private fun View(mode: WardrobeMode, scene: SceneState) {
         shown = side
         if (animated) turn.animateTo(1f, tween(360)) else turn.snapTo(1f)
     }
-    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer { scaleX = turn.value.coerceAtLeast(.02f) }) {
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
+        scaleX = turn.value.coerceAtLeast(.02f)
+        // Sharp only once it stands still. Android 11 and older have no blur and only turn.
+        val blur = sqrt(1 - turn.value) * 26.dp.toPx()
+        renderEffect = if (blur > .5f) BlurEffect(blur, blur, TileMode.Clamp) else null
+        clip = true
+    }) {
         val fill = Modifier.fillMaxSize()
         // Height for the drawing's width of 342 units.
         val tall = maxHeight / maxWidth * 342f

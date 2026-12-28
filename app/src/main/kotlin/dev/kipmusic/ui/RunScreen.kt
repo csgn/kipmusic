@@ -399,7 +399,7 @@ private class Touching(private val real: PlayerCommands, private val touched: ()
 fun Countdown(left: Int, folded: Boolean = false, onCancel: () -> Unit) = CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) { CountdownView(left, folded, onCancel) }
 
 /** Top of the runner's head in the side drawing. */
-private const val HEAD = 105f
+private const val HEAD = 151f
 
 /** The ground under the feet in the same drawing. */
 private const val FEET = 303f

@@ -102,7 +102,9 @@ private fun World.scene(place: Place, weather: Weather, part: DayPart): Vals {
     }
     fun on(b: Boolean) = if (b) 1f else 0f
     o.nums += mapOf(
-        "oLit" to when (part) { DayPart.Night -> .3f; DayPart.Dusk -> .2f; else -> 0f },
+        // Light of lamps and cars: at its source and on the ground.
+        "oLit" to when (part) { DayPart.Night -> .9f; DayPart.Dusk -> .6f; else -> 0f },
+        "oBeam" to when (part) { DayPart.Night -> .5f; DayPart.Dusk -> .3f; else -> 0f },
         "oPud" to if (rain) .78f else 0f,
         "oTrk" to if (snow) .8f else 0f,
         "dBeach" to on(beach), "dSea" to on(beach || map?.sea == true), "dOth" to on(!beach), "dCar" to on(road),
@@ -130,6 +132,7 @@ private fun World.ground(c: MutableMap<String, Int>, key: String, part: DayPart,
         c[k + "d"] = mix(x, 0xFF0A0C18.toInt(), .2)
     }
     c["gl"] = mix(0xFFD9ECF7.toInt(), 0xFFFFD98A.toInt(), tint.lit)
+    c["gr"] = mix(0xFFC93A36.toInt(), 0xFFFF5145.toInt(), tint.lit)
     if (key == "mount" && night) c["gb"] = 0xFFB9C6E4.toInt()
 }
 

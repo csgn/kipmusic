@@ -135,6 +135,9 @@ public class Stride(kmh: Double) {
     }
 }
 
+/** Size of the runner in the side camera. The ground flows by as much, so it belongs to both. */
+public const val RUNNER_SIZE: Double = .86
+
 /** The shared clock of the character and the ground. The ground flows exactly one stride, so the foot does not slide. */
 public class Motion {
     public var kmh: Double = 0.0
@@ -158,7 +161,7 @@ public class Motion {
         if (kotlin.math.abs(speed - kmh) < .02 && kotlin.math.abs(speed - target) < .02) snapSpeed(speed)
         val cycles = dt * table(kmh, Cadence) / 120
         phase = (phase + cycles) % 1
-        distance += table(kmh, StrideLength) * 1.12 * cycles
+        distance += table(kmh, StrideLength) * RUNNER_SIZE * cycles
         time += dt
     }
 
@@ -174,7 +177,7 @@ public class Motion {
     }
 
     /** The ground flowing in one second. */
-    public val groundPerSec: Double get() = table(kmh, StrideLength) * 1.12 * table(kmh, Cadence) / 120
+    public val groundPerSec: Double get() = table(kmh, StrideLength) * RUNNER_SIZE * table(kmh, Cadence) / 120
 
     public companion object {
         /** The distance at the first picture. */

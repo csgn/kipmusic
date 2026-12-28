@@ -176,15 +176,60 @@ class SceneTest : ScreenTestBase() {
         assertTrue(Kit.world.places.getValue("city").walls.all { kotlin.math.abs(it.z) >= 300 })
     }
 
+    /** At night the lamps and the headlights only had a warm colour, no light came from them. */
+    @Test
+    fun `lamps and cars light the dark`() {
+        val camera = androidx.compose.runtime.mutableStateOf<@androidx.compose.runtime.Composable () -> Unit>({})
+        rule.setContent { camera.value() }
+        state.speed = 0.0
+        state.motion.snap(0.0)
+        repeat(100) { state.step(.05) }
+        val dark = mutableListOf<String>()
+        for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
+            "eye" to { EyeView(state, Modifier.fillMaxSize()) },
+            "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
+            "selfie" to { SelfieView(state, 1f, 0f, 60f, 342f, Modifier.fillMaxSize()) },
+            "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
+        )) for (place in listOf(Place.Road, Place.City)) {
+            // 14 seconds in, both lanes have a car beside the runner. The other cameras look ahead or back.
+            if (name == "side") while (state.motion.time < 14.0) state.step(.05)
+            camera.value = view
+            state.stage = Stage(place, Weather.Clear, DayPart.Night)
+            rule.waitForIdle()
+            rule.shot("Night-$name-$place")
+            val lit = picture()
+            // The same picture with every light out.
+            val nums = state.vals!!.nums
+            val kept = nums.toMap()
+            nums["oLit"] = 0f
+            nums["oBeam"] = 0f
+            state.step(0.0)
+            val out = picture()
+            nums += kept
+            val changed = lit.indices.count { lit[it] != out[it] }
+            if (changed < 3000) dark += "$name $place $changed"
+        }
+        assertEquals(emptyList(), dark)
+    }
+
+    @Test
+    fun `nothing stands between the pavement and the houses`() {
+        assertEquals(emptyList(), Kit.world.places.getValue("city").near.filter { it.z < 0 }.map { it.name })
+    }
+
     /** A tree, a lamp or a house is taller than the runner who passes it. */
     @Test
     fun `the scenery is taller than the runner`() {
-        val runner = 190.0
+        val runner = 144.0
         val world = Kit.world
         fun height(name: String) = world.sprites.getValue(name).maxOf { s -> -(1 until s.points.size step 2).minOf { s.points[it] } }
-        val tall = mapOf("pine" to 1.35, "oak" to 1.3, "ctree" to 1.2, "palm" to 1.0, "lamp" to 1.35, "b1" to 1.8, "b2" to 1.5, "b3" to 1.8, "b4" to 1.5)
+        val tall = mapOf("pine" to 2.0, "oak" to 1.8, "ctree" to 2.0, "palm" to 1.4, "lamp" to 1.9, "b1" to 3.0, "b2" to 3.0, "b3" to 3.0, "b4" to 3.0)
         val small = world.places.flatMap { (place, map) ->
-            map.side.mapNotNull { t ->
+            // On the picture itself: the top is well above the head of the runner, who stands at 303.
+            map.side.filter { it.layer != 6 && it.name in tall }.mapNotNull { t ->
+                val top = t.y - t.scale * height(t.name)
+                if (303 - top < runner * 1.4) "$place top ${t.name} $top" else null
+            } + map.side.mapNotNull { t ->
                 val times = t.scale * height(t.name) / (runner * (t.y - 169) / 134)
                 if (times < (tall[t.name] ?: 0.0)) "$place side ${t.name} $times" else null
             } + map.near.mapNotNull { t ->
@@ -194,8 +239,8 @@ class SceneTest : ScreenTestBase() {
         }
         assertEquals(emptyList(), small)
         // Houses of the street, seen from the pavement.
-        assertTrue(world.places.getValue("city").walls.all { it.high > 2 * runner * .8 })
-        // The mountains stand above the runner's head, which is 24 units above the horizon.
+        assertTrue(world.places.getValue("city").walls.all { it.high > 3 * runner })
+        // The mountains stand above the runner's head, which is 10 units above the horizon.
         assertTrue(world.places.getValue("mount").side.filter { it.layer == 1 }.all { it.scale * height(it.name) > 100 })
     }
 

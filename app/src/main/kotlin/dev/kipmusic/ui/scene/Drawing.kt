@@ -6,6 +6,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RadialGradient
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.core.graphics.PathParser
@@ -68,7 +69,7 @@ private class Turn(val kind: String, val args: List<Amount>, val fixed: Matrix?)
 }
 
 private class Stop(val at: Float, val ink: Ink, val opacity: Float)
-private class Fade(val y0: Float, val y1: Float, val fixedSpace: Boolean, val stops: List<Stop>)
+private class Fade(val y0: Float, val y1: Float, val fixedSpace: Boolean, val stops: List<Stop>, val round: Boolean = false)
 
 private class Node(val tag: String) {
     val children = ArrayList<Node>()
@@ -212,7 +213,8 @@ class Drawings(files: List<InputStream>) {
                         val c = if (stop.ink is Ink.Named) vals.color(stop.ink.key) else (stop.ink as Ink.Fixed).color
                         faded(c, stop.opacity)
                     }
-                    paint.shader = LinearGradient(0f, top, 0f, bottom, colors, FloatArray(colors.size) { f.stops[it].at }, Shader.TileMode.CLAMP)
+                    val at = FloatArray(colors.size) { f.stops[it].at }
+                    paint.shader = if (f.round) oval(n.bounds, colors, at) else LinearGradient(0f, top, 0f, bottom, colors, at, Shader.TileMode.CLAMP)
                     0xFF000000.toInt()
                 }
             }
@@ -237,6 +239,10 @@ class Drawings(files: List<InputStream>) {
                                 attrs["y1"]!!.toFloat(), attrs["y2"]!!.toFloat(), attrs["gradientUnits"] == "userSpaceOnUse", stops,
                             )
                         }
+                        "radialGradient" -> {
+                            stops = ArrayList()
+                            fades[attrs.getValue("id")] = Fade(0f, 1f, false, stops, round = true)
+                        }
                         "stop" -> stops!!.add(Stop(attrs["offset"]!!.toFloat(), ink(attrs["stop-color"]!!), attrs["stop-opacity"]?.toFloat() ?: 1f))
                         else -> {
                             val node = node(tag, attrs)
@@ -247,7 +253,7 @@ class Drawings(files: List<InputStream>) {
                         }
                     }
                 }
-                XmlPullParser.END_TAG -> if (parser.name != "stop" && parser.name != "linearGradient") open.removeLast()
+                XmlPullParser.END_TAG -> if (parser.name != "stop" && parser.name != "linearGradient" && parser.name != "radialGradient") open.removeLast()
                 XmlPullParser.END_DOCUMENT -> return root!!
             }
         }
@@ -334,6 +340,12 @@ class Drawings(files: List<InputStream>) {
         }
     }
 }
+
+/** Colours from the middle of [box] to its edge. */
+fun oval(box: RectF, colors: IntArray, at: FloatArray): Shader =
+    RadialGradient(0f, 0f, 1f, colors, at, Shader.TileMode.CLAMP).apply {
+        setLocalMatrix(Matrix().apply { setScale(box.width() / 2, box.height() / 2); postTranslate(box.centerX(), box.centerY()) })
+    }
 
 fun faded(color: Int, alpha: Float): Int {
     val a = ((color ushr 24) * alpha.coerceIn(0f, 1f) + .5f).toInt()

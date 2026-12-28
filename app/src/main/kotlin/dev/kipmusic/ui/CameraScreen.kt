@@ -2,6 +2,7 @@ package dev.kipmusic.ui
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
@@ -15,6 +16,10 @@ import androidx.camera.view.CameraController
 import androidx.camera.view.LifecycleCameraController
 import androidx.camera.view.PreviewView
 import androidx.camera.view.video.AudioConfig
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -38,8 +43,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -49,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.scale
+import androidx.lifecycle.Observer
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.kipmusic.R
 import dev.kipmusic.core.timeText
@@ -57,9 +70,51 @@ import dev.kipmusic.ui.scene.HeldHigh
 import dev.kipmusic.data.MediaType
 import java.io.File
 import java.util.UUID
+import kotlinx.coroutines.delay
 
 /** A captured file, not yet chosen to be kept or not. */
 data class Shot(val type: MediaType, val file: File, val durationSec: Long? = null)
+
+/** The last picture of a lens, kept small so it is blurred. It covers the camera until the other lens has a picture. */
+class Veil {
+    var picture by mutableStateOf<Bitmap?>(null)
+        private set
+    private var stopped = false
+
+    fun cover(last: Bitmap) {
+        stopped = false
+        picture = last.scale(SMALL, (last.height * SMALL / last.width).coerceAtLeast(1))
+    }
+
+    /** After [cover] the old lens can still report its picture once, so it has to stop first. */
+    fun streams(on: Boolean) {
+        if (!on) stopped = true else if (stopped) lift()
+    }
+
+    fun lift() { picture = null }
+
+    private companion object { const val SMALL = 32 }
+}
+
+@Composable
+private fun VeilView(veil: Veil) {
+    val now = veil.picture
+    // Still drawn while it fades away.
+    var last by remember { mutableStateOf(now) }
+    if (now != null) last = now
+    val seen by animateFloatAsState(if (now != null) 1f else 0f, if (LocalAnimated.current) tween(if (now != null) 140 else 320) else snap(), label = "veil")
+    LaunchedEffect(now) {
+        if (now == null) return@LaunchedEffect
+        delay(LONGEST_VEIL_MS)
+        veil.lift()
+    }
+    if (seen > 0f) last?.let {
+        Image(it.asImageBitmap(), null, Modifier.fillMaxSize().alpha(seen).blur(18.dp, BlurredEdgeTreatment.Rectangle), contentScale = ContentScale.FillBounds, filterQuality = FilterQuality.High)
+    }
+}
+
+/** A lens that never answers must not hide the camera. */
+private const val LONGEST_VEIL_MS = 2_500L
 
 /** The camera's work. The screen is tested through this. */
 interface Shooter {
@@ -68,6 +123,7 @@ interface Shooter {
     val shot: Shot?
     val failed: Int?
     val front: Boolean
+    val veil: Veil
     @Composable fun Preview(modifier: Modifier)
     fun photo()
     fun startVideo()
@@ -90,7 +146,10 @@ fun CameraScreen(
     Box(Modifier.fillMaxSize().ground()) {
         Column {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card), Alignment.Center) {
-                if (allowed) camera.Preview(Modifier.fillMaxSize()) else Column(Modifier.padding(28.dp), Arrangement.spacedBy(14.dp)) {
+                if (allowed) {
+                    camera.Preview(Modifier.fillMaxSize())
+                    VeilView(camera.veil)
+                } else Column(Modifier.padding(28.dp), Arrangement.spacedBy(14.dp)) {
                     KipText(stringResource(R.string.camera_permission), 18.sp, 600, maxLines = 4)
                     BigPill(stringResource(R.string.allow), onAllow)
                 }
@@ -167,8 +226,11 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
     override var shot by mutableStateOf<Shot?>(null)
     override var failed by mutableStateOf<Int?>(null)
     override var front by mutableStateOf(true)
+    override val veil = Veil()
+    private var view: PreviewView? = null
     private var recording: Recording? = null
     private var busy = false
+    private val streaming = Observer<PreviewView.StreamState> { veil.streams(it == PreviewView.StreamState.STREAMING) }
     private val main = ContextCompat.getMainExecutor(context)
 
     @Composable
@@ -180,8 +242,13 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
                 implementationMode = PreviewView.ImplementationMode.COMPATIBLE
                 scaleType = PreviewView.ScaleType.FILL_CENTER
                 controller = this@PhoneCamera.controller
+                view = this
+                previewStreamState.observeForever(streaming)
             }
-        }, modifier,
+        }, modifier, onRelease = {
+            it.previewStreamState.removeObserver(streaming)
+            view = null
+        },
     )
 
     private fun file(end: String) = File(dir.apply { mkdirs() }, "${UUID.randomUUID()}.$end")
@@ -260,6 +327,7 @@ private class PhoneCamera(private val context: Context, private val dir: File, p
     override fun flip() {
         val next = if (controller.cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
         if (!runCatching { controller.hasCamera(next) }.getOrDefault(false)) return
+        view?.bitmap?.let(veil::cover)
         controller.cameraSelector = next
         front = next == CameraSelector.DEFAULT_FRONT_CAMERA
     }
