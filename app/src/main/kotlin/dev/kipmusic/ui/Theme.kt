@@ -19,6 +19,9 @@ object Kip {
     val Accent = Color(0xFF6E97FF)
     val Warm = Color(0xFFFF7A59)
     val Yellow = Color(0xFFF2C14E)
+
+    /** Hata yazısı, siyah üstünde okunur kırmızı. */
+    val Error = Color(0xFFFFB3A8)
 }
 
 @OptIn(ExperimentalTextApi::class)

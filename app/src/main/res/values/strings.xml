@@ -8,4 +8,26 @@
     <string name="muzigi_cal">Müziği çal</string>
     <string name="muzigi_duraklat">Müziği duraklat</string>
     <string name="geri">Geri</string>
+
+    <string name="sarki_sayisi">%d şarkı, hepsi telefonda</string>
+    <string name="muzik_ekle">Müzik ekle</string>
+    <string name="kutuphane_bos">Henüz müzik yok. Müzik ekle ile telefondaki dosyalar seçilir.</string>
+    <string name="secenekler">Seçenekler: %s</string>
+    <string name="secenekleri_kapat">Seçenekleri kapat</string>
+    <string name="favorile">Favorile</string>
+    <string name="favoriden_cikar">Favoriden çıkar</string>
+    <string name="sarkiyi_sil">Şarkıyı sil</string>
+    <string name="sarki_silindi">Şarkı silindi</string>
+    <string name="geri_al">Geri al</string>
+    <string name="calari_ac">Çaları aç: %s</string>
+
+    <string name="telefondaki_dosyalar">Telefondaki dosyalar</string>
+    <string name="dosya_sec">Telefondan dosya seç</string>
+    <string name="eklenenler">Eklenenler</string>
+    <string name="ekleniyor">Ekleniyor</string>
+    <string name="hazir">Hazır</string>
+    <string name="zaten_var">Zaten kütüphanede</string>
+    <string name="ses_degil">Eklenemedi. Bu bir ses dosyası değil.</string>
+    <string name="okunamadi">Eklenemedi. Dosya okunamadı.</string>
+    <string name="yer_yok">Eklenemedi. Telefonda yer kalmadı.</string>
 </resources>

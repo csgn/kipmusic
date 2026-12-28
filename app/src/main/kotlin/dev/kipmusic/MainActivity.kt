@@ -2,26 +2,63 @@ package dev.kipmusic
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.sp
-import dev.kipmusic.ui.Kip
-import dev.kipmusic.ui.KipText
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kipmusic.ui.AddScreen
+import dev.kipmusic.ui.BackStack
+import dev.kipmusic.ui.LibraryScreen
+import dev.kipmusic.ui.Screen
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent {
-            Box(Modifier.fillMaxSize().background(Kip.Bg), Alignment.Center) {
-                KipText(stringResource(R.string.app_name), 36.sp, 700)
-            }
+        setContent { KipScreens(graph) }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        graph.player.connect()
+    }
+
+    override fun onStop() {
+        graph.player.release()
+        super.onStop()
+    }
+}
+
+@Composable
+private fun KipScreens(graph: Graph) {
+    val stack = rememberSaveable(saver = BackStack.Saver) { BackStack() }
+    val scope = rememberCoroutineScope()
+    val songs by graph.songs.songs.collectAsStateWithLifecycle(null)
+    val player by graph.player.ui.collectAsStateWithLifecycle()
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+        if (uris.isNotEmpty()) graph.importer.import(uris)
+    }
+    BackHandler(stack.current != Screen.Library) { stack.back() }
+
+    when (stack.current) {
+        Screen.Add -> {
+            val items by graph.importer.items.collectAsStateWithLifecycle()
+            AddScreen(items, { picker.launch(arrayOf("audio/*", "application/ogg")) }, { stack.back() })
         }
+        else -> LibraryScreen(
+            songs, player, graph.player,
+            onAdd = { stack.open(Screen.Add) },
+            onOpenPlayer = { stack.open(Screen.Player) },
+            onDelete = graph.songs::delete,
+            onUndo = graph.songs::undoDelete,
+            onFavorite = { id, on -> scope.launch { graph.songs.setFavorite(id, on) } },
+        )
     }
 }
