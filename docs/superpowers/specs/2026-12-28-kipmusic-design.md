@@ -1,5 +1,7 @@
 # kipmusic: ürün planı
 
+Durum: dizayn 28 Aralık 2026'da onaylandı. Ekranlar ve değerler: [design/](../../../design/README.md). Yapım sırası: [yol haritası](../plans/2026-12-28-kipmusic-yol-haritasi.md). Sıradaki karar: [teknoloji](2026-12-28-teknoloji-secenekleri.md).
+
 ## Context
 
 Koşu için kişisel müzik uygulaması. Tek kullanıcı, mağaza yayını yok. Depoda henüz kod yok.
@@ -268,18 +270,18 @@ Hesap sistemi, bulut eşitleme, sosyal özellikler, mağaza yayını, reklam, Yo
 - **Koşarken kamera:** Ekrana bakmak tehlikelidir. Öneri: Kamera açılınca mola önerilir.
 - **Kapsam:** Özellik sayısı arttı. Aşama 1 teknoloji adımından sonra parçalara bölünür.
 
-## Onay sonrası adımlar
+## Sıradaki adımlar
 
-1. Bu içerik `docs/superpowers/specs/2026-12-28-kipmusic-design.md` olarak depoya yazılır ve `claude/zen-feynman-vnb5m1` dalına gönderilir.
-2. Görsel dizayn: 2-3 farklı yön tıklanabilir taslak olarak hazırlanır. Ekranlar: kütüphane, link ekleme, çalar, koşu ekranı, kulaklık ayarı. Seçim kullanıcıda.
-3. Teknoloji: seçenekler, artı/eksi ve öneri sunulur. Seçim kullanıcıda.
-4. Aşama 1 için uygulama planı yazılır, ayrıca onaylanır. Kod bundan sonra başlar.
+1. Ürün belgesi: tamamlandı.
+2. Görsel dizayn: tamamlandı, A "Sahil" yönü onaylandı.
+3. Teknoloji: seçenekler hazır, seçim kullanıcıda.
+4. Seçimden sonra yol haritası güncellenir, Aşama 0 ve 1 için uygulama planı yazılır. Kod plan onayından sonra başlar.
 
 ## Doğrulama
 
 Dizayn aşaması: her taslak telefon boyutunda ekran görüntüsüyle kontrol edilir.
 
-Aşama 1, gerçek telefonda şu senaryolarla tamamlanmış sayılır:
+Uygulama, gerçek telefonda şu senaryolarla tamamlanmış sayılır. Hangisinin hangi aşamada denendiği yol haritasındadır:
 1. Yerel dosya eklenir, orijinali silinir, müzik yine çalar.
 2. YouTube linkinden ses iner, uçak modunda çalar.
 3. Geçersiz link anlaşılır hata verir, uygulama çalışmaya devam eder.

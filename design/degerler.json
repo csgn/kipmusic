@@ -1,0 +1,503 @@
+{
+ "_": "Prototipten otomatik çıkarıldı (prototip/Main.dc.html). Uygulama bu değerleri kullanır.",
+ "yazi": {
+  "aile": "Geist",
+  "agirlik": [400, 500, 600, 700]
+ },
+ "arayuz": {
+  "zemin": "#000000",
+  "kart": "#121317",
+  "kart2": "#1A1C21",
+  "kart3": "#24272E",
+  "soluk": "#C3C7CF",
+  "kenar": "#6B707C",
+  "vurgu": "#6E97FF",
+  "sicak": "#FF7A59",
+  "sari": "#F2C14E"
+ },
+ "temaHazir": [
+  {
+   "ad": "Beyaz",
+   "ana": "#FFFFFF",
+   "yan": "#1A1C21",
+   "vurgu": "#6E97FF"
+  },
+  {
+   "ad": "Mavi",
+   "ana": "#6E97FF",
+   "yan": "#FFFFFF",
+   "vurgu": "#6E97FF"
+  },
+  {
+   "ad": "Gün batımı",
+   "ana": "#FFD23F",
+   "yan": "#7A1F42",
+   "vurgu": "#FFD23F"
+  },
+  {
+   "ad": "Mercan",
+   "ana": "#FF7A59",
+   "yan": "#1A1C21",
+   "vurgu": "#FF7A59"
+  }
+ ],
+ "giysiRenkleri": [
+  {
+   "ad": "mercan",
+   "renk": "#FF7A59"
+  },
+  {
+   "ad": "mavi",
+   "renk": "#6E97FF"
+  },
+  {
+   "ad": "sarı",
+   "renk": "#FFD23F"
+  },
+  {
+   "ad": "turkuaz",
+   "renk": "#2FA39A"
+  },
+  {
+   "ad": "beyaz",
+   "renk": "#FFFFFF"
+  },
+  {
+   "ad": "lacivert",
+   "renk": "#23304F"
+  },
+  {
+   "ad": "siyah",
+   "renk": "#1A1C21"
+  },
+  {
+   "ad": "gri",
+   "renk": "#8E95A3"
+  },
+  {
+   "ad": "kırmızı",
+   "renk": "#E5484D"
+  },
+  {
+   "ad": "pembe",
+   "renk": "#F28AB2"
+  },
+  {
+   "ad": "mor",
+   "renk": "#8B5CD6"
+  },
+  {
+   "ad": "yeşil",
+   "renk": "#3FA65A"
+  }
+ ],
+ "gunRenkleri": {
+  "dawn": {
+   "sky": "#C98BA6",
+   "sky2": "#FFD0A8",
+   "hill": "#7D5878",
+   "sea1": "#8187B8",
+   "sea2": "#7089C2",
+   "sea3": "#5F8DCB",
+   "foam": "#FFF4EC",
+   "wet": "#A98475",
+   "sand": "#D3AC92",
+   "peb": "#EBCDB8",
+   "cel": "#FFE7AE",
+   "cloud": "#FCE6DD",
+   "trunk": "#6B4A45",
+   "frond": "#477D66",
+   "star": 0,
+   "gray": "#9A939C"
+  },
+  "day": {
+   "sky": "#4FB2F0",
+   "sky2": "#BDE6FA",
+   "hill": "#4A8D93",
+   "sea1": "#2584C6",
+   "sea2": "#2A97DA",
+   "sea3": "#3FB2E8",
+   "foam": "#FFFFFF",
+   "wet": "#CFA973",
+   "sand": "#ECCB93",
+   "peb": "#FBE6BF",
+   "cel": "#FFE15C",
+   "cloud": "#FFFFFF",
+   "trunk": "#8A5A3C",
+   "frond": "#2B9A66",
+   "star": 0,
+   "gray": "#8595A3"
+  },
+  "dusk": {
+   "sky": "#7A3468",
+   "sky2": "#FF9A57",
+   "hill": "#4F2750",
+   "sea1": "#743A6C",
+   "sea2": "#93446E",
+   "sea3": "#B5536C",
+   "foam": "#FFE5D2",
+   "wet": "#7F4A48",
+   "sand": "#AE6B56",
+   "peb": "#D39A7F",
+   "cel": "#FFD36B",
+   "cloud": "#E27B66",
+   "trunk": "#3A2030",
+   "frond": "#34495A",
+   "star": 0.25,
+   "gray": "#6E5A66"
+  },
+  "night": {
+   "sky": "#000000",
+   "sky2": "#071021",
+   "hill": "#0C1B33",
+   "sea1": "#0D2C54",
+   "sea2": "#114070",
+   "sea3": "#17568F",
+   "foam": "#EAF4FF",
+   "wet": "#332D3B",
+   "sand": "#453C4A",
+   "peb": "#7A6E80",
+   "cel": "#FFF3D6",
+   "cloud": "#28303F",
+   "trunk": "#3A2C2A",
+   "frond": "#1F6B57",
+   "star": 0.8,
+   "gray": "#141922"
+  }
+ },
+ "gunAdlari": {
+  "dawn": "Sabah",
+  "day": "Gündüz",
+  "dusk": "Gün batımı",
+  "night": "Gece"
+ },
+ "hava": {
+  "clear": {
+   "ad": "Açık",
+   "degerler": [0, 1, 0]
+  },
+  "cloud": {
+   "ad": "Bulutlu",
+   "degerler": [0.2, 0.8, 0.9]
+  },
+  "rain": {
+   "ad": "Yağmurlu",
+   "degerler": [0.5, 0.15, 1]
+  },
+  "storm": {
+   "ad": "Fırtınalı",
+   "degerler": [0.68, 0, 1]
+  },
+  "snow": {
+   "ad": "Karlı",
+   "degerler": [0.3, 0.4, 0.8]
+  },
+  "fog": {
+   "ad": "Sisli",
+   "degerler": [0.45, 0.45, 0.3]
+  }
+ },
+ "gunEvreleriSaat": {
+  "_": "doğuş ve batışa göre saat farkı, aradaki renkler doğrusal karışır",
+  "dogus": [
+   [-1, "night"],
+   [0.2, "dawn"],
+   [0.9, "dawn"],
+   [2, "day"]
+  ],
+  "batis": [
+   [-2, "day"],
+   [-0.7, "dusk"],
+   [0.1, "dusk"],
+   [1.1, "night"]
+  ]
+ },
+ "hareket": {
+  "esikKmSa": {
+   "yuruyus": 1,
+   "kosu": 6.5,
+   "depar": 14
+  },
+  "adimDakika": [
+   [0, 70],
+   [3, 95],
+   [6, 122],
+   [7.5, 156],
+   [10, 167],
+   [14, 180],
+   [18, 200]
+  ],
+  "yurumeUzunlugu": [
+   [0, 0],
+   [3, 78],
+   [4.8, 108],
+   [6, 124],
+   [7.5, 146],
+   [10, 182],
+   [14, 226],
+   [18, 262]
+  ],
+  "basis": {
+   "walk": [0.57, 0.43, 82.8, 1.5, 0.29, 1, 0.5, -17, 32, 2],
+   "run": [0.21, 0.33, 78.7, -3, 0.15, 26, 0.37, -3, 18, 10],
+   "sprint": [0.18, 0.25, 76.5, -4, 0.13, 25, 0.34, -2, 16, 17]
+  },
+  "basisAlanlari": ["yerde kalma payı", "öne basış", "kalça yüksekliği", "kalça salınımı", "kalça evresi", "ayak kalkışı", "kalkış eğimi", "basış açısı", "itiş açısı", "geç kalkış"]
+ },
+ "karakterVarsayilan": {
+  "sex": 2,
+  "build": 1,
+  "skinC": "#D79A6C",
+  "hair": 1,
+  "hairC": "#2A1A14",
+  "beard": 0,
+  "top": 0,
+  "topC": "#FF7A59",
+  "pat": 0,
+  "bot": 0,
+  "botC": "#6E97FF",
+  "shoe": 0,
+  "shoeC": "#FFFFFF",
+  "sock": 0,
+  "sockC": "#FFFFFF",
+  "glove": 0,
+  "gloveC": "#8E95A3",
+  "head": 1,
+  "headC": "#FFFFFF",
+  "phone": 0,
+  "phoneC": "#6E97FF",
+  "wire": 0,
+  "glass": 0,
+  "glassC": "#1A1C21",
+  "bag": 0,
+  "bagC": "#2FA39A",
+  "jew": 0,
+  "jewC": "#F2C14E"
+ },
+ "dolap": {
+  "sac": [
+   {
+    "kod": 0,
+    "ad": "Yok"
+   },
+   {
+    "kod": 1,
+    "ad": "Kısa"
+   },
+   {
+    "kod": 6,
+    "ad": "Küt"
+   },
+   {
+    "kod": 2,
+    "ad": "Uzun"
+   },
+   {
+    "kod": 3,
+    "ad": "At kuyruğu"
+   },
+   {
+    "kod": 7,
+    "ad": "Örgü"
+   },
+   {
+    "kod": 4,
+    "ad": "Topuz"
+   },
+   {
+    "kod": 5,
+    "ad": "Afro"
+   }
+  ],
+  "ust": [
+   {
+    "kod": 0,
+    "ad": "Tişört"
+   },
+   {
+    "kod": 4,
+    "ad": "Bol tişört"
+   },
+   {
+    "kod": 5,
+    "ad": "Polo"
+   },
+   {
+    "kod": 1,
+    "ad": "Atlet"
+   },
+   {
+    "kod": 6,
+    "ad": "Kısa atlet"
+   },
+   {
+    "kod": 2,
+    "ad": "Uzun kollu"
+   },
+   {
+    "kod": 7,
+    "ad": "Fermuarlı"
+   },
+   {
+    "kod": 8,
+    "ad": "Kapüşonlu"
+   },
+   {
+    "kod": 9,
+    "ad": "Yelek"
+   },
+   {
+    "kod": 3,
+    "ad": "Yağmurluk"
+   }
+  ],
+  "alt": [
+   {
+    "kod": 0,
+    "ad": "Şort"
+   },
+   {
+    "kod": 3,
+    "ad": "Kısa şort"
+   },
+   {
+    "kod": 4,
+    "ad": "Uzun şort"
+   },
+   {
+    "kod": 5,
+    "ad": "Şort + tayt"
+   },
+   {
+    "kod": 6,
+    "ad": "Kısa tayt"
+   },
+   {
+    "kod": 7,
+    "ad": "Kapri tayt"
+   },
+   {
+    "kod": 1,
+    "ad": "Tayt"
+   },
+   {
+    "kod": 2,
+    "ad": "Eşofman"
+   },
+   {
+    "kod": 8,
+    "ad": "Pantolon"
+   },
+   {
+    "kod": 9,
+    "ad": "Etek"
+   }
+  ],
+  "baslik": [
+   {
+    "kod": 0,
+    "ad": "Yok"
+   },
+   {
+    "kod": 1,
+    "ad": "Şapka"
+   },
+   {
+    "kod": 5,
+    "ad": "Ters şapka"
+   },
+   {
+    "kod": 6,
+    "ad": "Siperlik"
+   },
+   {
+    "kod": 8,
+    "ad": "Enselikli"
+   },
+   {
+    "kod": 7,
+    "ad": "Kova şapka"
+   },
+   {
+    "kod": 2,
+    "ad": "Bere"
+   },
+   {
+    "kod": 3,
+    "ad": "Saç bandı"
+   },
+   {
+    "kod": 9,
+    "ad": "Bandana"
+   },
+   {
+    "kod": 4,
+    "ad": "Başörtüsü"
+   }
+  ],
+  "kulaklik": [
+   {
+    "kod": 2,
+    "ad": "Yok"
+   },
+   {
+    "kod": 0,
+    "ad": "Kulak üstü"
+   },
+   {
+    "kod": 1,
+    "ad": "Kulak içi"
+   },
+   {
+    "kod": 3,
+    "ad": "Kancalı"
+   },
+   {
+    "kod": 4,
+    "ad": "Boyun bantlı"
+   },
+   {
+    "kod": 5,
+    "ad": "Açık kulak"
+   }
+  ]
+ },
+ "yerler": [
+  {
+   "kod": "beach",
+   "ad": "Sahil"
+  },
+  {
+   "kod": "forest",
+   "ad": "Orman"
+  },
+  {
+   "kod": "road",
+   "ad": "Sahil yolu"
+  },
+  {
+   "kod": "city",
+   "ad": "Şehir"
+  },
+  {
+   "kod": "mount",
+   "ad": "Dağ"
+  },
+  {
+   "kod": "desert",
+   "ad": "Çöl"
+  }
+ ],
+ "sureMs": {
+  "tamEkranTusGizle": 4000,
+  "geriAl": 6000,
+  "basiliTutKilit": 900,
+  "basiliTutBitir": 900,
+  "kameraDonusCikis": 200,
+  "kameraDonusGiris": 360
+ },
+ "seri": {
+  "enFazlaDinlenme": 2
+ },
+ "kaloriKmBasina70kg": 72.5
+}
