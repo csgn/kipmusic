@@ -1,0 +1,95 @@
+package dev.kipmusic.data
+
+import dev.kipmusic.core.City
+import dev.kipmusic.core.DistanceUnit
+import dev.kipmusic.core.Dst
+import dev.kipmusic.core.Goal
+import dev.kipmusic.core.GoalType
+import dev.kipmusic.core.KeyTheme
+import dev.kipmusic.core.Look
+import dev.kipmusic.core.Stage
+import dev.kipmusic.core.Units
+import dev.kipmusic.core.WaterReminder
+import java.util.Locale
+import org.json.JSONObject
+
+/** Kullanıcının seçimleri. Metre, kg ve ml tutar. */
+data class Settings(
+    val mile: Boolean = false,
+    val speed: Boolean = false,
+    val fahrenheit: Boolean = false,
+    val pound: Boolean = false,
+    val ounce: Boolean = false,
+    /** Boşsa telefonun dili. */
+    val language: String = "",
+    val h12: Boolean = false,
+    val sundayFirst: Boolean = false,
+    /** `null` ise saat ve hava konumdan gelir. */
+    val city: City? = null,
+    val dst: Dst = Dst.Auto,
+    /** `null` ise telefonun hareket ayarı izlenir. */
+    val animation: Boolean? = null,
+    val weightKg: Double = 70.0,
+    val dayMeters: Double = 6_000.0,
+    val weekMeters: Double = 20_000.0,
+    val weekRuns: Int = 4,
+    val maxRest: Int = 2,
+    val waterGoal: Int = 2_500,
+    val reminder: WaterReminder = WaterReminder(),
+    val look: Look = Look(),
+    val theme: KeyTheme = KeyTheme(),
+    val stage: Stage = Stage(),
+    val goal: Goal = Goal(GoalType.Distance, 6_000.0),
+    /** Özeti açılan son haftanın ilk günü. */
+    val seenWeek: String = "",
+    /** Podcast kaydederken müzik sesi, 0-100. */
+    val duck: Int = 20,
+) {
+    fun units(locale: Locale) = Units(if (mile) DistanceUnit.Mile else DistanceUnit.Km, speed, fahrenheit, pound, ounce, locale)
+
+    fun encode(): String = JSONObject()
+        .put("mile", mile).put("speed", speed).put("fahrenheit", fahrenheit).put("pound", pound).put("ounce", ounce)
+        .put("language", language).put("h12", h12).put("sundayFirst", sundayFirst)
+        .put("city", city?.name).put("dst", dst.name).put("animation", animation)
+        .put("weightKg", weightKg).put("dayMeters", dayMeters).put("weekMeters", weekMeters).put("weekRuns", weekRuns)
+        .put("maxRest", maxRest).put("waterGoal", waterGoal)
+        .put("remind", reminder.on).put("remindEvery", reminder.everyHours).put("remindFrom", reminder.startHour)
+        .put("remindTo", reminder.endHour).put("remindAfterRun", reminder.afterRun)
+        .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
+        .put("goalType", goal.type.name).put("goalValue", goal.value)
+        .put("seenWeek", seenWeek).put("duck", duck)
+        .toString()
+
+    companion object {
+        /** Eksik veya tanınmayan değer varsayılanda kalır. */
+        fun decode(text: String?): Settings {
+            val j = runCatching { JSONObject(text ?: "{}") }.getOrElse { JSONObject() }
+            val d = Settings()
+            fun flag(key: String, default: Boolean) = j.optBoolean(key, default)
+            fun whole(key: String, default: Int, range: IntRange) = j.optInt(key, default).takeIf { it in range } ?: default
+            fun meters(key: String, default: Double) = j.optDouble(key, default).takeIf { it in 100.0..1_000_000.0 } ?: default
+            val type = GoalType.entries.find { it.name == j.optString("goalType") }
+            val from = whole("remindFrom", d.reminder.startHour, 0..22)
+            return Settings(
+                flag("mile", d.mile), flag("speed", d.speed), flag("fahrenheit", d.fahrenheit), flag("pound", d.pound), flag("ounce", d.ounce),
+                j.optString("language").takeIf { it in Languages } ?: "",
+                flag("h12", d.h12), flag("sundayFirst", d.sundayFirst),
+                City.entries.find { it.name == j.optString("city") },
+                Dst.entries.find { it.name == j.optString("dst") } ?: d.dst,
+                if (j.has("animation")) j.optBoolean("animation") else null,
+                j.optDouble("weightKg", d.weightKg).takeIf { it in 20.0..300.0 } ?: d.weightKg,
+                meters("dayMeters", d.dayMeters), meters("weekMeters", d.weekMeters), whole("weekRuns", d.weekRuns, 1..14),
+                whole("maxRest", d.maxRest, 0..7), whole("waterGoal", d.waterGoal, 500..10_000),
+                WaterReminder(
+                    flag("remind", d.reminder.on), whole("remindEvery", d.reminder.everyHours, 1..12), from,
+                    whole("remindTo", d.reminder.endHour, from + 1..23), flag("remindAfterRun", d.reminder.afterRun),
+                ),
+                Look.decode(j.optString("look")), KeyTheme.decode(j.optString("theme")), Stage.decode(j.optString("stage")),
+                if (type == null) d.goal else Goal(type, j.optDouble("goalValue").takeIf { it > 0 }),
+                j.optString("seenWeek"), whole("duck", d.duck, 0..100),
+            )
+        }
+
+        val Languages = listOf("tr", "en", "de", "es")
+    }
+}

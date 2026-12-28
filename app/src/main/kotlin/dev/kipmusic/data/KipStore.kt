@@ -35,11 +35,19 @@ class KipStore(private val store: DataStore<Preferences>) {
         store.edit { if (value == null) it.remove(Snapshot) else it[Snapshot] = value.encode() }
     }
 
+    val settings: Flow<Settings> = store.data.map { Settings.decode(it[All]) }.distinctUntilChanged()
+
+    /** Sırayla uygulanır, art arda gelen iki değişiklik birbirini ezmez. */
+    suspend fun change(edit: (Settings) -> Settings) {
+        store.edit { it[All] = edit(Settings.decode(it[All])).encode() }
+    }
+
     private fun action(name: String?, options: List<HeadsetAction>) = options.find { it.name == name }
 
     private companion object {
         val Double = stringPreferencesKey("headsetDouble")
         val Triple = stringPreferencesKey("headsetTriple")
+        val All = stringPreferencesKey("settings")
         val Snapshot = stringPreferencesKey("snapshot")
     }
 }

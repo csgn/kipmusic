@@ -4,6 +4,18 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import dev.kipmusic.core.HeadsetAction
+import dev.kipmusic.core.City
+import dev.kipmusic.core.DayPart
+import dev.kipmusic.core.Dst
+import dev.kipmusic.core.Goal
+import dev.kipmusic.core.GoalType
+import dev.kipmusic.core.KeyTheme
+import dev.kipmusic.core.Look
+import dev.kipmusic.core.Pick
+import dev.kipmusic.core.Place
+import dev.kipmusic.core.Stage
+import dev.kipmusic.core.WaterReminder
+import dev.kipmusic.core.Weather
 import dev.kipmusic.core.HeadsetMap
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.PlaybackSnapshot
@@ -57,5 +69,24 @@ class KipStoreTest {
         assertEquals(HeadsetMap(), KipStore(raw).headset.first())
         assertNull(KipStore(raw).snapshot.first())
         scope.coroutineContext.job.cancelAndJoin()
+    }
+
+    @Test
+    fun `secimler yeniden acilinca durur`() = runTest {
+        val chosen = Settings(
+            mile = true, language = "de", h12 = true, city = City.Tokyo, dst = Dst.On, animation = false, weightKg = 82.5, weekMeters = 30_000.0,
+            reminder = WaterReminder(true, 3, 8, 20, false), look = Look().with(Pick.Hair, 4), theme = KeyTheme.Ready[2],
+            stage = Stage(Place.City, Weather.Snow, DayPart.Night), goal = Goal(GoalType.Time, 1800.0), seenWeek = "2026-12-21", duck = 0,
+        )
+        session { store -> store.change { chosen } }
+        session { assertEquals(chosen, it.settings.first()) }
+    }
+
+    @Test
+    fun `bozuk secim yalniz kendi varsayilanina doner`() {
+        val read = Settings.decode("""{"h12":true,"city":"Mars","waterGoal":-5,"remindFrom":20,"remindTo":9,"goalType":"Free","look":"x=9"}""")
+        assertEquals(Settings(h12 = true, reminder = WaterReminder(startHour = 20), goal = Goal(GoalType.Free, null)), read)
+        assertEquals(Settings(), Settings.decode("bozuk"))
+        assertEquals(Settings(), Settings.decode(null))
     }
 }
