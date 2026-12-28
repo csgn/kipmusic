@@ -1,0 +1,175 @@
+package dev.kipmusic.device
+
+import android.app.PendingIntent
+import android.content.Intent
+import androidx.annotation.OptIn
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSession.ControllerInfo
+import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
+import androidx.media3.session.MediaSessionService
+import com.google.common.util.concurrent.ListenableFuture
+import dev.kipmusic.Graph
+import dev.kipmusic.MainActivity
+import dev.kipmusic.core.PlaybackSnapshot
+import dev.kipmusic.data.KipStore
+import dev.kipmusic.graph
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.guava.future
+import kotlinx.coroutines.launch
+
+/** Müzik burada yaşar. Arayüz kapansa da çalar, sırayı ve kaldığı yeri saklar. */
+@OptIn(UnstableApi::class)
+class PlaybackService : MediaSessionService() {
+    private val scope = MainScope()
+    private val ready = CompletableDeferred<Unit>()
+
+    /** Saklanan sıra yüklenince tamamlanır. */
+    val restored: Deferred<Unit> get() = ready
+
+    lateinit var player: ExoPlayer
+        private set
+    lateinit var session: MediaSession
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        player = buildPlayer(ExoPlayer.Builder(this))
+        player.addListener(SkipBroken(player))
+        player.addListener(Saver())
+        val open = PendingIntent.getActivity(
+            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+        )
+        session = MediaSession.Builder(this, player).setCallback(SessionCallback()).setSessionActivity(open).build()
+        scope.launch {
+            try {
+                restore()
+            } finally {
+                ready.complete(Unit)
+            }
+        }
+        scope.launch { dropDeleted() }
+    }
+
+    override fun onGetSession(controllerInfo: ControllerInfo): MediaSession = session
+
+    override fun onDestroy() {
+        save()
+        scope.cancel()
+        session.release()
+        player.release()
+        super.onDestroy()
+    }
+
+    private suspend fun restore() {
+        val saved = usableSnapshot() ?: return
+        val items = itemsOf(saved)
+        if (player.mediaItemCount > 0) return
+        player.setMediaItems(items, saved.index, saved.positionMs)
+        player.restoreModes(saved)
+        player.prepare()
+    }
+
+    /** Saklanan sıranın hâlâ kütüphanede olan kısmı. */
+    private suspend fun usableSnapshot(): PlaybackSnapshot? {
+        val saved = graph.store.snapshot.first() ?: return null
+        return saved.keepOnly(graph.songs.songs.first().mapTo(HashSet()) { it.id })
+    }
+
+    private suspend fun itemsOf(saved: PlaybackSnapshot): List<MediaItem> {
+        val songs = graph.songs.byIds(saved.queue)
+        return saved.queue.map { graph.songs.playable(songs.getValue(it), saved.list) }
+    }
+
+    private suspend fun dropDeleted() {
+        var before = emptySet<Long>()
+        graph.songs.songs.collect { songs ->
+            val now = songs.mapTo(HashSet()) { it.id }
+            val gone = before - now
+            before = now
+            if (gone.isNotEmpty()) {
+                for (i in player.mediaItemCount - 1 downTo 0) {
+                    if (player.getMediaItemAt(i).mediaId.toLong() in gone) player.removeMediaItem(i)
+                }
+            }
+        }
+    }
+
+    private fun save() {
+        if (!ready.isCompleted) return
+        val snapshot = player.takeSnapshot(player.currentMediaItem?.listRef ?: return clearSaved())
+        store { setSnapshot(snapshot) }
+    }
+
+    private fun clearSaved() = store { setSnapshot(null) }
+
+    /** Servis kapanırken de bitmesi için uygulama kapsamında yazılır. */
+    private fun store(write: suspend KipStore.() -> Unit) {
+        val graph: Graph = graph
+        graph.scope.launch { graph.store.write() }
+    }
+
+    private inner class Saver : Player.Listener {
+        private var ticking: Job? = null
+
+        override fun onEvents(player: Player, events: Player.Events) {
+            if (events.containsAny(
+                    Player.EVENT_MEDIA_ITEM_TRANSITION,
+                    Player.EVENT_POSITION_DISCONTINUITY,
+                    Player.EVENT_PLAY_WHEN_READY_CHANGED,
+                    Player.EVENT_SHUFFLE_MODE_ENABLED_CHANGED,
+                    Player.EVENT_REPEAT_MODE_CHANGED,
+                )
+            ) save()
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            ticking?.cancel()
+            if (isPlaying) ticking = scope.launch {
+                while (true) {
+                    delay(SAVE_EVERY_MS)
+                    save()
+                }
+            }
+        }
+    }
+
+    private inner class SessionCallback : MediaSession.Callback {
+        override fun onAddMediaItems(
+            mediaSession: MediaSession, controller: ControllerInfo, mediaItems: List<MediaItem>,
+        ): ListenableFuture<List<MediaItem>> = scope.future { resolve(mediaItems).filterNotNull() }
+
+        override fun onSetMediaItems(
+            mediaSession: MediaSession, controller: ControllerInfo, mediaItems: List<MediaItem>,
+            startIndex: Int, startPositionMs: Long,
+        ): ListenableFuture<MediaItemsWithStartPosition> = scope.future {
+            val found = resolve(mediaItems)
+            // Bulunamayan öğeler atlanınca başlangıç numarası kayar.
+            val index = if (startIndex == C.INDEX_UNSET) startIndex else found.take(startIndex).count { it != null }
+            val items = found.filterNotNull()
+            MediaItemsWithStartPosition(items, if (index < items.size) index else 0, startPositionMs)
+        }
+
+        /** Kimliği bilinmeyen öğe `null` olur. */
+        private suspend fun resolve(items: List<MediaItem>): List<MediaItem?> {
+            val songs = graph.songs.byIds(items.mapNotNull { it.mediaId.toLongOrNull() })
+            return items.map { item ->
+                item.mediaId.toLongOrNull()?.let(songs::get)?.let { graph.songs.playable(it, item.listRef) }
+            }
+        }
+    }
+
+    private companion object {
+        const val SAVE_EVERY_MS = 5_000L
+    }
+}

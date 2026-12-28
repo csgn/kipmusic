@@ -1,0 +1,164 @@
+package dev.kipmusic.device
+
+import android.content.Intent
+import android.media.AudioManager
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.test.utils.FakeClock
+import androidx.media3.test.utils.TestExoPlayerBuilder
+import dev.kipmusic.core.ListRef
+import dev.kipmusic.junk
+import dev.kipmusic.pumpUntil
+import dev.kipmusic.testContext
+import dev.kipmusic.wav
+import org.junit.After
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@OptIn(UnstableApi::class)
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class PlayerSetupTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+    private val dir get() = folder.root
+    private var errors = 0
+    private lateinit var player: ExoPlayer
+
+    @After
+    fun release() = player.release()
+
+    private fun open(builder: () -> ExoPlayer) {
+        player = builder()
+        player.addListener(object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) { errors++ }
+        })
+    }
+
+    private fun play(vararg files: File, repeat: Int = Player.REPEAT_MODE_OFF) {
+        open { TestExoPlayerBuilder(testContext).build() }
+        player.addListener(SkipBroken(player))
+        player.repeatMode = repeat
+        player.setMediaItems(files.mapIndexed { i, f -> MediaItem.Builder().setMediaId("${i + 1}").setUri(Uri.fromFile(f)).build() })
+        player.prepare()
+        player.play()
+    }
+
+    private fun idle(times: Int = 30) {
+        var left = times
+        pumpUntil("bekleme") { Thread.sleep(4); left-- <= 0 }
+    }
+
+    @Test
+    fun `bozuk dosya atlanir`() {
+        play(wav(dir, "1", 2), junk(dir, "b"), wav(dir, "2", 2))
+        pumpUntil("son") { player.playbackState == Player.STATE_ENDED }
+        assertEquals(2, player.currentMediaItemIndex)
+        assertEquals(1, errors)
+    }
+
+    @Test
+    fun `silinmis dosya da atlanir`() {
+        play(File(dir, "yok"), wav(dir, "2", 2))
+        pumpUntil("son") { player.playbackState == Player.STATE_ENDED }
+        assertEquals(1, player.currentMediaItemIndex)
+    }
+
+    @Test
+    fun `sondaki bozuk dosya tekrarda basa doner`() {
+        play(wav(dir, "1", 2), junk(dir, "b"), repeat = Player.REPEAT_MODE_ALL)
+        pumpUntil("iki tur") { errors == 2 && player.currentMediaItemIndex == 0 && player.isPlaying }
+        assertTrue(player.playWhenReady)
+    }
+
+    @Test
+    fun `hepsi bozuksa durur`() {
+        play(junk(dir, "a"), junk(dir, "b"), junk(dir, "c"), repeat = Player.REPEAT_MODE_ALL)
+        pumpUntil("durma") { !player.playWhenReady }
+        idle()
+        assertEquals(3, errors)
+    }
+
+    private lateinit var focus: AudioManager.OnAudioFocusChangeListener
+
+    private fun playReal() {
+        open { buildPlayer(ExoPlayer.Builder(testContext).setClock(FakeClock(true))) }
+        player.setMediaItem(MediaItem.fromUri(Uri.fromFile(wav(dir, "1", 60))))
+        player.prepare()
+        player.play()
+        val audio = shadowOf(testContext.getSystemService(AudioManager::class.java))
+        pumpUntil("ses odağı") { audio.lastAudioFocusRequest?.listener != null }
+        focus = audio.lastAudioFocusRequest.listener
+        pumpUntil("hazır") { player.playbackState == Player.STATE_READY }
+    }
+
+    private fun focus(change: Int) {
+        focus.onAudioFocusChange(change)
+        idle()
+    }
+
+    @Test
+    fun `arama gelince susar bitince surer`() {
+        playReal()
+        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT)
+        assertEquals(Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS, player.playbackSuppressionReason)
+        focus(AudioManager.AUDIOFOCUS_GAIN)
+        assertEquals(Player.PLAYBACK_SUPPRESSION_REASON_NONE, player.playbackSuppressionReason)
+        assertTrue(player.playWhenReady)
+    }
+
+    @Test
+    fun `navigasyon sesinde kisilir durmaz`() {
+        playReal()
+        focus(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK)
+        assertTrue(player.playWhenReady)
+        assertEquals(Player.PLAYBACK_SUPPRESSION_REASON_NONE, player.playbackSuppressionReason)
+    }
+
+    @Test
+    fun `kulaklik cikinca durur kendiliginden baslamaz`() {
+        playReal()
+        testContext.sendBroadcast(Intent(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
+        idle()
+        assertFalse(player.playWhenReady)
+        focus(AudioManager.AUDIOFOCUS_GAIN)
+        assertFalse(player.playWhenReady)
+    }
+
+    @Test
+    fun `karistirma calan sarkidan baslar ve herkesi kapsar`() {
+        open { buildPlayer(ExoPlayer.Builder(testContext)) }
+        player.setMediaItems(List(20) { MediaItem.Builder().setMediaId("${it + 1}").setUri("file:///yok").build() }, 7, 0)
+        player.shuffleModeEnabled = true
+        val first = assertNotNull(player.takeSnapshot(ListRef.All)?.shuffleOrder)
+        assertEquals(7, first.first())
+        assertEquals((0..19).toList(), first.sorted())
+
+        player.setMediaItems(List(5) { MediaItem.Builder().setMediaId("${it + 1}").setUri("file:///yok").build() }, 3, 0)
+        assertEquals(3, player.takeSnapshot(ListRef.All)?.shuffleOrder?.first())
+        player.shuffleModeEnabled = false
+        assertNull(player.takeSnapshot(ListRef.All)?.shuffleOrder)
+    }
+
+    @Test
+    fun `bos calarin sirasi yok`() {
+        open { buildPlayer(ExoPlayer.Builder(testContext)) }
+        assertNull(player.takeSnapshot(ListRef.All))
+    }
+}
