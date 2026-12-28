@@ -31,6 +31,8 @@ private enum class OpenPart(val title: String, @StringRes val use: Int, val lice
     Python("Python", R.string.use_download, "PSF", "https://github.com/python/cpython"),
     QuickJs("QuickJS", R.string.use_download, "MIT", "https://github.com/bellard/quickjs"),
     Geist("Geist", R.string.use_font, "SIL OFL 1.1", "https://github.com/vercel/geist-font"),
+    MapLibre("MapLibre Native", R.string.use_map, "BSD 2-Clause", "https://github.com/maplibre/maplibre-native"),
+    OpenFreeMap("OpenFreeMap, OpenMapTiles, OpenStreetMap", R.string.use_map_data, "ODbL, CC BY 4.0", "https://openfreemap.org"),
     OpenMeteo("Open-Meteo", R.string.use_weather, "CC BY 4.0", "https://open-meteo.com"),
 }
 

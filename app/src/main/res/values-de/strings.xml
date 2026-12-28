@@ -452,6 +452,17 @@
     <string name="open_app">%s öffnen</string>
     <string name="open_music_app">Musik-App öffnen</string>
     <string name="start_other_song">Song in seiner App starten</string>
+    <string name="trail">Route</string>
+    <string name="pick_on_map">Auf der Karte wählen</string>
+    <string name="touch_start">Startpunkt antippen</string>
+    <string name="touch_next">Nächsten Punkt antippen</string>
+    <string name="trail_lines">Punkte werden gerade verbunden. Mit Punkten in den Kurven wird die Strecke genauer.</string>
+    <string name="use_trail">Route verwenden</string>
+    <string name="clear_trail">Route löschen</string>
+    <string name="remove_trail">Route entfernen</string>
+    <string name="no_map">Karte nicht geladen. Internet ist nötig.</string>
+    <string name="use_map">Anzeige der Karte</string>
+    <string name="use_map_data">Kartendaten</string>
 
     <string-array name="modes"><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Statur</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

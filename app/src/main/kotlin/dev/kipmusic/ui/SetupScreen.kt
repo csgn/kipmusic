@@ -50,6 +50,7 @@ import dev.kipmusic.core.newMedals
 import dev.kipmusic.core.streak
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Breather
+import dev.kipmusic.core.trailMeters
 import dev.kipmusic.data.Music
 import dev.kipmusic.data.Run
 import dev.kipmusic.data.Song
@@ -68,7 +69,7 @@ fun Goal.step(by: Int, unitMeters: Double): Goal = when (type) {
 fun SetupScreen(
     goal: Goal, weather: String, music: Music, list: ListRef?, theme: KeyTheme,
     onGoal: (Goal) -> Unit, onTheme: (KeyTheme) -> Unit, onScene: () -> Unit, onEdit: () -> Unit, onLocate: (() -> Unit)? = null,
-    other: OtherMusic? = null, onStart: (ListRef?) -> Unit,
+    other: OtherMusic? = null, trail: List<Place> = emptyList(), onTrail: (() -> Unit)? = null, onNoTrail: () -> Unit = {}, onStart: (ListRef?) -> Unit,
 ) {
     val fmt = LocalFmt.current
     var chosen by rememberSaveable { mutableStateOf(list?.name.orEmpty()) }
@@ -94,6 +95,7 @@ fun SetupScreen(
                 }
             }
             GoalRow(goal, unit, onGoal)
+            if (onTrail != null) TrailRow(trail, onTrail, onNoTrail)
             Heading(stringResource(R.string.music), Modifier.padding(top = 6.dp))
             MusicCards(music, ListRef.of(chosen), stringResource(R.string.add_later), stringResource(R.string.start_without_music), other != null) { chosen = it?.name.orEmpty() }
             if (other != null && chosen == ListRef.Other.name) OtherRow(other)
@@ -113,6 +115,23 @@ fun SetupScreen(
         }
         BigPill(stringResource(R.string.start_run), { onStart(ListRef.of(chosen)) }, Modifier.padding(vertical = 4.dp), height = 66.dp)
     }
+}
+
+/** Opens the map. A drawn route is shown with its shape and length. */
+@Composable
+private fun TrailRow(trail: List<Place>, onOpen: () -> Unit, onRemove: () -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(24.dp)).background(Kip.Card2).clickable(role = Role.Button, onClick = onOpen)
+        .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    val fmt = LocalFmt.current
+    if (trail.isEmpty()) Glyph(KipIcons.Distance, 26.dp, Kip.Accent) else TrailShape(trail, 44.dp)
+    Column(Modifier.weight(1f)) {
+        KipText(stringResource(R.string.trail), 17.sp, 700)
+        KipText(if (trail.isEmpty()) stringResource(R.string.pick_on_map) else "${fmt.units.distance(trailMeters(trail))} ${fmt.units.distanceName}", 14.sp, color = Kip.Dim)
+    }
+    if (trail.isNotEmpty()) IconKey(KipIcons.Close, stringResource(R.string.remove_trail), onRemove, iconSize = 20.dp)
+    else Glyph(KipIcons.Forward, 20.dp, Kip.Dim, Modifier.padding(end = 8.dp))
 }
 
 @Composable

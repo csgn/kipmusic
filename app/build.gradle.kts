@@ -19,7 +19,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.3.8"
+        versionName = "0.3.9"
         // The downloader carries Python with it. Every processor type adds more than 30 MB to the APK.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -76,6 +76,7 @@ dependencies {
     implementation(libs.lifecycle.compose)
     implementation(libs.coil)
     implementation(libs.coil.video)
+    implementation(libs.maplibre)
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)

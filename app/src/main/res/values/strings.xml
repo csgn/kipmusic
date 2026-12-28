@@ -453,6 +453,17 @@
     <string name="open_app">Open %s</string>
     <string name="open_music_app">Open music app</string>
     <string name="start_other_song">Start a song in its own app</string>
+    <string name="trail">Route</string>
+    <string name="pick_on_map">Choose on the map</string>
+    <string name="touch_start">Touch where the run starts</string>
+    <string name="touch_next">Touch where to go next</string>
+    <string name="trail_lines">Points are joined by straight lines. Touching the bends too makes the distance more exact.</string>
+    <string name="use_trail">Use route</string>
+    <string name="clear_trail">Clear route</string>
+    <string name="remove_trail">Remove route</string>
+    <string name="no_map">The map could not be loaded. It needs the internet.</string>
+    <string name="use_map">Showing the map</string>
+    <string name="use_map_data">Map data</string>
 
     <string-array name="modes"><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Build</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

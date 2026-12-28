@@ -1,5 +1,9 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.device.lastPlace
+import dev.kipmusic.core.trailMeters
+import dev.kipmusic.core.GoalType
+import dev.kipmusic.core.Goal
 import dev.kipmusic.core.routeLine
 import android.Manifest
 import androidx.compose.foundation.layout.Box
@@ -130,6 +134,7 @@ fun Page(
                     { open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, { open(Screen.Wardrobe, WardrobeMode.Theme.ordinal.toLong()) },
                     if (tools.locationOn) null else ({ tools.turnOnLocation {} }),
                     OtherMusic(allowed, playing.ui.song, apps, tools::allowOther, tools::openMusic),
+                    settings.trail, { open(Screen.Trail) }, { change { it.copy(trail = emptyList()) } },
                 ) { list ->
                     val wanted = buildList {
                         add(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -139,6 +144,14 @@ fun Page(
                     // The run starts even without the permission, only the distance is not measured.
                     tools.request(*wanted.toTypedArray()) { onStart(Starting(list)) }
                 }
+            }
+        }
+        Screen.Trail -> {
+            val here = remember { context.lastPlace() }
+            val world by graph.surroundings.world.collectAsStateWithLifecycle()
+            TrailScreen(settings.trail, { points, onTouch, onLoaded -> StreetMap(here ?: (world.lat to world.lon), here != null, points, onTouch, onLoaded) }, back) { points ->
+                change { it.copy(trail = points, goal = Goal(GoalType.Distance, trailMeters(points))) }
+                back()
             }
         }
         Screen.Summary -> Found(allRuns.find { it.id == route.id }, runs != null, back) { one ->

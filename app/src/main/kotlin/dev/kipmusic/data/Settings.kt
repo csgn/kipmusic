@@ -10,6 +10,8 @@ import dev.kipmusic.core.Look
 import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Units
 import dev.kipmusic.core.WaterReminder
+import dev.kipmusic.core.trailOf
+import dev.kipmusic.core.trailText
 import java.util.Locale
 import org.json.JSONObject
 
@@ -60,6 +62,8 @@ data class Settings(
     val runFolded: Boolean = false,
     /** Runs are accompanied by the music of another app. */
     val otherApp: Boolean = false,
+    /** Latitude and longitude of the route drawn for the next run. */
+    val trail: List<Pair<Double, Double>> = emptyList(),
 ) {
     fun units(locale: Locale) = Units(if (mile) DistanceUnit.Mile else DistanceUnit.Km, speed, fahrenheit, pound, ounce, locale)
 
@@ -73,7 +77,7 @@ data class Settings(
         .put("remindTo", reminder.endHour).put("remindAfterRun", reminder.afterRun)
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
-        .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp)
+        .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trailText(trail))
         .toString()
 
     companion object {
@@ -105,7 +109,7 @@ data class Settings(
                 j.optString("seenWeek"), whole("duck", d.duck, 0..100),
                 ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size, j.optString("toldWeek"),
                 TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
-                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp),
+                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), trailOf(j.optString("trail")),
             )
         }
 

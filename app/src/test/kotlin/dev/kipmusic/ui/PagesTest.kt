@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.swipe
@@ -161,6 +162,66 @@ class PagesTest : ScreenTestBase() {
         rule.shot("RunOther")
         click("Open music app")
         assertEquals(listOf("music"), said)
+    }
+
+    @Test
+    fun `a route is drawn on the map and its length is told`() {
+        var touch: (Place) -> Unit = {}
+        var loaded: (Boolean) -> Unit = {}
+        var drawn = emptyList<Place>()
+        val map: MapView = { points, onTouch, onLoaded -> drawn = points; touch = onTouch; loaded = onLoaded; Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
+        var used = emptyList<Place>()
+        phone { TrailScreen(emptyList(), map, { said += "back" }) { used = it } }
+        fun touch(lat: Double, lon: Double) { rule.runOnUiThread { touch(lat to lon) }; rule.waitForIdle() }
+        rule.shot("TrailEmpty")
+        rule.onNodeWithText("Use route").assertDoesNotExist()
+        touch(41.0, 29.0)
+        rule.onNodeWithText("Use route").assertDoesNotExist()
+        touch(41.01, 29.0)
+        touch(41.01, 29.01)
+        rule.shot("TrailDrawn")
+        rule.onNodeWithText("1.95 km").assertIsDisplayed()
+        label("Undo").performClick()
+        rule.onNodeWithText("1.11 km").assertIsDisplayed()
+        assertEquals(listOf(41.0 to 29.0, 41.01 to 29.0), drawn)
+        click("Use route")
+        assertEquals(drawn, used)
+        label("Clear route").performClick()
+        rule.waitForIdle()
+        assertEquals(emptyList(), drawn)
+        rule.runOnUiThread { loaded(false) }
+        rule.shot("TrailNoMap")
+        click("Try again")
+        rule.onNodeWithText("Try again").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the drawn route is shown before the run`() {
+        var trail by mutableStateOf(emptyList<Place>())
+        phone {
+            SetupScreen(
+                Goal(GoalType.Distance, 6000.0), "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {},
+                trail = trail, onTrail = { said += "map" }, onNoTrail = { trail = emptyList() },
+            ) {}
+        }
+        rule.shot("NewRunNoTrail")
+        click("Choose on the map")
+        assertEquals(listOf("map"), said)
+        rule.runOnUiThread { trail = listOf(41.0 to 29.0, 41.01 to 29.0, 41.012 to 29.012) }
+        rule.onNodeWithText("2.14 km").assertIsDisplayed()
+        rule.shot("NewRunTrail")
+        label("Remove route").performClick()
+        rule.onNodeWithText("Choose on the map").assertIsDisplayed()
+    }
+
+    @Test
+    fun `the map gets the line and its named points`() {
+        val features = org.json.JSONObject(trailJson(listOf(41.0 to 29.0, 41.1 to 29.1, 41.2 to 29.2))).getJSONArray("features")
+        val all = (0 until features.length()).map { features.getJSONObject(it) }
+        // GeoJSON writes the longitude first.
+        assertEquals("[[29,41],[29.1,41.1],[29.2,41.2]]", all[0].getJSONObject("geometry").getJSONArray("coordinates").toString().replace("29.0,41.0", "29,41"))
+        assertEquals(listOf("start", "between", "end"), all.drop(1).map { it.getJSONObject("properties").getString("kind") })
+        assertEquals(1, org.json.JSONObject(trailJson(listOf(41.0 to 29.0))).getJSONArray("features").length())
     }
 
     @Test

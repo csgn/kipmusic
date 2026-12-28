@@ -1,13 +1,8 @@
 package dev.kipmusic.core
 
-import kotlin.math.asin
-import kotlin.math.cos
 import kotlin.math.floor
-import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import kotlin.math.sin
-import kotlin.math.sqrt
 
 public enum class Gait { Stand, Walk, Run, Sprint }
 
@@ -150,15 +145,9 @@ public class RunTracker(
     private fun tooFast(a: Fix, b: Fix, meters: Double) =
         meters > MIN_STEP_M && meters / (b.sec - a.sec).coerceAtLeast(1) * 3.6 > MAX_KMH
 
-    private fun distance(a: Fix, b: Fix): Double {
-        val dLat = Math.toRadians(b.lat - a.lat)
-        val dLon = Math.toRadians(b.lon - a.lon)
-        val h = sin(dLat / 2).pow(2) + cos(Math.toRadians(a.lat)) * cos(Math.toRadians(b.lat)) * sin(dLon / 2).pow(2)
-        return 2 * EARTH_M * asin(sqrt(h))
-    }
+    private fun distance(a: Fix, b: Fix): Double = metersBetween(a.lat, a.lon, b.lat, b.lon)
 
     private companion object {
-        const val EARTH_M = 6_371_000.0
         const val MAX_ACCURACY_M = 30f
         const val MAX_KMH = 30.0
         const val MIN_STEP_M = 4.0
