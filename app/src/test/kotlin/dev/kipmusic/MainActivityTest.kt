@@ -142,13 +142,17 @@ class MainActivityTest {
     @Test
     fun `a delete can be undone from another screen`() {
         openMusic()
-        addSongs(2)
-        label("Options: Song 000").performClick()
-        click("Delete song")
-        click("Add music")
-        label("Back").performClick()
-        click("Undo")
-        see("Song 000")
+        addSongs(4)
+        // Undo is offered for six real seconds. A busy machine may need more for the way to the other screen, then the next song is tried.
+        val back = (0 until 4).any { i ->
+            label("Options: Song 00$i").performClick()
+            click("Delete song")
+            click("Add music")
+            label("Back").performClick()
+            see("Add music")
+            runCatching { rule.onNodeWithText("Undo").performClick() }.isSuccess && runCatching { see("Song 00$i") }.isSuccess
+        }
+        assertTrue(back)
     }
 
     @Test

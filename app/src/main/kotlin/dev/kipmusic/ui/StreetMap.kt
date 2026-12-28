@@ -14,6 +14,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.kipmusic.core.Trail
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.camera.CameraUpdateFactory
@@ -29,27 +30,27 @@ import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.sources.GeoJsonSource
 
-/** Free street map, no key and no account. Only pictures of the seen area are downloaded, the points stay on the phone. */
+/** Free street map, no key and no account. Only pictures of the seen area are downloaded. */
 private const val STYLE = "https://tiles.openfreemap.org/styles/liberty"
 private const val TRAIL = "trail"
 
-/** GeoJSON of a drawn route: its line and its points, which are named start, end and between. */
-fun trailJson(points: List<MapPoint>): String {
+/** GeoJSON of a drawn route: its line and its stops, which are named start, end and between. */
+fun trailJson(trail: Trail): String {
     fun spot(it: MapPoint) = "[${it.second},${it.first}]"
-    val line = if (points.size < 2) emptyList() else listOf(
-        """{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[${points.joinToString(",", transform = ::spot)}]}}""",
+    val line = if (trail.line.size < 2) emptyList() else listOf(
+        """{"type":"Feature","properties":{},"geometry":{"type":"LineString","coordinates":[${trail.line.joinToString(",", transform = ::spot)}]}}""",
     )
-    val spots = points.mapIndexed { i, it ->
-        val kind = if (i == 0) "start" else if (i == points.lastIndex) "end" else "between"
+    val spots = trail.stops.mapIndexed { i, it ->
+        val kind = if (i == 0) "start" else if (i == trail.stops.lastIndex) "end" else "between"
         """{"type":"Feature","properties":{"kind":"$kind"},"geometry":{"type":"Point","coordinates":${spot(it)}}}"""
     }
     return """{"type":"FeatureCollection","features":[${(line + spots).joinToString(",")}]}"""
 }
 
 /** One map on the screen. It is drawn as a texture, so it turns and is cut together with the phone in the hand. */
-private class Street(context: Context, from: MapPoint, zoom: Double, points: List<MapPoint>, val touch: (MapPoint) -> Unit, loaded: (Boolean) -> Unit) {
+private class Street(context: Context, from: MapPoint, zoom: Double, trail: Trail, val touch: (MapPoint) -> Unit, loaded: (Boolean) -> Unit) {
     private var source: GeoJsonSource? = null
-    private var shown = points
+    private var shown = trail
     private var started = false
     private var resumed = false
 
@@ -68,8 +69,8 @@ private class Street(context: Context, from: MapPoint, zoom: Double, points: Lis
         view.getMapAsync { map ->
             map.uiSettings.isRotateGesturesEnabled = false
             map.uiSettings.isTiltGesturesEnabled = false
-            if (points.size > 1) {
-                val all = LatLngBounds.Builder().includes(points.map { LatLng(it.first, it.second) }).build()
+            if (trail.stops.size > 1) {
+                val all = LatLngBounds.Builder().includes(trail.line.map { LatLng(it.first, it.second) }).build()
                 val edge = (40 * context.resources.displayMetrics.density).toInt()
                 view.post { map.moveCamera(CameraUpdateFactory.newLatLngBounds(all, edge)) }
             }
@@ -96,10 +97,10 @@ private class Street(context: Context, from: MapPoint, zoom: Double, points: Lis
         }
     }
 
-    fun show(points: List<MapPoint>) {
-        if (points == shown) return
-        shown = points
-        source?.setGeoJson(trailJson(points))
+    fun show(trail: Trail) {
+        if (trail == shown) return
+        shown = trail
+        source?.setGeoJson(trailJson(trail))
     }
 
     /** The map wants to be told each step of the screen's life once and in order. */
@@ -124,12 +125,12 @@ private class Street(context: Context, from: MapPoint, zoom: Double, points: Lis
 
 /** [from] is the middle of the map while no route is drawn, [near] says it is where the runner is. */
 @Composable
-fun StreetMap(from: MapPoint, near: Boolean, points: List<MapPoint>, onTouch: (MapPoint) -> Unit, onLoaded: (Boolean) -> Unit) {
+fun StreetMap(from: MapPoint, near: Boolean, trail: Trail, onTouch: (MapPoint) -> Unit, onLoaded: (Boolean) -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val touch by rememberUpdatedState(onTouch)
     val loaded by rememberUpdatedState(onLoaded)
-    val street = remember { Street(context, points.firstOrNull() ?: from, if (near || points.isNotEmpty()) 14.5 else 10.0, points, { touch(it) }, { loaded(it) }) }
+    val street = remember { Street(context, trail.stops.firstOrNull() ?: from, if (near || trail.stops.isNotEmpty()) 14.5 else 10.0, trail, { touch(it) }, { loaded(it) }) }
     DisposableEffect(owner) {
         val watcher = LifecycleEventObserver { _, event -> if (event != Lifecycle.Event.ON_DESTROY) street.follow(event.targetState) }
         owner.lifecycle.addObserver(watcher)
@@ -138,5 +139,5 @@ fun StreetMap(from: MapPoint, near: Boolean, points: List<MapPoint>, onTouch: (M
             street.close()
         }
     }
-    AndroidView({ street.view }, Modifier.fillMaxSize()) { street.show(points) }
+    AndroidView({ street.view }, Modifier.fillMaxSize()) { street.show(trail) }
 }

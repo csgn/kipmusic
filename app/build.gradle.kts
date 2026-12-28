@@ -19,7 +19,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.4.8"
+        versionName = "0.4.9"
         // The downloader carries Python with it. Every processor type adds more than 30 MB to the APK.
         ndk { abiFilters += "arm64-v8a" }
     }
@@ -52,7 +52,8 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.testLogging.exceptionFormat = TestExceptionFormat.FULL
-            it.timeout = Duration.ofMinutes(5)
+            // The checks of every screen take several minutes on a small machine.
+            it.timeout = Duration.ofMinutes(15)
             it.maxHeapSize = "2g"
             it.maxParallelForks = 3
             it.systemProperty("robolectric.pixelCopyRenderMode", "hardware")

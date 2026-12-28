@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -39,34 +40,41 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
-import dev.kipmusic.core.TRAIL_POINTS
+import dev.kipmusic.core.Trail
 import dev.kipmusic.core.routeLine
-import dev.kipmusic.core.trailMeters
-import dev.kipmusic.core.trailOf
-import dev.kipmusic.core.trailText
 
 typealias MapPoint = Pair<Double, Double>
 
 /** Draws the map with the points on it. It tells where it was touched and whether it could be loaded. */
-typealias MapView = @Composable (points: List<MapPoint>, onTouch: (MapPoint) -> Unit, onLoaded: (Boolean) -> Unit) -> Unit
+typealias MapView = @Composable (trail: Trail, onTouch: (MapPoint) -> Unit, onLoaded: (Boolean) -> Unit) -> Unit
 
 val TrailStart = Color(0xFF1F9D55)
 val TrailEnd = Color(0xFFD93A2B)
 
-/** The runner touches the map where the run starts, where it passes and where it ends. */
+/** Finds the way along the streets between two stops, `null` when there is none. */
+typealias FindWay = suspend (from: MapPoint, to: MapPoint) -> List<MapPoint>?
+
+/** The runner touches the map where the run starts, where it passes and where it ends. The way between follows the streets. */
 @Composable
-fun TrailScreen(old: List<MapPoint>, map: MapView, onBack: () -> Unit, onUse: (List<MapPoint>) -> Unit) {
+fun TrailScreen(old: Trail, map: MapView, find: FindWay, onBack: () -> Unit, onUse: (Trail) -> Unit) {
     val fmt = LocalFmt.current
     val links = LocalUriHandler.current
-    var text by rememberSaveable { mutableStateOf(trailText(old)) }
+    var text by rememberSaveable { mutableStateOf(old.text()) }
     var loaded by remember { mutableStateOf(true) }
     var attempt by remember { mutableIntStateOf(0) }
-    val points = remember(text) { trailOf(text) }
+    val trail = remember(text) { Trail.of(text) }
+    val count = trail.stops.size
+    // One way is asked for at a time. A stop that is added meanwhile does not disturb it.
+    LaunchedEffect(trail.waiting) {
+        val ends = trail.waiting ?: return@LaunchedEffect
+        val way = find(ends.first, ends.second)
+        text = Trail.of(text).led(ends, way).text()
+    }
     Column(Modifier.fillMaxSize().ground().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
         Title(stringResource(R.string.trail), onBack, 30.sp)
         Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Kip.Card2)) {
             androidx.compose.runtime.key(attempt) {
-                map(points, { if (points.size < TRAIL_POINTS) text = trailText(points + it) }, { loaded = it })
+                map(trail, { text = (Trail.of(text) + it).text() }, { loaded = it })
             }
             if (!loaded) Column(
                 Modifier.fillMaxSize().background(Kip.Card2).padding(20.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
@@ -82,19 +90,27 @@ fun TrailScreen(old: List<MapPoint>, map: MapView, onBack: () -> Unit, onUse: (L
             )
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            val say = when (points.size) {
+            val say = when (count) {
                 0 -> stringResource(R.string.touch_start)
                 1 -> stringResource(R.string.touch_next)
-                else -> "${fmt.units.distance(trailMeters(points))} ${fmt.units.distanceName}"
+                else -> "${fmt.units.distance(trail.meters)} ${fmt.units.distanceName}"
             }
-            KipText(say, if (points.size < 2) 17.sp else 30.sp, if (points.size < 2) 600 else 700, maxLines = 2, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
-            if (points.isNotEmpty()) {
-                IconKey(KipIcons.Undo, stringResource(R.string.undo), { text = trailText(points.dropLast(1)) }, Modifier.size(48.dp), background = Kip.Card2)
+            KipText(say, if (count < 2) 17.sp else 30.sp, if (count < 2) 600 else 700, maxLines = 2, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+            if (count > 0) {
+                IconKey(KipIcons.Undo, stringResource(R.string.undo), { text = trail.back().text() }, Modifier.size(48.dp), background = Kip.Card2)
                 IconKey(KipIcons.Trash, stringResource(R.string.clear_trail), { text = "" }, Modifier.size(48.dp), background = Kip.Card2)
             }
         }
-        if (points.size > 1) BigPill(stringResource(R.string.use_trail), { onUse(points) }, height = 62.dp)
-        else Hint(stringResource(R.string.trail_lines))
+        if (count > 1 && trail.waiting == null && trail.straight) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            KipText(stringResource(R.string.no_street), 15.sp, 600, maxLines = 3, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+            Pill(stringResource(R.string.try_again), { text = trail.again().text() }, background = Kip.Card2, size = 15.sp)
+        }
+        when {
+            count < 2 -> Hint(stringResource(R.string.trail_lines))
+            // The length is not known before the streets are.
+            trail.waiting != null -> Box(Modifier.fillMaxWidth().heightIn(min = 62.dp), Alignment.Center) { KipText(stringResource(R.string.finding_streets), 17.sp, 600) }
+            else -> BigPill(stringResource(R.string.use_trail), { onUse(trail) }, height = 62.dp)
+        }
     }
 }
 

@@ -2,7 +2,6 @@ package dev.kipmusic.ui
 
 import dev.kipmusic.device.DAY_REPORT_HOUR
 import dev.kipmusic.device.lastPlace
-import dev.kipmusic.core.trailMeters
 import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.routeLine
@@ -134,7 +133,7 @@ fun Page(
                     { open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, { open(Screen.Wardrobe, WardrobeMode.Theme.ordinal.toLong()) },
                     if (tools.locationOn) null else ({ tools.turnOnLocation {} }),
                     OtherMusic(apps, tools::openMusic),
-                    settings.trail, { open(Screen.Trail) },
+                    settings.trail.line, { open(Screen.Trail) },
                 ) { list ->
                     val wanted = buildList {
                         add(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -149,8 +148,8 @@ fun Page(
         Screen.Trail -> {
             val here = remember { context.lastPlace() }
             val world by graph.surroundings.world.collectAsStateWithLifecycle()
-            TrailScreen(settings.trail, { points, onTouch, onLoaded -> StreetMap(here ?: (world.lat to world.lon), here != null, points, onTouch, onLoaded) }, back) { points ->
-                change { it.copy(trail = points, goal = Goal(GoalType.Distance, trailMeters(points))) }
+            TrailScreen(settings.trail, { trail, onTouch, onLoaded -> StreetMap(here ?: (world.lat to world.lon), here != null, trail, onTouch, onLoaded) }, graph.streets::between, back) { trail ->
+                change { it.copy(trail = trail, goal = Goal(GoalType.Distance, trail.meters)) }
                 back()
             }
         }

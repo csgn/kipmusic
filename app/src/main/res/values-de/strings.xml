@@ -455,7 +455,11 @@
     <string name="trail">Route</string>
     <string name="touch_start">Startpunkt antippen</string>
     <string name="touch_next">Nächsten Punkt antippen</string>
-    <string name="trail_lines">Punkte werden gerade verbunden. Mit Punkten in den Kurven wird die Strecke genauer.</string>
+    <string name="trail_lines">Die Route folgt Straßen und Wegen. Die Punkte gehen an den Routendienst von OpenStreetMap.</string>
+    <string name="finding_streets">Weg wird gesucht</string>
+    <string name="no_street">Kein Weg gefunden, gerade Linie verwendet.</string>
+    <string name="use_streets">Routensuche</string>
+    <string name="use_mistake">Kartenfehler melden</string>
     <string name="use_trail">Route verwenden</string>
     <string name="clear_trail">Route löschen</string>
     <string name="no_map">Karte nicht geladen. Internet ist nötig.</string>

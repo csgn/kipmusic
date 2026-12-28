@@ -13,8 +13,7 @@ import dev.kipmusic.core.Look
 import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Units
 import dev.kipmusic.core.WaterReminder
-import dev.kipmusic.core.trailOf
-import dev.kipmusic.core.trailText
+import dev.kipmusic.core.Trail
 import java.util.Locale
 import org.json.JSONObject
 
@@ -68,8 +67,8 @@ data class Settings(
     val runFolded: Boolean = false,
     /** Runs are accompanied by the music of another app. */
     val otherApp: Boolean = false,
-    /** Latitude and longitude of the route drawn for the next run. */
-    val trail: List<Pair<Double, Double>> = emptyList(),
+    /** The route drawn for the next run. */
+    val trail: Trail = Trail(),
     /** The day whose report was opened last. */
     val seenDay: String = "",
     /** The day whose report was announced last. */
@@ -91,7 +90,7 @@ data class Settings(
         .put("remindTo", reminder.endHour).put("remindAfterRun", reminder.afterRun)
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
-        .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trailText(trail))
+        .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trail.text())
         .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport)
         .toString()
 
@@ -128,7 +127,7 @@ data class Settings(
                 j.optString("seenWeek"), whole("duck", d.duck, 0..100),
                 ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size, j.optString("toldWeek"),
                 TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
-                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), trailOf(j.optString("trail")), j.optString("seenDay"), j.optString("toldDay"), j.optBoolean("dayReport", d.dayReport),
+                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), Trail.of(j.optString("trail")), j.optString("seenDay"), j.optString("toldDay"), j.optBoolean("dayReport", d.dayReport),
             )
         }
 

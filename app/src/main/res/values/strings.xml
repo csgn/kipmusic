@@ -456,7 +456,11 @@
     <string name="trail">Route</string>
     <string name="touch_start">Touch where the run starts</string>
     <string name="touch_next">Touch where to go next</string>
-    <string name="trail_lines">Points are joined by straight lines. Touching the bends too makes the distance more exact.</string>
+    <string name="trail_lines">The route follows streets and paths. The touched points are sent to the OpenStreetMap route service.</string>
+    <string name="finding_streets">Finding the way</string>
+    <string name="no_street">No way was found, a straight line is used.</string>
+    <string name="use_streets">Route finding</string>
+    <string name="use_mistake">Reporting a map mistake</string>
     <string name="use_trail">Use route</string>
     <string name="clear_trail">Clear route</string>
     <string name="no_map">The map could not be loaded. It needs the internet.</string>

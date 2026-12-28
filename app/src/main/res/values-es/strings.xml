@@ -455,7 +455,11 @@
     <string name="trail">Ruta</string>
     <string name="touch_start">Toca el punto de salida</string>
     <string name="touch_next">Toca el siguiente punto</string>
-    <string name="trail_lines">Los puntos se unen en línea recta. Con puntos en las curvas la distancia es más exacta.</string>
+    <string name="trail_lines">La ruta sigue calles y caminos. Los puntos se envían al servicio de rutas de OpenStreetMap.</string>
+    <string name="finding_streets">Buscando el camino</string>
+    <string name="no_street">No hay camino, se usa una línea recta.</string>
+    <string name="use_streets">Cálculo de rutas</string>
+    <string name="use_mistake">Avisar de un error del mapa</string>
     <string name="use_trail">Usar ruta</string>
     <string name="clear_trail">Borrar ruta</string>
     <string name="no_map">No se pudo cargar el mapa. Necesita internet.</string>

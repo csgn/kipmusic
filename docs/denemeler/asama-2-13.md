@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.4.8):
+- Sürüm (0.4.9):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -47,6 +47,8 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | APK telefondaki dosyalardan açılır | Play Protect engeli çıkmaz, uygulama kurulur | |
 | Ek | Spotify ve YT Music ile ayrı ayrı koşulur | Duraklat, sonraki, önceki doğru uygulamada çalışır | |
 | Ek | Yeni koşuda "Rota" açılır, haritaya dokunulur, rota kullanılır | Mesafe rotadan gelir, artı ve eksi görünmez | |
+| Ek | Rotada iki sokak köşesine dokunulur | Çizgi yaya yollarını izler, mesafe yola göre gelir | |
+| Ek | Uçak modunda rotaya nokta eklenir | Düz çizgi kalır, "Tekrar dene" görünür | |
 | Ek | Yeni koşuda "Müzik" satırına basılır | Listeler altta açılır, seçilen satırda yazar | |
 | Ek | İnternet kapalıyken harita açılır | Uyarı ve "Yeniden dene" görünür | |
 | Ek | Farklı yer ve havada koşulur | Alt panel zeminle aynı renkte, yazılar okunur | |
@@ -63,7 +65,7 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Karakterin Vücut sekmesinde cinsiyet seçilir | Karakter de değişir, başka yerde cinsiyet seçimi yoktur | |
 | Ek | Çok koyu bir fotoğraf çekilir | Galeride kenar çizgisiyle görünür | |
 | Ek | Her yerde koşu ekranına bakılır | Ağaç, lamba, bina ve dağ karakterden uzundur | |
-| Ek | Kurulu sürümün üstüne 0.4.8 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Kurulu sürümün üstüne 0.4.9 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

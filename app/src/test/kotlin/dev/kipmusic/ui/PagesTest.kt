@@ -1,5 +1,8 @@
 package dev.kipmusic.ui
 
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
+import dev.kipmusic.core.Trail
 import dev.kipmusic.core.Body
 import dev.kipmusic.ui.scene.EyeView
 import androidx.compose.ui.platform.LocalResources
@@ -185,27 +188,47 @@ class PagesTest : ScreenTestBase() {
     fun `a route is drawn on the map and its length is told`() {
         var touch: (MapPoint) -> Unit = {}
         var loaded: (Boolean) -> Unit = {}
-        var drawn = emptyList<MapPoint>()
-        val map: MapView = { points, onTouch, onLoaded -> drawn = points; touch = onTouch; loaded = onLoaded; Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
-        var used = emptyList<MapPoint>()
-        phone { TrailScreen(emptyList(), map, { said += "back" }) { used = it } }
+        var drawn = Trail()
+        val asked = mutableListOf<MapPoint>()
+        val map: MapView = { trail, onTouch, onLoaded -> drawn = trail; touch = onTouch; loaded = onLoaded; Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
+        var used = Trail()
+        var way by mutableStateOf<List<MapPoint>?>(null)
+        var known by mutableStateOf(false)
+        val find: FindWay = { from, to -> asked += listOf(from, to); snapshotFlow { known }.first { it }; way }
+        phone { TrailScreen(Trail(), map, find, { said += "back" }) { used = it } }
         fun touch(lat: Double, lon: Double) { rule.runOnUiThread { touch(lat to lon) }; rule.waitForIdle() }
         rule.shot("TrailEmpty")
         rule.onNodeWithText("Use route").assertDoesNotExist()
         touch(41.0, 29.0)
         rule.onNodeWithText("Use route").assertDoesNotExist()
         touch(41.01, 29.0)
-        touch(41.01, 29.01)
+        // The length waits for the streets.
+        rule.onNodeWithText("Finding the way").assertIsDisplayed()
+        rule.onNodeWithText("Use route").assertDoesNotExist()
+        rule.shot("TrailWaiting")
+        way = listOf(41.0 to 29.0, 41.005 to 29.006, 41.01 to 29.0)
+        known = true
+        rule.waitForIdle()
+        rule.onNodeWithText("1.50 km").assertIsDisplayed()
         rule.shot("TrailDrawn")
-        rule.onNodeWithText("1.95 km").assertIsDisplayed()
+        assertEquals(listOf(41.0 to 29.0, 41.01 to 29.0), asked)
+        // Where no street is found the line is straight, and it can be asked again.
+        way = null
+        touch(41.01, 29.01)
+        rule.onNodeWithText("2.34 km").assertIsDisplayed()
+        rule.onNodeWithText("No way was found, a straight line is used.").assertIsDisplayed()
+        rule.shot("TrailStraight")
+        way = listOf(41.01 to 29.0, 41.012 to 29.005, 41.01 to 29.01)
+        click("Try again")
+        rule.onNodeWithText("No way was found, a straight line is used.").assertDoesNotExist()
         label("Undo").performClick()
-        rule.onNodeWithText("1.11 km").assertIsDisplayed()
-        assertEquals(listOf(41.0 to 29.0, 41.01 to 29.0), drawn)
+        rule.onNodeWithText("1.50 km").assertIsDisplayed()
+        assertEquals(6, asked.size)
         click("Use route")
         assertEquals(drawn, used)
         label("Clear route").performClick()
         rule.waitForIdle()
-        assertEquals(emptyList(), drawn)
+        assertEquals(Trail(), drawn)
         rule.runOnUiThread { loaded(false) }
         rule.shot("TrailNoMap")
         click("Try again")
@@ -241,12 +264,13 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the map gets the line and its named points`() {
-        val features = org.json.JSONObject(trailJson(listOf(41.0 to 29.0, 41.1 to 29.1, 41.2 to 29.2))).getJSONArray("features")
+        val features = org.json.JSONObject(trailJson(Trail.of("41.0,29.0;41.2,29.2").copy(ways = listOf(listOf(41.0 to 29.0, 41.1 to 29.1, 41.2 to 29.2))))).getJSONArray("features")
         val all = (0 until features.length()).map { features.getJSONObject(it) }
         // GeoJSON writes the longitude first.
         assertEquals("[[29,41],[29.1,41.1],[29.2,41.2]]", all[0].getJSONObject("geometry").getJSONArray("coordinates").toString().replace("29.0,41.0", "29,41"))
-        assertEquals(listOf("start", "between", "end"), all.drop(1).map { it.getJSONObject("properties").getString("kind") })
-        assertEquals(1, org.json.JSONObject(trailJson(listOf(41.0 to 29.0))).getJSONArray("features").length())
+        // Only what was touched is a point, the bends of the streets are not.
+        assertEquals(listOf("start", "end"), all.drop(1).map { it.getJSONObject("properties").getString("kind") })
+        assertEquals(1, org.json.JSONObject(trailJson(Trail() + (41.0 to 29.0))).getJSONArray("features").length())
     }
 
     @Test

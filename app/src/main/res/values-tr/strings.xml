@@ -455,7 +455,11 @@
     <string name="trail">Rota</string>
     <string name="touch_start">Başlangıç noktasına dokun</string>
     <string name="touch_next">Geçilecek veya varılacak yere dokun</string>
-    <string name="trail_lines">Noktalar düz çizgiyle birleşir. Dönemeçlere de dokunulursa mesafe daha doğru olur.</string>
+    <string name="trail_lines">Rota yaya yollarını izler. Dokunulan noktalar OpenStreetMap rota servisine gönderilir.</string>
+    <string name="finding_streets">Yol aranıyor</string>
+    <string name="no_street">Yol bulunamadı, düz çizgi kullanıldı.</string>
+    <string name="use_streets">Rota hesabı</string>
+    <string name="use_mistake">Haritadaki hatayı bildirme</string>
     <string name="use_trail">Rotayı kullan</string>
     <string name="clear_trail">Rotayı temizle</string>
     <string name="no_map">Harita yüklenemedi. İnternet gerekir.</string>

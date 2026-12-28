@@ -40,6 +40,7 @@ import dev.kipmusic.device.PlayerClient
 import dev.kipmusic.device.PodcastRecorder
 import dev.kipmusic.device.Reason
 import dev.kipmusic.device.RunRecorder
+import dev.kipmusic.device.StreetClient
 import dev.kipmusic.device.Surroundings
 import dev.kipmusic.device.TagReader
 import dev.kipmusic.device.WeatherClient
@@ -123,6 +124,7 @@ class Graph(private val context: Context) {
     /** Written by the playback service. */
     val nowPlaying = MutableStateFlow(NowPlaying())
     val surroundings = Surroundings(store.settings, scope, WeatherClient(), context::lastPlace, context::placeName)
+    val streets = StreetClient()
     val runs = RunRepository(db.runs(), scope)
     val run = RunRecorder(db.runs(), scope, SystemClock::elapsedRealtime, ::utcNow) { store.settings.first().weightKg }
     val media = MediaRepository(db.media(), context.filesDir, scope)

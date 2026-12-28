@@ -51,6 +51,8 @@ import kotlin.math.min
 import kotlin.test.assertTrue
 
 private const val ZONE = "Europe/Istanbul"
+private val Paper: MapView = { _, _, _ -> Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
+
 /** Titles of the user as long as they like. */
 private val Endless = listOf("A very long song", "An orchestra", "Ten kilometres", "Sunday long run")
 private val Languages = listOf("en", "tr", "de", "es")
@@ -125,7 +127,9 @@ abstract class AuditTest : ScreenTestBase() {
         Case("SetupTime") { NewRun(Goal(GoalType.Time, 5400.0)) },
         Case("SetupFree") { NewRun(Goal(GoalType.Free, null)) },
         Case("SetupRoute") { listOf(41.0 to 29.0, 41.01 to 29.0, 41.012 to 29.012).let { NewRun(Goal(GoalType.Distance, trailMeters(it)), it) } },
-        Case("Trail") { TrailScreen(listOf(41.0 to 29.0, 41.1 to 29.0), { _, _, _ -> Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }, {}) {} },
+        Case("Trail") { TrailScreen(Trail(), Paper, { _, _ -> null }, {}) {} },
+        Case("TrailWaiting") { TrailScreen(Trail() + (41.0 to 29.0) + (41.1 to 29.0), Paper, { _, _ -> kotlinx.coroutines.awaitCancellation() }, {}) {} },
+        Case("TrailStraight") { TrailScreen(Trail.of("41.0,29.0;41.1,29.0"), Paper, { _, _ -> null }, {}) {} },
         Case("Run", free = true) { Running() },
         Case("RunFix", free = true) { Running(fix = "Waiting for location") },
         Case("RunFolded", free = true) { Running(folded = true) },

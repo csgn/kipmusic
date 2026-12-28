@@ -16,7 +16,7 @@ data class Sky(val weather: Weather, val tempC: Double, val hours: List<SkyHour>
 data class SkyHour(val at: Long, val weather: Weather, val tempC: Double)
 
 /** Weather comes from Open-Meteo. The place is rounded to about 1 km before it is sent. */
-class WeatherClient(private val get: suspend (String) -> String = ::download) {
+class WeatherClient(private val get: suspend (String) -> String = { download(it) }) {
     suspend fun now(lat: Double, lon: Double): Sky? = try {
         val place = String.format(Locale.ROOT, "latitude=%.2f&longitude=%.2f", lat, lon)
         val fields = "temperature_2m,weather_code"
@@ -48,10 +48,11 @@ fun weatherOf(code: Int): Weather = when (code) {
     else -> Weather.Rain
 }
 
-private suspend fun download(url: String): String = withContext(Dispatchers.IO) {
+internal suspend fun download(url: String, agent: String? = null): String = withContext(Dispatchers.IO) {
     val connection = URL(url).openConnection() as HttpURLConnection
     connection.connectTimeout = 10_000
     connection.readTimeout = 10_000
+    if (agent != null) connection.setRequestProperty("User-Agent", agent)
     try {
         connection.inputStream.use { it.reader().readText() }
     } finally {
