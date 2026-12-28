@@ -3,6 +3,7 @@ package dev.kipmusic.ui.scene
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Matrix
+import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -13,8 +14,8 @@ import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
@@ -27,6 +28,7 @@ import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Sun
 import dev.kipmusic.core.Weather
 import dev.kipmusic.core.smooth
+import dev.kipmusic.core.textOn
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
@@ -73,6 +75,9 @@ class SceneState {
 
     val vals: Vals? by derivedStateOf { kit?.world?.vals(look, theme, stage.place, weather, sun, shownHour) }
 
+    /** Gökyüzü üstünde okunan yazı rengi. */
+    val skyInk: Int by derivedStateOf { 0xFF000000.toInt() or textOn((vals?.color("sky") ?: 0) and 0xFFFFFF) }
+
     /** Çizim bu değeri okur, her karede yeniden çizilir. */
     fun watch(): Long = frame
 
@@ -89,8 +94,8 @@ class SceneState {
 fun SceneClock(state: SceneState, live: Boolean) {
     LaunchedEffect(state, live, state.animated, state.speed) {
         if (!live || !state.animated) return@LaunchedEffect state.step(0.0)
-        var last = withFrameNanos { it }
-        while (true) withFrameNanos { now ->
+        var last = withInfiniteAnimationFrameNanos { it }
+        while (true) withInfiniteAnimationFrameNanos { now ->
             state.step(((now - last) / 1e9).coerceIn(0.0, .05))
             last = now
         }
@@ -123,12 +128,26 @@ private fun eye(c: Canvas, kit: SceneKit, vals: Vals, state: SceneState, side: D
     kit.drawings.drawPart(c, "g0wx", vals)
 }
 
+/** Arka kamera görüntüsü, 342 birim genişlikte. [top] ufkun üstünde bırakılan pay. */
+@Composable
+fun BackView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifier) {
+    val kit = state.kit ?: return@Canvas
+    val vals = state.vals ?: return@Canvas
+    state.watch()
+    drawRect(Color(vals.color("sky")))
+    scaled(342f) { c ->
+        c.translate(-24f, top)
+        eye(c, kit, vals, state, 0.0, 0.0)
+    }
+}
+
 /** Yan kamera. [top] görünen alanın üstte bıraktığı pay, koşu ekranında 150, tam ekranda 200. */
 @Composable
 fun SideView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
     val vals = state.vals ?: return@Canvas
     state.watch()
+    drawRect(Color(vals.color("sky")))
     scaled(390f) { c ->
         c.translate(0f, top)
         kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose())
@@ -138,16 +157,20 @@ fun SideView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifie
 private fun SceneState.sidePose(alpha: Float = 1f) =
     sidePose(motion, weather, stage.place == Place.Road || stage.place == Place.City, alpha)
 
-/** Göz ile yan kamera arasındaki kesintisiz geçiş. [progress] 0 göz, 1 yan. */
+/** Göz ile yan kamera arasındaki kesintisiz geçiş. [progress] 0 göz, 1 yan. [cut] koşu ekranının altta telefona bıraktığı pay. */
 @Composable
-fun TurnView(state: SceneState, progress: () -> Float, modifier: Modifier) = Canvas(modifier) {
+fun TurnView(state: SceneState, progress: () -> Float, modifier: Modifier, cut: Float = 0f) = Canvas(modifier) {
+    // Taslak 844 birim uzunluktadır. Daha uzun telefonda koşan aşağıda durur, geçişin sonunda oraya iner.
+    val extra = size.height / size.width * 390f - 844f - cut
     val kit = state.kit ?: return@Canvas
     val vals = state.vals ?: return@Canvas
     state.watch()
     val p = progress().toDouble()
     val side = smooth((p - .14) / .86)
     val up = smooth(p / .6)
+    drawRect(Color(vals.color("sky")))
     scaled(390f) { c ->
+        c.translate(0f, extra * side.toFloat())
         eye(c, kit, vals, state, side, up)
         val plane = EyePainter.runnerPlane(Camera.between(side, up)) ?: return@scaled
         val saved = c.save()

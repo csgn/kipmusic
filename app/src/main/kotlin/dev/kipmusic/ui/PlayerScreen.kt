@@ -44,21 +44,20 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
-import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.core.timeText
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
 
 @Composable
-fun PlayerScreen(ui: PlayerUi, commands: PlayerCommands, onLibrary: () -> Unit, onHeadset: () -> Unit) {
+fun PlayerScreen(ui: PlayerUi, listName: String, commands: PlayerCommands, onLibrary: () -> Unit, onHeadset: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Kip.Bg)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight),
             Arrangement.SpaceBetween,
         ) {
             Column {
-                CoverHeader(ui, commands::toggleFavorite, onLibrary)
+                CoverHeader(ui, listName, commands::toggleFavorite, onLibrary)
                 Column(
                     Modifier
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -86,7 +85,7 @@ fun PlayerScreen(ui: PlayerUi, commands: PlayerCommands, onLibrary: () -> Unit, 
 }
 
 @Composable
-private fun CoverHeader(ui: PlayerUi, onFavorite: () -> Unit, onLibrary: () -> Unit) {
+private fun CoverHeader(ui: PlayerUi, list: String, onFavorite: () -> Unit, onLibrary: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(bottomStart = 38.dp, bottomEnd = 38.dp)).background(Kip.Card)) {
         ui.song?.let { SongCover(it.id, it.coverFile, Modifier.fillMaxSize()) }
         Row(
@@ -97,10 +96,10 @@ private fun CoverHeader(ui: PlayerUi, onFavorite: () -> Unit, onLibrary: () -> U
             Arrangement.SpaceBetween,
             Alignment.CenterVertically,
         ) {
-            val list = stringResource(if (ui.list == ListRef.All) R.string.tum_sarkilar else R.string.favoriler)
             val label = stringResource(R.string.kutuphaneyi_ac, list)
             Row(
                 Modifier
+                    .weight(1f, false)
                     .heightIn(min = 44.dp)
                     .clip(CircleShape)
                     .background(Color.Black)
@@ -115,7 +114,7 @@ private fun CoverHeader(ui: PlayerUi, onFavorite: () -> Unit, onLibrary: () -> U
                 Alignment.CenterVertically,
             ) {
                 Glyph(KipIcons.List, 20.dp)
-                KipText(list, 16.sp, 600)
+                KipText(list, 16.sp, 600, modifier = Modifier.weight(1f, false))
             }
             ui.song?.let { song ->
                 IconKey(

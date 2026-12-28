@@ -89,7 +89,4 @@ class SceneTest : ScreenTestBase() {
         assertEquals(emptyList(), missing.distinct())
     }
 
-    companion object {
-        val Kit by lazy { SceneKit.load(testContext) }
-    }
 }

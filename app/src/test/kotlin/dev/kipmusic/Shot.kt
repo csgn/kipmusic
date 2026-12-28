@@ -14,4 +14,4 @@ fun ComposeContentTestRule.shot(name: String) {
     file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
 }
 
-const val PHONE = "w390dp-h844dp-xhdpi"
+const val PHONE = "tr-rTR-w390dp-h844dp-xhdpi"

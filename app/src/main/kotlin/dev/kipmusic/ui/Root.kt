@@ -1,0 +1,341 @@
+package dev.kipmusic.ui
+
+import android.app.Activity
+import android.content.Context
+import android.content.res.Configuration
+import android.provider.Settings.Global
+import android.view.ContextThemeWrapper
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import dev.kipmusic.Graph
+import dev.kipmusic.R
+import dev.kipmusic.core.ListRef
+import dev.kipmusic.core.Weather
+import dev.kipmusic.core.timeText
+import dev.kipmusic.data.Run
+import dev.kipmusic.data.Settings
+import dev.kipmusic.device.WaterAlarm
+import dev.kipmusic.localeOf
+import dev.kipmusic.ui.scene.EyeView
+import dev.kipmusic.ui.scene.SceneClock
+import dev.kipmusic.ui.scene.SceneState
+import dev.kipmusic.ui.scene.TurnView
+import dev.kipmusic.core.smooth
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import java.time.Instant
+import java.time.LocalDateTime
+
+/** Uygulama dışından gelen istek. */
+sealed interface Asked {
+    data object Run : Asked
+    data object Water : Asked
+
+    /** Başka uygulamadan paylaşılan yazı. */
+    data class Add(val text: String) : Asked
+}
+
+/** Seçilen dilin metinleri. Etkinlik değişmez, yalnız kaynaklar değişir. */
+private fun Activity.words(language: String): Context = ContextThemeWrapper(this, 0).apply {
+    applyOverrideConfiguration(Configuration().apply { fontScale = 0f; setLocale(localeOf(language)) })
+}
+
+@Composable
+fun Root(graph: Graph, asked: Asked?, onAsked: () -> Unit) {
+    val scene = remember { SceneState() }
+    var settings by remember { mutableStateOf<Settings?>(null) }
+    LaunchedEffect(graph) { scene.kit = graph.scenes.await() }
+    LaunchedEffect(graph) {
+        graph.store.settings.collect {
+            val old = settings
+            // Karakter düzenlenirken değişen başka ayar, deneneni geri almaz.
+            if (old == null || old.look != it.look || old.theme != it.theme || old.stage != it.stage) scene.restore(it.look, it.theme, it.stage)
+            settings = it
+        }
+    }
+    LaunchedEffect(scene) { snapshotFlow { scene.theme }.collect(Kip::apply) }
+    val now = settings
+    if (now == null) return Box(Modifier.fillMaxSize().background(Color.Black))
+
+    val activity = LocalActivity.current
+    val phone = LocalConfiguration.current
+    val base = LocalContext.current
+    val words = remember(now.language, phone, activity) { activity?.words(now.language) ?: base }
+    val tools = rememberTools(graph)
+    val clock = graph.clock()
+    val animated = now.animation ?: remember(phone) { Global.getFloat(base.contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) != 0f }
+    scene.animated = animated
+    CompositionLocalProvider(
+        LocalContext provides words, LocalConfiguration provides words.resources.configuration, LocalResources provides words.resources,
+        LocalScene provides scene, LocalAnimated provides animated, LocalFmt provides remember(words, now, clock) { Fmt(words.resources, now, clock) },
+    ) { DesignSize { Stage(graph, now, tools, asked, onAsked) } }
+}
+
+/** Dakikada bir değişen yerel saat. */
+@Composable
+private fun Graph.clock(): LocalDateTime {
+    val world by surroundings.world.collectAsStateWithLifecycle()
+    var at by remember { mutableStateOf(Instant.now()) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                at = Instant.now()
+                delay(60_000 - at.toEpochMilli() % 60_000)
+            }
+        }
+    }
+    return world.time(at)
+}
+
+const val TURN_MS = 2_100
+const val OPEN_MS = 300
+private val Bare = setOf(Screen.Home, Screen.Camera, Screen.WeekStory, Screen.Wardrobe, Screen.Photo)
+
+/** Göz görünümü ve elde telefon, ya da yan kamera ve koşu. Aralarındaki geçiş kesintisizdir. */
+@Composable
+private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?, onAsked: () -> Unit) {
+    val scene = LocalScene.current
+    val context = LocalContext.current
+    val stack = rememberSaveable(saver = BackStack.Saver) { BackStack() }
+    val run by graph.run.now.collectAsStateWithLifecycle()
+    val sky by graph.surroundings.sky.collectAsStateWithLifecycle()
+    var starting by remember { mutableStateOf<Starting?>(null) }
+    var left by remember { mutableStateOf(3) }
+    var mode by rememberSaveable { mutableStateOf(RunMode.Normal) }
+    var shared by rememberSaveable { mutableStateOf("") }
+    var unfinished by remember { mutableStateOf<Run?>(null) }
+    val outside = starting != null || (stack.current.screen == Screen.Run && run != null)
+    val turn = remember { Animatable(if (outside) 1f else 0f) }
+    val animated = LocalAnimated.current
+    LaunchedEffect(outside) {
+        val to = if (outside) 1f else 0f
+        if (animated) turn.animateTo(to, tween(TURN_MS, easing = LinearEasing)) else turn.snapTo(to)
+        if (!outside) mode = RunMode.Normal
+    }
+
+    SceneLife(graph, stack.current.screen == Screen.Wardrobe, starting != null || turn.isRunning)
+    LaunchedEffect(Unit) { unfinished = graph.run.unfinished() }
+    LaunchedEffect(asked) {
+        when (asked) {
+            null -> return@LaunchedEffect
+            Asked.Run -> if (run != null) stack.openOnly(Screen.Run)
+            Asked.Water -> stack.openOnly(Screen.Water)
+            is Asked.Add -> { shared = asked.text; stack.open(Screen.Add) }
+        }
+        onAsked()
+    }
+    // Koşu bitmişse koşu ekranında kalınmaz.
+    LaunchedEffect(stack.current, run == null, starting == null) {
+        if (stack.current.screen == Screen.Run && run == null && starting == null) stack.back()
+    }
+    val water by graph.water.all.collectAsStateWithLifecycle(null)
+    LaunchedEffect(settings.reminder, settings.waterGoal, water) { if (water != null) WaterAlarm.schedule(context.applicationContext) }
+
+    val fmt = LocalFmt.current
+    val weather = settings.stage.weather?.let(fmt::weather) ?: skyText(sky) ?: stringResource(R.string.hava_yok)
+    val does = remember(graph, context) { RunJobs(graph, context, stack) }
+
+    starting?.let { start ->
+        LaunchedEffect(start) {
+            left = 3
+            snapshotFlow { turn.value }.first { it >= 1f }
+            repeat(3) { delay(1_000); left-- }
+            does.start(start.list, settings)
+            stack.openOnly(Screen.Run)
+            starting = null
+        }
+    }
+    BackHandler(stack.current.screen != Screen.Home || starting != null) {
+        when {
+            starting != null -> starting = null
+            outside && mode == RunMode.Locked -> Unit
+            outside && mode == RunMode.Full -> mode = RunMode.Normal
+            else -> stack.back()
+        }
+    }
+
+    Box(Modifier.fillMaxSize().background(Color.Black)) {
+        val p = turn.value
+        val shownRun = run
+        when {
+            p >= 1f && starting != null -> Countdown(left.coerceAtLeast(1)) { starting = null }
+            p >= 1f && shownRun != null -> RunLayer(graph, settings, shownRun, mode, weather, tools, does, stack) { mode = it }
+            else -> {
+                val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                if (p <= 0f) EyeView(scene, Modifier.fillMaxSize()) else TurnView(scene, { turn.value }, Modifier.fillMaxSize(), bottom.value)
+                Box(
+                    if (p <= 0f) Modifier.fillMaxSize() else Modifier.fillMaxSize().graphicsLayer {
+                        val down = smooth(turn.value / .42).toFloat()
+                        transformOrigin = TransformOrigin(.5f, 1f)
+                        translationY = down * 960.dp.toPx()
+                        rotationX = -down * 38f
+                        // Taslaktaki 900 birimlik bakış uzaklığı. Buradaki değer inç başına 72 birimdir.
+                        cameraDistance = 900.dp.toPx() / 72f / density
+                    },
+                ) {
+                    val screen = stack.framed.screen
+                    PhoneFrame(if (screen in Bare) null else ({ stack.open(Screen.Home) }), bleed = screen == Screen.Water) {
+                        Apps(stack.framed) { route, onOpen ->
+                            Page(route, graph, settings, tools, stack, run, sky, weather, shared, onOpen, does) { starting = it }
+                        }
+                        unfinished?.let { old ->
+                            Unfinished(old, { unfinished = null; does.carryOn(old) }) { unfinished = null; does.save(old) }
+                        }
+                    }
+                }
+                if (p > 0f) {
+                    val panel = Modifier.align(Alignment.BottomCenter).graphicsLayer {
+                        translationY = (190.dp + bottom).toPx() * (1 - smooth((turn.value - .7) / .3).toFloat())
+                    }
+                    if (shownRun != null && starting == null) RunPanel(shownRun, {}, panel.padding(bottom = bottom).height(RUN_PANEL))
+                    else Box(panel.fillMaxWidth().height(RUN_PANEL + bottom).background(Color.Black))
+                }
+            }
+        }
+    }
+}
+
+/** Geri sayımı bekleyen koşu. */
+class Starting(val list: ListRef?)
+
+/** Sahneyi saate, havaya ve koşunun hızına bağlar. */
+@Composable
+private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean) {
+    val scene = LocalScene.current
+    val run by graph.run.now.collectAsStateWithLifecycle()
+    val sky by graph.surroundings.sky.collectAsStateWithLifecycle()
+    val world by graph.surroundings.world.collectAsStateWithLifecycle()
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(sky) { scene.liveWeather = sky?.weather }
+    LaunchedEffect(owner, world) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                val now = Instant.now()
+                scene.sun = world.sun(now)
+                scene.hour = world.hour(now)
+                delay(10_000)
+            }
+        }
+    }
+    LaunchedEffect(owner) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                graph.surroundings.refresh()
+                delay(300_000)
+            }
+        }
+    }
+    val going = run?.paused == false
+    val kmh = run?.kmh
+    val falls = scene.weather in Falling
+    val live = going || editing || moving || falls
+    LaunchedEffect(going, kmh, editing) {
+        scene.running = going
+        // Hız bilinmezken koşan durmaz, orta bir hızla koşar.
+        if (!editing) scene.speed = if (going) kmh ?: 9.0 else 0.0
+        if (!live) scene.motion.snap(scene.speed)
+    }
+    SceneClock(scene, live)
+}
+
+private val Falling = setOf(Weather.Rain, Weather.Storm, Weather.Snow)
+
+/** Ana ekran altta durur, açılan ekran dokunulan simgeden büyür ve oraya küçülür. */
+@Composable
+private fun Apps(route: Route, page: @Composable (Route, (Screen, Offset?) -> Unit) -> Unit) {
+    val saved = rememberSaveableStateHolder()
+    val open = remember { Animatable(if (route.screen == Screen.Home) 0f else 1f) }
+    var from by remember { mutableStateOf<Offset?>(null) }
+    var last by remember { mutableStateOf(route.takeIf { it.screen != Screen.Home }) }
+    var origin by remember { mutableStateOf(TransformOrigin.Center) }
+    if (route.screen != Screen.Home) last = route
+    val home = route.screen == Screen.Home
+    val animated = LocalAnimated.current
+    LaunchedEffect(home) {
+        val to = if (home) 0f else 1f
+        if (animated) open.animateTo(to, tween(OPEN_MS, easing = FastOutSlowInEasing)) else open.snapTo(to)
+        if (home) { last = null; from = null }
+    }
+    val note by rememberUpdatedState<(Screen, Offset?) -> Unit> { _, at -> from = at }
+    Box(
+        Modifier.fillMaxSize().onGloballyPositioned {
+            val box = it.boundsInRoot()
+            val at = from
+            origin = if (at == null || box.isEmpty) TransformOrigin.Center
+            else TransformOrigin(((at.x - box.left) / box.width).coerceIn(0f, 1f), ((at.y - box.top) / box.height).coerceIn(0f, 1f))
+        },
+    ) {
+        if (home || open.value < 1f) saved.SaveableStateProvider("ana") { page(Route(Screen.Home), note) }
+        val top = last
+        if (top != null) Box(
+            Modifier.fillMaxSize().graphicsLayer {
+                val v = open.value
+                if (v >= 1f) return@graphicsLayer
+                transformOrigin = origin
+                scaleX = .16f + .84f * v
+                scaleY = .16f + .84f * v
+                alpha = (v * 2.5f).coerceAtMost(1f)
+                clip = true
+                shape = RectangleShape
+            },
+        ) { saved.SaveableStateProvider("${top.screen} ${top.id}") { page(top, note) } }
+    }
+}
+
+@Composable
+private fun Unfinished(run: Run, onCarryOn: () -> Unit, onSave: () -> Unit) {
+    val fmt = LocalFmt.current
+    Sheet(stringResource(R.string.yarim_kosu), {}) {
+        KipText("${fmt.dayOrToday(run.day)}, ${fmt.clock(run.local)}", 16.sp, color = Kip.Dim)
+        KipText(stringResource(R.string.yarim_aciklama, fmt.distanceUnit(run.distanceM), timeText(run.activeSec)), 17.sp, maxLines = 5)
+        BigPill(stringResource(R.string.surdur), onCarryOn, Modifier.padding(top = 6.dp))
+        BigPill(stringResource(R.string.kaydet), onSave, background = Kip.Card3)
+    }
+}
+
+internal fun Context.say(text: Int) = Toast.makeText(this, getString(text), Toast.LENGTH_LONG).show()

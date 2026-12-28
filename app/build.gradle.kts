@@ -19,7 +19,9 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.1.0"
+        versionName = "0.3.0"
+        // İndirici yanında Python taşır. Her işlemci türü APK'yı 30 MB'tan çok büyütür.
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
@@ -41,6 +43,9 @@ android {
     }
 
     buildFeatures { compose = true }
+
+    // İndirici kendi programlarını dosya olarak çalıştırır, sıkıştırılmış APK'nın içinden çalışamaz.
+    packaging { jniLibs.useLegacyPackaging = true }
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
@@ -69,10 +74,16 @@ dependencies {
     implementation(libs.activity.compose)
     implementation(libs.lifecycle.compose)
     implementation(libs.coil)
+    implementation(libs.coil.video)
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)
     implementation(libs.media3.inspector)
+
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.video)
+    implementation(libs.camera.view)
+    implementation(libs.youtubedl)
 
     implementation(libs.room3.runtime)
     ksp(libs.room3.compiler)

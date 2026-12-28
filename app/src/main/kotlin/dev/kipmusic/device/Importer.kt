@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
+import dev.kipmusic.data.SOURCE_YOUTUBE
 import dev.kipmusic.data.Song
 import dev.kipmusic.data.SongRepository
 import kotlinx.coroutines.CancellationException
@@ -25,6 +26,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.io.InputStream
 import java.security.MessageDigest
 import java.util.UUID
 
@@ -33,7 +35,7 @@ sealed interface ImportItem {
 
     data class Working(override val name: String) : ImportItem
     data class Added(override val name: String, val songId: Long) : ImportItem
-    data class Exists(override val name: String) : ImportItem
+    data class Exists(override val name: String, val songId: Long) : ImportItem
     data class Failed(override val name: String, val reason: Reason) : ImportItem
 }
 
@@ -57,7 +59,7 @@ class Importer(
         _items.update { old -> working + old }
         lock.withLock {
             uris.forEachIndexed { i, uri ->
-                val result = withContext(Dispatchers.IO) { importOne(uri, working[i].name) }
+                val result = withContext(Dispatchers.IO) { bring(working[i].name) { copy(uri, it) } }
                 // Aynı adda iki dosya olabilir, satır kimliğiyle bulunur.
                 _items.update { old -> old.map { if (it === working[i]) result else it } }
             }
@@ -71,30 +73,42 @@ class Importer(
         }
     }
 
-    private suspend fun importOne(uri: Uri, name: String): ImportItem {
+    /** İnternetten inen dosyayı taşımadan önce aynı denetimlerden geçirir. Bilinen ad ve kapak dosyadakinin yerine geçer. */
+    suspend fun addDownloaded(file: File, url: String, title: String, artist: String, cover: File?): ImportItem = lock.withLock {
+        withContext(Dispatchers.IO) {
+            bring(title, { it.copy(title = title, artist = artist, source = SOURCE_YOUTUBE, sourceUrl = url) }, cover) { temp ->
+                file.inputStream().use { copy(it, temp) }
+            }
+        }
+    }
+
+    /** [copy] dosyayı verilen yere yazar ve özetini döndürür. */
+    private suspend fun bring(
+        name: String, change: (Song) -> Song = { it }, picture: File? = null, copy: suspend (File) -> String,
+    ): ImportItem {
         val temp = File(songs.musicDir, "${UUID.randomUUID()}$TMP")
         try {
             songs.musicDir.mkdirs()
-            val hash = copy(uri, temp)
+            val hash = copy(temp)
             songs.byFile(hash)?.let { existing ->
                 songs.undoDelete(existing.id)
-                return ImportItem.Exists(name)
+                return ImportItem.Exists(name, existing.id)
             }
             val found = tags.read(temp) ?: return ImportItem.Failed(name, Reason.NotAudio)
             if (!found.playable) return ImportItem.Failed(name, Reason.Unsupported)
-            val cover = found.cover?.let { bytes ->
+            val cover = (picture?.readBytes() ?: found.cover)?.let { bytes ->
                 songs.coversDir.mkdirs()
                 File(songs.coversDir, hash).writeBytes(bytes)
                 hash
             }
-            val song = Song(
+            val song = change(Song(
                 file = hash,
                 title = found.title ?: name.substringBeforeLast('.'),
                 artist = found.artist.orEmpty(),
                 durationSec = found.durationSec,
                 coverFile = cover,
                 addedAt = System.currentTimeMillis() / 1000,
-            )
+            ))
             if (!temp.renameTo(songs.fileOf(song))) throw IOException("Dosya yerine taşınamadı")
             val id = try {
                 songs.add(song)
@@ -115,18 +129,20 @@ class Importer(
 
     /** Kopyalarken özeti de hesaplar, dosya bir kez okunur. */
     private suspend fun copy(uri: Uri, target: File): String {
-        val digest = MessageDigest.getInstance("SHA-256")
         val input = context.contentResolver.openInputStream(uri) ?: throw FileNotFoundException(uri.toString())
-        input.use {
-            target.outputStream().use { output ->
-                val buffer = ByteArray(256 * 1024)
-                while (true) {
-                    currentCoroutineContext().ensureActive()
-                    val read = input.read(buffer)
-                    if (read < 0) break
-                    digest.update(buffer, 0, read)
-                    output.write(buffer, 0, read)
-                }
+        return input.use { copy(it, target) }
+    }
+
+    private suspend fun copy(input: InputStream, target: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        target.outputStream().use { output ->
+            val buffer = ByteArray(256 * 1024)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val read = input.read(buffer)
+                if (read < 0) break
+                digest.update(buffer, 0, read)
+                output.write(buffer, 0, read)
             }
         }
         return digest.digest().joinToString("") { "%02x".format(it) }

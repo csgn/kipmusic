@@ -1,0 +1,342 @@
+package dev.kipmusic.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.kipmusic.R
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Kullanıcı kapattıysa hiçbir geçiş canlanmaz. */
+val LocalAnimated = staticCompositionLocalOf { true }
+
+/** Telefonun altındaki çizginin kapladığı yer. Kaydırılan ekranlar sonuna ekler. */
+val BAR = 44.dp
+
+fun Modifier.key(label: String? = null, shape: Shape = CircleShape, background: Color = Color.Transparent, onClick: () -> Unit) =
+    clip(shape).background(background).clickable(role = Role.Button, onClick = onClick)
+        .then(if (label == null) Modifier else Modifier.semantics(true) { contentDescription = label })
+
+/** Bir ekranın ana sütunu, sığmazsa kayar. */
+@Composable
+fun Page(modifier: Modifier = Modifier, gap: Dp = 8.dp, content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxSize().background(Kip.Bg).verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 16.dp)
+        .then(modifier),
+    Arrangement.spacedBy(gap), content = content,
+)
+
+/** Ekran adı. Ayar sayfalarında soluna geri tuşu gelir. */
+@Composable
+fun Title(text: String, onBack: (() -> Unit)? = null, size: TextUnit = 34.sp, right: @Composable RowScope.() -> Unit = {}) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 50.dp).padding(start = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+) {
+    if (onBack != null) IconKey(KipIcons.Back, stringResource(R.string.geri), onBack)
+    KipText(text, size, 700, modifier = Modifier.weight(1f).semantics { heading() })
+    right()
+}
+
+@Composable
+fun Heading(text: String, modifier: Modifier = Modifier, right: @Composable () -> Unit = {}) = Row(
+    modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically,
+) {
+    KipText(text, 18.sp, 700, modifier = Modifier.weight(1f, false).semantics { heading() })
+    right()
+}
+
+/** Yazıdan oluşan küçük tuş. */
+@Composable
+fun TextKey(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Kip.Accent) =
+    Box(modifier.heightIn(min = 44.dp).key(onClick = onClick).padding(horizontal = 8.dp), Alignment.Center) { KipText(text, 15.sp, 600, color) }
+
+@Composable
+fun Card(modifier: Modifier = Modifier, gap: Dp = 10.dp, color: Color = Kip.Card2, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(color).padding(16.dp), Arrangement.spacedBy(gap), content = content,
+)
+
+/** Eşit seçenekler arasında tek seçim. Seçilen beyazdır. */
+@Composable
+fun <T> Segments(options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit, modifier: Modifier = Modifier, fill: Boolean = true, background: Color = Kip.Card2) =
+    Row(modifier.clip(CircleShape).background(background).padding(4.dp)) {
+        for ((value, name) in options) {
+            val on = value == chosen
+            Box(
+                (if (fill) Modifier.weight(1f) else Modifier.widthIn(min = 58.dp)).heightIn(min = 44.dp).clip(CircleShape)
+                    .background(if (on) Color.White else Color.Transparent)
+                    .clickable(role = Role.RadioButton) { onChoose(value) }.semantics { selected = on }.padding(horizontal = 12.dp),
+                Alignment.Center,
+            ) { KipText(name, 16.sp, 600, if (on) Color.Black else Color.White) }
+        }
+    }
+
+@Composable
+fun Toggle(on: Boolean, label: String, onChange: (Boolean) -> Unit) {
+    val x by animateDpAsState(if (on) 32.dp else 4.dp, if (LocalAnimated.current) tween(150) else tween(0), label = "")
+    Box(
+        Modifier.size(64.dp, 44.dp).clickable(remember { MutableInteractionSource() }, null, role = Role.Switch) { onChange(!on) }
+            .semantics { contentDescription = label; toggleableState = ToggleableState(on) },
+        Alignment.CenterStart,
+    ) {
+        Box(Modifier.fillMaxWidth().height(36.dp).clip(CircleShape).background(if (on) Kip.Accent else Kip.Edge))
+        Box(Modifier.offset(x).size(28.dp).clip(CircleShape).background(if (on && Kip.Accent == Color.White) Color.Black else Color.White))
+    }
+}
+
+@Composable
+fun ToggleRow(text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 52.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
+) {
+    KipText(text, 16.sp, 600, maxLines = 2, modifier = Modifier.weight(1f).clearAndSetSemantics {})
+    Toggle(on, text, onChange)
+}
+
+/** Değeri azaltıp artıran satır. Sınırda tuş soluklaşır. */
+@Composable
+fun StepRow(text: String, value: String, unit: String = "", less: Boolean = true, more: Boolean = true, onStep: (Int) -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    KipText(text, 16.sp, 600, maxLines = 2, modifier = Modifier.weight(1f), fit = true)
+    StepKey(KipIcons.Minus, "${stringResource(R.string.azalt)}: $text", less) { onStep(-1) }
+    Row(Modifier.width(88.dp), Arrangement.Center, Alignment.Bottom) {
+        KipText(value, 20.sp, 700, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (unit.isNotEmpty()) KipText(" $unit", 14.sp, 600)
+    }
+    StepKey(KipIcons.Plus, "${stringResource(R.string.artir)}: $text", more) { onStep(1) }
+}
+
+@Composable
+fun StepKey(icon: ImageVector, label: String, enabled: Boolean = true, size: Dp = 48.dp, background: Color = Kip.Card3, onClick: () -> Unit) = Box(
+    Modifier.size(size).clip(CircleShape).background(background).clickable(enabled, role = Role.Button, onClick = onClick)
+        .semantics { contentDescription = label },
+    Alignment.Center,
+) { Glyph(icon, 24.dp, if (enabled) Color.White else Kip.Edge) }
+
+@Composable
+fun Chip(text: String, on: Boolean, modifier: Modifier = Modifier, background: Color = Kip.Card2, onClick: () -> Unit) = Box(
+    modifier.heightIn(min = 44.dp).clip(CircleShape).background(if (on) Color.White else background)
+        .clickable(role = Role.Checkbox, onClick = onClick).semantics { selected = on }.padding(horizontal = 16.dp),
+    Alignment.Center,
+) { KipText(text, 16.sp, 600, if (on) Color.Black else Color.White) }
+
+/** Kesik çizgili "ekle" tuşu. */
+@Composable
+fun Modifier.dashed(corner: Dp) = drawBehind {
+    val line = 2.dp.toPx()
+    drawRoundRect(
+        Kip.Edge, topLeft = androidx.compose.ui.geometry.Offset(line / 2, line / 2), size = Size(size.width - line, size.height - line),
+        cornerRadius = CornerRadius(corner.toPx()), style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4 * line, 3 * line))),
+    )
+}
+
+@Composable
+fun Field(value: String, onChange: (String) -> Unit, label: String, modifier: Modifier = Modifier, hint: String = "", lines: Int = 1, onDone: (() -> Unit)? = null) {
+    BasicTextField(
+        value, onChange, modifier.heightIn(min = 52.dp).semantics { contentDescription = label },
+        textStyle = TextStyle(Color.White, 17.sp, FontWeight(500), fontFamily = Geist),
+        singleLine = lines == 1, minLines = lines, cursorBrush = SolidColor(Kip.Accent),
+        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = if (lines > 1) ImeAction.Default else ImeAction.Done),
+        keyboardActions = KeyboardActions { onDone?.invoke(); defaultKeyboardAction(ImeAction.Done) },
+    ) { inner ->
+        Box(
+            Modifier.clip(RoundedCornerShape(22.dp)).background(Kip.Card3).border(1.5.dp, Kip.Edge, RoundedCornerShape(22.dp))
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            if (lines == 1) Alignment.CenterStart else Alignment.TopStart,
+        ) {
+            if (value.isEmpty() && hint.isNotEmpty()) KipText(hint, 17.sp, color = Kip.Dim, modifier = Modifier.clearAndSetSemantics {})
+            inner()
+        }
+    }
+}
+
+@Composable
+fun Bar(part: Float, modifier: Modifier = Modifier, height: Dp = 8.dp, color: Color = Kip.Accent, back: Color = Kip.Card3) =
+    Box(modifier.fillMaxWidth().height(height).clip(CircleShape).background(back)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(part.coerceIn(0f, 1f)).clip(CircleShape).background(color))
+    }
+
+/** Simge, altında değer. */
+@Composable
+fun Stat(icon: ImageVector, value: String, label: String, modifier: Modifier = Modifier, size: TextUnit = 24.sp, ink: Color = Color.White, tint: Color = Kip.Accent, iconSize: Dp = 26.dp) =
+    Column(modifier.clearAndSetSemantics { contentDescription = "$label $value" }, Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
+        Glyph(icon, iconSize, tint)
+        KipText(value, size, 700, ink)
+    }
+
+/** Alttan açılan panel. Dışına dokununca veya geri tuşuyla kapanır. */
+@Composable
+fun Sheet(title: String, onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    BackHandler(onBack = onClose)
+    val close = stringResource(R.string.kapat)
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().background(Color.Black.copy(alpha = .6f))
+                .clickable(remember { MutableInteractionSource() }, null, onClick = onClose).semantics { contentDescription = close },
+        )
+        Column(
+            Modifier.align(Alignment.BottomCenter).padding(top = 48.dp).fillMaxWidth().clip(RoundedCornerShape(topStart = 34.dp, topEnd = 34.dp))
+                .background(Kip.Card).clickable(remember { MutableInteractionSource() }, null) {}
+                .verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 22.dp, bottom = 20.dp),
+            Arrangement.spacedBy(10.dp),
+        ) {
+            if (title.isNotEmpty()) KipText(title, 25.sp, 700, maxLines = 2, modifier = Modifier.semantics { heading() })
+            content()
+        }
+    }
+}
+
+@Composable
+fun UndoBar(text: String, onUndo: () -> Unit, modifier: Modifier = Modifier) = Row(
+    modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Kip.Card3)
+        .padding(start = 18.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    KipText(text, 16.sp, 600, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
+    Pill(stringResource(R.string.geri_al), onUndo, background = Color.White, size = 16.sp)
+}
+
+const val HOLD_MS = 900
+
+/** Yanlış dokunuşla çalışmayan tuş. Basılı tutuldukça dolar. */
+@Composable
+fun HoldKey(label: String, onHeld: () -> Unit, modifier: Modifier, shape: Shape, background: Color, fill: Color, content: @Composable BoxScope.() -> Unit) {
+    val held by rememberUpdatedState(onHeld)
+    val scope = rememberCoroutineScope()
+    val part = remember { Animatable(0f) }
+    Box(
+        modifier.clip(shape).background(background)
+            // Ekran okuyucuda basılı tutma yerine çift dokunuş yeter.
+            .clearAndSetSemantics { contentDescription = label; role = Role.Button; onClick { held(); true } }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown().consume()
+                    val grow = scope.launch { part.animateTo(1f, tween(HOLD_MS, easing = LinearEasing)) }
+                    val done = scope.launch { delay(HOLD_MS.toLong()); held() }
+                    waitForUpOrCancellation()
+                    done.cancel()
+                    grow.cancel()
+                    scope.launch { part.snapTo(0f) }
+                }
+            }
+            .drawBehind { drawRect(fill, size = Size(size.width * part.value, size.height)) },
+        Alignment.Center, content = content,
+    )
+}
+
+/** Ayar ve liste satırı: başlık, açıklama, sağda ok. */
+@Composable
+fun LinkRow(title: String, text: String, onClick: () -> Unit, background: Color = Kip.Card2) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 64.dp).key(null, RoundedCornerShape(26.dp), background, onClick).padding(horizontal = 18.dp, vertical = 10.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f)) {
+        KipText(title, 17.sp, 600)
+        if (text.isNotEmpty()) KipText(text, 14.sp, color = Kip.Dim, maxLines = 2)
+    }
+    Glyph(KipIcons.Forward, 24.dp)
+}
+
+/** Yeni albüm, kip ve podcast için seçilen renkler. */
+val ListColors = listOf(0xFF7A59, 0x6E97FF, 0xF2C14E, 0x2FA39A, 0xF28AB2, 0xA98BE8)
+
+fun rgb(value: Int) = Color(0xFF000000.toInt() or value)
+
+@Composable
+fun ColorPicker(chosen: Int, onChoose: (Int) -> Unit) {
+    val names = androidx.compose.ui.platform.LocalResources.current.getStringArray(R.array.renkler)
+    val order = listOf(0, 1, 2, 3, 9, 10)
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        ListColors.forEachIndexed { i, color -> Swatch(rgb(color), names[order[i]], color == chosen) { onChoose(color) } }
+    }
+}
+
+@Composable
+fun Swatch(color: Color, label: String, on: Boolean, modifier: Modifier = Modifier, ring: Color = Color.White, onClick: () -> Unit) = Box(
+    modifier.size(44.dp).clip(CircleShape).clickable(role = Role.RadioButton, onClick = onClick)
+        .semantics { contentDescription = label; selected = on }
+        .then(if (on) Modifier.border(3.dp, ring, CircleShape) else Modifier),
+    Alignment.Center,
+) { Box(Modifier.size(34.dp).clip(CircleShape).background(color).border(1.dp, Kip.Edge, CircleShape)) }
+
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier) = KipText(text, 15.sp, color = Kip.Dim, maxLines = 5, modifier = modifier.padding(horizontal = 4.dp))
+
+@Composable
+fun BigPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, background: Color = Kip.Accent, height: Dp = 60.dp, icon: ImageVector? = null) =
+    Pill(text, onClick, modifier.fillMaxWidth().heightIn(min = height), background, icon, size = 19.sp)
+
+/** Sağa yaslı kısa yazı. */
+@Composable
+fun Side(text: String, color: Color = Color.White) = KipText(text, 15.sp, 500, color, align = TextAlign.End)

@@ -1,15 +1,16 @@
 package dev.kipmusic.ui
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.ui.graphics.toArgb
 import androidx.test.core.app.ApplicationProvider
-import dev.kipmusic.R
 import org.json.JSONObject
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import java.io.File
+import java.util.Locale
 import kotlin.test.assertEquals
 
 @RunWith(RobolectricTestRunner::class)
@@ -32,11 +33,18 @@ class ThemeTest {
     }
 
     @Test
-    fun `ortak metinler dizaynla ayni`() {
-        val tr = design("metinler.json").getJSONObject("tr")
-        mapOf(
-            "muzik" to R.string.muzik, "kl" to R.string.kulaklik_tuslari, "play" to R.string.muzigi_cal,
-            "pause" to R.string.muzigi_duraklat, "back" to R.string.geri,
-        ).forEach { (key, id) -> assertEquals(tr.getString(key), context.getString(id), key) }
+    fun `ortak metinler dort dilde dizaynla ayni`() {
+        val keys = JSONObject(File("src/test/resources/ortak-metinler.json").readText())
+        val wrong = listOf("tr", "en", "de", "es").flatMap { lang ->
+            val texts = design("metinler.json").getJSONObject(lang)
+            val res = context.createConfigurationContext(Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(lang)) }).resources
+            keys.keys().asSequence().mapNotNull { name ->
+                // Dizayndaki örnek harfler kodda yer tutucudur.
+                val want = texts.getString(keys.getString(name)).replace(Regex("\\b[XD]\\b"), "%s")
+                val got = res.getString(res.getIdentifier(name, "string", context.packageName))
+                if (want == got) null else "$lang $name: $want / $got"
+            }
+        }
+        assertEquals(emptyList(), wrong)
     }
 }

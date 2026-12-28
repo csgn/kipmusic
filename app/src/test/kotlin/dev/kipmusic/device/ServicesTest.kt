@@ -1,0 +1,141 @@
+package dev.kipmusic.device
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.location.Location
+import android.location.LocationManager
+import android.os.SystemClock
+import dev.kipmusic.core.Goal
+import dev.kipmusic.core.GoalType
+import dev.kipmusic.core.WaterReminder
+import dev.kipmusic.data.EpisodeMusic
+import dev.kipmusic.graph
+import dev.kipmusic.testContext
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ServiceController
+import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowLooper
+import java.time.LocalDateTime
+import java.time.ZoneId
+import java.util.concurrent.TimeUnit
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "tr-rTR")
+class ServicesTest {
+    private val graph get() = testContext.graph
+    private val zone = ZoneId.of("Europe/Istanbul")
+    private val notes get() = shadowOf(testContext.getSystemService(NotificationManager::class.java))
+    private val alarms get() = shadowOf(testContext.getSystemService(AlarmManager::class.java))
+
+    /** Ana iş parçacığını ilerletir, dosya ve veritabanı işlerinin bitmesine de zaman verir. */
+    private fun until(what: String, done: () -> Boolean) {
+        repeat(200) {
+            if (done()) return
+            Thread.sleep(10)
+            ShadowLooper.idleMainLooper()
+        }
+        throw AssertionError(what)
+    }
+
+    private fun startRun(): ServiceController<RunService> {
+        var started = false
+        graph.scope.launch {
+            graph.run.start(Goal(GoalType.Distance, 5000.0), "beach", "clear", null, zone.id)
+            started = true
+        }
+        until("koşu başlamadı") { started }
+        return Robolectric.buildService(RunService::class.java, Intent()).create().startCommand(0, 1)
+    }
+
+    @Test
+    fun `konum izniyle mesafe olculur kosu bitince servis kapanir`() {
+        shadowOf(testContext as Application).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        val service = startRun()
+        assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION, service.get().foregroundServiceType)
+        val manager = shadowOf(testContext.getSystemService(LocationManager::class.java))
+        repeat(30) {
+            ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
+            manager.simulateLocation(Location(LocationManager.GPS_PROVIDER).apply {
+                latitude = 41 + it * 3 / 111_195.0
+                longitude = 29.0
+                accuracy = 4f
+                time = System.currentTimeMillis()
+                elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+            })
+            ShadowLooper.idleMainLooper()
+        }
+        assertTrue(graph.run.now.value!!.meters in 60.0..100.0, "${graph.run.now.value}")
+        until("bildirim yok") { notes.getNotification(NOTE_RUN) != null }
+        var id: Long? = null
+        graph.scope.launch { id = graph.run.finish() }
+        until("bitmedi") { id != null }
+        ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS)
+        until("servis kapanmadı") { shadowOf(service.get()).isStoppedBySelf }
+        service.destroy()
+    }
+
+    @Test
+    fun `konum izni yoksa sure yine olculur`() {
+        val service = startRun()
+        assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_HEALTH, service.get().foregroundServiceType)
+        repeat(12) { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); Thread.sleep(5); ShadowLooper.idleMainLooper() }
+        until("süre ilerlemedi") { graph.run.now.value!!.activeSec >= 5 }
+        assertEquals(0.0, graph.run.now.value!!.meters)
+        service.destroy()
+    }
+
+    private fun remindEvery(hours: Int) = runBlocking { graph.store.change { it.copy(reminder = WaterReminder(on = true, everyHours = hours)) } }
+    private fun at(hour: Int, minute: Int = 0) = LocalDateTime.of(2026, 12, 28, hour, minute)
+    private fun millis(time: LocalDateTime) = time.atZone(zone).toInstant().toEpochMilli()
+
+    @Test
+    fun `su hatirlatmasi siradaki saate kurulur hedef dolunca yarina kalir`() = runBlocking {
+        remindEvery(2)
+        WaterAlarm.schedule(testContext, at(10, 30), zone)
+        assertEquals(millis(at(11)), alarms.peekNextScheduledAlarm()?.triggerAtMs)
+        graph.water.add(2500, at(10, 40).atZone(zone).toEpochSecond(), zone.id)
+        WaterAlarm.schedule(testContext, at(10, 45), zone)
+        assertEquals(millis(at(9).plusDays(1)), alarms.peekNextScheduledAlarm()?.triggerAtMs)
+        graph.store.change { it.copy(reminder = it.reminder.copy(on = false)) }
+        WaterAlarm.schedule(testContext, at(10, 50), zone)
+        assertNull(alarms.peekNextScheduledAlarm())
+    }
+
+    @Test
+    fun `gece ve hedef dolunca bildirim gelmez`() = runBlocking {
+        remindEvery(1)
+        WaterAlarm.remind(testContext, at(3))
+        assertNull(notes.getNotification(NOTE_WATER))
+        WaterAlarm.remind(testContext, at(15))
+        val note = assertNotNull(notes.getNotification(NOTE_WATER))
+        assertEquals("2500 ml kaldı", note.extras.getString(Notification.EXTRA_TEXT))
+        testContext.getSystemService(NotificationManager::class.java).cancelAll()
+        graph.water.add(2500, at(15).atZone(zone).toEpochSecond(), zone.id)
+        WaterAlarm.remind(testContext, at(16))
+        assertNull(notes.getNotification(NOTE_WATER))
+    }
+
+    @Test
+    fun `bolumde o an calan sarki bulunur`() {
+        val pieces = listOf(EpisodeMusic(episodeId = 1, songId = 7, offsetMs = 1000, durationMs = 5000, songPositionMs = 60_000), EpisodeMusic(episodeId = 1, songId = 8, offsetMs = 9000, durationMs = 1000, songPositionMs = 0))
+        assertNull(pieces.at(500))
+        assertEquals(7L to 61_500L, pieces.at(2500)!!.let { it.first.songId to it.second })
+        assertNull(pieces.at(7000))
+        assertEquals(8L, pieces.at(9000)!!.first.songId)
+    }
+}

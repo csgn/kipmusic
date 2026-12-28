@@ -1,18 +1,26 @@
 package dev.kipmusic
 
+import android.Manifest
 import android.app.Application
 import android.content.ComponentName
 import android.content.pm.ApplicationInfo
-import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
 import androidx.core.view.WindowCompat
+import dev.kipmusic.core.Pick
 import dev.kipmusic.device.PlaybackService
+import dev.kipmusic.device.RunService
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
@@ -21,11 +29,14 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [36])
+@Config(sdk = [36], qualifiers = PHONE)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MainActivityTest {
     /** Robolectric servisi kendisi başlatmaz. Bağlantı PlayerClientTest'te denenir. */
     @get:Rule(order = 0)
@@ -37,18 +48,51 @@ class MainActivityTest {
     @get:Rule(order = 1)
     val rule = createAndroidComposeRule<MainActivity>()
 
+    private fun see(text: String) = rule.waitUntil(8_000) { rule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    private fun label(text: String): SemanticsNodeInteraction {
+        rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription(text).fetchSemanticsNodes().isNotEmpty() }
+        return rule.onNodeWithContentDescription(text)
+    }
+
+    private fun click(text: String) {
+        see(text)
+        rule.onNodeWithText(text).performClick()
+    }
+
+    /** Ana ekrandaki simge. Aynı yazı sayfada da geçebilir, simge sondadır. */
+    private fun app(name: String) {
+        label("Karakter")
+        rule.onAllNodesWithText(name).onLast().performClick()
+        rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription("Karakter").fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun back() = rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+
+    private fun openMusic() {
+        app("Müzik")
+        see("Müzik ekle")
+    }
+
     @Test
-    fun `acilista muzik ekrani gelir`() {
-        rule.onNodeWithText("Müzik").assertIsDisplayed()
+    fun `acilista ana ekran gelir her simge acilir`() {
+        val ids = listOf("Koşu", "Müzik", "Çalar", "Takvim", "Galeri", "Başarımlar", "Podcast", "Su", "Ayarlar")
+        for (name in ids) {
+            app(name)
+            rule.onNodeWithContentDescription("Karakter").assertDoesNotExist()
+            label("Ana ekran").performClick()
+            label("Karakter").assertExists()
+        }
     }
 
     @Test
     fun `dondurunce acik ekran korunur`() {
-        rule.onNodeWithText("Müzik ekle").performClick()
+        openMusic()
+        click("Müzik ekle")
+        see("Telefondan dosya seç")
         rule.activityRule.scenario.recreate()
-        rule.onNodeWithText("Telefondan dosya seç").assertIsDisplayed()
-        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-        rule.onNodeWithText("Müzik").assertIsDisplayed()
+        see("Telefondan dosya seç")
+        back()
+        see("Müzik")
     }
 
     @Test
@@ -64,26 +108,105 @@ class MainActivityTest {
 
     private fun addSongs(count: Int) {
         runBlocking { repeat(count) { testContext.graph.songs.add(song("s$it", "Şarkı %03d".format(it))) } }
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Şarkı 000").fetchSemanticsNodes().isNotEmpty() }
+        see("Şarkı 000")
     }
 
     @Test
     fun `baska ekrana gidilse de silme geri alinir`() {
+        openMusic()
         addSongs(2)
-        rule.onNodeWithContentDescription("Seçenekler: Şarkı 000").performClick()
-        rule.onNodeWithText("Şarkıyı sil").performClick()
-        rule.onNodeWithText("Müzik ekle").performClick()
-        rule.onNodeWithContentDescription("Geri").performClick()
-        rule.onNodeWithText("Geri al").performClick()
-        rule.waitUntil(5_000) { rule.onAllNodesWithText("Şarkı 000").fetchSemanticsNodes().isNotEmpty() }
+        label("Seçenekler: Şarkı 000").performClick()
+        click("Şarkıyı sil")
+        click("Müzik ekle")
+        label("Geri").performClick()
+        click("Geri al")
+        see("Şarkı 000")
     }
 
     @Test
     fun `donunce listede ayni yer gorunur`() {
+        openMusic()
         addSongs(60)
         rule.onNode(hasScrollToIndexAction()).performScrollToIndex(40)
-        rule.onNodeWithText("Müzik ekle").performClick()
-        rule.onNodeWithContentDescription("Geri").performClick()
-        rule.onNodeWithText("Şarkı 040").assertIsDisplayed()
+        click("Müzik ekle")
+        label("Geri").performClick()
+        see("Şarkı 040")
+    }
+
+    @Test
+    fun `kosu baslar mola verir biter ve takvimde gorunur`() {
+        shadowOf(testContext as Application).grantPermissions(
+            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
+        )
+        app("Koşu")
+        click("Koşuya başla")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Mola").fetchSemanticsNodes().isNotEmpty() }
+        rule.shot("AkisKosu")
+        assertEquals(RunService::class.java.name, generateSequence { shadowOf(testContext as Application).nextStartedService }.last().component?.className)
+        // Ayarlara girilip dönülünce koşu sürer.
+        label("Ana ekran").performClick()
+        app("Ayarlar")
+        label("Ana ekran").performClick()
+        see("Koşuya dön")
+        rule.shot("AkisAna")
+        click("Koşuya dön")
+        click("Mola")
+        label("Bitirmek için basılı tut").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1_000)
+        rule.onRoot().performTouchInput { up() }
+        see("Koşu kaydedildi")
+        rule.shot("AkisOzet")
+        label("Ana ekran").performClick()
+        app("Takvim")
+        rule.waitForIdle()
+        assertEquals(1, runBlocking { testContext.graph.runs.runs.first() }.size)
+    }
+
+    @Test
+    fun `geri tusu geri sayimi keser kosu baslamaz`() {
+        shadowOf(testContext as Application).grantPermissions(
+            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
+        )
+        app("Koşu")
+        click("Koşuya başla")
+        rule.waitUntil(15_000) { rule.onAllNodesWithText("Vazgeç").fetchSemanticsNodes().isNotEmpty() }
+        back()
+        see("Koşuya başla")
+        assertNull(testContext.graph.run.now.value)
+    }
+
+    @Test
+    fun `dil degisince butun yazilar degisir`() {
+        app("Ayarlar")
+        click("Dil")
+        click("English")
+        see("Language")
+    }
+
+    @Test
+    fun `vazgecilen karakter eski haline doner secilen saklanir`() {
+        val before = runBlocking { testContext.graph.store.settings.first().look }
+        val other = rule.activity.resources.getStringArray(R.array.o_Sex)[(Pick.Sex.options.indexOf(before[Pick.Sex]) + 1) % 3]
+        label("Karakter").performClick()
+        click(other)
+        click("Vazgeç")
+        label("Karakter").performClick()
+        see("Vazgeç")
+        assertEquals(before, runBlocking { testContext.graph.store.settings.first().look })
+        click(other)
+        rule.shot("AkisKarakter")
+        label("Kaydet").performClick()
+        rule.waitForIdle()
+        rule.shot("AkisKarakter2")
+        rule.waitUntil(8_000) { runBlocking { testContext.graph.store.settings.first().look } != before }
+    }
+
+    @Test
+    fun `su eklenir ve silinir`() {
+        app("Su")
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Bardak", substring = true).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithText("Bardak", substring = true).performClick()
+        rule.waitUntil(8_000) { runBlocking { testContext.graph.water.all.first() }.size == 1 }
+        see("Su eklendi")
     }
 }

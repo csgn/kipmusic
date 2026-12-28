@@ -1,18 +1,33 @@
 package dev.kipmusic.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.kipmusic.PHONE
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
+import dev.kipmusic.core.Sun
+import dev.kipmusic.data.Settings
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.song
+import dev.kipmusic.ui.scene.EyeView
+import dev.kipmusic.testContext
+import dev.kipmusic.ui.scene.SceneKit
+import dev.kipmusic.ui.scene.SceneState
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDateTime
+
+/** Çizimler bütün denemelerde bir kez okunur. */
+internal val Kit by lazy { SceneKit.load(testContext) }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = PHONE)
@@ -22,6 +37,26 @@ abstract class ScreenTestBase {
     val rule = createComposeRule()
 
     protected val a = song("a", "Sabah Ayazı", id = 1)
+
+    protected val today: LocalDateTime = LocalDateTime.of(2026, 12, 28, 18, 40)
+    protected val scene = SceneState().apply {
+        kit = Kit
+        sun = Sun(8.4, 17.7)
+        hour = 13.2
+        animated = false
+    }
+
+    /** Ekranı elde tutulan telefonda gösterir. [bare] ekranda ana ekran çizgisi olmaz. */
+    protected fun phone(settings: Settings = Settings(), bare: Boolean = false, bleed: Boolean = false, content: @Composable () -> Unit) = design(settings) {
+        EyeView(scene, Modifier.fillMaxSize())
+        PhoneFrame(if (bare) null else ({}), bleed, content)
+    }
+
+    protected fun design(settings: Settings = Settings(), content: @Composable () -> Unit) = rule.setContent {
+        CompositionLocalProvider(
+            LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, settings, today),
+        ) { DesignSize(content) }
+    }
 
     protected fun click(text: String) = rule.onNodeWithText(text).performClick()
 }

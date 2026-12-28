@@ -21,3 +21,4 @@ data class Song(
 )
 
 const val SOURCE_FILE = "file"
+const val SOURCE_YOUTUBE = "youtube"

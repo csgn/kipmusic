@@ -34,7 +34,7 @@ class PlayerScreenTest : ScreenTestBase() {
 
     private fun show(first: PlayerUi = ui(a)) {
         ui = first
-        rule.setContent { PlayerScreen(ui, commands, { events += "library" }, { events += "headset" }) }
+        rule.setContent { PlayerScreen(ui, "Tüm şarkılar", commands, { events += "library" }, { events += "headset" }) }
     }
 
     private fun key(label: String) = rule.onNodeWithContentDescription(label)
@@ -110,7 +110,7 @@ class PlayerScreenTest : ScreenTestBase() {
     }
 
     @Test
-    @Config(qualifiers = "w844dp-h390dp-land-xhdpi")
+    @Config(qualifiers = "tr-rTR-w844dp-h390dp-land-xhdpi")
     fun `yatayda en alttaki tusa ulasilir`() {
         show()
         rule.onNodeWithText("Kulaklık tuşları").performScrollTo().assertIsDisplayed()

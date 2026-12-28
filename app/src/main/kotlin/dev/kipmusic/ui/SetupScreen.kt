@@ -1,0 +1,219 @@
+package dev.kipmusic.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.kipmusic.R
+import dev.kipmusic.core.Goal
+import dev.kipmusic.core.GoalType
+import dev.kipmusic.core.KeyTheme
+import dev.kipmusic.core.ListRef
+import dev.kipmusic.core.newMedals
+import dev.kipmusic.core.streak
+import dev.kipmusic.core.timeText
+import dev.kipmusic.data.Breather
+import dev.kipmusic.data.Music
+import dev.kipmusic.data.Run
+import dev.kipmusic.ui.scene.SelfieView
+import kotlin.math.roundToInt
+
+/** Hedefi bir adım değiştirir. Mesafe seçilen birimin yarısı, süre beş dakika adımla gider. */
+fun Goal.step(by: Int, unitMeters: Double): Goal = when (type) {
+    GoalType.Distance -> copy(value = ((value ?: 0.0) / unitMeters * 2).roundToInt().plus(by).coerceIn(2, 100) / 2.0 * unitMeters)
+    GoalType.Time -> copy(value = ((value ?: 0.0) / 300).roundToInt().plus(by).coerceIn(1, 60) * 300.0)
+    GoalType.Free -> this
+}
+
+/** [list] başlangıçta seçili müziktir. [onStart] müziksiz koşuda `null` liste alır. */
+@Composable
+fun SetupScreen(
+    goal: Goal, weather: String, music: Music, list: ListRef?, theme: KeyTheme,
+    onGoal: (Goal) -> Unit, onTheme: (KeyTheme) -> Unit, onScene: () -> Unit, onEdit: () -> Unit, onStart: (ListRef?) -> Unit,
+) {
+    val fmt = LocalFmt.current
+    var chosen by rememberSaveable { mutableStateOf(list?.name.orEmpty()) }
+    val unit = fmt.units.distance.meters
+    Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp),
+        ) {
+            Title(stringResource(R.string.yeni_kosu), size = 32.sp) {
+                Pill(weather, onScene, background = Kip.Card2, size = 16.sp, weight = 600)
+            }
+            Heading(stringResource(R.string.hedef))
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                listOf(GoalType.Distance to R.string.mesafe, GoalType.Time to R.string.sure, GoalType.Free to R.string.serbest).forEach { (type, name) ->
+                    val on = goal.type == type
+                    Box(
+                        Modifier.weight(1f).heightIn(min = 46.dp).clip(CircleShape).background(if (on) Kip.Accent else Kip.Card2)
+                            .clickable(role = Role.RadioButton) {
+                                if (!on) onGoal(Goal(type, when (type) { GoalType.Distance -> 6 * unit; GoalType.Time -> 1800.0; GoalType.Free -> null }))
+                            }.semantics { selected = on },
+                        Alignment.Center,
+                    ) { KipText(stringResource(name), 16.sp, 600, if (on) readableOn(Kip.Accent) else Color.White) }
+                }
+            }
+            GoalRow(goal, unit, onGoal)
+            Heading(stringResource(R.string.muzik), Modifier.padding(top = 6.dp))
+            MusicCards(music, ListRef.of(chosen), stringResource(R.string.sonra_ekle), stringResource(R.string.muziksiz_basla)) { chosen = it?.name.orEmpty() }
+            Heading(stringResource(R.string.gorunum), Modifier.padding(top = 6.dp))
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                val names = LocalResources.current.getStringArray(R.array.temalar)
+                KeyTheme.Ready.forEachIndexed { i, it -> ThemeSwatch(it, names[i], it == theme) { onTheme(it) } }
+                Pill(stringResource(R.string.duzenle), onEdit, background = Kip.Card2, icon = KipIcons.Person, size = 16.sp, weight = 600)
+            }
+        }
+        BigPill(stringResource(R.string.kosuya_basla), { onStart(ListRef.of(chosen)) }, Modifier.padding(vertical = 4.dp), height = 66.dp)
+    }
+}
+
+@Composable
+private fun GoalRow(goal: Goal, unit: Double, onGoal: (Goal) -> Unit) {
+    val fmt = LocalFmt.current
+    val value = goal.value ?: 0.0
+    val (number, name) = when (goal.type) {
+        GoalType.Distance -> fmt.distance(value) to fmt.units.distanceName
+        GoalType.Time -> (value / 60).roundToInt().toString() to stringResource(R.string.dakika)
+        GoalType.Free -> "" to stringResource(R.string.hedefsiz)
+    }
+    Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        val steps = goal.type != GoalType.Free
+        if (steps) StepKey(KipIcons.Minus, stringResource(R.string.azalt), goal.step(-1, unit) != goal, 60.dp, Kip.Card2) { onGoal(goal.step(-1, unit)) }
+        Row(
+            Modifier.weight(1f).semantics(true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.Bottom,
+        ) {
+            if (number.isNotEmpty()) KipText(number, 54.sp, 700)
+            KipText(name, 24.sp, 700, modifier = Modifier.padding(bottom = if (steps) 9.dp else 0.dp))
+        }
+        if (steps) StepKey(KipIcons.Plus, stringResource(R.string.artir), goal.step(1, unit) != goal, 60.dp, Kip.Card2) { onGoal(goal.step(1, unit)) }
+    }
+}
+
+/** Kipler, bütün şarkılar ve müziksiz seçeneği. Boş listeler görünmez. */
+@Composable
+fun MusicCards(music: Music, chosen: ListRef?, noneTitle: String, noneText: String, onChoose: (ListRef?) -> Unit) {
+    val lists = music.lists.kips.map { ListRef.Kip(it.id) } + ListRef.All + ListRef.Favorites
+    val cards = lists.map { it to music.songsIn(it).size }.filter { it.second > 0 }
+        .map { (ref, count) -> Triple(ref as ListRef?, listName(music, ref), stringResource(R.string.n_sarki, count)) } + Triple(null, noneTitle, noneText)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        cards.chunked(2).forEach { line ->
+            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) {
+                line.forEach { (ref, title, text) ->
+                    val on = ref == chosen
+                    val ink = if (on) readableOn(Kip.Accent) else Color.White
+                    Column(
+                        Modifier.weight(1f).heightIn(min = 58.dp).clip(RoundedCornerShape(24.dp)).background(if (on) Kip.Accent else Kip.Card2)
+                            .clickable(role = Role.RadioButton) { onChoose(ref) }.semantics(true) { selected = on }
+                            .padding(horizontal = 14.dp, vertical = 8.dp),
+                        Arrangement.Center,
+                    ) {
+                        KipText(title, 17.sp, 700, ink)
+                        KipText(text, 14.sp, color = ink)
+                    }
+                }
+                if (line.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+fun listName(music: Music, ref: ListRef): String =
+    music.nameOf(ref) ?: stringResource(if (ref == ListRef.Favorites) R.string.favoriler else R.string.tum_sarkilar)
+
+@Composable
+private fun ThemeSwatch(theme: KeyTheme, label: String, on: Boolean, onClick: () -> Unit) = Box(
+    Modifier.size(46.dp).clip(CircleShape).clickable(role = Role.RadioButton, onClick = onClick).semantics { contentDescription = label; selected = on }
+        .then(if (on) Modifier.border(3.dp, Color.White, CircleShape) else Modifier),
+    Alignment.Center,
+) {
+    Box(
+        Modifier.size(38.dp).clip(CircleShape).background(rgb(theme.main)).drawBehind {
+            drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, rgb(theme.side))
+        }.border(1.dp, Kip.Edge, CircleShape),
+    )
+}
+
+/** Biten koşunun sonucu. [runs] bütün koşulardır, seri ve madalya onlardan hesaplanır. */
+@Composable
+fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals: () -> Unit, onMemory: () -> Unit, onNew: () -> Unit) {
+    val fmt = LocalFmt.current
+    val before = runs.filter { it.id != run.id && it.startUtc <= run.startUtc }
+    val fresh = newMedals(before.map { it.facts }, (before + run).map { it.facts })
+    val days = streak((before + run).map { it.day }, run.day, fmt.settings.maxRest)
+    val percent = run.goal.percent(run.distanceM, run.activeSec)
+    val goal = when {
+        percent == null -> stringResource(R.string.hedefsiz_tamam)
+        percent >= 100 -> stringResource(R.string.hedef_tamamlandi)
+        else -> stringResource(R.string.hedef_kadar, percent)
+    }
+    val pauses = if (breathers.isEmpty()) null else stringResource(R.string.n_mola, breathers.size, timeText(breathers.sumOf { it.durationSec }))
+    Column(Modifier.fillMaxSize().background(Kip.Bg)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+            SelfieView(
+                LocalScene.current, 1.12f, -30f, -52f, 342f,
+                Modifier.fillMaxWidth().height(250.dp).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp)),
+            )
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(13.dp)) {
+                Column {
+                    KipText(stringResource(R.string.kosu_kaydedildi), 36.sp, 700)
+                    KipText("${stringResource(R.string.seri_n, days)}. ${listOfNotNull(goal, pauses).joinToString()}", 17.sp, maxLines = 2)
+                }
+                if (percent != null) Bar(percent / 100f, height = 12.dp, back = Kip.Card3)
+                RunStats(run)
+                fresh.lastOrNull()?.let { MedalRow(stringResource(R.string.yeni_madalya, stringResource(it.look.label)), it.look.color, onMedals) }
+            }
+        }
+        Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp)) {
+            BigPill(stringResource(R.string.aniyi_ac), onMemory, height = 64.dp)
+            BigPill(stringResource(R.string.yeni_kosu), onNew, background = Kip.Card2, height = 56.dp)
+        }
+    }
+}
+
+@Composable
+fun RunStats(run: Run) {
+    val fmt = LocalFmt.current
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
+        Stat(KipIcons.Distance, fmt.units.distance(run.distanceM), "${stringResource(R.string.mesafe)} ${fmt.units.distanceName}")
+        Stat(KipIcons.Time, timeText(run.activeSec), stringResource(R.string.sure))
+        Stat(KipIcons.Pace, fmt.units.rate(run.distanceM, run.activeSec), "${stringResource(if (fmt.settings.speed) R.string.hiz else R.string.tempo)} ${fmt.units.rateName}")
+        Stat(KipIcons.Flame, fmt.whole(run.kcal), stringResource(R.string.kalori))
+    }
+}

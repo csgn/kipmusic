@@ -77,7 +77,7 @@ public data class Units(
 
     /** Tempo veya hız biriminin adı. */
     val rateName: String
-        get() = if (speed) (if (distance == DistanceUnit.Km) "km/sa" else "mph") else "/$distanceName"
+        get() = if (speed) (if (distance == DistanceUnit.Mile) "mph" else if (locale.language == "tr") "km/sa" else "km/h") else "/$distanceName"
 
     public fun distance(meters: Double, digits: Int = 2): String =
         String.format(locale, "%.${digits}f", meters / distance.meters)

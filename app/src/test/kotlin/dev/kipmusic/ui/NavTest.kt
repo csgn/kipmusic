@@ -6,30 +6,45 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class NavTest {
-    @Test
-    fun `geri tusu calardan muzige doner`() {
-        val stack = BackStack()
-        stack.open(Screen.Player)
-        assertTrue(stack.back())
-        assertEquals(Screen.Library, stack.current)
-        assertFalse(stack.back())
-    }
+    private val stack = BackStack()
+    private val now get() = stack.current.screen
 
     @Test
-    fun `kulakliktan geri calara doner`() {
-        val stack = BackStack()
+    fun `geri tusu ana ekrana kadar doner`() {
+        stack.open(Screen.Library)
         stack.open(Screen.Player)
-        stack.open(Screen.Headset)
-        stack.back()
-        assertEquals(Screen.Player, stack.current)
+        assertTrue(stack.back())
+        assertEquals(Screen.Library, now)
+        assertTrue(stack.back())
+        assertEquals(Screen.Home, now)
+        assertFalse(stack.back())
     }
 
     @Test
     fun `acik ekran yeniden acilinca yigin buyumez`() {
-        val stack = BackStack()
+        stack.open(Screen.Library)
         stack.open(Screen.Player)
         stack.open(Screen.Library)
-        assertEquals(Screen.Library, stack.current)
-        assertFalse(stack.back())
+        stack.back()
+        assertEquals(Screen.Home, now)
+    }
+
+    @Test
+    fun `kosudan kameraya gidip donunce kosu acik kalir`() {
+        stack.openOnly(Screen.Run)
+        assertEquals(Screen.Home, stack.framed.screen)
+        stack.open(Screen.Camera)
+        assertEquals(Screen.Camera, stack.framed.screen)
+        stack.back()
+        assertEquals(Screen.Run, now)
+    }
+
+    @Test
+    fun `ayni ekran baska kayitla ustte acilir`() {
+        stack.open(Screen.Photo, 1)
+        stack.open(Screen.Memory, 7)
+        stack.open(Screen.Photo, 2)
+        stack.back()
+        assertEquals(Route(Screen.Memory, 7), stack.current)
     }
 }

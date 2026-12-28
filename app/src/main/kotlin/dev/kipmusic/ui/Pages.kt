@@ -1,0 +1,298 @@
+package dev.kipmusic.ui
+
+import android.Manifest
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kipmusic.Graph
+import dev.kipmusic.R
+import dev.kipmusic.core.HeadsetMap
+import dev.kipmusic.core.ListRef
+import dev.kipmusic.core.streak
+import dev.kipmusic.core.weekOf
+import dev.kipmusic.core.zoneOrUtc
+import dev.kipmusic.data.Breather
+import dev.kipmusic.data.MediaType
+import dev.kipmusic.data.Play
+import dev.kipmusic.data.Settings
+import dev.kipmusic.data.utcNow
+import dev.kipmusic.device.RunNow
+import dev.kipmusic.device.Sky
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.time.Instant
+
+/** Yan kameradaki koşu ve tuşları. */
+@Composable
+fun RunLayer(
+    graph: Graph, settings: Settings, run: RunNow, mode: RunMode, weather: String, tools: Tools, jobs: RunJobs, stack: BackStack, onMode: (RunMode) -> Unit,
+) {
+    val fmt = LocalFmt.current
+    val music by graph.songs.music.collectAsStateWithLifecycle(null)
+    val player by graph.player.ui.collectAsStateWithLifecycle()
+    val voice by graph.podcast.now.collectAsStateWithLifecycle()
+    val title = stringResource(R.string.bolum_adi, fmt.day(fmt.today))
+    val show = stringResource(R.string.ilk_podcast)
+    val fix = when {
+        !tools.locationOn -> R.string.konum_kapali
+        run.lostSec > LOST_SEC && !run.paused -> R.string.konum_yok
+        else -> null
+    }
+    RunScreen(
+        run, mode, player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, weather, fix?.let { stringResource(it) }, voice, settings.duck,
+        RunActions(
+            menu = { stack.open(Screen.Home) }, music = { stack.open(if (music?.songs.isNullOrEmpty()) Screen.Add else Screen.Library) },
+            scene = { stack.open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, camera = { stack.open(Screen.Camera) },
+            pause = graph.run::pause, resume = graph.run::resume, finish = { jobs.finish() }, mode = onMode,
+            record = { tools.requestOrSettings(Manifest.permission.RECORD_AUDIO) { if (it) jobs.record(title, show) } },
+            pauseVoice = graph.podcast::pause, resumeVoice = graph.podcast::resume, finishVoice = { graph.scope.launch { jobs.finishVoice() } },
+            duck = { value -> graph.scope.launch { graph.store.change { it.copy(duck = value) } } },
+        ),
+    )
+}
+
+/** Bu kadar süre konum gelmezse söylenir. */
+private const val LOST_SEC = 15
+
+/** Telefonda açık olan ekran. */
+@Composable
+fun Page(
+    route: Route, graph: Graph, settings: Settings, tools: Tools, stack: BackStack, run: RunNow?, sky: Sky?, weather: String, shared: String,
+    onOpen: (Screen, Offset?) -> Unit, jobs: RunJobs, onStart: (Starting) -> Unit,
+) = Box(Modifier.fillMaxSize()) {
+    val scope = rememberCoroutineScope()
+    val scene = LocalScene.current
+    val fmt = LocalFmt.current
+    val context = LocalContext.current
+    val runs by graph.runs.runs.collectAsStateWithLifecycle(null)
+    val media by graph.media.all.collectAsStateWithLifecycle(null)
+    val music by graph.songs.music.collectAsStateWithLifecycle(null)
+    val player by graph.player.ui.collectAsStateWithLifecycle()
+    val shows by graph.podcasts.shows.collectAsStateWithLifecycle(emptyList())
+    val episodes by graph.podcasts.episodes.collectAsStateWithLifecycle(null)
+    val world by graph.surroundings.world.collectAsStateWithLifecycle()
+    val back: () -> Unit = { stack.back() }
+    val change: ((Settings) -> Settings) -> Unit = { graph.scope.launch { graph.store.change(it) } }
+    val allRuns = runs.orEmpty()
+    val allMedia = media.orEmpty()
+    fun open(screen: Screen, id: Long = 0) = stack.open(screen, id)
+    val lastWeek = fmt.thisWeek.minusWeeks(1)
+
+    when (route.screen) {
+        Screen.Home, Screen.Run -> {
+            val days = remember(runs) { allRuns.map { it.day } }
+            val ready = settings.seenWeek != lastWeek.toString() && days.any { it >= lastWeek && it < fmt.thisWeek }
+            HomeScreen(
+                streak(days, fmt.today, settings.maxRest), sky, run, ready, player,
+                { screen, at ->
+                    onOpen(screen, at)
+                    if (screen == Screen.Setup && run != null) stack.openOnly(Screen.Run) else open(screen)
+                }, graph.player::toggle,
+            )
+        }
+        Screen.Setup -> {
+            // Koşu sürerken yenisi başlatılmaz.
+            if (run != null && stack.current == route) LaunchedEffect(Unit) { stack.openOnly(Screen.Run) }
+            music?.let { all ->
+                SetupScreen(
+                    settings.goal, weather, all, player.list.takeIf { player.song != null } ?: ListRef.All.takeIf { all.songs.isNotEmpty() }, settings.theme,
+                    { goal -> change { it.copy(goal = goal) } }, { theme -> change { it.copy(theme = theme) } },
+                    { open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, { open(Screen.Wardrobe, WardrobeMode.Theme.ordinal.toLong()) },
+                ) { list ->
+                    val wanted = buildList {
+                        add(Manifest.permission.ACCESS_FINE_LOCATION)
+                        add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                        if (android.os.Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                    // İzin verilmese de koşulur, yalnız mesafe ölçülmez.
+                    tools.request(*wanted.toTypedArray()) { onStart(Starting(list)) }
+                }
+            }
+        }
+        Screen.Summary -> Found(allRuns.find { it.id == route.id }, runs != null, back) { one ->
+            val breathers by produceState(emptyList<Breather>(), one.id) { value = graph.runs.breathers(one.id) }
+            SummaryScreen(one, allRuns, breathers, { open(Screen.Medals) }, { stack.replace(Screen.Memory, one.id) }) { stack.replace(Screen.Setup) }
+        }
+        Screen.Library -> {
+            val undoable by graph.songs.undoable.collectAsStateWithLifecycle()
+            LibraryScreen(music, undoable, player, graph.player, libraryActions(graph, stack))
+        }
+        Screen.Album, Screen.Kip -> {
+            val ref = if (route.screen == Screen.Album) ListRef.Album(route.id) else ListRef.Kip(route.id)
+            Found(music?.takeIf { it.nameOf(ref) != null }, music != null, back) { ListScreen(ref, it, player, graph.player, libraryActions(graph, stack), back) }
+        }
+        Screen.Player -> PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { open(Screen.Library) }) { open(Screen.Headset) }
+        Screen.Add -> {
+            val items by graph.importer.items.collectAsStateWithLifecycle()
+            val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())
+            AddScreen(items, downloads, shared, graph.downloads::add, graph.downloads::retry, graph.downloads::remove, tools.pickSongs, back)
+        }
+        Screen.Headset -> {
+            val map by graph.store.headset.collectAsStateWithLifecycle(HeadsetMap())
+            HeadsetScreen(map, { graph.scope.launch { graph.store.setHeadset(it) } }, back)
+        }
+        Screen.Calendar -> CalendarScreen(allRuns, allMedia, { open(Screen.Setup) }, { open(Screen.Memory, it) }) { open(Screen.Goals) }
+        Screen.Medals -> MedalsScreen(allRuns, { open(Screen.WeekStory) }) { open(Screen.Goals) }
+        Screen.WeekStory -> {
+            LaunchedEffect(lastWeek) { graph.store.change { it.copy(seenWeek = lastWeek.toString()) } }
+            val from = lastWeek.atStartOfDay(world.zone).toEpochSecond()
+            val to = fmt.thisWeek.atStartOfDay(world.zone).toEpochSecond()
+            val songs by produceState(emptyList<Pair<Play, Int>>(), from) { value = graph.runs.favorites(from, to, 3) }
+            val photo = allMedia.filter { it.inMemory && it.type == MediaType.Photo && it.day >= lastWeek && it.day < fmt.thisWeek }.maxByOrNull { it.takenUtc }
+            val unit = fmt.units.distance.meters
+            WeekStoryScreen(
+                weekOf(allRuns.map { it.facts }, lastWeek), photo, allRuns.find { it.id == photo?.runId }, songs, settings.weekMeters,
+                { by -> change { it.copy(weekMeters = stepMeters(it.weekMeters, by, unit, 1.0, 1.0..300.0)) } },
+                { photo?.runId?.let { open(Screen.Memory, it) } }, back,
+            )
+        }
+        Screen.Water -> {
+            val water by graph.water.all.collectAsStateWithLifecycle(emptyList())
+            WaterScreen(
+                water, !tools.canNotify, { graph.water.add(it, utcNow(), world.zone.id) }, { graph.scope.launch { graph.water.delete(it) } },
+                { next ->
+                    change { it.copy(reminder = next) }
+                    if (next.on && !settings.reminder.on && !tools.canNotify && android.os.Build.VERSION.SDK_INT >= 33) tools.request(Manifest.permission.POST_NOTIFICATIONS)
+                },
+                { goal -> change { it.copy(waterGoal = goal) } },
+            ) { if (android.os.Build.VERSION.SDK_INT >= 33) tools.requestOrSettings(Manifest.permission.POST_NOTIFICATIONS) else tools.openSettings() }
+        }
+        Screen.Settings -> SettingsScreen(LocalAnimated.current, world, change) { open(it) }
+        Screen.Units -> UnitsScreen(change, back)
+        Screen.Time -> TimeScreen(
+            world, Instant.now(), tools.located,
+            {
+                tools.requestOrSettings(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION) {
+                    graph.scope.launch { graph.surroundings.refresh() }
+                }
+            },
+            { edit -> graph.scope.launch { graph.store.change(edit); graph.surroundings.refresh() } }, back,
+        )
+        Screen.Language -> LanguageScreen(change, back)
+        Screen.Goals -> GoalsScreen(change, back)
+        Screen.Backup -> {
+            // Bitmiş işin sonucu sayfaya yeniden girince görünmez.
+            DisposableEffect(Unit) { onDispose { if (tools.backup != BackupState.Writing && tools.backup != BackupState.Reading) tools.backup = BackupState.Idle } }
+            BackupScreen(tools.backup, run != null, tools.writeBackup, tools.readBackup, back)
+        }
+        Screen.Gallery -> GalleryScreen(allMedia, allRuns, { open(Screen.Camera) }, { open(Screen.Photo, it) }) { open(Screen.Memory, it) }
+        Screen.Photo -> Found(allMedia.find { it.id == route.id }, media != null, back) { one ->
+            val all = galleryOrder(allMedia, allRuns)
+            val plays by produceState(emptyList<Play>(), one.runId) { one.runId?.let { id -> graph.runs.plays(id).collect { value = it } } }
+            PhotoScreen(
+                one, all, allRuns.find { it.id == one.runId }, plays.filter { it.startUtc <= one.takenUtc }.maxByOrNull { it.startUtc },
+                { stack.replace(Screen.Photo, it) }, { on -> graph.scope.launch { graph.media.setInMemory(one.id, on) } },
+                { graph.media.delete(one.id); stack.back() }, { one.runId?.let { open(Screen.Memory, it) } }, back,
+            )
+        }
+        Screen.Memory -> Found(allRuns.find { it.id == route.id }, runs != null, back) { one ->
+            val breathers by produceState(emptyList<Breather>(), one.id) { value = graph.runs.breathers(one.id) }
+            val plays by produceState(emptyList<Play>(), one.id) { graph.runs.plays(one.id).collect { value = it } }
+            MemoryScreen(
+                one, breathers, allMedia.filter { it.runId == one.id }, episodes.orEmpty().filter { it.runId == one.id }, shows, plays,
+                { open(Screen.Photo, it) }, { open(Screen.Episode, it) }, { note -> graph.scope.launch { graph.runs.setNote(one.id, note) } },
+                { graph.runs.delete(one.id); stack.back() }, back,
+            )
+        }
+        Screen.Camera -> {
+            val allowed = tools.may(Manifest.permission.CAMERA)
+            val ask = { tools.requestOrSettings(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO) }
+            LaunchedEffect(Unit) { if (!allowed) tools.request(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO) }
+            val voice by graph.podcast.now.collectAsStateWithLifecycle()
+            // Podcast kaydedilirken mikrofon videoyla paylaşılmaz.
+            val camera = rememberCamera(allowed, graph.media.dir, voice == null && tools.may(Manifest.permission.RECORD_AUDIO))
+            val mine = if (run == null) allMedia else allMedia.filter { it.runId == run.id }
+            CameraScreen(
+                camera, allowed, run != null, run != null && !run.paused, mine.maxByOrNull { it.takenUtc }, if (run == null) 0 else mine.size, ask,
+                { shot, memory -> jobs.keep(shot, memory) }, { open(Screen.Gallery) }, back,
+            )
+        }
+        Screen.Podcast -> PodcastScreen(shows, episodes.orEmpty(), allRuns, { name, color -> graph.scope.launch { graph.podcasts.addShow(name, color) } }) { open(Screen.Episode, it) }
+        Screen.Episode -> Found(episodes?.find { it.id == route.id }, episodes != null, back) { one ->
+            LaunchedEffect(one.id) { graph.episodes.open(one) }
+            // Çalan bölüm ekrandan çıkınca da çalar, duran bölüm bırakılır.
+            DisposableEffect(one.id) { onDispose { if (graph.episodes.now.value?.playing != true) graph.episodes.close() } }
+            val now by graph.episodes.now.collectAsStateWithLifecycle()
+            EpisodeScreen(
+                one, shows.find { it.id == one.showId }, allRuns.find { it.id == one.runId }, allMedia.firstOrNull { it.runId == one.runId && it.runId != null && it.inMemory },
+                now?.takeIf { it.id == one.id },
+                EpisodeActions(
+                    graph.episodes::toggle, graph.episodes::seekTo,
+                    { volume -> graph.episodes.setVolume(volume); graph.scope.launch { graph.podcasts.setVolume(one.id, volume) } },
+                    { name -> graph.scope.launch { graph.podcasts.rename(one.id, name) } },
+                    { graph.episodes.close(); graph.podcasts.delete(one.id); stack.back() }, { one.runId?.let { open(Screen.Memory, it) } }, back,
+                ),
+            )
+        }
+        Screen.Wardrobe -> {
+            val asked by graph.surroundings.asked.collectAsStateWithLifecycle()
+            val saving = remember { booleanArrayOf(false) }
+            val before = androidx.compose.runtime.rememberUpdatedState(settings)
+            DisposableEffect(Unit) { onDispose { if (!saving[0]) scene.restore(before.value.look, before.value.theme, before.value.stage) } }
+            WardrobeScreen(WardrobeMode.entries.getOrElse(route.id.toInt()) { WardrobeMode.Body }, asked && sky == null, {
+                saving[0] = true
+                val (look, theme, stage) = Triple(scene.look, scene.theme, scene.stage)
+                change { it.copy(look = look, theme = theme, stage = stage) }
+                back()
+            }, back)
+        }
+    }
+    if (route.screen != Screen.Home) Undo(graph, Modifier.align(Alignment.BottomCenter))
+}
+
+/** Kayıt silinmişse ekran kapanır. Yeni yazılan kayıt bir an geç gelebilir. */
+@Composable
+private fun <T : Any> Found(value: T?, loaded: Boolean, onMissing: () -> Unit, content: @Composable (T) -> Unit) {
+    if (value != null) return content(value)
+    LaunchedEffect(loaded) {
+        if (!loaded) return@LaunchedEffect
+        delay(1_500)
+        onMissing()
+    }
+}
+
+/** Fotoğraf, bölüm ve koşu silmeleri hangi ekrana geçilirse geçilsin geri alınır. */
+@Composable
+private fun Undo(graph: Graph, modifier: Modifier) {
+    val media by graph.media.undoable.collectAsStateWithLifecycle()
+    val episode by graph.podcasts.undoable.collectAsStateWithLifecycle()
+    val run by graph.runs.undoable.collectAsStateWithLifecycle()
+    val below = modifier.padding(bottom = 6.dp)
+    media?.let { UndoBar(stringResource(R.string.ani_silindi), { graph.media.undoDelete(it) }, below) }
+        ?: episode?.let { UndoBar(stringResource(R.string.bolum_silindi), { graph.podcasts.undoDelete(it) }, below) }
+        ?: run?.let { UndoBar(stringResource(R.string.kosu_silindi), { graph.runs.undoDelete(it) }, below) }
+}
+
+private fun libraryActions(graph: Graph, stack: BackStack): LibraryActions {
+    fun go(block: suspend () -> Unit) { graph.scope.launch { block() } }
+    val songs = graph.songs
+    return LibraryActions(
+        { stack.open(Screen.Add) }, { stack.open(Screen.Player) },
+        {
+            when (it) {
+                is ListRef.Album -> stack.open(Screen.Album, it.id)
+                is ListRef.Kip -> stack.open(Screen.Kip, it.id)
+                else -> Unit
+            }
+        },
+        songs::delete, songs::undoDelete, { id, on -> go { songs.setFavorite(id, on) } }, { song, tag, on -> go { songs.setTag(song, tag, on) } },
+        { song, name -> go { songs.setTag(song, songs.addTag(name), true) } }, { song, album, on -> go { songs.setInAlbum(song, album, on) } },
+        { name, color, song -> go { val album = songs.addAlbum(name, color); if (song != null) songs.setInAlbum(song, album, true) } },
+        { name, color, tags -> go { songs.addKip(name, color, tags) } },
+        { ref -> go { if (ref is ListRef.Album) songs.deleteAlbum(ref.id) else if (ref is ListRef.Kip) songs.deleteKip(ref.id) } },
+    )
+}

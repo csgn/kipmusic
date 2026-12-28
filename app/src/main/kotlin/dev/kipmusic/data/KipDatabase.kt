@@ -1,5 +1,6 @@
 package dev.kipmusic.data
 
+import androidx.room3.useWriterConnection
 import androidx.room3.AutoMigration
 import androidx.room3.Dao
 import androidx.room3.Database
@@ -27,6 +28,11 @@ abstract class KipDatabase : RoomDatabase() {
     abstract fun podcasts(): PodcastDao
     abstract fun water(): WaterDao
     abstract fun downloads(): DownloadDao
+
+    /** Bekleyen yazmaları asıl dosyaya taşır. */
+    suspend fun checkpoint() {
+        useWriterConnection { it.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { row -> row.step() } }
+    }
 }
 
 @Dao
@@ -142,6 +148,9 @@ interface RunDao {
     @Query("SELECT * FROM play WHERE runId = :runId ORDER BY startUtc, id")
     fun plays(runId: Long): Flow<List<Play>>
 
+    @Query("SELECT * FROM play WHERE startUtc >= :from AND startUtc < :to AND runId IS NOT NULL ORDER BY startUtc, id")
+    suspend fun playsBetween(from: Long, to: Long): List<Play>
+
     @Query("UPDATE run SET note = :note WHERE id = :id")
     suspend fun setNote(id: Long, note: String)
 
@@ -193,6 +202,9 @@ interface PodcastDao {
     @Update
     suspend fun update(episode: Episode)
 
+    @Query("SELECT * FROM episode WHERE finished = 0")
+    suspend fun unfinished(): List<Episode>
+
     @Query("UPDATE episode_music SET durationMs = :ms WHERE id = :id")
     suspend fun setMusicDuration(id: Long, ms: Long)
 
@@ -216,6 +228,9 @@ interface WaterDao {
 interface DownloadDao {
     @Query("SELECT * FROM download ORDER BY id DESC")
     fun all(): Flow<List<Download>>
+
+    @Query("SELECT * FROM download WHERE id = :id")
+    suspend fun byId(id: Long): Download?
 
     @Query("SELECT * FROM download WHERE status = 'Queued' ORDER BY id LIMIT 1")
     suspend fun nextQueued(): Download?

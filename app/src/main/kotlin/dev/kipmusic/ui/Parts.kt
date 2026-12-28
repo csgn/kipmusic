@@ -13,8 +13,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,21 +55,26 @@ fun KipText(
     maxLines: Int = 1,
     modifier: Modifier = Modifier,
     align: TextAlign = TextAlign.Start,
+    fit: Boolean = false,
 ) {
+    // Uzun sözcük ortasından bölünmesin diye yazı küçülür.
+    var scale by remember(text) { mutableFloatStateOf(1f) }
     BasicText(
         text,
         modifier,
         TextStyle(
             color = color,
-            fontSize = size,
+            fontSize = size * scale,
             fontWeight = FontWeight(weight),
             fontFamily = Geist,
             // Büyük başlıklar dizaynda sıkışık dizilir.
             letterSpacing = if (size.value >= 30f) (-0.04).em else TextUnit.Unspecified,
+            lineHeight = if (size.value >= 30f && maxLines > 1) 1.1.em else TextUnit.Unspecified,
             textAlign = align,
         ),
         overflow = TextOverflow.Ellipsis,
         maxLines = maxLines,
+        onTextLayout = if (fit) { { if (scale > .7f && it.breaksWord()) scale -= .05f } } else null,
     )
 }
 
@@ -92,9 +103,18 @@ fun Pill(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) Glyph(icon, 21.dp, ink)
-        KipText(text, size, weight, ink, maxLines = 2, align = TextAlign.Center)
+        KipText(text, size, weight, ink, maxLines = 2, align = TextAlign.Center, fit = true)
     }
 }
+
+/** Satır bir sözcüğün ortasında bitiyor veya yazı sığmıyor. */
+private fun TextLayoutResult.breaksWord(): Boolean = hasVisualOverflow || (0 until lineCount - 1).any { line ->
+    val end = getLineEnd(line)
+    layoutInput.text.getOrNull(end - 1)?.isLetterOrDigit() == true && layoutInput.text.getOrNull(end)?.isLetterOrDigit() == true
+}
+
+/** Altında yazı duran kapak. Alt köşe yazıyı kesmesin diye üstten daha az yuvarlaktır. */
+val CardShape = RoundedCornerShape(24.dp, 24.dp, 4.dp, 4.dp)
 
 /** Yalnızca simgeden oluşan tuş. Dokunma alanı en az 44 dp. */
 @Composable

@@ -1,0 +1,190 @@
+package dev.kipmusic.ui
+
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Context
+import android.content.Intent
+import android.location.LocationManager
+import android.net.Uri
+import android.os.SystemClock
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.location.LocationManagerCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.kipmusic.Graph
+import dev.kipmusic.R
+import dev.kipmusic.core.ListRef
+import dev.kipmusic.data.Media
+import dev.kipmusic.data.Run
+import dev.kipmusic.data.utcNow
+import dev.kipmusic.device.RunService
+import dev.kipmusic.device.WaterAlarm
+import dev.kipmusic.device.may
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** İzin ve dosya pencereleri. Dil değişse de aynı kalır. */
+@Stable
+class Tools(private val context: Context) {
+    /** Uygulamaya her dönüşte izinler yeniden okunur. */
+    internal var seen by mutableIntStateOf(0)
+    internal var ask: (Array<String>) -> Unit = {}
+    internal var after: ((Boolean) -> Unit)? = null
+    var pickSongs: () -> Unit = {}
+    var writeBackup: () -> Unit = {}
+    var readBackup: () -> Unit = {}
+    var backup by mutableStateOf(BackupState.Idle)
+
+    fun may(permission: String): Boolean = seen >= 0 && context.may(permission)
+
+    val canNotify get() = seen >= 0 && context.getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+    val located get() = may(Manifest.permission.ACCESS_COARSE_LOCATION) || may(Manifest.permission.ACCESS_FINE_LOCATION)
+    val locationOn get() = seen >= 0 && may(Manifest.permission.ACCESS_FINE_LOCATION) &&
+        LocationManagerCompat.isLocationEnabled(context.getSystemService(LocationManager::class.java))
+
+    /** Eksik izinler sorulur. [then] ilk iznin verilip verilmediğini alır. */
+    fun request(vararg permissions: String, then: (Boolean) -> Unit = {}) {
+        val missing = permissions.filterNot(context::may)
+        if (missing.isEmpty()) return then(true)
+        after = { then(context.may(permissions.first())) }
+        ask(missing.toTypedArray())
+    }
+
+    /** Telefon artık sormuyorsa uygulamanın ayar sayfası açılır. */
+    fun requestOrSettings(vararg permissions: String, then: (Boolean) -> Unit = {}) {
+        val at = SystemClock.elapsedRealtime()
+        request(*permissions) { given ->
+            // Pencere hiç açılmadan gelen ret, bir daha sorulmayacağı anlamına gelir.
+            if (!given && SystemClock.elapsedRealtime() - at < 400) openSettings()
+            then(given)
+        }
+    }
+
+    fun openSettings() {
+        val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+        runCatching { context.startActivity(page.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+}
+
+@Composable
+fun rememberTools(graph: Graph): Tools {
+    val context = LocalContext.current.applicationContext
+    val tools = remember { Tools(context) }
+    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        tools.seen++
+        tools.after?.invoke(true)
+        tools.after = null
+    }
+    val songs = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { if (it.isNotEmpty()) graph.importer.import(it) }
+    val write = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) graph.scope.launch { tools.backup = write(graph, context, uri, tools) }
+    }
+    val read = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) graph.scope.launch { read(context, uri, tools) }
+    }
+    tools.ask = { permissions.launch(it) }
+    tools.pickSongs = { songs.launch(arrayOf("audio/*", "application/ogg")) }
+    tools.writeBackup = { write.launch("kipmusic-${java.time.LocalDate.now()}.zip") }
+    tools.readBackup = { read.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) }
+    LifecycleResumeEffect(tools) {
+        tools.seen++
+        onPauseOrDispose { }
+    }
+    return tools
+}
+
+private suspend fun write(graph: Graph, context: Context, uri: Uri, tools: Tools): BackupState {
+    tools.backup = BackupState.Writing
+    return try {
+        withContext(Dispatchers.IO) { checkNotNull(context.contentResolver.openOutputStream(uri, "wt")).use { graph.backup(it) } }
+        BackupState.Written
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        // Yarım yedek sağlam sanılmasın.
+        runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
+        BackupState.WriteFailed
+    }
+}
+
+/** Yedek önce denetlenip kenara yazılır. Veri, uygulama yeniden açılırken değişir. */
+private suspend fun read(context: Context, uri: Uri, tools: Tools) {
+    tools.backup = BackupState.Reading
+    try {
+        withContext(Dispatchers.IO) {
+            checkNotNull(context.contentResolver.openInputStream(uri)).use { (context as dev.kipmusic.KipApp).backup.prepareRestore(it) }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        tools.backup = BackupState.Broken
+        return
+    }
+    val start = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)).component
+    context.startActivity(Intent.makeRestartActivityTask(start))
+    Runtime.getRuntime().exit(0)
+}
+
+/** Koşuyu başlatan ve bitiren işler. Ekran kapansa da yarım kalmasınlar diye uygulamanın ömründe çalışır. */
+class RunJobs(private val graph: Graph, private val context: Context, private val stack: BackStack) {
+    private val app = context.applicationContext
+
+    suspend fun start(list: ListRef?, settings: dev.kipmusic.data.Settings) {
+        val sky = graph.surroundings.sky.value
+        // Gerçek hava biliniyorsa koşuya o yazılır, sahne için seçilen değil.
+        val weather = sky?.weather ?: settings.stage.weather
+        graph.run.start(settings.goal, settings.stage.place.key, weather?.name?.lowercase().orEmpty(), sky?.tempC, graph.surroundings.world.value.zone.id)
+        RunService.start(app)
+        if (list != null) graph.songs.music.first().songsIn(list).firstOrNull()?.let { graph.player.play(list, it.id) }
+    }
+
+    fun carryOn(run: Run) = graph.scope.launch {
+        graph.run.carryOn(run)
+        RunService.start(app)
+        stack.openOnly(Screen.Run)
+    }
+
+    fun save(run: Run) = graph.scope.launch {
+        graph.run.save(run)
+        stack.openOnly(Screen.Summary, run.id)
+    }
+
+    fun finish() = graph.scope.launch {
+        finishVoice()
+        val id = graph.run.finish() ?: return@launch
+        stack.openOnly(Screen.Summary, id)
+        WaterAlarm.afterRun(app)
+    }
+
+    fun record(title: String, firstShow: String) = graph.scope.launch {
+        val run = graph.run.now.value ?: return@launch
+        val show = graph.podcasts.shows.first().firstOrNull()?.id ?: graph.podcasts.addShow(firstShow, ListColors[0])
+        val volume = graph.store.settings.first().duck
+        if (graph.podcast.start(show, run.id, title, volume, utcNow(), graph.surroundings.world.value.zone.id)) RunService.start(app, mic = true)
+        else context.say(R.string.mikrofon_izni)
+    }
+
+    suspend fun finishVoice() {
+        if (graph.podcast.now.value == null) return
+        val done = graph.podcast.finish(graph.store.settings.first().duck)
+        if (done != null) context.say(R.string.bolum_kaydedildi)
+    }
+
+    fun keep(shot: Shot, memory: Boolean) = graph.scope.launch {
+        val zone = graph.surroundings.world.value.zone.id
+        val id = graph.media.add(Media(runId = graph.run.now.value?.id, type = shot.type, file = shot.file.name, takenUtc = utcNow(), zoneId = zone, durationSec = shot.durationSec))
+        if (memory) graph.media.setInMemory(id, true)
+    }
+}

@@ -1,0 +1,295 @@
+package dev.kipmusic.ui
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.media.MediaMetadataRetriever
+import android.view.ViewGroup
+import androidx.activity.compose.BackHandler
+import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageCapture
+import androidx.camera.core.ImageCaptureException
+import androidx.camera.video.FileOutputOptions
+import androidx.camera.video.Recording
+import androidx.camera.video.VideoRecordEvent
+import androidx.camera.view.CameraController
+import androidx.camera.view.LifecycleCameraController
+import androidx.camera.view.PreviewView
+import androidx.camera.view.video.AudioConfig
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.kipmusic.R
+import dev.kipmusic.core.timeText
+import dev.kipmusic.data.Media
+import dev.kipmusic.data.MediaType
+import java.io.File
+import java.util.UUID
+
+/** Çekilen, daha saklanıp saklanmayacağı seçilmeyen dosya. */
+data class Shot(val type: MediaType, val file: File, val durationSec: Long? = null)
+
+/** Kamera işleri. Ekran bunun üstünden denenir. */
+interface Shooter {
+    /** Süren videonun süresi, çekilmiyorsa `null`. */
+    val recordingSec: Long?
+    val shot: Shot?
+    val failed: Int?
+    @Composable fun Preview(modifier: Modifier)
+    fun photo()
+    fun startVideo()
+    fun stopVideo()
+    fun flip()
+    /** Seçim yapıldı. [keep] değilse dosya silinir. */
+    fun done(keep: Boolean)
+}
+
+/** [run] doğruysa çekilen, süren koşuya bağlanır ve anıya eklenip eklenmeyeceği sorulur. */
+@Composable
+fun CameraScreen(
+    camera: Shooter, allowed: Boolean, inRun: Boolean, moving: Boolean, last: Media?, count: Int, onAllow: () -> Unit, onKeep: (Shot, Boolean) -> Unit,
+    onGallery: () -> Unit, onClose: () -> Unit,
+) {
+    var video by remember { mutableStateOf(false) }
+    val sec = camera.recordingSec
+    BackHandler(sec != null) { camera.stopVideo() }
+    Box(Modifier.fillMaxSize().background(Kip.Bg)) {
+        Column {
+            Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card), Alignment.Center) {
+                if (allowed) camera.Preview(Modifier.fillMaxSize()) else Column(Modifier.padding(28.dp), Arrangement.spacedBy(14.dp)) {
+                    KipText(stringResource(R.string.kamera_izni), 18.sp, 600, maxLines = 4)
+                    BigPill(stringResource(R.string.izin_ver), onAllow)
+                }
+                Row(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    IconKey(KipIcons.Close, stringResource(R.string.kapat), { if (sec != null) camera.stopVideo() else onClose() }, background = Kip.Card2)
+                    if (sec != null) Box(Modifier.heightIn(min = 36.dp).clip(CircleShape).background(Color(0xFFC73A3F)).padding(horizontal = 14.dp), Alignment.Center) {
+                        KipText(timeText(sec), 17.sp, 700)
+                    } else Box(Modifier.heightIn(min = 36.dp).clip(CircleShape).background(Kip.Card2).padding(horizontal = 14.dp), Alignment.Center) {
+                        KipText(stringResource(R.string.cekince_sorulur), 15.sp, 600)
+                    }
+                }
+                val note = camera.failed ?: R.string.kosarken_dur.takeIf { moving }
+                if (note != null) Box(Modifier.align(Alignment.BottomCenter).padding(14.dp).clip(RoundedCornerShape(18.dp)).background(Color.Black).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    KipText(stringResource(note), 15.sp, 600, if (camera.failed != null) Kip.Error else Color.White, 3, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                }
+            }
+            Row(Modifier.fillMaxWidth().height(58.dp), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                if (sec == null) for ((value, name) in listOf(false to R.string.fotograf, true to R.string.video)) Chip(stringResource(name), video == value, background = Color.Transparent) { video = value }
+            }
+            Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 22.dp, bottom = 26.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                Box(Modifier.size(56.dp)) {
+                    if (last != null && sec == null) {
+                        Box(Modifier.align(Alignment.BottomStart).size(52.dp).key(stringResource(R.string.galeriyi_ac), RoundedCornerShape(14.dp), onClick = onGallery).border(2.dp, Color.White, RoundedCornerShape(14.dp))) {
+                            MediaImage(last, Modifier.fillMaxSize())
+                        }
+                        if (count > 0) Box(Modifier.align(Alignment.TopEnd).size(22.dp).clip(CircleShape).background(Kip.Accent), Alignment.Center) {
+                            KipText("$count", 13.sp, 700, readableOn(Kip.Accent))
+                        }
+                    }
+                }
+                val label = stringResource(if (sec != null) R.string.videoyu_bitir else if (video) R.string.videoyu_baslat else R.string.fotograf_cek)
+                Shutter(label, if (video) Color(0xFFE5484D) else Color.White, sec != null) {
+                    when {
+                        !allowed -> onAllow()
+                        sec != null -> camera.stopVideo()
+                        video -> camera.startVideo()
+                        else -> camera.photo()
+                    }
+                }
+                Box(Modifier.size(56.dp)) {
+                    if (sec == null) IconKey(KipIcons.Flip, stringResource(R.string.kamerayi_cevir), camera::flip, Modifier.size(52.dp), background = Kip.Card2)
+                }
+            }
+        }
+        val shot = camera.shot
+        if (shot != null) ShotSheet(shot, inRun, { memory -> onKeep(shot, memory); camera.done(true) }) { camera.done(false) }
+    }
+}
+
+@Composable
+fun Shutter(label: String, color: Color, square: Boolean = false, onClick: () -> Unit) = Box(
+    Modifier.size(76.dp).border(4.dp, Color.White, CircleShape).key(label, onClick = onClick), Alignment.Center,
+) { Box(Modifier.size(if (square) 32.dp else 60.dp).clip(if (square) RoundedCornerShape(8.dp) else CircleShape).background(color)) }
+
+/** Çekim sormadan anıya girmez. Panel yalnız bir seçimle kapanır. */
+@Composable
+private fun ShotSheet(shot: Shot, inRun: Boolean, onKeep: (Boolean) -> Unit, onDelete: () -> Unit) {
+    val video = shot.type == MediaType.Video
+    Sheet(stringResource(if (video) R.string.video_cekildi else R.string.fotograf_cekildi), { onKeep(false) }) {
+        val preview = Media(runId = null, type = shot.type, file = shot.file.name, takenUtc = 0, zoneId = "UTC")
+        MediaImage(preview, Modifier.fillMaxWidth().height(280.dp).clip(RoundedCornerShape(26.dp)))
+        KipText(stringResource(if (inRun) R.string.aniya_eklensin_mi else R.string.kaydedilsin_mi), 18.sp, 600)
+        if (inRun) {
+            BigPill(stringResource(R.string.aniya_ekle), { onKeep(true) })
+            BigPill(stringResource(R.string.galeride_kalsin), { onKeep(false) }, background = Kip.Card3, height = 54.dp)
+        } else BigPill(stringResource(R.string.galeriye_kaydet), { onKeep(false) })
+        BigPill(stringResource(R.string.sil), onDelete, background = Kip.Card3, height = 54.dp)
+    }
+}
+
+/** Telefonun kamerası. [voice] doğruysa videoya ses de alınır. */
+private class PhoneCamera(private val context: Context, private val dir: File, private val controller: LifecycleCameraController, private val voice: () -> Boolean) : Shooter {
+    override var recordingSec by mutableStateOf<Long?>(null)
+    override var shot by mutableStateOf<Shot?>(null)
+    override var failed by mutableStateOf<Int?>(null)
+    private var recording: Recording? = null
+    private var busy = false
+    private val main = ContextCompat.getMainExecutor(context)
+
+    @Composable
+    override fun Preview(modifier: Modifier) = AndroidView(
+        {
+            PreviewView(it).apply {
+                layoutParams = ViewGroup.LayoutParams(-1, -1)
+                // Köşeleri yuvarlanabilsin diye.
+                implementationMode = PreviewView.ImplementationMode.COMPATIBLE
+                scaleType = PreviewView.ScaleType.FILL_CENTER
+                controller = this@PhoneCamera.controller
+            }
+        }, modifier,
+    )
+
+    private fun file(end: String) = File(dir.apply { mkdirs() }, "${UUID.randomUUID()}.$end")
+
+    override fun photo() {
+        if (busy || shot != null) return
+        busy = true
+        failed = null
+        val file = file("jpg")
+        try {
+            controller.setEnabledUseCases(CameraController.IMAGE_CAPTURE)
+            controller.takePicture(ImageCapture.OutputFileOptions.Builder(file).build(), main, object : ImageCapture.OnImageSavedCallback {
+                override fun onImageSaved(results: ImageCapture.OutputFileResults) {
+                    busy = false
+                    shot = Shot(MediaType.Photo, file)
+                }
+
+                override fun onError(e: ImageCaptureException) = fail(file)
+            })
+        } catch (_: IllegalStateException) {
+            fail(file)
+        }
+    }
+
+    private fun fail(file: File) {
+        busy = false
+        recordingSec = null
+        file.delete()
+        failed = R.string.cekim_hata
+    }
+
+    @SuppressLint("MissingPermission")
+    override fun startVideo() {
+        if (busy || shot != null) return
+        busy = true
+        failed = null
+        val file = file("mp4")
+        try {
+            controller.setEnabledUseCases(CameraController.VIDEO_CAPTURE)
+            recording = controller.startRecording(FileOutputOptions.Builder(file).build(), AudioConfig.create(voice()), main) { event ->
+                when (event) {
+                    is VideoRecordEvent.Status -> recordingSec = event.recordingStats.recordedDurationNanos / 1_000_000_000
+                    is VideoRecordEvent.Finalize -> finished(event, file)
+                }
+            }
+            recordingSec = 0
+        } catch (_: IllegalStateException) {
+            fail(file)
+        }
+    }
+
+    /** Yer bitince veya uygulama arkaya geçince kesilen video da izlenir, saklanır. */
+    private fun finished(event: VideoRecordEvent.Finalize, file: File) {
+        recording = null
+        val sec = lengthOf(file)
+        if (sec == null) return fail(file)
+        busy = false
+        recordingSec = null
+        shot = Shot(MediaType.Video, file, sec)
+        if (event.error == VideoRecordEvent.Finalize.ERROR_INSUFFICIENT_STORAGE) failed = R.string.cekim_hata
+    }
+
+    private fun lengthOf(file: File): Long? = MediaMetadataRetriever().run {
+        try {
+            setDataSource(file.path)
+            extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLong()?.let { (it + 500) / 1000 }
+        } catch (_: RuntimeException) {
+            null
+        } finally {
+            release()
+        }
+    }
+
+    override fun stopVideo() { recording?.stop() }
+
+    override fun flip() {
+        val next = if (controller.cameraSelector == CameraSelector.DEFAULT_FRONT_CAMERA) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
+        if (runCatching { controller.hasCamera(next) }.getOrDefault(false)) controller.cameraSelector = next
+    }
+
+    override fun done(keep: Boolean) {
+        if (!keep) shot?.file?.delete()
+        shot = null
+    }
+
+    fun close() {
+        recording?.stop()
+        controller.unbind()
+    }
+}
+
+/** Ön kamerayla açılır. Telefonda kamera yoksa veya başka uygulama kullanıyorsa yazıyla söyler. */
+@Composable
+fun rememberCamera(allowed: Boolean, dir: File, voice: Boolean): Shooter {
+    val context = LocalContext.current.applicationContext
+    val owner = LocalLifecycleOwner.current
+    val withVoice = androidx.compose.runtime.rememberUpdatedState(voice)
+    val controller = remember { LifecycleCameraController(context) }
+    val camera = remember { PhoneCamera(context, dir, controller) { withVoice.value } }
+    LaunchedEffect(allowed) {
+        if (!allowed) return@LaunchedEffect
+        controller.setEnabledUseCases(CameraController.IMAGE_CAPTURE)
+        controller.initializationFuture.addListener({
+            try {
+                controller.initializationFuture.get()
+                controller.cameraSelector = listOf(CameraSelector.DEFAULT_FRONT_CAMERA, CameraSelector.DEFAULT_BACK_CAMERA).first(controller::hasCamera)
+                controller.bindToLifecycle(owner)
+            } catch (_: Exception) {
+                camera.failed = R.string.kamera_hata
+            }
+        }, ContextCompat.getMainExecutor(context))
+    }
+    DisposableEffect(Unit) { onDispose { camera.close() } }
+    return camera
+}

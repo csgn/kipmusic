@@ -31,6 +31,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
@@ -67,6 +69,11 @@ class PlaybackService : MediaSessionService() {
         }
         scope.launch { dropDeleted() }
         scope.launch { graph.store.headset.collect { headsetMap = it } }
+        // Podcast kaydedilirken müzik kısılır, kayıt bitince geri açılır.
+        scope.launch {
+            combine(graph.podcast.now, graph.store.settings) { now, settings -> if (now == null) 1f else settings.duck / 100f }
+                .distinctUntilChanged().collect { player.volume = it }
+        }
     }
 
     private var headsetMap = HeadsetMap()
@@ -107,6 +114,8 @@ class PlaybackService : MediaSessionService() {
 
     override fun onDestroy() {
         save()
+        graph.nowPlaying.value = NowPlaying()
+        graph.run.song(null)
         scope.cancel()
         session.release()
         player.release()
@@ -168,6 +177,18 @@ class PlaybackService : MediaSessionService() {
                     Player.EVENT_REPEAT_MODE_CHANGED,
                 )
             ) save()
+            tell()
+        }
+
+        /** Koşu ve podcast kaydı neyin çaldığını buradan öğrenir. */
+        private fun tell() {
+            val id = player.currentMediaItem?.mediaId?.toLongOrNull()
+            val next = NowPlaying(id, player.currentPosition.coerceAtLeast(0), player.isPlaying)
+            val before = graph.nowPlaying.value
+            graph.nowPlaying.value = next
+            if (next.playing && (next.songId != before.songId || !before.playing)) {
+                scope.launch { graph.run.song(id?.let { graph.songs.byIds(listOf(it))[it] }) }
+            } else if (!next.playing && before.playing) graph.run.song(null)
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
