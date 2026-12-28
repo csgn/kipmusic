@@ -25,6 +25,8 @@ Bu planın onayı kod yazımını başlatmaz.
 | Sahne | Saate ve havaya göre değişir. Hava bilinmiyorsa elle seçilir |
 | Karakter | Tamamen özelleştirilebilir |
 | Tema | Tuş renkleri ve malzemesi seçilir: cam, saydam, dolu |
+| Tam ekran | Koşu ekranında sahneye dokununca açılır. Tuşlar gizlidir, dokununca görünür |
+| Kilit | Tam ekranda bulunur |
 | Karakter hareketi | Gerçek hıza uyar: durur, yürür, koşar |
 
 ## Aşama 1: Müzik çekirdeği
@@ -56,8 +58,21 @@ Bu planın onayı kod yazımını başlatmaz.
 
 **5. Koşu ekranı**
 - Üstte şarkı adı ve kalan süre, ortada sahne, altta önceki ve sonraki tuşları.
-- Sahnenin tamamı oynat/duraklat tuşudur.
-- Yalnızca dev tuşlar, yüksek kontrast, dokunma kilidi. Kilit basılı tutarak açılır.
+- Sahneye dokunmak tam ekranı açar. Oynat/duraklat ayrı ve büyük bir tuştur.
+- Yalnızca dev tuşlar, yüksek kontrast, dokunma kilidi.
+
+**Tam ekran**
+- Sahne bütün ekranı kaplar, telefonun durum çubuğu gizlenir.
+- Tuşlar görünmez. Gizliyken hiçbir tuş çalışmaz: ilk dokunuş yalnızca tuşları gösterir.
+- Görünen tuşlar: oynat/duraklat, önceki, sonraki, kilit, tam ekrandan çık.
+- Öneri: Tuşlar 4 saniye dokunulmazsa gizlenir. Boş yere dokunmak hemen gizler.
+- Öneri: Mesafe, süre ve tempo tam ekranda hep görünür.
+
+**Kilit**
+- Kilitliyken dokunuş hiçbir müzik tuşunu göstermez, yalnızca "Açmak için basılı tut" çıkar.
+- Öneri: Kilit yaklaşık 1 saniye basılı tutunca açılır.
+- Kulaklık tuşları kilitliyken de çalışır.
+- Sınır: Kilit yalnızca uygulama içi dokunuşları engeller. Android ana ekran hareketi ve güç tuşu uygulamadan kapatılamaz.
 
 **6. Sahne**
 - Sonsuz akan sahil: dalga, kum, palmiye, tepe. Güneş veya ay, şarkı ilerledikçe gökyüzünü geçer.
@@ -104,6 +119,7 @@ Hesap sistemi, bulut eşitleme, sosyal özellikler, mağaza yayını, reklam, Yo
 - **Android kurulum kuralı:** Google geliştirici doğrulaması Ocak 2027'den itibaren kademeli olarak dünyaya yayılıyor. Kişisel kullanım yolları açık: ücretsiz sınırlı dağıtım hesabı, bilgisayardan ADB ile kurulum veya tek seferlik gelişmiş akış (24 saat bekleme). Yol, teknoloji aşamasında seçilir.
 - **Pil:** Sürekli animasyon ve hız ölçümü pil tüketir. Öneri: ekran kapalıyken animasyon tamamen durur.
 - **Saydam ve cam tuşlar:** Arkadan geçen nesneler simgeyi zor okutabilir. Gerçek telefonda, güneş altında denenir.
+- **Tam ekranda duraklatma:** Tuşlar gizliyken iki dokunuş gerekir. Hızlı kontrol için kulaklık kullanılır.
 - **Konum izni:** Hava ve hız için istenir. İzin verilmezse hava elle seçilir, müzik etkilenmez.
 
 ## Onay sonrası adımlar
@@ -129,4 +145,5 @@ Aşama 1, gerçek telefonda şu senaryolarla tamamlanmış sayılır:
 9. Durma, yürüme ve koşma sırasında karakter birkaç saniye içinde uyar.
 10. Karakter seçimleri uygulama kapanıp açılınca korunur.
 11. Tema seçimi bütün ekranlara uygulanır, uygulama kapanıp açılınca korunur.
-12. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
+12. Tam ekranda ilk dokunuş müziği değiştirmez, yalnızca tuşları gösterir.
+13. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
