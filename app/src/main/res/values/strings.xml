@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">kipmusic</string>
+
+    <!-- design/metinler.json ile ortak -->
+    <string name="muzik">Müzik</string>
+    <string name="kulaklik_tuslari">Kulaklık tuşları</string>
+    <string name="muzigi_cal">Müziği çal</string>
+    <string name="muzigi_duraklat">Müziği duraklat</string>
+    <string name="geri">Geri</string>
 </resources>
