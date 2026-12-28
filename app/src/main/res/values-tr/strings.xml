@@ -31,7 +31,7 @@
     <string name="on">Açık</string>
     <string name="off">Kapalı</string>
     <string name="character_theme">Karakter ve tema</string>
-    <string name="character_theme_sub">Kıyafet, yer, hava, renk</string>
+    <string name="character_theme_sub">Boy, kilo, giysi, yer, renk</string>
     <string name="goals">Hedefler</string>
     <string name="goals_sub">Günlük ve haftalık mesafe</string>
     <string name="headset_keys">Kulaklık tuşları</string>
@@ -450,13 +450,11 @@
     <string name="open_music_app">Müzik uygulamasını aç</string>
     <string name="start_other_song">Şarkı kendi uygulamasında başlatılır</string>
     <string name="trail">Rota</string>
-    <string name="pick_on_map">Haritadan seç</string>
     <string name="touch_start">Başlangıç noktasına dokun</string>
     <string name="touch_next">Geçilecek veya varılacak yere dokun</string>
     <string name="trail_lines">Noktalar düz çizgiyle birleşir. Dönemeçlere de dokunulursa mesafe daha doğru olur.</string>
     <string name="use_trail">Rotayı kullan</string>
     <string name="clear_trail">Rotayı temizle</string>
-    <string name="remove_trail">Rotayı kaldır</string>
     <string name="no_map">Harita yüklenemedi. İnternet gerekir.</string>
     <string name="use_map">Haritayı gösterme</string>
     <string name="use_map_data">Harita verisi</string>
@@ -482,6 +480,8 @@
     <string name="group_look">Görünüm</string>
     <string name="group_region">Dil ve bölge</string>
     <string name="group_data">Veriler</string>
+    <string name="change_trail">Rotayı değiştir</string>
+    <string name="own_look">Kendi renklerin</string>
 
     <string-array name="modes"><item>Vücut</item><item>Ölçüler</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

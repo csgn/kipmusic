@@ -1,5 +1,8 @@
 package dev.kipmusic.ui
 
+import kotlin.math.abs
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -35,7 +38,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -63,47 +65,45 @@ fun Goal.step(by: Int, unitMeters: Double): Goal = when (type) {
     GoalType.Free -> this
 }
 
+/** The four ways to say how far a run goes. Only one of them holds, so a route and a typed distance never stand side by side. */
+private enum class Way(val type: GoalType, @StringRes val label: Int, val icon: ImageVector) {
+    Distance(GoalType.Distance, R.string.distance, KipIcons.Shoe),
+    Route(GoalType.Distance, R.string.trail, KipIcons.Distance),
+    Time(GoalType.Time, R.string.time, KipIcons.Time),
+    Free(GoalType.Free, R.string.free, KipIcons.Wind),
+}
+
+/** The length of a drawn route is the goal. Another goal leaves the route drawn but unused. */
+private fun Goal.follows(trail: List<MapPoint>) =
+    type == GoalType.Distance && trail.size > 1 && abs((value ?: 0.0) - trailMeters(trail)) < .01
+
 /** [list] is the music chosen at first. [onLocate] is given while the distance cannot be measured. [onStart] gets `null` for a run without music. */
 @Composable
 fun SetupScreen(
     goal: Goal, weather: String, music: Music, list: ListRef?, theme: KeyTheme,
-    onGoal: (Goal) -> Unit, onTheme: (KeyTheme) -> Unit, onScene: () -> Unit, onEdit: () -> Unit, onLocate: (() -> Unit)? = null,
-    other: OtherMusic? = null, trail: List<MapPoint> = emptyList(), onTrail: (() -> Unit)? = null, onNoTrail: () -> Unit = {}, onStart: (ListRef?) -> Unit,
+    onGoal: (Goal) -> Unit, onScene: () -> Unit, onEdit: () -> Unit, onLocate: (() -> Unit)? = null,
+    other: OtherMusic? = null, trail: List<MapPoint> = emptyList(), onTrail: () -> Unit = {}, onStart: (ListRef?) -> Unit,
 ) {
-    val fmt = LocalFmt.current
     var chosen by rememberSaveable { mutableStateOf(list?.name.orEmpty()) }
-    val unit = fmt.units.distance.meters
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val ref = ListRef.of(chosen)
     Column(Modifier.fillMaxSize().padding(horizontal = 14.dp)) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(12.dp),
         ) {
             Title(stringResource(R.string.new_run), size = 32.sp) {
                 WeatherKey(weather, 52.dp, CircleShape, onScene)
             }
-            Heading(stringResource(R.string.goal))
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
-                listOf(GoalType.Distance to R.string.distance, GoalType.Time to R.string.time, GoalType.Free to R.string.free).forEach { (type, name) ->
-                    val on = goal.type == type
-                    Box(
-                        Modifier.weight(1f).heightIn(min = 46.dp).clip(CircleShape).background(if (on) Kip.Accent else Kip.Card2)
-                            .clickable(role = Role.RadioButton) {
-                                if (!on) onGoal(Goal(type, when (type) { GoalType.Distance -> 6 * unit; GoalType.Time -> 1800.0; GoalType.Free -> null }))
-                            }.semantics { selected = on },
-                        Alignment.Center,
-                    ) { KipText(stringResource(name), 16.sp, 600, if (on) readableOn(Kip.Accent) else Color.White) }
-                }
-            }
-            GoalRow(goal, unit, onGoal)
-            if (onTrail != null) TrailRow(trail, onTrail, onNoTrail)
-            Heading(stringResource(R.string.music), Modifier.padding(top = 6.dp))
-            MusicCards(music, ListRef.of(chosen), stringResource(R.string.add_later), stringResource(R.string.start_without_music), other != null) { chosen = it?.name.orEmpty() }
-            if (other != null && chosen == ListRef.Other.name) OtherRow(other)
-            Heading(stringResource(R.string.look), Modifier.padding(top = 6.dp))
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                val names = LocalResources.current.getStringArray(R.array.theme_names)
-                KeyTheme.Ready.forEachIndexed { i, it -> ThemeSwatch(it, names[i], it == theme) { onTheme(it) } }
-                Pill(stringResource(R.string.edit), onEdit, background = Kip.Card2, icon = KipIcons.Person, size = 16.sp, weight = 600)
-            }
+            GoalCard(goal, trail, onGoal, onTrail)
+            ChoiceRow(
+                stringResource(R.string.music),
+                when (ref) { null -> stringResource(R.string.start_without_music); ListRef.Other -> stringResource(R.string.other_app); else -> listName(music, ref) },
+                { choosing = true },
+            ) { Glyph(KipIcons.Note, 26.dp, Kip.Accent) }
+            val ready = KeyTheme.Ready.indexOf(theme)
+            ChoiceRow(
+                stringResource(R.string.look), if (ready < 0) stringResource(R.string.own_look) else LocalResources.current.getStringArray(R.array.theme_names)[ready], onEdit,
+            ) { ThemeSwatch(theme) }
         }
         if (onLocate != null) Row(
             Modifier.fillMaxWidth().padding(top = 4.dp).clip(RoundedCornerShape(24.dp)).background(Kip.Card2).padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
@@ -112,25 +112,81 @@ fun SetupScreen(
             KipText(stringResource(R.string.no_distance), 15.sp, 600, Kip.Error, 2, Modifier.weight(1f))
             Pill(stringResource(R.string.turn_on), onLocate, background = Color.White, size = 16.sp)
         }
-        BigPill(stringResource(R.string.start_run), { onStart(ListRef.of(chosen)) }, Modifier.padding(vertical = 4.dp), height = 66.dp)
+        BigPill(stringResource(R.string.start_run), { onStart(ref) }, Modifier.padding(vertical = 4.dp), height = 66.dp)
+    }
+    Popup(choosing) { Sheet(stringResource(R.string.music), { choosing = false }) {
+        MusicCards(music, ref, stringResource(R.string.add_later), stringResource(R.string.start_without_music), other != null) {
+            chosen = it?.name.orEmpty()
+            // Another app still has to be opened from here.
+            if (it != ListRef.Other) choosing = false
+        }
+        if (other != null && ref == ListRef.Other) OtherRow(other)
+        BigPill(stringResource(R.string.done), { choosing = false })
+    } }
+}
+
+/** One line for a choice that is already made. A touch opens the others. */
+@Composable
+private fun ChoiceRow(name: String, value: String, onOpen: () -> Unit, sign: @Composable () -> Unit) = Row(
+    Modifier.fillMaxWidth().heightIn(min = 66.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2).clickable(role = Role.Button, onClick = onOpen).semantics(true) {}
+        .padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+    Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+) {
+    Box(Modifier.size(34.dp), Alignment.Center) { sign() }
+    Column(Modifier.weight(1f)) {
+        KipText(name, 14.sp, color = Kip.Dim)
+        KipText(value, 18.sp, 700)
+    }
+    Glyph(KipIcons.Forward, 20.dp, Kip.Dim)
+}
+
+@Composable
+private fun GoalCard(goal: Goal, trail: List<MapPoint>, onGoal: (Goal) -> Unit, onTrail: () -> Unit) {
+    val unit = LocalFmt.current.units.distance.meters
+    val now = if (goal.follows(trail)) Way.Route else Way.entries.first { it.type == goal.type }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)).background(Kip.Card2).padding(8.dp), Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+            Way.entries.forEach { way ->
+                val on = way == now
+                val ink = if (on) readableOn(Kip.Accent) else Color.White
+                Column(
+                    Modifier.weight(1f).heightIn(min = 62.dp).clip(RoundedCornerShape(22.dp)).background(if (on) Kip.Accent else Color.Transparent)
+                        .clickable(role = Role.RadioButton) {
+                            if (on) return@clickable
+                            when (way) {
+                                Way.Distance -> onGoal(Goal(GoalType.Distance, 6 * unit))
+                                // Without a drawn route the map comes first, its length then becomes the goal.
+                                Way.Route -> if (trail.size > 1) onGoal(Goal(GoalType.Distance, trailMeters(trail))) else onTrail()
+                                Way.Time -> onGoal(Goal(GoalType.Time, 1800.0))
+                                Way.Free -> onGoal(Goal(GoalType.Free, null))
+                            }
+                        }.semantics(true) { selected = on }.padding(horizontal = 4.dp, vertical = 8.dp),
+                    Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+                ) {
+                    Glyph(way.icon, 24.dp, ink)
+                    KipText(stringResource(way.label), 14.sp, 600, ink, fit = true)
+                }
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(88.dp).padding(horizontal = 6.dp), Alignment.Center) {
+            if (now == Way.Route) TrailRow(trail, onTrail) else GoalRow(goal, unit, onGoal)
+        }
     }
 }
 
-/** Opens the map. A drawn route is shown with its shape and length. */
+/** The drawn route with the length it gives the run. A touch opens the map again. */
 @Composable
-private fun TrailRow(trail: List<MapPoint>, onOpen: () -> Unit, onRemove: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(RoundedCornerShape(24.dp)).background(Kip.Card2).clickable(role = Role.Button, onClick = onOpen)
-        .padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-) {
-    val fmt = LocalFmt.current
-    if (trail.isEmpty()) Glyph(KipIcons.Distance, 26.dp, Kip.Accent) else TrailShape(trail, 44.dp)
-    Column(Modifier.weight(1f)) {
-        KipText(stringResource(R.string.trail), 17.sp, 700)
-        KipText(if (trail.isEmpty()) stringResource(R.string.pick_on_map) else "${fmt.units.distance(trailMeters(trail))} ${fmt.units.distanceName}", 14.sp, color = Kip.Dim)
+private fun TrailRow(trail: List<MapPoint>, onOpen: () -> Unit) {
+    val units = LocalFmt.current.units
+    val change = stringResource(R.string.change_trail)
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        TrailShape(trail, 64.dp)
+        Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.Bottom) {
+            KipText(units.distance(trailMeters(trail)), 44.sp, 700)
+            KipText(units.distanceName, 22.sp, 700, modifier = Modifier.padding(bottom = 7.dp))
+        }
+        IconKey(KipIcons.Pencil, change, onOpen, Modifier.size(56.dp), background = Kip.Card3)
     }
-    if (trail.isNotEmpty()) IconKey(KipIcons.Close, stringResource(R.string.remove_trail), onRemove, iconSize = 20.dp)
-    else Glyph(KipIcons.Forward, 20.dp, Kip.Dim, Modifier.padding(end = 8.dp))
 }
 
 @Composable
@@ -144,14 +200,14 @@ private fun GoalRow(goal: Goal, unit: Double, onGoal: (Goal) -> Unit) {
     }
     Row(Modifier.fillMaxWidth().height(60.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         val steps = goal.type != GoalType.Free
-        if (steps) StepKey(KipIcons.Minus, stringResource(R.string.decrease), goal.step(-1, unit) != goal, 60.dp, Kip.Card2) { onGoal(goal.step(-1, unit)) }
+        if (steps) StepKey(KipIcons.Minus, stringResource(R.string.decrease), goal.step(-1, unit) != goal, 60.dp, Kip.Card3) { onGoal(goal.step(-1, unit)) }
         Row(
             Modifier.weight(1f).semantics(true) { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.Bottom,
         ) {
             if (number.isNotEmpty()) KipText(number, 54.sp, 700)
             KipText(name, 24.sp, 700, modifier = Modifier.padding(bottom = if (steps) 9.dp else 0.dp))
         }
-        if (steps) StepKey(KipIcons.Plus, stringResource(R.string.increase), goal.step(1, unit) != goal, 60.dp, Kip.Card2) { onGoal(goal.step(1, unit)) }
+        if (steps) StepKey(KipIcons.Plus, stringResource(R.string.increase), goal.step(1, unit) != goal, 60.dp, Kip.Card3) { onGoal(goal.step(1, unit)) }
     }
 }
 
@@ -201,18 +257,13 @@ fun MusicCards(music: Music, chosen: ListRef?, noneTitle: String, noneText: Stri
 fun listName(music: Music, ref: ListRef): String =
     music.nameOf(ref) ?: stringResource(if (ref == ListRef.Favorites) R.string.favorites else R.string.all_songs)
 
+/** The colours of the run keys. */
 @Composable
-private fun ThemeSwatch(theme: KeyTheme, label: String, on: Boolean, onClick: () -> Unit) = Box(
-    Modifier.size(46.dp).clip(CircleShape).clickable(role = Role.RadioButton, onClick = onClick).semantics { contentDescription = label; selected = on }
-        .then(if (on) Modifier.border(3.dp, Color.White, CircleShape) else Modifier),
-    Alignment.Center,
-) {
-    Box(
-        Modifier.size(38.dp).clip(CircleShape).background(rgb(theme.main)).drawBehind {
-            drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, rgb(theme.side))
-        }.border(1.dp, Kip.Edge, CircleShape),
-    )
-}
+private fun ThemeSwatch(theme: KeyTheme) = Box(
+    Modifier.size(32.dp).clip(CircleShape).background(rgb(theme.main)).drawBehind {
+        drawPath(Path().apply { moveTo(size.width, 0f); lineTo(size.width, size.height); lineTo(0f, size.height); close() }, rgb(theme.side))
+    }.border(1.dp, Kip.Edge, CircleShape),
+)
 
 /** Result of the finished run. [runs] is every run, streak and medals are computed from them. */
 @Composable

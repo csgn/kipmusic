@@ -130,11 +130,11 @@ fun Page(
                 val apps = remember(tools.seen) { tools.musicApps() }
                 SetupScreen(
                     settings.goal, weather, all, if (settings.otherApp) ListRef.Other else player.list.takeIf { player.song != null } ?: ListRef.All.takeIf { all.songs.isNotEmpty() }, settings.theme,
-                    { goal -> change { it.copy(goal = goal) } }, { theme -> change { it.copy(theme = theme) } },
+                    { goal -> change { it.copy(goal = goal) } },
                     { open(Screen.Wardrobe, WardrobeMode.Scene.ordinal.toLong()) }, { open(Screen.Wardrobe, WardrobeMode.Theme.ordinal.toLong()) },
                     if (tools.locationOn) null else ({ tools.turnOnLocation {} }),
                     OtherMusic(apps, tools::openMusic),
-                    settings.trail, { open(Screen.Trail) }, { change { it.copy(trail = emptyList()) } },
+                    settings.trail, { open(Screen.Trail) },
                 ) { list ->
                     val wanted = buildList {
                         add(Manifest.permission.ACCESS_FINE_LOCATION)

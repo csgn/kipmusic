@@ -148,13 +148,17 @@ class PagesTest : ScreenTestBase() {
     fun `the music of another app can be chosen for a run`() {
         phone {
             SetupScreen(
-                Goal(GoalType.Distance, 6000.0), "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {},
+                Goal(GoalType.Distance, 6000.0), "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {},
                 other = OtherMusic(listOf("com.spotify.music" to "Spotify"), { said += it }),
             ) { said += "start ${it?.name}" }
         }
-        rule.onNodeWithText("Another app").performScrollTo().performClick()
+        click("Music")
+        click("Another app")
         rule.onNodeWithText("Open Spotify").performScrollTo().performClick()
         rule.shot("OtherOpen")
+        click("Done")
+        rule.waitForIdle()
+        rule.onNodeWithText("Another app").assertIsDisplayed()
         rule.onNodeWithText("Start run").performClick()
         assertEquals(listOf("com.spotify.music", "start Other"), said)
     }
@@ -209,22 +213,30 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
-    fun `the drawn route is shown before the run`() {
+    fun `a route sets the distance and cannot be mixed with a typed one`() {
         var trail by mutableStateOf(emptyList<MapPoint>())
+        var goal by mutableStateOf(Goal(GoalType.Distance, 6000.0))
         phone {
-            SetupScreen(
-                Goal(GoalType.Distance, 6000.0), "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {},
-                trail = trail, onTrail = { said += "map" }, onNoTrail = { trail = emptyList() },
-            ) {}
+            SetupScreen(goal, "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, {}, trail = trail, onTrail = { said += "map" }) {}
         }
-        rule.shot("NewRunNoTrail")
-        click("Choose on the map")
+        // Nothing is drawn yet: the map opens and the goal stays.
+        click("Route")
         assertEquals(listOf("map"), said)
-        rule.runOnUiThread { trail = listOf(41.0 to 29.0, 41.01 to 29.0, 41.012 to 29.012) }
-        rule.onNodeWithText("2.14 km").assertIsDisplayed()
+        assertEquals(6000.0, goal.value)
+        rule.runOnUiThread { trail = listOf(41.0 to 29.0, 41.01 to 29.0, 41.012 to 29.012); goal = Goal(GoalType.Distance, dev.kipmusic.core.trailMeters(trail)) }
+        rule.onNodeWithText("2.14").assertIsDisplayed()
+        rule.onNodeWithContentDescription("Increase").assertDoesNotExist()
         rule.shot("NewRunTrail")
-        label("Remove route").performClick()
-        rule.onNodeWithText("Choose on the map").assertIsDisplayed()
+        label("Change route").performClick()
+        assertEquals(listOf("map", "map"), said)
+        // A typed distance replaces it, the drawing is kept for the way back.
+        click("Distance")
+        assertEquals(6000.0, goal.value)
+        rule.onNodeWithText("2.14").assertDoesNotExist()
+        label("Increase").assertIsDisplayed()
+        click("Route")
+        rule.onNodeWithText("2.14").assertIsDisplayed()
+        assertEquals(2, said.size)
     }
 
     @Test
@@ -283,6 +295,12 @@ class PagesTest : ScreenTestBase() {
         rule.runOnUiThread { own = own.copy(pound = true); scene.body = scene.body.copy(weightKg = 48.0, heightCm = 160) }
         rule.onNodeWithText("5′3″").performScrollTo().assertIsDisplayed()
         rule.shot("MeasuresSlim")
+        // The height shows in the picture of the front camera too.
+        val small = picture()
+        rule.runOnUiThread { scene.body = scene.body.copy(heightCm = 200, weightKg = 75.0) }
+        rule.waitForIdle()
+        rule.shot("MeasuresTall")
+        assertTrue(picture().zip(small).count { (a, b) -> a != b } > 20_000)
     }
 
     @Test
@@ -321,7 +339,7 @@ class PagesTest : ScreenTestBase() {
     @Test
     fun `new run`() {
         var goal by mutableStateOf(Goal(GoalType.Distance, 6000.0))
-        phone { SetupScreen(goal, "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, {}, { said += "scene" }, {}) { said += "start ${it?.name}" } }
+        phone { SetupScreen(goal, "14°C Clear", music, ListRef.All, KeyTheme.Ready.first(), { goal = it }, { said += "scene" }, { said += "look" }) { said += "start ${it?.name}" } }
         rule.shot("NewRun")
         // The weather is a picture, a bare word there says nothing about what the key does.
         rule.onNodeWithText("14°C Clear").assertDoesNotExist()
@@ -330,8 +348,13 @@ class PagesTest : ScreenTestBase() {
         said.clear()
         label("Increase").performClick()
         assertTrue(goal.value!! > 6000)
+        click("Time")
+        rule.shot("NewRunTime")
         click("Free")
+        rule.shot("NewRunFree")
         assertEquals(GoalType.Free, goal.type)
+        click("Look")
+        assertEquals("look", said.removeAt(0))
         rule.onNodeWithText("Start run").performClick()
         assertEquals(listOf("start ${ListRef.All.name}"), said)
     }
@@ -1073,7 +1096,7 @@ class PagesTest : ScreenTestBase() {
                 else -> PhoneFrame(null, false) {
                     when (page) {
                         2 -> HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { _, _ -> }, {})
-                        3 -> SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, {}) {}
+                        3 -> SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}) {}
                         4 -> SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {}, {}, {})
                         5 -> MedalsScreen(runs, {}, {})
                         6 -> UnitsScreen({}, {})

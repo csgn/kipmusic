@@ -216,7 +216,7 @@ class EyePainter(
     distance: Double,
     time: Double,
     private val inTurn: Boolean,
-    reversed: Boolean = false,
+    private val reversed: Boolean = false,
 ) {
     private val sn = sin(camera.angle)
     private val cs = cos(camera.angle)
@@ -426,11 +426,15 @@ class EyePainter(
 
     /** An upright rectangle: a wall, the face of a building. */
     private fun upright(x0: Double, z0: Double, x1: Double, z1: Double, low: Double, high: Double): Poly {
-        val c = listOf(Triple(x0, z0, low), Triple(x1, z1, low), Triple(x1, z1, high), Triple(x0, z0, high))
+        return face(listOf(Triple(x0, z0, low), Triple(x1, z1, low), Triple(x1, z1, high), Triple(x0, z0, high)))
+    }
+
+    /** A flat piece anywhere in the place, corners as x, z and height. The part behind the camera is cut off. */
+    private fun face(c: List<Triple<Double, Double, Double>>): Poly {
         val o = ArrayList<Double>()
-        for (i in 0..3) {
+        for (i in c.indices) {
             val (ax, az, ay) = c[i]
-            val (bx, bz, by) = c[(i + 1) % 4]
+            val (bx, bz, by) = c[(i + 1) % c.size]
             val a = depth(ax, az)
             val b = depth(bx, bz)
             fun add(x: Double, z: Double, y: Double) = project(x, z, y).let {
@@ -453,7 +457,7 @@ class EyePainter(
         if (sea && far > 0) {
             var x = 3510 - travel.mod(130.0)
             while (x > 60) {
-                val q = project(x, 196.0)
+                val q = project(x, 222.0)
                 if (q.depth > 25) {
                     val w = 3 * q.scale
                     val top = q.y - 22 * q.scale
@@ -466,13 +470,12 @@ class EyePainter(
         decals(map, 7)
         puddles(map.road, 7)
         val near = map.near.map { Near(it.name, flow(it.x, 2700.0), it.z, it.scale) }
-        for (n in near.sortedByDescending { it.x }) {
-            val alpha = (if (n.z > 0) far else 1.0) * ((2790 - n.x) / 300).coerceIn(0.0, 1.0)
-            val q = project(n.x, n.z)
-            if (alpha > 0 && q.depth > 25) sprite(n.name, q.x, q.y, q.scale * n.scale, 1.0, alpha)
-        }
+        val (front, behind) = near.partition { map.road && it.z in 0.0..Lane.Far.z }
+        plants(behind)
         things(map, 2)
         things(map, 7)
+        if (map.road) cars()
+        plants(front)
         decals(map, 5)
         puddles(map.road, 5)
         things(map, 8)
@@ -480,6 +483,55 @@ class EyePainter(
         puddles(map.road, 6)
         things(map, 6)
     }
+
+    private fun plants(near: List<Near>) {
+        for (n in near.sortedByDescending { it.x }) {
+            val alpha = (if (n.z > 0) far else 1.0) * ((2790 - n.x) / 300).coerceIn(0.0, 1.0)
+            val q = project(n.x, n.z)
+            if (alpha > 0 && q.depth > 25) sprite(n.name, q.x, q.y, q.scale * n.scale, 1.0, alpha)
+        }
+    }
+
+    private fun cars() {
+        for (lane in listOf(Lane.Far, Lane.Near)) for (n in 1 downTo -1) {
+            val x = (lane.at(timeNow) + n * Lane.GAP) * if (reversed) -1 else 1
+            val alpha = ((2500 - x) / 400).coerceIn(0.0, 1.0)
+            if (alpha > 0 && x > -900) car(lane, x, if (lane.ahead != reversed) 1 else -1, alpha)
+        }
+    }
+
+    /** A solid car: the outline of its side drawing pulled across the lane, then the drawing itself on the near side. */
+    private fun car(lane: Lane, at: Double, dir: Int, alpha: Double) {
+        val z0 = lane.z
+        val z1 = lane.z + lane.width
+        val shell = Shells.getValue(lane.sprite)
+        fun corner(px: Double, z: Double, py: Double) = Triple(at + dir * px * Lane.SIZE, z, -py * Lane.SIZE)
+        fun across(ax: Double, ay: Double, bx: Double, by: Double, from: Double, to: Double) =
+            face(listOf(corner(ax, from, ay), corner(bx, from, by), corner(bx, to, by), corner(ax, to, ay)))
+        val end = shell.points[shell.points.size - 2]
+        pen.poly(across(-end - 4, 0.0, end + 4, 0.0, z0 - 5, z1 + 5), "#000000", alpha * .22)
+        // The camera is at the start of x. The end of the car that points there is seen, the other is hidden by it.
+        val seen = if (at * dir > 0) -1 else 1
+        for (z in listOf(z0, z1 - 16)) pen.poly(across(seen * 70.0, 0.0, seen * 70.0, -20.0, z, z + 16), "gt", alpha)
+        val sheets = shell.colors.indices.sortedByDescending { abs(at + dir * shell.points[it * 2] * Lane.SIZE) }
+        for (i in sheets) {
+            val (ax, ay, bx, by) = shell.points.slice(i * 2..i * 2 + 3)
+            // Turned away from the camera. The outline runs from the back over the roof to the front.
+            val toward = (by - ay) * (-at * dir / Lane.SIZE - ax) - (bx - ax) * (-camera.height / Lane.SIZE - ay)
+            if (toward > 0) pen.poly(across(ax, ay, bx, by, z0, z1), shell.colors[i], alpha)
+        }
+        val plate = seen * (end + 1)
+        if (abs(at) > end * Lane.SIZE) {
+            if (lane.sprite == "van" && seen < 0) pen.poly(across(plate, -78.0, plate, -50.0, z0 + 10, z1 - 10), "gw", alpha)
+            for (z in listOf(z0 + 5, z1 - 23)) pen.poly(across(plate, -35.0, plate, -25.0, z, z + 18), if (seen > 0) "gl" else "ga", alpha)
+        }
+        for (part in world.sprites.getValue(lane.sprite)) {
+            pen.poly(face(List(part.points.size / 2) { corner(part.points[it * 2], z0, part.points[it * 2 + 1]) }), part.color, alpha)
+        }
+    }
+
+    /** Outline of a car from the back over the roof to the front, with the colour of each piece. */
+    private class Shell(val points: List<Double>, val colors: List<String>)
 
     private fun roadMarks(map: PlaceMap) {
         for ((_, row) in map.roadDecals.groupBy { it.points[1] }) {
@@ -509,8 +561,8 @@ class EyePainter(
             val h = w.high
             pen.poly(upright(f.from, w.z, f.from, w.z + sign(w.z) * 300, 0.0, h), w.color + "d", far)
             pen.poly(upright(f.from, w.z, f.to, w.z, 0.0, h), w.color, far)
-            val columns = min(7, Math.round((f.to - f.from) / 62).toInt())
-            val rows = Math.round(h / 42).toInt()
+            val columns = min(7, Math.round((f.to - f.from) / 90).toInt())
+            val rows = Math.round(h / 66).toInt()
             val lit = ArrayList<Poly>()
             val dark = ArrayList<Poly>()
             for (i in 0 until columns) for (j in 0 until rows) {
@@ -528,7 +580,7 @@ class EyePainter(
         if (near <= 0) return
         for (t in map.side) if (t.layer == l) {
             val u = mod(t.x + layer(l))
-            for (v in listOf(u + LOOP, u, u - LOOP)) if (v > -160 && v < 1150) {
+            for (v in listOf(u + LOOP, u, u - LOOP)) if (v > -420 && v < 1400) {
                 val g = fromSide(doubleArrayOf(v, t.y))
                 val q = project(g[0], g[1])
                 if (q.depth > 25) sprite(t.name, q.x, q.y, q.scale * t.scale * (g[1] + 330) / FOCAL, 1.0, near)
@@ -647,10 +699,20 @@ class EyePainter(
             .13, 1.0, .05, -14.0, -.04, -28.0, -.12, -30.0, -.2, -22.0, -.3, -34.0, -.45, -38.0, -.62, -26.0, -.8, 1.0,
         )
         private val EyePalms = listOf(
-            doubleArrayOf(2300.0, -420.0, 1.7, 1.0), doubleArrayOf(1500.0, -420.0, 1.6, -1.0),
-            doubleArrayOf(1000.0, -430.0, 1.5, 1.0), doubleArrayOf(640.0, -330.0, 1.35, -1.0),
+            doubleArrayOf(2300.0, -440.0, 2.6, 1.0), doubleArrayOf(1500.0, -440.0, 2.45, -1.0),
+            doubleArrayOf(1000.0, -450.0, 2.3, 1.0), doubleArrayOf(640.0, -360.0, 2.1, -1.0),
         )
-        private val SidePalms = listOf(Triple(560.0, 302.0, .95), Triple(120.0, 300.0, 1.15))
+        private val SidePalms = listOf(Triple(560.0, 302.0, 1.5), Triple(120.0, 300.0, 1.75))
+        private val Shells = mapOf(
+            "car" to Shell(
+                listOf(-97.0, -14.0, -97.0, -36.0, -58.0, -43.0, -34.0, -66.0, 22.0, -67.0, 50.0, -43.0, 96.0, -31.0, 97.0, -14.0),
+                listOf("k1d", "k1", "gw", "k1", "gw", "k1", "k1d"),
+            ),
+            "van" to Shell(
+                listOf(-100.0, -14.0, -100.0, -84.0, -94.0, -90.0, 44.0, -90.0, 70.0, -50.0, 96.0, -42.0, 100.0, -14.0),
+                listOf("k2d", "k2", "k2", "gw", "k2", "k2d"),
+            ),
+        )
         private val Ripples = listOf(
             Triple(20.0, 326.0, 34.0), Triple(150.0, 312.0, 22.0), Triple(300.0, 340.0, 46.0),
             Triple(480.0, 324.0, 30.0), Triple(620.0, 314.0, 20.0),

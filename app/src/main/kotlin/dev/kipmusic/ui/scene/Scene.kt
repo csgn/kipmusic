@@ -304,6 +304,9 @@ fun DrawScope.selfie(state: SceneState, zoom: Float, x: Float, y: Float, width: 
         ).draw()
         kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
         c.restoreToCount(saved)
+        // Shorter or taller around the feet. The arm that holds the phone still reaches past the edge.
+        val tall = state.body.tall.toFloat()
+        c.scale(tall, tall, SELFIE_FEET.x, SELFIE_FEET.y)
         val pose = selfiePose(m)
         kit.drawings.drawPart(c, "back", vals, pose)
         val body = c.save()
@@ -315,6 +318,9 @@ fun DrawScope.selfie(state: SceneState, zoom: Float, x: Float, y: Float, width: 
         kit.drawings.drawPart(c, "face", vals, pose)
     }
 }
+
+/** Where the runner stands in the picture of the front camera. */
+private val SELFIE_FEET = Offset(161f, 261f)
 
 /** Tilt of a lens looking down, which makes the body smaller. */
 private val Tilt = Matrix().apply {

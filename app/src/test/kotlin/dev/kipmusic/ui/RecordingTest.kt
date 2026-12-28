@@ -149,7 +149,7 @@ class RecordingTest : ScreenTestBase() {
             dev.kipmusic.ui.scene.EyeView(scene, Modifier.fillMaxSize())
             Box(Modifier.fillMaxSize().dropped { turn }) {
                 PhoneFrame({}, false) {
-                    SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, null, KeyTheme(), {}, {}, {}, {}, { said += "locate" }) {}
+                    SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, null, KeyTheme(), {}, {}, {}, { said += "locate" }) {}
                 }
             }
         }

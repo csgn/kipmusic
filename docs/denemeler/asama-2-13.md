@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.4.4):
+- Sürüm (0.4.5):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -46,15 +46,18 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Küçük ve büyük panelde koşu durdurulur | Devam, müzik ve bitir tuşları çalışır | |
 | Ek | APK telefondaki dosyalardan açılır | Play Protect engeli çıkmaz, uygulama kurulur | |
 | Ek | Spotify ve YT Music ile ayrı ayrı koşulur | Duraklat, sonraki, önceki doğru uygulamada çalışır | |
-| Ek | Yeni koşuda "Rota" açılır, haritaya dokunulur | Harita gelir, çizgi ve mesafe görünür | |
+| Ek | Yeni koşuda "Rota" açılır, haritaya dokunulur, rota kullanılır | Mesafe rotadan gelir, artı ve eksi görünmez | |
+| Ek | Yeni koşuda "Müzik" satırına basılır | Listeler altta açılır, seçilen satırda yazar | |
 | Ek | İnternet kapalıyken harita açılır | Uyarı ve "Yeniden dene" görünür | |
 | Ek | Farklı yer ve havada koşulur | Alt panel zeminle aynı renkte, yazılar okunur | |
-| Ek | Boy ve kilo değiştirilir | Karakterin şekli değişir, günlük kalori yenilenir | |
+| Ek | Karakter ekranında "Ölçüler" açılır, boy, kilo, yaş değiştirilip kaydedilir | Ön kameradaki karakterin şekli değişir, günlük kalori yenilenir, değerler yerinde kalır | |
 | Ek | Saat 20.00 sonrası ana ekrana bakılır | "Gün raporu hazır" satırı görünür, bir kez açılınca kaybolur | |
 | Ek | Uygulama kapalıyken saat 20.00 beklenir | Gün raporu bildirimi bir kez gelir, dokununca rapor açılır. Koşu varsa bitince gelir | |
 | Ek | Koşarken yuvarlak müzik tuşlarına basılır | Tuşlar kolay tutulur, kenarındaki çizgiler müzikle oynar | |
 | Ek | Spotify çalarken koşu başlatılır, ana ekrana ve koşuya dönülür | Uygulama kapanmaz, koşu sürer | |
-| Ek | Kurulu sürümün üstüne 0.4.4 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Sahil yolu ve şehirde arka kamera ve selfie açılır | Yoldan araba ve minibüs geçer | |
+| Ek | Her yerde koşu ekranına bakılır | Ağaç, lamba, bina ve dağ karakterden uzundur | |
+| Ek | Kurulu sürümün üstüne 0.4.5 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

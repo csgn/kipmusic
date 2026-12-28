@@ -27,6 +27,33 @@ class Scroll(private val distance: Double, private val time: Double) {
     val surf: Double get() = 3.5 + 3.5 * sin(time * 1.2)
 }
 
+/**
+ * A lane of the road beside the runner. Cars come one after another, every camera shows the same ones.
+ * [z] and [width] are the place of a car on the road, [speed] is seen from the runner.
+ */
+enum class Lane(val sprite: String, val z: Double, val width: Double, private val speed: Double) {
+    /** Goes the way of the runner and overtakes. */
+    Near("car", 52.0, 84.0, 200.0),
+
+    /** Comes towards the runner. */
+    Far("van", 136.0, 78.0, -420.0);
+
+    val ahead get() = speed > 0
+
+    /** Height of the wheels in the flat side drawing. */
+    val sideY get() = 169 + 330 * 134 / (z + 330)
+
+    /** The car nearest to the runner. The others follow every [GAP]. */
+    fun at(time: Double): Double = (time * speed + 900).mod(GAP) - 700
+
+    companion object {
+        const val GAP = 2600.0
+
+        /** Size of the car drawings on the road. */
+        const val SIZE = 1.5
+    }
+}
+
 /** The runner and the flowing ground in the side camera. */
 fun sidePose(m: Motion, weather: Weather, cars: Boolean, alpha: Float = 1f): Pose = Pose().apply {
     val stride = Stride(m.kmh)
@@ -64,8 +91,7 @@ fun sidePose(m: Motion, weather: Weather, cars: Boolean, alpha: Float = 1f): Pos
     move("eb", 0.0, s.surf)
     fall(t, 440)
     if (cars) {
-        move("c1", (t * 165) % 1500 - 260, 283.0)
-        move("c2", 1300 - (t * 300 + 500) % 2100, 266.5)
+        for ((name, lane) in listOf("c1" to Lane.Near, "c2" to Lane.Far)) move(name, 195 + lane.at(t) * 330 / (lane.z + 330), lane.sideY)
     }
     if (weather == Weather.Rain || weather == Weather.Storm) for (i in 0 until 9) {
         val u = t * 1.15 + i / 9.0

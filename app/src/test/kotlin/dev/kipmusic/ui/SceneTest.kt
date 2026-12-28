@@ -129,6 +129,59 @@ class SceneTest : ScreenTestBase() {
         assertEquals(emptyList(), still)
     }
 
+    /** Cars were drawn for the side camera only. */
+    @Test
+    fun `cars pass in every camera`() {
+        val camera = androidx.compose.runtime.mutableStateOf<@androidx.compose.runtime.Composable () -> Unit>({})
+        rule.setContent { camera.value() }
+        state.speed = 0.0
+        state.motion.snap(0.0)
+        val empty = mutableListOf<String>()
+        for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
+            "eye" to { EyeView(state, Modifier.fillMaxSize()) },
+            "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
+            "selfie" to { SelfieView(state, 1f, 0f, 60f, 342f, Modifier.fillMaxSize()) },
+            "turn" to { TurnView(state, { .6f }, Modifier.fillMaxSize()) },
+            "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
+        )) for (place in listOf(Place.Road, Place.City)) {
+            camera.value = view
+            state.stage = Stage(place, Weather.Clear, DayPart.Day)
+            // Both lanes have passed once after 14 seconds. The red of the car and the green of the van are no colours of the place.
+            val seen = (0 until 28).map { step ->
+                repeat(10) { state.step(.05) }
+                val pixels = picture()
+                if (step == 9) rule.shot("Cars-$name-$place")
+                pixels.count { it == state.vals!!.color("k1") } to pixels.count { it == state.vals!!.color("k2") }
+            }
+            if (seen.maxOf { it.first } < 300) empty += "$name $place car"
+            if (seen.maxOf { it.second } < 300) empty += "$name $place van"
+        }
+        assertEquals(emptyList(), empty)
+    }
+
+    /** A tree, a lamp or a house is taller than the runner who passes it. */
+    @Test
+    fun `the scenery is taller than the runner`() {
+        val runner = 190.0
+        val world = Kit.world
+        fun height(name: String) = world.sprites.getValue(name).maxOf { s -> -(1 until s.points.size step 2).minOf { s.points[it] } }
+        val tall = mapOf("pine" to 1.35, "oak" to 1.3, "ctree" to 1.2, "palm" to 1.0, "lamp" to 1.35, "b1" to 1.8, "b2" to 1.5, "b3" to 1.8, "b4" to 1.5)
+        val small = world.places.flatMap { (place, map) ->
+            map.side.mapNotNull { t ->
+                val times = t.scale * height(t.name) / (runner * (t.y - 169) / 134)
+                if (times < (tall[t.name] ?: 0.0)) "$place side ${t.name} $times" else null
+            } + map.near.mapNotNull { t ->
+                val times = t.scale * height(t.name) / 175
+                if (times < (tall[t.name] ?: 0.0)) "$place eye ${t.name} $times" else null
+            }
+        }
+        assertEquals(emptyList(), small)
+        // Houses of the street, seen from the pavement.
+        assertTrue(world.places.getValue("city").walls.all { it.high > 2 * runner * .8 })
+        // The mountains stand above the runner's head, which is 24 units above the horizon.
+        assertTrue(world.places.getValue("mount").side.filter { it.layer == 1 }.all { it.scale * height(it.name) > 100 })
+    }
+
     @Test
     fun `the view does not jump when the runner stops`() {
         state.stage = Stage(Place.Beach, Weather.Clear, DayPart.Day)

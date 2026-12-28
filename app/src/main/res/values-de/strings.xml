@@ -31,7 +31,7 @@
     <string name="on">An</string>
     <string name="off">Aus</string>
     <string name="character_theme">Figur und Design</string>
-    <string name="character_theme_sub">Kleidung, Ort, Wetter, Farbe</string>
+    <string name="character_theme_sub">Größe, Gewicht, Kleidung, Ort, Farbe</string>
     <string name="goals">Ziele</string>
     <string name="goals_sub">Distanz pro Tag und Woche</string>
     <string name="headset_keys">Kopfhörertasten</string>
@@ -450,13 +450,11 @@
     <string name="open_music_app">Musik-App öffnen</string>
     <string name="start_other_song">Song in seiner App starten</string>
     <string name="trail">Route</string>
-    <string name="pick_on_map">Auf der Karte wählen</string>
     <string name="touch_start">Startpunkt antippen</string>
     <string name="touch_next">Nächsten Punkt antippen</string>
     <string name="trail_lines">Punkte werden gerade verbunden. Mit Punkten in den Kurven wird die Strecke genauer.</string>
     <string name="use_trail">Route verwenden</string>
     <string name="clear_trail">Route löschen</string>
-    <string name="remove_trail">Route entfernen</string>
     <string name="no_map">Karte nicht geladen. Internet ist nötig.</string>
     <string name="use_map">Anzeige der Karte</string>
     <string name="use_map_data">Kartendaten</string>
@@ -482,6 +480,8 @@
     <string name="group_look">Darstellung</string>
     <string name="group_region">Sprache und Region</string>
     <string name="group_data">Daten</string>
+    <string name="change_trail">Route ändern</string>
+    <string name="own_look">Eigene Farben</string>
 
     <string-array name="modes"><item>Körper</item><item>Maße</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

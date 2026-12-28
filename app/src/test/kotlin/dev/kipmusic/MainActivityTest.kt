@@ -315,7 +315,9 @@ class MainActivityTest {
         rule.onNodeWithText("Male").performScrollTo().performClick()
         label("Save").performClick()
         home()
-        rule.waitUntil(8_000) { runBlocking { testContext.graph.store.settings.first() }.body == dev.kipmusic.core.Body(173, 70.0, 31, dev.kipmusic.core.Sex.Male) }
+        var kept = dev.kipmusic.core.Body()
+        runCatching { settle("wait") { kept = runBlocking { testContext.graph.store.settings.first() }.body; kept.sex == dev.kipmusic.core.Sex.Male } }
+        assertEquals(dev.kipmusic.core.Body(173, 70.0, 31, dev.kipmusic.core.Sex.Male), kept)
     }
 
     @Test
@@ -330,6 +332,13 @@ class MainActivityTest {
     private fun allow(vararg more: String) = shadowOf(testContext as Application).grantPermissions(
         Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS, *more,
     )
+
+    private fun otherApp() {
+        click("Music")
+        click("Another app")
+        click("Done")
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Done").fetchSemanticsNodes().isEmpty() }
+    }
 
     private fun startRun() {
         app("Run")
@@ -364,8 +373,7 @@ class MainActivityTest {
     fun `a run can wait for the music of another app and the next one offers it again`() {
         allow()
         app("Run")
-        see("Another app")
-        rule.onNodeWithText("Another app").performScrollTo().performClick()
+        otherApp()
         click("Start run")
         label("Open music app")
         assertTrue(runBlocking { testContext.graph.store.settings.first() }.otherApp)
@@ -376,8 +384,7 @@ class MainActivityTest {
         allow()
         org.robolectric.Shadows.shadowOf(testContext.getSystemService(android.media.AudioManager::class.java)).setIsMusicActive(true)
         app("Run")
-        see("Another app")
-        rule.onNodeWithText("Another app").performScrollTo().performClick()
+        otherApp()
         click("Start run")
         running()
         label("Pause music")
