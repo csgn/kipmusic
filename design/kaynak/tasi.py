@@ -34,6 +34,7 @@ def group(text, start):
 
 
 def clean(svg):
+    svg = svg.replace('<g class="br">', '<g data-n="br">')
     svg = re.sub(r' (class|ref|role|aria-[a-z]+|data-cam)="[^"]*"', "", svg)
     svg = re.sub(r"(\.\d*?[1-9])0+(?=[^\d])|\.0+(?=[^\d])", r"\1", svg)
     return re.sub(r"\s*\n\s*", "", svg).replace("></path>", "/>").replace("></circle>", "/>").replace("></use>", "/>")
@@ -56,9 +57,13 @@ for holder in ('id="ss-pine"', 'id="empty"', 'id="i-sex-0"'):
         if m.group(1) not in seen and not m.group(1).startswith(("pw-", "ps-")):
             seen.add(m.group(1))
             parts.append(group(svg, m.start()))
+    parts += re.findall(r'<path id="[^>]*></path>', svg)
     parts += re.findall(r"<clipPath.*?</clipPath>", svg, re.S)
 weather = html.index('<g id="g0wx"')
 parts.append(group(html, weather))
+known = "".join(parts)
+for ref in set(re.findall(r'href="#([\w-]+)"', known)):
+    assert f'id="{ref}"' in known, ref
 write("parts.svg", "<svg><defs>" + "".join(parts) + "</defs></svg>")
 
 write("side.svg", svg_with('ref="{{sv_f}}"'))
