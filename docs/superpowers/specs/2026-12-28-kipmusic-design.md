@@ -67,6 +67,7 @@ Bu planın onayı kod yazımını başlatmaz.
 - Görünen tuşlar: oynat/duraklat, önceki, sonraki, kilit, tam ekrandan çık.
 - Öneri: Tuşlar 4 saniye dokunulmazsa gizlenir. Boş yere dokunmak hemen gizler.
 - Öneri: Mesafe, süre ve tempo tam ekranda hep görünür.
+- Mesafe, süre ve tempo birim yazısı olmadan simgeyle gösterilir: konum işareti, kronometre, hız göstergesi. Koşu ekranında da aynıdır.
 
 **Kilit**
 - Kilitliyken dokunuş hiçbir müzik tuşunu göstermez, yalnızca "Açmak için basılı tut" çıkar.
