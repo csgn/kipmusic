@@ -21,6 +21,10 @@ Bu planın onayı kod yazımını başlatmaz.
 | Kulaklık | Standart kontrol + özelleştirme |
 | Koşu özellikleri | Koşu ekranı, aralıklı antrenman, GPS takibi, BPM eşleme |
 | BPM davranışı ve özellik sırası | Ertelendi |
+| Görünüm | Siyah zeminli, modern. Sahilde koşan karakter, sonsuz döngü |
+| Sahne | Saate ve havaya göre değişir. Hava bilinmiyorsa elle seçilir |
+| Karakter | Tamamen özelleştirilebilir |
+| Karakter hareketi | Gerçek hıza uyar: durur, yürür, koşar |
 
 ## Aşama 1: Müzik çekirdeği
 
@@ -50,29 +54,33 @@ Bu planın onayı kod yazımını başlatmaz.
 - Sınır: Uygulama yalnızca kulaklığın gönderdiği komutu görür. Kulaklığın kendi asistan veya gürültü engelleme basışları değiştirilemez.
 
 **5. Koşu ekranı**
+- Üstte şarkı adı ve kalan süre, ortada sahne, altta önceki ve sonraki tuşları.
+- Sahnenin tamamı oynat/duraklat tuşudur.
+- Yalnızca dev tuşlar, yüksek kontrast, dokunma kilidi. Kilit basılı tutarak açılır.
 
-```
-┌──────────────────────┐
-│ Liste: Sabah koşusu  │
-│ Şarkı adı            │
-│                      │
-│   ┌──────────────┐   │
-│   │  DURAKLAT    │   │
-│   └──────────────┘   │
-│ ┌────────┐┌────────┐ │
-│ │ ÖNCEKİ ││SONRAKİ │ │
-│ └────────┘└────────┘ │
-│  Kilit: basılı tut   │
-└──────────────────────┘
-```
+**6. Sahne**
+- Sonsuz akan sahil: dalga, kum, palmiye, tepe. Güneş veya ay, şarkı ilerledikçe gökyüzünü geçer.
+- Gün: sabah 05-09, gündüz 09-17, gün batımı 17-20, gece 20-05. Telefon saatinden gelir, elle sabitlenebilir. Saat aralıkları öneridir.
+- Hava: açık, bulutlu, yağmurlu, fırtınalı, karlı, sisli. Konuma göre otomatik gelir.
+- Hava alınamazsa sahnede "Hava bilinmiyor, seç" görünür ve elle seçilir. İnternet olmaması müziği veya koşuyu engellemez.
+- Öneri: Son bilinen hava kısa süre kullanılır, sonra bilinmiyor sayılır.
 
-- Yalnızca dev tuşlar, yüksek kontrast, dokunma kilidi.
-- Taslak yerleşimdir. Son görünüm dizayn aşamasında belirlenir.
+**7. Karakter**
+- Vücut: ten, beden, saç, saç rengi, sakal.
+- Giysi: üst, alt, ayakkabı ve renkleri.
+- Aksesuar: başlık, kulaklık, gözlük ve renkleri.
+- Her renkte hazır tonlar ve serbest renk seçimi bulunur. Seçimler telefonda saklanır.
+
+**8. Hıza göre hareket**
+- Karakter müziğe değil gerçek hıza uyar. Müzik dursa da koşan kişi koşar görünür.
+- Eşikler (öneri): 1 km/sa altı durur, 6,5 altı yürür, 14'e kadar koşar, üstü depar. Geçişler yumuşaktır.
+- Hız ölçümü için konum veya adım algılayıcı gerekir. Bu yüzden anlık hız Aşama 1'e girer.
+- Hız bilinmiyorsa karakter durur (öneri).
 
 ## Sonraki aşamalar (sırası açık)
 
 - **Aralıklı antrenman:** ısınma/hızlı/yavaş süreleri, müzik üstüne sesli uyarı.
-- **GPS takibi:** mesafe, süre, tempo, koşu geçmişi.
+- **GPS takibi:** mesafe, süre, koşu geçmişi. Anlık hız ölçümü Aşama 1'dedir.
 - **BPM eşleme:** uygun şarkıyı seçme, hız ayarı veya ikisi. Karar ertelendi.
 
 Dizayn aşamasında koşu ekranında bu üçü için yer ayrılır. Her biri kendi planını alır.
@@ -86,6 +94,8 @@ Hesap sistemi, bulut eşitleme, sosyal özellikler, mağaza yayını, reklam, Yo
 - **YouTube şartları:** İzinsiz indirme, kişisel kullanımda da şartlara aykırıdır. Risk kullanıcıya aittir.
 - **YouTube değişiklikleri:** İndirme zaman zaman bozulur. Bu parça diğerlerinden ayrı tutulur. Bozulduğunda çalar ve dosya aktarma etkilenmez.
 - **Android kurulum kuralı:** Google geliştirici doğrulaması Ocak 2027'den itibaren kademeli olarak dünyaya yayılıyor. Kişisel kullanım yolları açık: ücretsiz sınırlı dağıtım hesabı, bilgisayardan ADB ile kurulum veya tek seferlik gelişmiş akış (24 saat bekleme). Yol, teknoloji aşamasında seçilir.
+- **Pil:** Sürekli animasyon ve hız ölçümü pil tüketir. Öneri: ekran kapalıyken animasyon tamamen durur.
+- **Konum izni:** Hava ve hız için istenir. İzin verilmezse hava elle seçilir, müzik etkilenmez.
 
 ## Onay sonrası adımlar
 
@@ -105,4 +115,8 @@ Aşama 1, gerçek telefonda şu senaryolarla tamamlanmış sayılır:
 4. Ekran kapalı 60 dakika kesintisiz çalar.
 5. Telefon cepteyken kulaklıkla duraklat, sonraki, önceki çalışır.
 6. Atanan özel görev kulaklıktan çalışır, uygulama yeniden açılınca korunur.
-7. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
+7. İnternet kapalıyken hava elle seçilir, sahne değişir.
+8. Saat gün batımına geçince sahne kendiliğinden değişir.
+9. Durma, yürüme ve koşma sırasında karakter birkaç saniye içinde uyar.
+10. Karakter seçimleri uygulama kapanıp açılınca korunur.
+11. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
