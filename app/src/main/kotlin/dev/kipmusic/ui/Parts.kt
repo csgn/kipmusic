@@ -1,5 +1,15 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.MarqueeSpacing
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -102,6 +112,24 @@ fun KipText(
                 if (next > .6f) scale = next
             }
         },
+    )
+}
+
+/** The title of the song that plays. One that is too long passes by, so all of it can be read. Without animations it is cut. */
+@Composable
+fun SongTitle(text: String, size: TextUnit, color: Color = Color.White, modifier: Modifier = Modifier) {
+    if (!LocalAnimated.current) return KipText(text, size, 700, color, modifier = modifier)
+    var full by remember { mutableIntStateOf(0) }
+    KipText(
+        text, size, 700, color,
+        modifier = modifier.graphicsLayer { compositingStrategy = if (full > this.size.width) CompositingStrategy.Offscreen else CompositingStrategy.Auto }.drawWithContent {
+            drawContent()
+            // It fades out where it leaves the line.
+            if (full > this.size.width) {
+                val edge = 18.dp.toPx()
+                drawRect(Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), this.size.width - edge, this.size.width), Offset(this.size.width - edge, 0f), blendMode = BlendMode.DstIn)
+            }
+        }.basicMarquee(Int.MAX_VALUE, repeatDelayMillis = 2_000, spacing = MarqueeSpacing(48.dp), velocity = 40.dp).onSizeChanged { full = it.width },
     )
 }
 

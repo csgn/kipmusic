@@ -185,7 +185,7 @@ private fun RunOverlay(
             SideKey(KipIcons.Menu, stringResource(R.string.home_screen), 52.dp, does.menu)
             SideKey(KipIcons.Lock, stringResource(R.string.lock_screen), 52.dp, { does.mode(RunMode.Locked) })
         }
-        KipText(song?.title ?: stringResource(R.string.no_music), 40.sp, 700, ink, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
+        SongTitle(song?.title ?: stringResource(R.string.no_music), 40.sp, ink, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.SpaceBetween) {
             KipText(song?.artist ?: stringResource(if (player.list == ListRef.Other) R.string.start_other_song else R.string.running_without_music), 17.sp, 500, ink, modifier = Modifier.weight(1f, false))
             if (song != null && player.durationMs > 0) KipText(leftText(player), 17.sp, 700, ink)
@@ -362,7 +362,7 @@ private fun FullKeys(
                     Row(Modifier.fillMaxWidth().padding(top = 6.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
                         SideKey(KipIcons.NotFull, stringResource(R.string.exit_full_screen), 60.dp, { does.mode(RunMode.Normal) })
                         Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                            KipText(player.song?.title ?: stringResource(R.string.no_music), 19.sp, 700, ink)
+                            SongTitle(player.song?.title ?: stringResource(R.string.no_music), 19.sp, ink)
                             if (player.song != null && player.durationMs > 0) KipText(leftText(player), 16.sp, 500, ink)
                         }
                         SideKey(KipIcons.Lock, stringResource(R.string.lock_screen), 60.dp, { does.mode(RunMode.Locked) })

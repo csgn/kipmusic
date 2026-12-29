@@ -316,8 +316,9 @@ private fun NowCard(player: PlayerUi, onOpen: () -> Unit, onToggle: () -> Unit) 
             val cover = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
             if (song != null) SongCover(song.id, song.coverFile, cover) else Part(LocalScene.current, "app-player", 84f, cover)
             Column(Modifier.weight(1f)) {
-                KipText(song?.title ?: stringResource(R.string.no_music), 16.sp, 700)
-                KipText(song?.artist ?: stringResource(R.string.add_music), 13.sp, color = Kip.Dim)
+                SongTitle(song?.title ?: stringResource(R.string.no_music), 16.sp)
+                // Not every file names its artist. An empty line would push the title up.
+                (song?.artist ?: stringResource(R.string.add_music)).let { if (it.isNotEmpty()) KipText(it, 13.sp, color = Kip.Dim) }
             }
         }
         if (song != null) IconKey(

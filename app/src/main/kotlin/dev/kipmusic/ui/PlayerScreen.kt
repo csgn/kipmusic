@@ -68,7 +68,7 @@ fun PlayerScreen(
                         .padding(16.dp),
                     Arrangement.spacedBy(10.dp),
                 ) {
-                    KipText(ui.song?.title ?: stringResource(R.string.no_music), 36.sp, 700, modifier = Modifier.semantics { heading() })
+                    SongTitle(ui.song?.title ?: stringResource(R.string.no_music), 36.sp, modifier = Modifier.semantics { heading() })
                     // The row keeps its place without an artist, so the keys do not move.
                     KipText(ui.song?.artist.orEmpty(), 18.sp)
                     if (ui.song != null) {

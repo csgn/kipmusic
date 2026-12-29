@@ -415,7 +415,10 @@ fun MiniPlayer(song: Song, playing: Boolean, onOpen: () -> Unit, onToggle: () ->
             Alignment.CenterVertically,
         ) {
             SongCover(song.id, song.coverFile, Modifier.size(44.dp).clip(CircleShape))
-            Names(song, Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                SongTitle(song.title, 17.sp)
+                if (song.artist.isNotEmpty()) KipText(song.artist, 14.sp, color = Kip.Dim)
+            }
         }
         IconKey(
             if (playing) KipIcons.Pause else KipIcons.Play,

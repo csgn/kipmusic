@@ -147,6 +147,54 @@ class PagesTest : ScreenTestBase() {
         rule.onNodeWithText("Time paused", substring = true).assertExists()
     }
 
+    /** Left, top, right and bottom of the white letters in the middle of the song card on home. */
+    private fun letters(title: String): List<Int> {
+        val card = label("Open player: $title").fetchSemanticsNode().boundsInRoot
+        val all = rule.onRoot().captureToImage().asAndroidBitmap()
+        val points = buildList {
+            for (y in card.top.toInt() + 4 until card.bottom.toInt() - 4) for (x in (card.left + card.width * .27f).toInt() until card.right.toInt()) {
+                val c = all.getPixel(x, y)
+                if (android.graphics.Color.red(c) > 200 && android.graphics.Color.green(c) > 200) add(x to y)
+            }
+        }
+        return listOf(points.minOf { it.first }, points.minOf { it.second }, points.maxOf { it.first }, points.maxOf { it.second }, points.hashCode(), ((card.top + card.bottom) / 2).toInt())
+    }
+
+    private fun songCard(title: String, artist: String) {
+        val one = player.copy(song = player.song!!.copy(title = title, artist = artist))
+        phone(bare = true) { androidx.compose.runtime.CompositionLocalProvider(LocalAnimated provides true) { HomeScreen(5, null, HERE, null, null, one, { _, _ -> }, {}) } }
+    }
+
+    @Test
+    fun `a song without an artist stands in the middle of its card`() {
+        songCard("nnnnnn", "")
+        val (_, top, _, bottom) = letters("nnnnnn")
+        assertEquals(letters("nnnnnn")[5].toFloat(), (top + bottom) / 2f, 5f)
+    }
+
+    @Test
+    fun `a long song title moves until all of it was seen`() {
+        rule.mainClock.autoAdvance = false
+        val title = "Lena_Raine_-_Celeste_game_-_First_Steps_(mp3.pm)"
+        songCard(title, "North Line")
+        rule.mainClock.advanceTimeBy(500)
+        rule.shot("LongTitle")
+        val before = letters(title)
+        rule.mainClock.advanceTimeBy(5_000)
+        rule.shot("LongTitleMoved")
+        assertTrue(before[4] != letters(title)[4], "the title stands still")
+    }
+
+    @Test
+    fun `a short song title stands still`() {
+        rule.mainClock.autoAdvance = false
+        songCard("Frost", "North Line")
+        rule.mainClock.advanceTimeBy(500)
+        val before = letters("Frost")
+        rule.mainClock.advanceTimeBy(5_000)
+        assertEquals(before, letters("Frost"))
+    }
+
     @Test
     fun `home leads back to the run in progress`() {
         phone(bare = true) { HomeScreen(5, sky, HERE, now, null, player, { screen, _ -> said += screen.name }, {}) }
