@@ -47,7 +47,21 @@ interface PlayerCommands {
     fun toggleFavorite()
 }
 
-/** The interface's only link to the playback service. Connected while the screen is visible. */
+const val SCREEN = "screen"
+
+/** Those who need a connection. It closes with the last one. */
+class Users {
+    private val all = mutableSetOf<String>()
+    fun add(user: String) { all += user }
+
+    /** True if nobody is left. */
+    fun drop(user: String): Boolean {
+        all -= user
+        return all.isEmpty()
+    }
+}
+
+/** The only link of the interface to the playback service. Connected while the screen is visible or a run goes on. */
 @OptIn(UnstableApi::class)
 class PlayerClient(
     private val context: Context,
@@ -76,7 +90,11 @@ class PlayerClient(
     /** Commands given before the connection is made. */
     private val waiting = mutableListOf<(MediaController) -> Unit>()
 
-    fun connect() {
+    private val users = Users()
+
+    /** The screen and a run each hold the connection as [user]. */
+    fun connect(user: String = SCREEN) {
+        users.add(user)
         if (pending != null) return
         val future = MediaController.Builder(context, token()).buildAsync()
         pending = future
@@ -94,7 +112,8 @@ class PlayerClient(
         }, ContextCompat.getMainExecutor(context))
     }
 
-    fun release() {
+    fun release(user: String = SCREEN) {
+        if (!users.drop(user)) return
         ticking?.cancel()
         controller?.removeListener(listener)
         controller = null

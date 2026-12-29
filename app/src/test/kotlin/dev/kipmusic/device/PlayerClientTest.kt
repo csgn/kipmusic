@@ -65,6 +65,19 @@ class PlayerClientTest {
     }
 
     @Test
+    fun `a run keeps the music in reach when the screen lets go`() {
+        client.connect()
+        client.connect("run")
+        play(songs[0])
+        client.release()
+        client.toggle()
+        pumpUntil("pause") { !service.player.playWhenReady && !ui.playing }
+        client.next()
+        pumpUntil("next song") { service.player.currentMediaItem?.mediaId == "${songs[1].id}" && ui.song?.id == songs[1].id }
+        client.release("run")
+    }
+
+    @Test
     fun `choosing a song from a list queues the whole list`() {
         client.connect()
         play(songs[1])

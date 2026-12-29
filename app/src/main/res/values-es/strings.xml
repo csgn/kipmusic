@@ -504,6 +504,7 @@
     <string name="unlock_phone">Desbloquear</string>
     <string name="change_trail">Cambiar la ruta</string>
     <string name="own_look">Colores propios</string>
+    <string name="resume_run">Reanudar carrera</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

@@ -5,19 +5,24 @@ import android.app.AlarmManager
 import android.app.Application
 import android.app.Notification
 import android.app.NotificationManager
+import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.location.Location
 import android.location.LocationManager
+import android.media.AudioManager
 import android.os.SystemClock
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.WaterReminder
 import dev.kipmusic.data.EpisodeMusic
+import dev.kipmusic.data.Settings
 import dev.kipmusic.graph
+import dev.kipmusic.song
 import dev.kipmusic.testContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -41,6 +46,10 @@ class ServicesTest {
     private val zone = ZoneId.of("Europe/Istanbul")
     private val notes get() = shadowOf(testContext.getSystemService(NotificationManager::class.java))
     private val alarms get() = shadowOf(testContext.getSystemService(AlarmManager::class.java))
+
+    /** Robolectric does not start the service by itself. The connection is tested in PlayerClientTest. */
+    @Before
+    fun noPlayer() = shadowOf(testContext as Application).declareComponentUnbindable(ComponentName(testContext, PlaybackService::class.java))
 
     /** Moves the main thread and gives file and database work time to finish. */
     private fun until(what: String, done: () -> Boolean) {
@@ -108,6 +117,66 @@ class ServicesTest {
         graph.run.starting.value = false
         ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
         until("the service did not close") { shadowOf(service.get()).isStoppedBySelf }
+        service.destroy()
+    }
+
+    private fun note() = notes.getNotification(NOTE_RUN)
+    private fun keys() = note()?.actions.orEmpty().map { it.title.toString() }
+
+    /** What the phone does when a key of the notification is pressed. */
+    private fun press(service: ServiceController<RunService>, key: String) {
+        val intent = shadowOf(note().actions.single { it.title.toString() == key }.actionIntent).savedIntent
+        service.get().onStartCommand(intent, 0, 2)
+    }
+
+    @Test
+    fun `the run is paused and resumed from its notification`() {
+        val service = startRun()
+        until("no pause key") { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); keys() == listOf("Pause run") }
+        press(service, "Pause run")
+        assertTrue(graph.run.now.value!!.paused)
+        until("no resume key") { keys() == listOf("Resume run") }
+        assertEquals("Break", note().extras.getString(Notification.EXTRA_SUB_TEXT))
+        press(service, "Resume run")
+        assertTrue(!graph.run.now.value!!.paused)
+        until("no pause key again") { keys() == listOf("Pause run") }
+        service.destroy()
+    }
+
+    @Test
+    fun `the notification shows how the run goes and what plays`() {
+        val now = RunNow(1, Goal(GoalType.Distance, 5000.0), meters = 2140.0, activeSec = 750)
+        val song = PlayerUi(song("Night road").copy(artist = "Kip"), playing = true)
+        val shown = runNote(testContext, Settings(), now, song).build()
+        assertEquals("2.14 km, 12:30", shown.extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("5:50 /km, 42%", shown.extras.getString(Notification.EXTRA_TEXT))
+        assertEquals("5:50 /km, 42%\nNight road, Kip", shown.extras.getString(Notification.EXTRA_BIG_TEXT))
+        assertEquals(42, shown.extras.getInt(Notification.EXTRA_PROGRESS))
+        assertEquals(listOf("Pause run", "Pause music", "Next song"), shown.actions.map { it.title.toString() })
+        val still = runNote(testContext, Settings(), now.copy(paused = true), song.copy(playing = false)).build()
+        assertEquals(listOf("Resume run", "Play music", "Next song"), still.actions.map { it.title.toString() })
+    }
+
+    @Test
+    fun `the keys of the notification reach the music with the app out of sight`() {
+        runBlocking { graph.store.change { it.copy(otherApp = true) } }
+        val audio = testContext.getSystemService(AudioManager::class.java)
+        shadowOf(audio).setIsMusicActive(true)
+        val service = startRun()
+        // The app was open and goes out of sight.
+        graph.other.connect("screen")
+        graph.other.release("screen")
+        until("no music keys") { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); keys() == listOf("Pause run", "Pause music", "Next song") }
+        press(service, "Pause music")
+        until("the music did not stop") { keys() == listOf("Pause run", "Play music", "Next song") }
+        service.destroy()
+    }
+
+    @Test
+    fun `a key of an old notification starts nothing`() {
+        val service = Robolectric.buildService(RunService::class.java, Intent()).create()
+        service.get().onStartCommand(Intent(RunKey.Pause.name), 0, 1)
+        assertTrue(shadowOf(service.get()).isStoppedBySelf)
         service.destroy()
     }
 

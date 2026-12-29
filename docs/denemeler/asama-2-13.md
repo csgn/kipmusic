@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.5.7):
+- Sürüm (0.5.8):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -65,7 +65,7 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Karakterin Vücut sekmesinde cinsiyet seçilir | Karakter de değişir, başka yerde cinsiyet seçimi yoktur | |
 | Ek | Çok koyu bir fotoğraf çekilir | Galeride kenar çizgisiyle görünür | |
 | Ek | Her yerde koşu ekranına bakılır | Ağaç, lamba, bina ve dağ karakterden uzundur | |
-| Ek | Kurulu sürümün üstüne 0.5.7 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Kurulu sürümün üstüne 0.5.8 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Ayarlarda "Ana ekran modu" açılır, Android sorusu onaylanır | kipmusic açılır, ana ekran hareketi hep ona döner | |
 | Ek | Ana ekran modunda telefona 2 dakika dokunulmaz | Ekran kararır, sönmez, dokununca parlar | |
 | Ek | Ana ekran modunda ekran kapatılıp açılır | Kilitliyken kipmusic görünür | |
@@ -82,6 +82,7 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Uygulama kapatılıp yeniden açılır | Açılış ekranında nota yerinde koşar, sonra ana ekran gelir | |
 | Ek | Müzik çalınır, sonra koşu başlatılır, telefonun üst çubuğuna bakılır | İki bildirimin simgesi de ayakkabılı nota olur | |
 | Ek | "Koşuyu başlat" tuşuna basılır | Ekran yumuşakça geri çekilir, sahne, sayılar ve koşu ekranı birbirine karışarak gelir | |
+| Ek | Koşuda müzik çalarken uygulama arka plana alınır, bildirim açılır | Mesafe, süre, tempo ve şarkı görünür. Koşu ve müzik bildirimden durur, sürer, sonraki şarkıya geçer | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

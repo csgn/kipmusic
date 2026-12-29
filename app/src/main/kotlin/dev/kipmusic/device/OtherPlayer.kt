@@ -18,10 +18,13 @@ import kotlinx.coroutines.launch
 /** What another app plays. [app] is the package of the one opened last from here, [name] what it is called. */
 data class OtherNow(val app: String = "", val name: String = "", val ui: PlayerUi = PlayerUi(list = ListRef.Other))
 
+/** Another app is heard if the runs use one, unless the own player was started since. */
+fun otherHeard(otherApp: Boolean, own: PlayerUi) = otherApp && !own.playing
+
 /**
  * Controls the music of whichever app played last, with the same key events as a headset. The song itself stays unknown:
  * seeing it needs notification access, and Play Protect blocks the installation of an APK that can ask for it.
- * Connected while the screen is visible. [own] tells whether the music of this app is what sounds.
+ * Connected while the screen is visible or a run goes on. [own] tells whether the music of this app is what sounds.
  */
 class OtherPlayer(context: Context, private val scope: CoroutineScope, private val own: () -> Boolean) : PlayerCommands {
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -34,7 +37,10 @@ class OtherPlayer(context: Context, private val scope: CoroutineScope, private v
     private var trustUntil = 0L
     private var sentAt = -BOUNCE_MS
 
-    fun connect() {
+    private val users = Users()
+
+    fun connect(user: String = SCREEN) {
+        users.add(user)
         look()
         watching?.cancel()
         watching = scope.launch {
@@ -45,8 +51,8 @@ class OtherPlayer(context: Context, private val scope: CoroutineScope, private v
         }
     }
 
-    fun release() {
-        watching?.cancel()
+    fun release(user: String = SCREEN) {
+        if (users.drop(user)) watching?.cancel()
     }
 
     /** [app] was opened from here, so it is most likely the one that plays. */

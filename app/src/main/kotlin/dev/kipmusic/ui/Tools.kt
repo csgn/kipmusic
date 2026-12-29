@@ -41,6 +41,7 @@ import dev.kipmusic.data.Media
 import dev.kipmusic.data.Run
 import dev.kipmusic.data.utcNow
 import dev.kipmusic.device.RunService
+import dev.kipmusic.device.otherHeard
 import dev.kipmusic.device.WaterAlarm
 import dev.kipmusic.device.may
 import kotlinx.coroutines.CancellationException
@@ -254,7 +255,7 @@ fun heard(graph: Graph, settings: dev.kipmusic.data.Settings): Pair<PlayerUi, Pl
     // The song of another app is not known, the app itself stands in for it.
     val music = stringResource(R.string.music)
     val ui = other.ui.run { copy(song = song?.let { it.copy(title = it.title.ifEmpty { music }) }) }
-    return if (settings.otherApp && !own.playing) ui to graph.other else own to graph.player
+    return if (otherHeard(settings.otherApp, own)) ui to graph.other else own to graph.player
 }
 
 /** Every message is a new object, so the same text can be shown twice in a row. */
