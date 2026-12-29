@@ -1,6 +1,6 @@
 # Aşama 1: telefon denemesi
 
-Kurulum: [docs/kurulum.md](../kurulum.md). Önce imza anahtarı kurulur, yoksa sonraki sürüm bunun üstüne kurulamaz.
+Kurulum: [docs/install.md](../install.md). Önce imza anahtarı kurulur, yoksa sonraki sürüm bunun üstüne kurulamaz.
 
 - Tarih:
 - Telefon ve Android sürümü:

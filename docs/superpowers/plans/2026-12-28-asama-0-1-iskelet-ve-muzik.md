@@ -78,7 +78,7 @@ app/src/test/kotlin/dev/kipmusic/    aynı paket düzeni, ortak yardımcılar Te
 
 ### Görev 1: Kurulabilir boş uygulama
 
-**Dosyalar:** Gradle dosyaları, `.gitignore`, `.github/workflows/apk.yml`, `core/build.gradle.kts`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `MainActivity.kt`, `res/font/geist.ttf`, `res/values/strings.xml`, `docs/kurulum.md`. Test: `MainActivityTest.kt`, `core/.../CoreIsPureTest.kt`
+**Dosyalar:** Gradle dosyaları, `.gitignore`, `.github/workflows/apk.yml`, `core/build.gradle.kts`, `app/build.gradle.kts`, `app/src/main/AndroidManifest.xml`, `MainActivity.kt`, `res/font/geist.ttf`, `res/values/strings.xml`, `docs/install.md`. Test: `MainActivityTest.kt`, `core/.../CoreIsPureTest.kt`
 
 **Arayüzler:** Üretir: `:core` ve `:app` modülleri, `R.font.geist`, `./gradlew :core:test :app:testDebugUnitTest :app:assembleDebug` komutu.
 
@@ -108,7 +108,7 @@ testJunit = "1.3.0"
   - `compileSdk { version = release(37) { minorApiLevel = 2 } }` (Compose 1.13 en az 37.1 ister).
   - Depolar sırayla `google()`, `https://maven-central.storage-download.googleapis.com/maven2/` (Google'ın Maven Central kopyası, asıl adres 429 verebiliyor), `mavenCentral()`.
   - Birim testleri: `isIncludeAndroidResources = true`, `robolectric.pixelCopyRenderMode=hardware`, `robolectric.dependency.repo.url` aynı kopya adres.
-  - Yazı tipi: npm `geist@1.10.0` içindeki `Geist-Variable.ttf`, lisansı `docs/lisanslar/geist-OFL.txt`.
+  - Yazı tipi: npm `geist@1.10.0` içindeki `Geist-Variable.ttf`, lisansı `docs/licenses/geist-OFL.txt`.
 
 - [ ] **Adım 2: Başarısız testleri yaz.**
 
@@ -132,7 +132,7 @@ class CoreIsPureTest {
 - [ ] **Adım 4: `MainActivity : ComponentActivity` yaz.** `enableEdgeToEdge()`, eylem çubuğu yok (`Theme.Kip`, üst tema `android:Theme.Material.NoActionBar`), siyah zemin, ortada Geist 700 ile "kipmusic". Manifestte `allowBackup="false"`: Android'in otomatik bulut yedeği kapalı, bütün veri telefonda kalır.
 - [ ] **Adım 5: Çalıştır.** Aynı komut + `:app:assembleDebug` → PASS, `app/build/outputs/apk/debug/app-debug.apk` oluşur.
 - [ ] **Adım 6: `apk.yml` yaz.** Her gönderimde: `actions/checkout@v7`, `actions/setup-java@v6` (temurin 21), `gradle/actions/setup-gradle@v6`, testler, APK, `actions/upload-artifact@v7` (ad `kipmusic-apk`). `KIP_KEYSTORE_BASE64`, `KIP_KEYSTORE_PASSWORD`, `KIP_KEY_ALIAS` sırları varsa `assembleRelease` imzalı çalışır, yoksa `assembleDebug`. `versionCode` = `GITHUB_RUN_NUMBER`, yerelde 1.
-- [ ] **Adım 7: `docs/kurulum.md` yaz.** APK'yı indirme ve kurma, `keytool` ile anahtar üretme, sırları GitHub'a ekleme. Uyarı metni: "Anahtar değişirse uygulama güncellenemez, silinip kurulur ve müzikler gider. Gerçek müzik eklemeden önce anahtar kurulur."
+- [ ] **Adım 7: `docs/install.md` yaz.** APK'yı indirme ve kurma, `keytool` ile anahtar üretme, sırları GitHub'a ekleme. Uyarı metni: "Anahtar değişirse uygulama güncellenemez, silinip kurulur ve müzikler gider. Gerçek müzik eklemeden önce anahtar kurulur."
 - [ ] **Adım 8: Kaydet ve gönder.** `git commit -m "Uygulama iskeleti ve APK derlemesi"`. GitHub'daki derleme yeşil olmalı, APK çıktısı görünmeli.
 
 ### Görev 2: Tema ve ortak parçalar
@@ -499,7 +499,7 @@ Metinler dizayndaki gibidir: `Tek basış`, `Değiştirilemez`, `Oynat veya dura
 
 **Dosyalar:** `docs/denemeler/asama-1.md`, yol haritası (Aşama 0 ve 1 işareti)
 
-- [ ] **Adım 1:** Son gönderimin APK'sı GitHub'dan indirilir ve kurulur (`docs/kurulum.md`).
+- [ ] **Adım 1:** Son gönderimin APK'sı GitHub'dan indirilir ve kurulur (`docs/install.md`).
 - [ ] **Adım 2:** Kullanıcı aşağıdaki satırları dener. Sonuç, telefon modeli ve kulaklık adıyla yazılır.
 
 | Ürün belgesi | Deneme | Beklenen |

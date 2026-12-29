@@ -1,152 +1,152 @@
 # kipmusic
 
-Koşarken müzik, mesafe, süre ve tempo tek ekranda. Android için kişisel bir koşu ve müzik uygulaması.
+Music, distance, time and pace on one screen while you run. A personal running and music app for Android.
 
 <p>
-  <img src="docs/gorseller/ana-ekran.jpg" width="19%" alt="Ana ekran: hava, çalan şarkı ve uygulama simgeleri">
-  <img src="docs/gorseller/kosu.jpg" width="19%" alt="Koşu ekranı: koşan karakter, mesafe, tempo ve müzik tuşları">
-  <img src="docs/gorseller/calar.jpg" width="19%" alt="Çalar: şarkı, ilerleme çubuğu ve tuşlar">
-  <img src="docs/gorseller/takvim.jpg" width="19%" alt="Takvim: ayın koşuları ve günün özeti">
-  <img src="docs/gorseller/ozet.jpg" width="19%" alt="Koşu özeti: mesafe, süre, tempo ve kalori">
+  <img src="docs/images/home.jpg" width="19%" alt="Home screen with the weather, the current song and the app icons">
+  <img src="docs/images/run.jpg" width="19%" alt="Run screen with the running character, distance, pace and music keys">
+  <img src="docs/images/player.jpg" width="19%" alt="Player with the song, the progress bar and the keys">
+  <img src="docs/images/calendar.jpg" width="19%" alt="Calendar with the runs of the month">
+  <img src="docs/images/summary.jpg" width="19%" alt="Run summary with distance, time, pace and calories">
 </p>
 
-- [Kullanıcılar için](#kullanıcılar-için)
-- [Geliştiriciler için](#geliştiriciler-için)
+- [For users](#for-users)
+- [For developers](#for-developers)
 
-## Kullanıcılar için
+## For users
 
-### Gerekenler
+### Requirements
 
-- Android 10 veya üstü, 64 bit ARM (arm64) işlemcili telefon ya da tablet.
-- Mesafe için konum izni. İzin verilmezse yalnız süre ölçülür.
+- A phone or tablet with Android 10 or later and a 64-bit ARM (arm64) processor.
+- Location permission to measure distance. Without it only the time is measured.
 
-### Kurulum
+### Installation
 
-1. GitHub'da **Actions → APK** açılır, en üstteki yeşil çalışma seçilir.
-2. **Artifacts** altından `kipmusic-apk` indirilir, zip dosyasından APK çıkarılır.
-3. APK telefonda açılır, "bilinmeyen uygulama yükleme" izni verilir.
+1. On GitHub, open **Actions → APK** and choose the latest green run.
+2. Download `kipmusic-apk` under **Artifacts** and extract the APK from the zip file.
+3. Open the APK on the phone and allow the installation of unknown apps.
 
-Yeni sürüm eskisinin üstüne kurulur, veriler kalır. Bunun için iki APK'nın aynı anahtarla imzalanması gerekir. "İmza uyuşmuyor" hatası çıkarsa uygulama silinmeden önce **Ayarlar → Yedek** ile yedek alınır. Ayrıntı: [docs/kurulum.md](docs/kurulum.md).
+A new version installs over the old one and keeps your data, as long as both APKs are signed with the same key. If Android reports a signature conflict, make a backup under **Settings → Backup** before you remove the app. Details: [docs/install.md](docs/install.md).
 
-### İlk koşu
+### Your first run
 
-1. **Müzik → Müzik ekle** ile telefondaki dosyalar veya bir YouTube linki eklenir. Müziksiz de koşulur.
-2. **Koşu** açılır. Hedef seçilir: mesafe, haritada çizilen rota, süre veya serbest.
-3. **Koşuya başla** tuşuna basılır. Üç saniye geri sayılır, koşu başlar. Telefon bu sırada cebe girebilir.
-4. **Koşuyu durdur** mola verir. Molada bitirme tuşu görünür.
+1. Add files from the phone or a YouTube link under **Music → Add music**. You can also run without music.
+2. Open **Run** and choose a goal: distance, a route drawn on the map, time or free.
+3. Press **Start run**. The run starts after a countdown of three seconds. The phone can already go into your pocket.
+4. **Pause run** starts a break. The key to finish the run appears during the break.
 
-### Koşarken kontrol
+### Controls during a run
 
-| Nereden | Ne yapılır |
+| Where | What you can do |
 |---|---|
-| Koşu ekranı | Koşu ve müzik tuşları, kamera, podcast kaydı, tam ekran, dokunma kilidi |
-| Bildirim | Mesafe, süre, tempo, hedef ve şarkı görünür. Koşu durdurulur veya sürdürülür, müzik duraklatılır, sonraki şarkıya geçilir |
-| Kulaklık | Tek basış oynatır veya duraklatır, çift basış sonraki, üçlü basış önceki şarkıya geçer. Çift ve üçlü basışın görevi ayarlardan değişir |
+| Run screen | Run and music keys, camera, podcast recording, full screen, touch lock |
+| Notification | See distance, time, pace and goal. Pause or resume the run and control the music |
+| Headset | One press plays or pauses, two presses play the next song, three presses the previous one. The double and triple press can be changed in the settings |
 
-Bazı kulaklıklar üçlü basışı göndermez.
+Some headsets do not send a triple press.
 
-### Diğer özellikler
+### More features
 
-- **Müzik:** albümler, favoriler ve etiketlerden oluşan kipler. Eklenen şarkılar internetsiz çalar.
-- **Başka uygulama:** Spotify, YT Music gibi uygulamaların müziği koşu ekranından yönetilir. Şarkı adı görünmez.
-- **Takvim ve başarımlar:** hafta, ay ve yıl görünümü, seri, madalyalar, haftanın özeti.
-- **Anılar:** koşuda çekilen fotoğraf ve videolar, notlar, paylaşılabilir kolaj.
-- **Podcast:** koşarken mikrofonla kayıt.
-- **Su ve kalori:** günlük su hedefi, hatırlatma, akşam gün raporu. Kalori değerleri yaklaşıktır.
-- **Karakter ve sahne:** kıyafet, vücut ölçüleri, altı koşu yeri, hava ve tema rengi.
-- **Ana ekran modu:** uygulama telefonun ana ekranı olur. Ayarlardan açılır.
-- **Diller:** Türkçe, İngilizce, Almanca, İspanyolca.
+- **Music:** albums, favorites and moods built from tags. Added songs play without internet.
+- **Another app:** the music of apps such as Spotify and YT Music is controlled from the run screen. The song title is not shown.
+- **Calendar and awards:** week, month and year views, streaks, medals and a weekly recap.
+- **Memories:** photos and videos taken during a run, notes and a collage to share.
+- **Podcast:** record your voice while running.
+- **Water and calories:** a daily water goal, reminders and an evening report. Calories are estimates.
+- **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
+- **Home screen mode:** use the app as the home screen of the phone. It is turned on in the settings.
+- **Languages:** English, Turkish, German and Spanish.
 
-### Veriler ve internet
+### Data and internet
 
-Hesap yoktur. Koşular, müzik ve fotoğraflar telefonda durur, buluta yedeklenmez. **Ayarlar → Yedek** hepsini tek bir ZIP dosyasına yazar ve geri yükler. Telefon değişmeden veya uygulama silinmeden önce yedek alınır.
+There is no account. Runs, music and photos stay on the phone and are not backed up to the cloud. **Settings → Backup** writes everything to one ZIP file and restores it. Make a backup before you change phones or remove the app.
 
-İnternet yalnız şunlar için kullanılır:
+The internet is used only for this:
 
-| İş | Servis | Gönderilen |
+| Purpose | Service | What is sent |
 |---|---|---|
-| Hava | Open-Meteo | Yaklaşık 1 km'ye yuvarlanmış konum |
-| Semt ve şehir adı | Telefonun kendi adres servisi | Yaklaşık 100 metreye yuvarlanmış konum |
-| Rota haritası | OpenFreeMap | Bakılan harita bölgesi |
-| Rota çizimi | OpenStreetMap yürüyüş rotası servisi | Haritada dokunulan noktalar |
-| YouTube linki | YouTube | İstenen video |
+| Weather | Open-Meteo | Location rounded to about 1 km |
+| District and city name | The address service of the phone | Location rounded to about 100 m |
+| Route map | OpenFreeMap | The map area you look at |
+| Drawing a route | OpenStreetMap walking route service | The points you tap on the map |
+| YouTube link | YouTube | The requested video |
 
-YouTube'dan izinsiz indirme, YouTube şartlarına aykırıdır. Sorumluluk kullanana aittir. YouTube değiştikçe indirme zaman zaman bozulabilir, eklenmiş müzik bundan etkilenmez.
+Downloading from YouTube without permission is against its terms. You are responsible for how you use it. Downloads can break when YouTube changes. Music that was already added keeps playing.
 
-### Sorun giderme
+### Troubleshooting
 
-| Sorun | Çözüm |
+| Problem | Solution |
 |---|---|
-| Mesafe artmıyor | Konum ve konum izni açılır. Koşu ekranındaki uyarı doğru ayara götürür |
-| Bildirim görünmüyor | Telefonun ayarlarından kipmusic için bildirim izni verilir |
-| Hava bilinmiyor | İnternet ve konum açılır veya hava karakter ekranından elle seçilir |
-| Kısa koşu seriye sayılmadı | En az 100 metre veya 5 dakika koşu gerekir |
+| The distance does not increase | Turn on location and allow it for the app. The warning on the run screen opens the right setting |
+| No notification appears | Allow notifications for kipmusic in the settings of the phone |
+| The weather is unknown | Turn on the internet and location, or choose the weather on the character screen |
+| A short run does not count for the streak | A run needs at least 100 meters or 5 minutes |
 
-## Geliştiriciler için
+## For developers
 
-### Gerekenler
+### Requirements
 
 - JDK 21
-- Android SDK: Platform 37.2. Yolu `ANDROID_HOME` ile veya `local.properties` içinde `sdk.dir` ile verilir.
-- Gradle ayrıca kurulmaz, `./gradlew` kullanılır.
+- Android SDK Platform 37.2, found through `ANDROID_HOME` or `sdk.dir` in `local.properties`
+- No separate Gradle installation, use `./gradlew`
 
-### Komutlar
+### Commands
 
 ```bash
-./gradlew :core:test :app:testDebugUnitTest   # bütün testler
-./gradlew :app:testDebugUnitTest --tests '*BootTest*'   # tek test sınıfı
-./gradlew :app:lintDebug                      # Android denetimi
-./gradlew :app:assembleRelease                # APK: app/build/outputs/apk/release/
+./gradlew :core:test :app:testDebugUnitTest             # all tests
+./gradlew :app:testDebugUnitTest --tests '*BootTest*'   # one test class
+./gradlew :app:lintDebug                                # Android lint
+./gradlew :app:assembleRelease                          # APK in app/build/outputs/apk/release/
 adb install -r app/build/outputs/apk/release/app-release.apk
 ```
 
-Telefonda denemek için release derlemesi kullanılır, debug derlemesi belirgin biçimde yavaştır.
+Use the release build to try the app on a phone. The debug build is noticeably slower.
 
-### Yapı
+### Structure
 
-| Yol | Görev |
+| Path | Purpose |
 |---|---|
-| `core/` | Saf Kotlin kuralları: koşu ölçümü, seri, birimler, kulaklık basışları, ışık ve hareket hesapları. Android içermez, bir test bunu denetler |
-| `app/.../data` | Room veri tabanı, DataStore ayarları, şarkılar, indirme, yedek |
-| `app/.../device` | Servisler ve telefon: çalma, koşu, bildirimler, kulaklık, konum, hava, YouTube |
-| `app/.../ui` | Compose ekranları. `Root.kt` ekranlar arası geçişi, `Pages.kt` ekranların veriye bağlanmasını yönetir |
-| `app/.../ui/scene` | Koşan karakter ve manzara çizimi |
-| `app/schemas/` | Veri tabanı sürümlerinin şemaları |
-| `design/` | Onaylanan dizayn, renk ve hareket değerleri |
-| `docs/` | Kurulum, ürün belgesi, planlar, telefonda deneme listeleri |
+| `core/` | Rules in plain Kotlin: run measuring, streaks, units, headset presses, light and motion. A test makes sure it does not use Android |
+| `app/.../data` | Room database, DataStore settings, songs, downloads, backup |
+| `app/.../device` | Services and the phone: playback, runs, notifications, headset, location, weather, YouTube |
+| `app/.../ui` | Compose screens. `Root.kt` handles the transitions, `Pages.kt` connects the screens to the data |
+| `app/.../ui/scene` | Drawing of the runner and the scenery |
+| `app/schemas/` | Schemas of the database versions |
+| `design/` | Approved design, color and motion values |
+| `docs/` | Installation, product document, plans, checklists for real phones |
 
-`app/...` kısaltması `app/src/main/kotlin/dev/kipmusic` yoludur. Ortak nesneler `KipApp.kt` içindeki `Graph` sınıfında kurulur.
+`app/...` stands for `app/src/main/kotlin/dev/kipmusic`. Shared objects are created in the `Graph` class in `KipApp.kt`.
 
-Kullanılan başlıca araçlar: Kotlin, Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibre, youtubedl-android. Sürümler [`gradle/libs.versions.toml`](gradle/libs.versions.toml) dosyasındadır.
+Main libraries: Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibre and youtubedl-android. Their versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
-### Arka planda çalışan servisler
+### Background services
 
-- `PlaybackService`: müzik. Arayüz ona yalnız `PlayerClient` üzerinden bağlanır.
-- `RunService`: koşu sırasında konum, süre ve koşu bildirimi.
-- `EpisodeService`: podcast dinleme.
+- `PlaybackService`: music. The interface talks to it only through `PlayerClient`.
+- `RunService`: location, time and the notification during a run.
+- `EpisodeService`: podcast playback.
 
-### Testler
+### Tests
 
-Testler telefon gerektirmez, Robolectric ile bilgisayarda çalışır. Ekran görüntüleri `app/build/shots/` klasörüne yazılır. `AuditTest` ekranları farklı dil ve ölçülerde taşma ve küçük tuş için denetler, `WalkTest` uygulamada rastgele gezinir.
+The tests run on the computer with Robolectric and need no phone. Screenshots are written to `app/build/shots/`. `AuditTest` checks the screens in different languages and sizes for cut texts and small keys. `WalkTest` wanders through the app at random.
 
-Konum, kulaklık, kamera ve akıcılık gerçek telefonda denenir: [Aşama 1](docs/denemeler/asama-1.md), [Aşama 2-13](docs/denemeler/asama-2-13.md).
+Location, headsets, the camera and smoothness have to be tried on a real phone. The checklists are in `docs/denemeler/` and are written in Turkish.
 
-### Kurallar
+### Conventions
 
-- Kodda yorum, test adı ve değişken adı İngilizcedir. Türkçe yalnız `values-tr` ve `docs/` içindedir.
-- Ekrandaki her yazı dört dilde eklenir: `values`, `values-tr`, `values-de`, `values-es`.
-- Önce başarısız olan test, sonra kod yazılır.
-- Veri tabanı değişirse sürüm artırılır, geçiş yazılır, yeni şema depoya eklenir.
-- İmza anahtarı ve parolalar depoya girmez.
+- Source code, comments and test names are in English. Other languages belong only in the string resources.
+- Add every text on screen in all four languages: `values`, `values-tr`, `values-de`, `values-es`.
+- Write a failing test before the code.
+- When the database changes, raise its version, add a migration and commit the new schema.
+- Signing keys and passwords never enter the repository.
 
-### Sürüm çıkarma
+### Releases
 
-1. `app/build.gradle.kts` içindeki `versionName` artırılır.
-2. Değişiklik gönderilir. Her gönderimde GitHub Actions testleri çalıştırır ve APK üretir.
-3. APK, çalışmanın **Artifacts** bölümünden indirilir.
+1. Raise `versionName` in `app/build.gradle.kts`.
+2. Push the change. GitHub Actions runs the tests and builds the APK on every push.
+3. Download the APK from the **Artifacts** of the run.
 
-İmza için `KIP_KEYSTORE_BASE64`, `KIP_KEYSTORE_PASSWORD` ve `KIP_KEY_ALIAS` sırları gerekir. Sırlar yoksa APK deneme anahtarıyla imzalanır ve eski sürümün üstüne kurulamaz. Kurulumu: [docs/kurulum.md](docs/kurulum.md).
+Signing needs the secrets `KIP_KEYSTORE_BASE64`, `KIP_KEYSTORE_PASSWORD` and `KIP_KEY_ALIAS`. Without them the APK gets a test key and cannot be installed over an older version. See [docs/install.md](docs/install.md).
 
-### Lisanslar
+### Licenses
 
-Depoda bir proje lisansı yoktur. Yazı tipi Geist, [OFL](docs/lisanslar/geist-OFL.txt) lisanslıdır. Diğer açık kaynak araçlar uygulamadaki **Hakkında** ekranında listelenir.
+The repository has no project license. The Geist font uses the [OFL](docs/licenses/geist-OFL.txt). The other open source tools are listed on the **About** screen of the app.
