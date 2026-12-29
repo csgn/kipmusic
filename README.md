@@ -129,7 +129,7 @@ Main libraries: Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibr
 
 The tests run on the computer with Robolectric and need no phone. Screenshots are written to `app/build/shots/`. `AuditTest` checks the screens in different languages and sizes for cut texts and small keys. `WalkTest` wanders through the app at random.
 
-Location, headsets, the camera and smoothness have to be tried on a real phone. The checklists are in `docs/denemeler/` and are written in Turkish.
+Location, headsets, the camera and smoothness have to be tried on a real phone. The checklists are in `docs/trials/`.
 
 ### Conventions
 

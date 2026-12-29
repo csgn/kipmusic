@@ -1,91 +1,91 @@
 {
- "_": "Prototipten otomatik çıkarıldı (prototip/Main.dc.html). Uygulama bu değerleri kullanır.",
- "yazi": {
-  "aile": "Geist",
-  "agirlik": [
+ "_": "Extracted from the prototype (prototype/Main.dc.html). The app uses these values.",
+ "font": {
+  "family": "Geist",
+  "weights": [
    400,
    500,
    600,
    700
   ]
  },
- "temaHazir": [
+ "themePresets": [
   {
-   "ad": "Beyaz",
-   "ana": "#FFFFFF",
-   "yan": "#1A1C21",
-   "vurgu": "#6E97FF"
+   "name": "White",
+   "main": "#FFFFFF",
+   "side": "#1A1C21",
+   "accent": "#6E97FF"
   },
   {
-   "ad": "Mavi",
-   "ana": "#6E97FF",
-   "yan": "#FFFFFF",
-   "vurgu": "#6E97FF"
+   "name": "Blue",
+   "main": "#6E97FF",
+   "side": "#FFFFFF",
+   "accent": "#6E97FF"
   },
   {
-   "ad": "Gün batımı",
-   "ana": "#FFD23F",
-   "yan": "#7A1F42",
-   "vurgu": "#FFD23F"
+   "name": "Sunset",
+   "main": "#FFD23F",
+   "side": "#7A1F42",
+   "accent": "#FFD23F"
   },
   {
-   "ad": "Mercan",
-   "ana": "#FF7A59",
-   "yan": "#1A1C21",
-   "vurgu": "#FF7A59"
+   "name": "Coral",
+   "main": "#FF7A59",
+   "side": "#1A1C21",
+   "accent": "#FF7A59"
   }
  ],
- "giysiRenkleri": [
+ "clothesColors": [
   {
-   "ad": "mercan",
-   "renk": "#FF7A59"
+   "name": "coral",
+   "color": "#FF7A59"
   },
   {
-   "ad": "mavi",
-   "renk": "#6E97FF"
+   "name": "blue",
+   "color": "#6E97FF"
   },
   {
-   "ad": "sarı",
-   "renk": "#FFD23F"
+   "name": "yellow",
+   "color": "#FFD23F"
   },
   {
-   "ad": "turkuaz",
-   "renk": "#2FA39A"
+   "name": "teal",
+   "color": "#2FA39A"
   },
   {
-   "ad": "beyaz",
-   "renk": "#FFFFFF"
+   "name": "white",
+   "color": "#FFFFFF"
   },
   {
-   "ad": "lacivert",
-   "renk": "#23304F"
+   "name": "navy",
+   "color": "#23304F"
   },
   {
-   "ad": "siyah",
-   "renk": "#1A1C21"
+   "name": "black",
+   "color": "#1A1C21"
   },
   {
-   "ad": "gri",
-   "renk": "#8E95A3"
+   "name": "grey",
+   "color": "#8E95A3"
   },
   {
-   "ad": "kırmızı",
-   "renk": "#E5484D"
+   "name": "red",
+   "color": "#E5484D"
   },
   {
-   "ad": "pembe",
-   "renk": "#F28AB2"
+   "name": "pink",
+   "color": "#F28AB2"
   },
   {
-   "ad": "mor",
-   "renk": "#8B5CD6"
+   "name": "purple",
+   "color": "#8B5CD6"
   },
   {
-   "ad": "yeşil",
-   "renk": "#3FA65A"
+   "name": "green",
+   "color": "#3FA65A"
   }
  ],
- "gunRenkleri": {
+ "dayColors": {
   "dawn": {
    "sky": "#C98BA6",
    "sky2": "#FFD0A8",
@@ -159,65 +159,65 @@
    "gray": "#141922"
   }
  },
- "gunAdlari": {
-  "dawn": "Sabah",
-  "day": "Gündüz",
-  "dusk": "Gün batımı",
-  "night": "Gece"
+ "dayNames": {
+  "dawn": "Morning",
+  "day": "Day",
+  "dusk": "Sunset",
+  "night": "Night"
  },
- "hava": {
+ "weather": {
   "clear": {
-   "ad": "Açık",
-   "degerler": [
+   "name": "Clear",
+   "values": [
     0,
     1,
     0
    ]
   },
   "cloud": {
-   "ad": "Bulutlu",
-   "degerler": [
+   "name": "Cloudy",
+   "values": [
     0.2,
     0.8,
     0.9
    ]
   },
   "rain": {
-   "ad": "Yağmurlu",
-   "degerler": [
+   "name": "Rain",
+   "values": [
     0.5,
     0.15,
     1
    ]
   },
   "storm": {
-   "ad": "Fırtınalı",
-   "degerler": [
+   "name": "Storm",
+   "values": [
     0.68,
     0,
     1
    ]
   },
   "snow": {
-   "ad": "Karlı",
-   "degerler": [
+   "name": "Snow",
+   "values": [
     0.3,
     0.4,
     0.8
    ]
   },
   "fog": {
-   "ad": "Sisli",
-   "degerler": [
+   "name": "Fog",
+   "values": [
     0.45,
     0.45,
     0.3
    ]
   }
  },
- "gunEvreleriSaat": {
-  "_": "doğuş ve batışa göre saat farkı, aradaki renkler doğrusal karışır",
-  "dogus": [
+ "dayPhasesHours": {
+  "_": "hours from sunrise and sunset, colours in between mix linearly",
+  "sunrise": [
    [
     -1,
     "night"
@@ -235,7 +235,7 @@
     "day"
    ]
   ],
-  "batis": [
+  "sunset": [
    [
     -2,
     "day"
@@ -254,13 +254,13 @@
    ]
   ]
  },
- "hareket": {
-  "esikKmSa": {
-   "yuruyus": 1,
-   "kosu": 6.5,
-   "depar": 14
+ "motion": {
+  "thresholdsKmh": {
+   "walk": 1,
+   "run": 6.5,
+   "sprint": 14
   },
-  "adimDakika": [
+  "stepsPerMinute": [
    [
     0,
     70
@@ -290,7 +290,7 @@
     200
    ]
   ],
-  "yurumeUzunlugu": [
+  "strideLength": [
    [
     0,
     0
@@ -324,7 +324,7 @@
     262
    ]
   ],
-  "basis": {
+  "footfall": {
    "walk": [
     0.57,
     0.43,
@@ -362,20 +362,20 @@
     17
    ]
   },
-  "basisAlanlari": [
-   "yerde kalma payı",
-   "öne basış",
-   "kalça yüksekliği",
-   "kalça salınımı",
-   "kalça evresi",
-   "ayak kalkışı",
-   "kalkış eğimi",
-   "basış açısı",
-   "itiş açısı",
-   "geç kalkış"
+  "footfallFields": [
+   "share of the step on the ground",
+   "foot lands ahead",
+   "hip height",
+   "hip swing",
+   "hip phase",
+   "foot lift",
+   "lift skew",
+   "strike pitch",
+   "toe-off pitch",
+   "late lift"
   ]
  },
- "karakterVarsayilan": {
+ "characterDefault": {
   "sex": 2,
   "build": 1,
   "skinC": "#D79A6C",
@@ -405,232 +405,232 @@
   "jew": 0,
   "jewC": "#F2C14E"
  },
- "dolap": {
-  "sac": [
+ "wardrobe": {
+  "hair": [
    {
-    "kod": 0,
-    "ad": "Yok"
+    "code": 0,
+    "name": "None"
    },
    {
-    "kod": 1,
-    "ad": "Kısa"
+    "code": 1,
+    "name": "Short"
    },
    {
-    "kod": 6,
-    "ad": "Küt"
+    "code": 6,
+    "name": "Bob"
    },
    {
-    "kod": 2,
-    "ad": "Uzun"
+    "code": 2,
+    "name": "Long"
    },
    {
-    "kod": 3,
-    "ad": "At kuyruğu"
+    "code": 3,
+    "name": "Ponytail"
    },
    {
-    "kod": 7,
-    "ad": "Örgü"
+    "code": 7,
+    "name": "Braids"
    },
    {
-    "kod": 4,
-    "ad": "Topuz"
+    "code": 4,
+    "name": "Bun"
    },
    {
-    "kod": 5,
-    "ad": "Afro"
+    "code": 5,
+    "name": "Afro"
    }
   ],
-  "ust": [
+  "top": [
    {
-    "kod": 0,
-    "ad": "Tişört"
+    "code": 0,
+    "name": "T-shirt"
    },
    {
-    "kod": 4,
-    "ad": "Bol tişört"
+    "code": 4,
+    "name": "Loose tee"
    },
    {
-    "kod": 5,
-    "ad": "Polo"
+    "code": 5,
+    "name": "Polo"
    },
    {
-    "kod": 1,
-    "ad": "Atlet"
+    "code": 1,
+    "name": "Tank"
    },
    {
-    "kod": 6,
-    "ad": "Kısa atlet"
+    "code": 6,
+    "name": "Crop tank"
    },
    {
-    "kod": 2,
-    "ad": "Uzun kollu"
+    "code": 2,
+    "name": "Long sleeve"
    },
    {
-    "kod": 7,
-    "ad": "Fermuarlı"
+    "code": 7,
+    "name": "Zip top"
    },
    {
-    "kod": 8,
-    "ad": "Kapüşonlu"
+    "code": 8,
+    "name": "Hoodie"
    },
    {
-    "kod": 9,
-    "ad": "Yelek"
+    "code": 9,
+    "name": "Vest"
    },
    {
-    "kod": 3,
-    "ad": "Yağmurluk"
+    "code": 3,
+    "name": "Raincoat"
    }
   ],
-  "alt": [
+  "bottom": [
    {
-    "kod": 0,
-    "ad": "Şort"
+    "code": 0,
+    "name": "Shorts"
    },
    {
-    "kod": 3,
-    "ad": "Kısa şort"
+    "code": 3,
+    "name": "Short shorts"
    },
    {
-    "kod": 4,
-    "ad": "Uzun şort"
+    "code": 4,
+    "name": "Long shorts"
    },
    {
-    "kod": 5,
-    "ad": "Şort + tayt"
+    "code": 5,
+    "name": "Shorts + tights"
    },
    {
-    "kod": 6,
-    "ad": "Kısa tayt"
+    "code": 6,
+    "name": "Short tights"
    },
    {
-    "kod": 7,
-    "ad": "Kapri tayt"
+    "code": 7,
+    "name": "Capri"
    },
    {
-    "kod": 1,
-    "ad": "Tayt"
+    "code": 1,
+    "name": "Tights"
    },
    {
-    "kod": 2,
-    "ad": "Eşofman"
+    "code": 2,
+    "name": "Joggers"
    },
    {
-    "kod": 8,
-    "ad": "Pantolon"
+    "code": 8,
+    "name": "Trousers"
    },
    {
-    "kod": 9,
-    "ad": "Etek"
+    "code": 9,
+    "name": "Skirt"
    }
   ],
-  "baslik": [
+  "headwear": [
    {
-    "kod": 0,
-    "ad": "Yok"
+    "code": 0,
+    "name": "None"
    },
    {
-    "kod": 1,
-    "ad": "Şapka"
+    "code": 1,
+    "name": "Cap"
    },
    {
-    "kod": 5,
-    "ad": "Ters şapka"
+    "code": 5,
+    "name": "Backwards cap"
    },
    {
-    "kod": 6,
-    "ad": "Siperlik"
+    "code": 6,
+    "name": "Visor"
    },
    {
-    "kod": 8,
-    "ad": "Enselikli"
+    "code": 8,
+    "name": "Neck cap"
    },
    {
-    "kod": 7,
-    "ad": "Kova şapka"
+    "code": 7,
+    "name": "Bucket hat"
    },
    {
-    "kod": 2,
-    "ad": "Bere"
+    "code": 2,
+    "name": "Beanie"
    },
    {
-    "kod": 3,
-    "ad": "Saç bandı"
+    "code": 3,
+    "name": "Headband"
    },
    {
-    "kod": 9,
-    "ad": "Bandana"
+    "code": 9,
+    "name": "Bandana"
    },
    {
-    "kod": 4,
-    "ad": "Başörtüsü"
+    "code": 4,
+    "name": "Headscarf"
    }
   ],
-  "kulaklik": [
+  "headphones": [
    {
-    "kod": 2,
-    "ad": "Yok"
+    "code": 2,
+    "name": "None"
    },
    {
-    "kod": 0,
-    "ad": "Kulak üstü"
+    "code": 0,
+    "name": "Over-ear"
    },
    {
-    "kod": 1,
-    "ad": "Kulak içi"
+    "code": 1,
+    "name": "In-ear"
    },
    {
-    "kod": 3,
-    "ad": "Kancalı"
+    "code": 3,
+    "name": "Ear hook"
    },
    {
-    "kod": 4,
-    "ad": "Boyun bantlı"
+    "code": 4,
+    "name": "Neckband"
    },
    {
-    "kod": 5,
-    "ad": "Açık kulak"
+    "code": 5,
+    "name": "Open-ear"
    }
   ]
  },
- "yerler": [
+ "places": [
   {
-   "kod": "beach",
-   "ad": "Sahil"
+   "code": "beach",
+   "name": "Beach"
   },
   {
-   "kod": "forest",
-   "ad": "Orman"
+   "code": "forest",
+   "name": "Forest"
   },
   {
-   "kod": "road",
-   "ad": "Sahil yolu"
+   "code": "road",
+   "name": "Coast road"
   },
   {
-   "kod": "city",
-   "ad": "Şehir"
+   "code": "city",
+   "name": "City"
   },
   {
-   "kod": "mount",
-   "ad": "Dağ"
+   "code": "mount",
+   "name": "Mountain"
   },
   {
-   "kod": "desert",
-   "ad": "Çöl"
+   "code": "desert",
+   "name": "Desert"
   }
  ],
- "sureMs": {
-  "tamEkranTusGizle": 4000,
-  "geriAl": 6000,
-  "basiliTutKilit": 900,
-  "basiliTutBitir": 900,
-  "kameraDonusCikis": 200,
-  "kameraDonusGiris": 360
+ "durationMs": {
+  "hideFullScreenButtons": 4000,
+  "undo": 6000,
+  "holdToUnlock": 900,
+  "holdToFinish": 900,
+  "cameraTurnOut": 200,
+  "cameraTurnIn": 360
  },
- "seri": {
-  "enFazlaDinlenme": 2
+ "streak": {
+  "maxRest": 2
  },
- "kaloriKmBasina70kg": 72.5,
+ "caloriesPerKm70kg": 72.5,
  "interface": {
   "background": "#000000",
   "card": "#121317",

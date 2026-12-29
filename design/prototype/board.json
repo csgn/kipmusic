@@ -1,0 +1,830 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-28T10:00:00Z"
+ },
+ "title": "kipmusic: design directions",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A Run screen",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Player.dc.html": {
+   "x": 470,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A Player",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Library.dc.html": {
+   "x": 940,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A Library",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Add.dc.html": {
+   "x": 1410,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A Add music",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Headphones.dc.html": {
+   "x": 1880,
+   "y": 0,
+   "w": 390,
+   "h": 844,
+   "title": "A Headphones",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "B-Run.dc.html": {
+   "x": 0,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "B Run screen",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "B-Player.dc.html": {
+   "x": 470,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "B Player",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "B-Library.dc.html": {
+   "x": 940,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "B Library",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "B-Add.dc.html": {
+   "x": 1410,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "B Add music",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "B-Headphones.dc.html": {
+   "x": 1880,
+   "y": 1300,
+   "w": 390,
+   "h": 844,
+   "title": "B Headphones",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "C-Run.dc.html": {
+   "x": 0,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "C Run screen",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "C-Player.dc.html": {
+   "x": 470,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "C Player",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "C-Library.dc.html": {
+   "x": 940,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "C Library",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "C-Add.dc.html": {
+   "x": 1410,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "C Add music",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "C-Headphones.dc.html": {
+   "x": 1880,
+   "y": 2600,
+   "w": 390,
+   "h": 844,
+   "title": "C Headphones",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Character.dc.html": {
+   "x": 0,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "A Character",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Scene.dc.html": {
+   "x": 470,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "A Weather unknown",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Morning.dc.html": {
+   "x": 940,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "A Morning, rain, walk",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Day.dc.html": {
+   "x": 1410,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "A Day, clear, sprint",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Snow.dc.html": {
+   "x": 1880,
+   "y": -1300,
+   "w": 390,
+   "h": 844,
+   "title": "A Sunset, snow, run",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Theme.dc.html": {
+   "x": 0,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "A Theme settings",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Night.dc.html": {
+   "x": 470,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "A Night",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Solid.dc.html": {
+   "x": 940,
+   "y": -2600,
+   "w": 390,
+   "h": 844,
+   "title": "A Solid color",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Full.dc.html": {
+   "x": 0,
+   "y": -3900,
+   "w": 390,
+   "h": 844,
+   "title": "A Full screen, buttons hidden",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-FullButtons.dc.html": {
+   "x": 470,
+   "y": -3900,
+   "w": 390,
+   "h": 844,
+   "title": "A Full screen, buttons shown",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Lock.dc.html": {
+   "x": 940,
+   "y": -3900,
+   "w": 390,
+   "h": 844,
+   "title": "A Full screen, locked",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-NewRun.dc.html": {
+   "x": 0,
+   "y": -5200,
+   "w": 390,
+   "h": 844,
+   "title": "A New run",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Calendar.dc.html": {
+   "x": 470,
+   "y": -5200,
+   "w": 390,
+   "h": 844,
+   "title": "A Calendar",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Summary.dc.html": {
+   "x": 940,
+   "y": -5200,
+   "w": 390,
+   "h": 844,
+   "title": "A Run summary",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Settings.dc.html": {
+   "x": 1410,
+   "y": -5200,
+   "w": 390,
+   "h": 844,
+   "title": "A Settings",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Place.dc.html": {
+   "x": 0,
+   "y": -6500,
+   "w": 390,
+   "h": 844,
+   "title": "A Place picker",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Forest.dc.html": {
+   "x": 470,
+   "y": -6500,
+   "w": 390,
+   "h": 844,
+   "title": "A Forest",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Road.dc.html": {
+   "x": 940,
+   "y": -6500,
+   "w": 390,
+   "h": 844,
+   "title": "A Coast road, sunset",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-City.dc.html": {
+   "x": 1410,
+   "y": -6500,
+   "w": 390,
+   "h": 844,
+   "title": "A City, night, rain",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Mountain.dc.html": {
+   "x": 1880,
+   "y": -6500,
+   "w": 390,
+   "h": 844,
+   "title": "A Mountain, morning, snow",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Desert.dc.html": {
+   "x": 2350,
+   "y": -6500,
+   "w": 390,
+   "h": 844,
+   "title": "A Desert",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Sex.dc.html": {
+   "x": 0,
+   "y": -7800,
+   "w": 390,
+   "h": 844,
+   "title": "A Sex",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Top.dc.html": {
+   "x": 470,
+   "y": -7800,
+   "w": 390,
+   "h": 844,
+   "title": "A Tops",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Bottom.dc.html": {
+   "x": 940,
+   "y": -7800,
+   "w": 390,
+   "h": 844,
+   "title": "A Bottoms",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Headwear.dc.html": {
+   "x": 1410,
+   "y": -7800,
+   "w": 390,
+   "h": 844,
+   "title": "A Headwear",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-HeadphonePick.dc.html": {
+   "x": 1880,
+   "y": -7800,
+   "w": 390,
+   "h": 844,
+   "title": "A Headphones, cable choice",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Bags.dc.html": {
+   "x": 2350,
+   "y": -7800,
+   "w": 390,
+   "h": 844,
+   "title": "A Bags",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Jewellery.dc.html": {
+   "x": 2820,
+   "y": -7800,
+   "w": 390,
+   "h": 844,
+   "title": "A Jewellery",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Menu.dc.html": {
+   "x": 0,
+   "y": -9100,
+   "w": 390,
+   "h": 844,
+   "title": "A Home screen",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-MenuRun.dc.html": {
+   "x": 470,
+   "y": -9100,
+   "w": 390,
+   "h": 844,
+   "title": "A Home screen during a run",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-CalendarWeek.dc.html": {
+   "x": 0,
+   "y": -10400,
+   "w": 390,
+   "h": 844,
+   "title": "A Calendar, week",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-CalendarYear.dc.html": {
+   "x": 470,
+   "y": -10400,
+   "w": 390,
+   "h": 844,
+   "title": "A Calendar, year",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Gallery.dc.html": {
+   "x": 940,
+   "y": -10400,
+   "w": 390,
+   "h": 844,
+   "title": "A Gallery (placeholder photos)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Photo.dc.html": {
+   "x": 1410,
+   "y": -10400,
+   "w": 390,
+   "h": 844,
+   "title": "A Photo (placeholder)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Memory.dc.html": {
+   "x": 1880,
+   "y": -10400,
+   "w": 390,
+   "h": 844,
+   "title": "A Run memory",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Camera.dc.html": {
+   "x": 2350,
+   "y": -10400,
+   "w": 390,
+   "h": 844,
+   "title": "A Real camera during a run (placeholder)",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Capture.dc.html": {
+   "x": 2820,
+   "y": -10400,
+   "w": 390,
+   "h": 844,
+   "title": "A Choice after capture",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Awards.dc.html": {
+   "x": 0,
+   "y": -11700,
+   "w": 390,
+   "h": 844,
+   "title": "A Awards and streak",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Week.dc.html": {
+   "x": 470,
+   "y": -11700,
+   "w": 390,
+   "h": 844,
+   "title": "A Weekly recap",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Water.dc.html": {
+   "x": 940,
+   "y": -11700,
+   "w": 390,
+   "h": 844,
+   "title": "A Water",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-WaterReminder.dc.html": {
+   "x": 1410,
+   "y": -11700,
+   "w": 390,
+   "h": 844,
+   "title": "A Water, reminder",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Album.dc.html": {
+   "x": 0,
+   "y": -13000,
+   "w": 390,
+   "h": 844,
+   "title": "A Albums",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Song.dc.html": {
+   "x": 470,
+   "y": -13000,
+   "w": 390,
+   "h": 844,
+   "title": "A Song, album and tag",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Moods.dc.html": {
+   "x": 940,
+   "y": -13000,
+   "w": 390,
+   "h": 844,
+   "title": "A Moods",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-NewMood.dc.html": {
+   "x": 1410,
+   "y": -13000,
+   "w": 390,
+   "h": 844,
+   "title": "A New mood",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-PodRecord.dc.html": {
+   "x": 0,
+   "y": -14300,
+   "w": 390,
+   "h": 844,
+   "title": "A Recording on the run",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Podcast.dc.html": {
+   "x": 470,
+   "y": -14300,
+   "w": 390,
+   "h": 844,
+   "title": "A Podcast",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Episode.dc.html": {
+   "x": 940,
+   "y": -14300,
+   "w": 390,
+   "h": 844,
+   "title": "A Episode",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Units.dc.html": {
+   "x": 0,
+   "y": -15600,
+   "w": 390,
+   "h": 844,
+   "title": "A Units",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Time.dc.html": {
+   "x": 470,
+   "y": -15600,
+   "w": 390,
+   "h": 844,
+   "title": "A Time, place, daylight saving",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Language.dc.html": {
+   "x": 940,
+   "y": -15600,
+   "w": 390,
+   "h": 844,
+   "title": "A Language",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-DayLapse.dc.html": {
+   "x": 0,
+   "y": -16900,
+   "w": 390,
+   "h": 844,
+   "title": "A One day, sped up",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Light9.dc.html": {
+   "x": 470,
+   "y": -16900,
+   "w": 390,
+   "h": 844,
+   "title": "A Morning light",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Light16.dc.html": {
+   "x": 940,
+   "y": -16900,
+   "w": 390,
+   "h": 844,
+   "title": "A Late afternoon light",
+   "is_interactive": true,
+   "radius": 36
+  },
+  "A-Break.dc.html": {
+   "x": 1410,
+   "y": -16900,
+   "w": 390,
+   "h": 844,
+   "title": "A Break",
+   "is_interactive": true,
+   "radius": 36
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "A-Player.dc.html",
+  "A-Library.dc.html",
+  "A-Add.dc.html",
+  "A-Headphones.dc.html",
+  "B-Run.dc.html",
+  "B-Player.dc.html",
+  "B-Library.dc.html",
+  "B-Add.dc.html",
+  "B-Headphones.dc.html",
+  "C-Run.dc.html",
+  "C-Player.dc.html",
+  "C-Library.dc.html",
+  "C-Add.dc.html",
+  "C-Headphones.dc.html",
+  "A-Character.dc.html",
+  "A-Scene.dc.html",
+  "A-Morning.dc.html",
+  "A-Day.dc.html",
+  "A-Snow.dc.html",
+  "A-Theme.dc.html",
+  "A-Night.dc.html",
+  "A-Solid.dc.html",
+  "A-Full.dc.html",
+  "A-FullButtons.dc.html",
+  "A-Lock.dc.html",
+  "A-NewRun.dc.html",
+  "A-Calendar.dc.html",
+  "A-Summary.dc.html",
+  "A-Settings.dc.html",
+  "A-Place.dc.html",
+  "A-Forest.dc.html",
+  "A-Road.dc.html",
+  "A-City.dc.html",
+  "A-Mountain.dc.html",
+  "A-Desert.dc.html",
+  "A-Sex.dc.html",
+  "A-Top.dc.html",
+  "A-Bottom.dc.html",
+  "A-Headwear.dc.html",
+  "A-HeadphonePick.dc.html",
+  "A-Bags.dc.html",
+  "A-Jewellery.dc.html",
+  "A-Menu.dc.html",
+  "A-MenuRun.dc.html",
+  "A-CalendarWeek.dc.html",
+  "A-CalendarYear.dc.html",
+  "A-Gallery.dc.html",
+  "A-Photo.dc.html",
+  "A-Memory.dc.html",
+  "A-Camera.dc.html",
+  "A-Capture.dc.html",
+  "A-Awards.dc.html",
+  "A-Week.dc.html",
+  "A-Water.dc.html",
+  "A-WaterReminder.dc.html",
+  "A-Album.dc.html",
+  "A-Song.dc.html",
+  "A-Moods.dc.html",
+  "A-NewMood.dc.html",
+  "A-PodRecord.dc.html",
+  "A-Podcast.dc.html",
+  "A-Episode.dc.html",
+  "A-Units.dc.html",
+  "A-Time.dc.html",
+  "A-Language.dc.html",
+  "A-DayLapse.dc.html",
+  "A-Light9.dc.html",
+  "A-Light16.dc.html",
+  "A-Break.dc.html"
+ ],
+ "notes": {
+  "tA": {
+   "x": 0,
+   "y": -10680,
+   "text": "A: Calendar, gallery, memories",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "tB": {
+   "x": 0,
+   "y": 1020,
+   "text": "B: Giant number",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "tC": {
+   "x": 0,
+   "y": 2320,
+   "text": "C: Colour blocks",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "tN": {
+   "x": 0,
+   "y": -1580,
+   "text": "A: Character, weather, light and speed",
+   "kind": "title1",
+   "maxW": 2270
+  },
+  "tT": {
+   "x": 0,
+   "y": -2880,
+   "text": "A: Theme, button colors",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "tF": {
+   "x": 0,
+   "y": -4180,
+   "text": "A: Full screen and lock",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "tY": {
+   "x": 0,
+   "y": -5480,
+   "text": "A: New run, calendar, settings",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "tP": {
+   "x": 0,
+   "y": -6780,
+   "text": "A: Places to run",
+   "kind": "title1",
+   "maxW": 2740
+  },
+  "tD": {
+   "x": 0,
+   "y": -8080,
+   "text": "A: Wardrobe",
+   "kind": "title1",
+   "maxW": 3210
+  },
+  "tM": {
+   "x": 0,
+   "y": -9380,
+   "text": "A: Phone home screen",
+   "kind": "title1",
+   "maxW": 860
+  },
+  "tB2": {
+   "x": 0,
+   "y": -11980,
+   "text": "A: Streak, awards, weekly recap, water",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "tZ": {
+   "x": 0,
+   "y": -13280,
+   "text": "A: Album, tag, mood",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "tO": {
+   "x": 0,
+   "y": -14580,
+   "text": "A: Podcast",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "tS": {
+   "x": 0,
+   "y": -15880,
+   "text": "A: Settings",
+   "kind": "title1",
+   "maxW": 1330
+  },
+  "tI": {
+   "x": 0,
+   "y": -17180,
+   "text": "A: Light and break",
+   "kind": "title1",
+   "maxW": 1800
+  },
+  "ornek": {
+   "x": 2360,
+   "y": 0,
+   "w": 340,
+   "text": "Song names and numbers are samples. Each frame keeps its own choices: a run finished in the New run frame is not added to the Calendar frame."
+  }
+ },
+ "designSystems": []
+}

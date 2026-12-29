@@ -1,317 +1,317 @@
-# kipmusic: ürün planı
+# kipmusic: product plan
 
-Durum: dizayn 28 Aralık 2026'da onaylandı. Ekranlar ve değerler: [design/](../../../design/README.md). Yapım sırası: [yol haritası](../plans/2026-12-28-kipmusic-yol-haritasi.md). Teknoloji: [Kotlin + Jetpack Compose](2026-12-28-teknoloji-secenekleri.md).
+Status: the design was approved on 28 December 2026. Screens and values: [design/](../../../design/README.md). Build order: [roadmap](../plans/2026-12-28-kipmusic-roadmap.md). Technology: [Kotlin + Jetpack Compose](2026-12-28-technology-options.md).
 
 ## Context
 
-Koşu için kişisel müzik uygulaması. Tek kullanıcı, mağaza yayını yok. Depoda henüz kod yok.
+A personal music app for running. One user, no store release. The repository had no code when this was written.
 
-Uygulama her koşuyu bir anı olarak saklar: mesafe, müzik, fotoğraf, video, podcast.
+The app keeps every run as a memory: distance, music, photos, videos, podcast.
 
-Çözülen iki sorun:
-- Koşarken müzik kontrolü zor.
-- Müzik, koşu takibi ve zamanlayıcı ayrı uygulamalarda.
+Two problems it solves:
+- Controlling music is hard while running.
+- Music, run tracking and timer are in separate apps.
 
-Çalışma sırası: **özellikler (bu plan) → görsel dizayn → teknoloji → kod.**
-Bu planın onayı kod yazımını başlatmaz.
+Order of work: **features (this plan) → visual design → technology → code.**
+Approving this plan does not start the coding.
 
-## Verilen kararlar
+## Decisions
 
-| Konu | Karar |
+| Topic | Decision |
 |---|---|
-| Dağıtım | Yalnızca kişisel kullanım |
-| Platform | Önce Android. iOS sonraya kalır |
-| Müzik kaynağı | Yerel dosya aktarma + YouTube linkiyle indirme |
-| Kulaklık | Standart kontrol + özelleştirme |
-| Koşu özellikleri | Koşu ekranı, aralıklı antrenman, GPS takibi, BPM eşleme |
-| BPM davranışı ve özellik sırası | Ertelendi |
-| Görünüm | Siyah zeminli, modern. Seçilen yerde koşan karakter, sonsuz döngü |
-| Sahne | Saate ve havaya göre değişir. Hava bilinmiyorsa elle seçilir |
-| Koşu yeri | Sahil, sahil yolu, orman, dağ, şehir, çöl. Elle seçilir. Dağ, şehir ve çöl öneridir |
-| Havanın zemine etkisi | Yağmurda yol ıslanır, karda yol kar tutar |
-| Karakter | Tamamen özelleştirilebilir |
-| Tema | Tuş renkleri seçilir. Tuşlar her zaman dolu renktir |
-| Tam ekran | Koşu ekranında sahneye dokununca açılır. Tuşlar gizlidir, dokununca görünür |
-| Kilit | Tam ekranda bulunur |
-| Karakter hareketi | Gerçek hıza uyar: durur, yürür, koşar. Hareket akıcıdır |
-| Kamera | Menüler karakterin gözünden, sağ elindeki telefonda. Koşu yandan görünür. Arada 3B kamera geçişi |
-| Karakter ve çevre düzenleme | Klasik kamera uygulaması düzeni: giyside selfie, çevrede dış çekim. Kayıt tuşu alt ortada deklanşör |
-| Çalar görseli | Albüm kapağı. Karakterin uzaktan görünümü yalnızca koşuda ve koşu önizlemesinde |
-| Animasyonlar | Bütün uygulamada. Açılıp kapanır, başlangıçta telefonun ayarını izler |
-| Takvim ve hedef | Koşular kaydedilir, takvimde gün gün görünür. Hedef girilir |
-| Ana ekran | Telefonun ana ekranı gibi: her bölüm ayrı uygulama simgesi. Alt çubuk yok |
-| Kendi fotoğraf ve videosu | Telefonun gerçek kamerasıyla çekilir. Karakter görünmez. Anıya eklemeye kullanıcı karar verir, sonradan siler |
-| Galeri ve takvim | Fotoğraf hangi koşuya ait olduğunu, takvim o günün anılarını gösterir. Takvim haftalık, aylık, yıllık |
-| Işık | Güneş, ay ve gölge saatle eş zamanlı |
-| Nefes molası | Koşuyu bitirmez. Ara verir, kaldığı yerden sürer |
-| Seri | Dinlenme günleri seriyi bozmaz |
-| Podcast | Koşarken ses kaydı, istenirse arkada müzik. Müzik sesi ayarlanır, sonra podcast bölümünden dinlenir |
-| Müzik düzeni | Albüm, etiket ve kip. Bir şarkı birden çok albüme girer |
-| Ayarlar | Ölçü birimleri, diller, saat dilimi, yaz saati, konuma göre ayar |
-| Koşu başlangıcı | "Yeni koşu": hedef, müzik, görünüm seçilir, sonra başlar. Müzik sonra da eklenir |
+| Distribution | Personal use only |
+| Platform | Android first. iOS comes later |
+| Music source | Import of local files + download from a YouTube link |
+| Headset | Standard control + customisation |
+| Running features | Run screen, interval training, GPS tracking, BPM matching |
+| BPM behaviour and feature order | Postponed |
+| Look | Modern, on black. A character runs in the chosen place, in an endless loop |
+| Scene | Changes with the time and the weather. If the weather is unknown it is picked by hand |
+| Places to run | Beach, coast road, forest, mountain, city, desert. Picked by hand. Mountain, city and desert are proposals |
+| Weather on the ground | Rain wets the road, snow covers it |
+| Character | Fully customisable |
+| Theme | Button colours are chosen. Buttons are always solid |
+| Full screen | Opens with a tap on the scene in the run screen. Buttons are hidden and appear on touch |
+| Lock | Available in full screen |
+| Character motion | Follows the real speed: stands, walks, runs. Motion is smooth |
+| Camera | Menus are seen through the character's eyes, on the phone in the right hand. The run is seen from the side. A 3D camera move joins them |
+| Editing character and surroundings | Laid out like a camera app: a selfie for clothes, an outside shot for surroundings. The save button is the shutter at the bottom centre |
+| Player picture | Album cover. The character is seen from afar only in the run and its preview |
+| Animations | In the whole app. Can be turned off, follow the phone setting at first |
+| Calendar and goals | Runs are saved and shown day by day in the calendar. Goals can be set |
+| Home screen | Like the home screen of a phone: every section is its own app icon. No bottom bar |
+| Own photos and videos | Taken with the real camera of the phone. The character is not in them. The user decides what goes into the memory and can delete it later |
+| Gallery and calendar | A photo shows its run, the calendar shows the memories of the day. Calendar by week, month and year |
+| Light | Sun, moon and shadow follow the clock |
+| Break | Does not finish the run. It pauses and goes on where it stopped |
+| Streak | Rest days do not break the streak |
+| Podcast | Voice recording on the run, with music behind it if wanted. The music volume can be set; the podcast section plays it later |
+| Music order | Album, tag and mood. A song can be in several albums |
+| Settings | Units, languages, time zone, daylight saving, settings by location |
+| Start of a run | "New run": goal, music and look are chosen, then it starts. Music can be added later |
 
-## Aşama 1: Müzik çekirdeği
+## Phase 1: Music core
 
-"Öneri" işaretli maddeler kullanıcı kararı değil, değiştirilebilir.
+Items marked "Proposal" are not decisions of the user and can change.
 
-**1. Kütüphane**
-- Telefondan bir veya birden fazla ses dosyası seçilir, uygulamaya eklenir.
-- Çalma listesi oluşturulur, sıralanır, silinir.
-- Öneri: Dosyalar uygulama içine kopyalanır. Orijinali silinse de müzik çalar.
+**1. Library**
+- One or more audio files are picked from the phone and added to the app.
+- Playlists are created, sorted and deleted.
+- Proposal: Files are copied into the app. Music plays even if the original is deleted.
 
-**2. YouTube linki**
-- Link yapıştırılır, ses indirilir, kütüphaneye eklenir.
-- Durum görünür: bekliyor, iniyor, hazır, hata. Hatalı indirme tekrar denenir.
-- İndirilen müzik internetsiz çalar.
-- Öneri: YouTube uygulamasındaki "Paylaş" menüsünden doğrudan gönderim.
-- Öneri: İlk sürümde tek video. Oynatma listesi linki sonraya kalır.
+**2. YouTube link**
+- A link is pasted, the audio is downloaded and added to the library.
+- The state is visible: waiting, downloading, ready, error. A failed download can be tried again.
+- Downloaded music plays without internet.
+- Proposal: Send directly from the "Share" menu of the YouTube app.
+- Proposal: One video at a time in the first version. Playlist links come later.
 
-**3. Çalar**
-- Ekran kapalıyken ve uygulama arka plandayken çalar.
-- Kilit ekranı ve bildirimde kontrol bulunur.
-- Karıştırma ve tekrar desteklenir.
-- Üstte albüm kapağı durur. Öneri: Dosyanın kendi kapağı varsa o kullanılır, yoksa çizilmiş kapak gösterilir.
-- Arama gelince durur, bitince devam eder. Kulaklık çıkınca durur (öneri).
+**3. Player**
+- Plays while the screen is off and while the app is in the background.
+- Controls on the lock screen and in the notification.
+- Shuffle and repeat are supported.
+- The album cover is at the top. Proposal: The cover of the file is used if it has one, otherwise a drawn cover.
+- Stops for a call and goes on afterwards. Stops when the headphones are unplugged (proposal).
 
-**4. Kulaklık**
-- Varsayılan: oynat/duraklat, sonraki, önceki.
-- Ayarlarda sonraki ve önceki komutlarına başka görev atanır: 15 sn ileri/geri, liste değiştir, favorile.
-- Sınır: Uygulama yalnızca kulaklığın gönderdiği komutu görür. Kulaklığın kendi asistan veya gürültü engelleme basışları değiştirilemez.
+**4. Headset**
+- Default: play/pause, next, previous.
+- In settings the next and previous commands get other actions: 15 s forward/back, change list, favourite.
+- Limit: The app only sees the command the headset sends. Presses for the assistant or noise cancelling of the headset itself cannot be changed.
 
-**5. Koşu ekranı**
-- Üstte şarkı adı ve kalan süre, ortada sahne, altta önceki ve sonraki tuşları.
-- Gökyüzü ekranın en üstüne kadar uzanır, başlık onun üzerinde durur. Yazı rengi gökyüzüne göre siyah veya beyaz olur.
-- Sahneye dokunmak tam ekranı açar. Oynat/duraklat ayrı ve büyük bir tuştur.
-- Yalnızca dev tuşlar, yüksek kontrast, dokunma kilidi.
+**5. Run screen**
+- Song name and remaining time at the top, the scene in the middle, previous and next buttons at the bottom.
+- The sky reaches the top of the screen, the title stands on it. Text is black or white depending on the sky.
+- Tapping the scene opens full screen. Play/pause is a separate, large button.
+- Only giant buttons, high contrast, touch lock.
 
-**Tam ekran**
-- Sahne bütün ekranı kaplar, telefonun durum çubuğu gizlenir.
-- Tuşlar görünmez. Gizliyken hiçbir tuş çalışmaz: ilk dokunuş yalnızca tuşları gösterir.
-- Görünen tuşlar: oynat/duraklat, önceki, sonraki, kilit, tam ekrandan çık.
-- Öneri: Tuşlar 4 saniye dokunulmazsa gizlenir. Boş yere dokunmak hemen gizler.
-- Öneri: Mesafe, süre ve tempo tam ekranda hep görünür.
-- Mesafe, süre ve tempo birim yazısı olmadan simgeyle gösterilir: konum işareti, kronometre, hız göstergesi. Koşu ekranında da aynıdır.
+**Full screen**
+- The scene fills the screen, the status bar of the phone is hidden.
+- No buttons are visible. While hidden none of them works: the first touch only shows them.
+- Visible buttons: play/pause, previous, next, lock, exit full screen.
+- Proposal: Buttons hide after 4 seconds without a touch. A tap on an empty spot hides them at once.
+- Proposal: Distance, time and pace are always visible in full screen.
+- Distance, time and pace are shown with icons, without unit text: location mark, stopwatch, gauge. The same on the run screen.
 
-**Kilit**
-- Kilitliyken dokunuş hiçbir müzik tuşunu göstermez, yalnızca "Açmak için basılı tut" çıkar.
-- Öneri: Kilit yaklaşık 1 saniye basılı tutunca açılır.
-- Kulaklık tuşları kilitliyken de çalışır.
-- Sınır: Kilit yalnızca uygulama içi dokunuşları engeller. Android ana ekran hareketi ve güç tuşu uygulamadan kapatılamaz.
+**Lock**
+- While locked a touch shows no music button, only "Hold to unlock".
+- Proposal: The lock opens after holding for about 1 second.
+- Headset buttons work while locked.
+- Limit: The lock only blocks touches inside the app. The Android home gesture and the power button cannot be turned off by the app.
 
-**6. Sahne**
-- Altı koşu yeri vardır, hepsi sonsuz akar. Başlangıçta sahil seçilidir.
-  - Sahil: dalga, kum, palmiye.
-  - Sahil yolu: deniz, korkuluk, şeritli yol, geçen araçlar. Karakter kaldırımda koşar.
-  - Orman: çam, meşe, eğrelti, toprak patika.
-  - Dağ: karlı zirveler, çit, çayır.
-  - Şehir: binalar, sokak lambası, geçen araçlar. Gece pencereler yanar.
-  - Çöl: kaya tepeler, kaktüs, kum.
-- Güneş ve ay gerçek saate göre yer değiştirir. Gece güneşin yerini hilal alır.
-- Gölgenin yönü ve boyu ışığın açısına uyar: sabah ve akşam uzun, öğlen kısa. Karakter, ağaç ve nesneler aynı ışığı kullanır.
-- Doğuş ve batış saati konumdan hesaplanır. Bulut ve siste gölge zayıflar.
-- Gün renkleri sabah, gündüz, gün batımı ve gece arasında yumuşak geçer. Telefon saatinden gelir, elle sabitlenebilir.
-- Hava: açık, bulutlu, yağmurlu, fırtınalı, karlı, sisli. Konuma göre otomatik gelir.
-- Yağmur ve fırtınada zemin koyulaşır, su birikintisi oluşur, damlalar halka bırakır.
-- Karda zemin ve bitkiler kar tutar. Asfaltta tekerlek izi, koşucunun arkasında ayak izi kalır.
-- Hava alınamazsa sahnede "Hava bilinmiyor, seç" görünür ve elle seçilir. İnternet olmaması müziği veya koşuyu engellemez.
-- Öneri: Son bilinen hava kısa süre kullanılır, sonra bilinmiyor sayılır.
+**6. Scene**
+- There are six places, all of them endless. The beach is chosen at first.
+  - Beach: waves, sand, palms.
+  - Coast road: sea, railing, road with lanes, passing cars. The character runs on the pavement.
+  - Forest: pine, oak, fern, dirt trail.
+  - Mountain: snowy peaks, fence, meadow.
+  - City: buildings, street lamps, passing cars. Windows are lit at night.
+  - Desert: rocky hills, cactus, sand.
+- Sun and moon move with the real time. At night a crescent takes the place of the sun.
+- Direction and length of the shadow follow the light: long in the morning and evening, short at noon. Character, trees and objects share one light.
+- Sunrise and sunset are computed from the location. Shadows get weaker in clouds and fog.
+- Day colours blend softly between morning, day, sunset and night. They come from the phone clock and can be fixed by hand.
+- Weather: clear, cloudy, rain, storm, snow, fog. Automatic by location.
+- In rain and storm the ground gets darker, puddles form and drops leave rings.
+- In snow the ground and plants are covered. Tyre tracks stay on asphalt, footprints behind the runner.
+- If there is no weather data the scene shows "Weather unknown, pick one" and it is picked by hand. Missing internet does not block music or the run.
+- Proposal: The last known weather is used for a short while, then it counts as unknown.
 
-**7. Karakter**
-- Vücut: cinsiyet, ten, beden, saç, saç rengi, sakal.
-- Giysi: tişört, atlet, uzun kollu, mont, şort, pantolon, tayt, çorap, eldiven, ayakkabı ve renkleri.
-- Aksesuar: şapka ve bantlar, gözlük, çanta, takı, kulaklık. Kulaklık kulak üstü veya kulak içi, kablolu veya Bluetooth.
-- Her renkte hazır tonlar ve serbest renk seçimi bulunur. Seçimler telefonda saklanır.
+**7. Character**
+- Body: sex, skin, build, hair, hair colour, beard.
+- Clothes: T-shirt, tank, long sleeve, jacket, shorts, trousers, tights, socks, gloves, shoes and their colours.
+- Accessories: hats and bands, glasses, bag, jewellery, headphones. Headphones are over-ear or in-ear, wired or Bluetooth.
+- Every colour has ready tones and a free choice. Choices are stored on the phone.
 
-**8. Hıza göre hareket**
-- Karakter müziğe değil gerçek hıza uyar. Müzik dursa da koşan kişi koşar görünür.
-- Eşikler (öneri): 1 km/sa altı durur, 6,5 altı yürür, 14'e kadar koşar, üstü depar. Geçişler yumuşaktır.
-- Hız ölçümü için konum veya adım algılayıcı gerekir. Bu yüzden anlık hız Aşama 1'e girer.
-- Hız bilinmiyorsa karakter durur (öneri).
-- Basan ayak yere sabit kalır, zemin aynı hızda akar. Gövde ayak değişiminde sıçramaz.
+**8. Motion by speed**
+- The character follows the real speed, not the music. A person who runs is shown running even if the music stops.
+- Thresholds (proposal): stands below 1 km/h, walks below 6.5, runs up to 14, sprints above. Changes are smooth.
+- Measuring speed needs location or a step sensor. That is why live speed is part of phase 1.
+- If the speed is unknown the character stands (proposal).
+- The planted foot stays fixed on the ground and the ground moves at the same speed. The body does not jump when the foot changes.
 
-**9. Tema**
-- Tuşlar dolu renktir. Cam ve saydam seçenekleri denendi, kaldırıldı.
-- Ana tuş, yan tuş ve vurgu rengi ayrı seçilir. Hazır tonlar ve serbest renk bulunur.
-- Öneri: Üç köşe biçimi (yuvarlak, yumuşak, düz).
-- Yazı ve simge rengi, okunaklılık için zemine göre otomatik siyah veya beyaz olur.
-- Öneri: Tema bütün ekranlara uygulanır ve telefonda saklanır. Uygulama zemini siyah kalır.
+**9. Theme**
+- Buttons are solid. Glass and transparent options were tried and removed.
+- Main button, side button and accent colour are chosen separately. Ready tones and a free colour are available.
+- Proposal: Three corner shapes (round, soft, square).
+- Text and icon colour turn black or white by themselves for readability.
+- Proposal: The theme applies to all screens and is stored on the phone. The app background stays black.
 
-**10. Kamera**
-- Koşu dışındaki bütün ekranlar göz kamerasıdır: karakterin elindeki telefon ve arkasında seçilen yer görünür. El rengi karakterin ten rengidir.
-- Telefon sağ elle, tek elle tutulur: başparmak sağ kenar boyunca, dört parmak ucu sol kenarda. Parmaklar ekrana neredeyse hiç girmez.
-- Koşu sürerken ana ekrana dönülünce telefonun arkasındaki yer koşu hızıyla akmaya devam eder. Molada durur.
-- Koşu başlarken telefon aşağı iner, bakış ufka kalkar. Kamera yana çıkıp döner ve koşan karakterde durur.
-- Geçiş gerçek derinlik verir: yol, ağaç, bina ve dalga aynı 3B düzende döner. Kesme veya daire efekti yoktur.
-- Koşudayken ayarlara girince aynı yol tersine izlenir. Koşu kaydı sürer, "Koşuya dön" ile geri gelinir.
-- Öneri: Geçiş yaklaşık 2 saniye sürer.
-- Sınır: Elde telefon çerçevesi, menülerde kullanılabilir alanı daraltır. Koşu ekranı bundan etkilenmez.
+**10. Camera**
+- Every screen except the run is a first person view: the phone in the character's hand and the chosen place behind it. The hand has the skin colour of the character.
+- The phone is held in the right hand alone: the thumb along the right edge, four fingertips on the left edge. Fingers hardly cover the screen.
+- When the home screen opens during a run, the place behind the phone keeps moving at running speed. It stops during a break.
+- When a run starts the phone drops and the gaze lifts to the horizon. The camera moves out to the side, turns and stops on the running character.
+- The transition has real depth: road, trees, buildings and waves turn in the same 3D space. No cut, no circle effect.
+- Opening settings during a run plays the same way backwards. The recording goes on, "Back to run" returns.
+- Proposal: The transition takes about 2 seconds.
+- Limit: The frame of the phone in the hand makes the usable area of the menus smaller. The run screen is not affected.
 
-**11. Kamerayla düzenleme**
-- Vücut, giysi ve aksesuar: ön kamera, selfie. Karakter telefonu tek elle, yüksekten ve açılı tutar. Baştan ayakkabıya bütün vücut görünür.
-- Selfiede telefon yukarı kalktığı için iki manzara da değişir: ekranda zemin yukarıdan görünür, telefonun arkasında bakış gökyüzüne kalkar.
-- Koşu sürerken selfiede karakter de koşar: bacaklar, gövde ve kollar hıza uyar, yer arkada uzaklaşır. Durunca ve molada poz verir.
-- Ön ve arka kamera arası geçiş telefonlardaki gibi dönerek ve bulanıklaşarak olur.
-- Ayar simgeleri görüntünün üstünde, seçenekler küçük resim olarak altında durur. Altta kaydırılan bölümler: Vücut, Giysi, Aksesuar, Sahne, Tema, Hız.
-- Çevre (yer, hava ve gün): arka kamera, dış görünüm.
-- Alt ortadaki deklanşör seçimi kaydeder. Öneri: "Vazgeç" açılıştaki haline döndürür, yandaki tuş kamerayı çevirir.
-- Hız denemesi ve tema, koşu görünümü üzerinde gösterilir.
+**11. Editing with the camera**
+- Body, clothes and accessories: front camera, a selfie. The character holds the phone with one hand, high and tilted. The whole body shows from head to shoe.
+- In the selfie the phone goes up, so both views change: on the screen the ground is seen from above, behind the phone the gaze lifts to the sky.
+- During a run the character runs in the selfie too: legs, body and arms follow the speed, the place moves away behind. Standing and during a break it poses.
+- Switching between front and back camera turns and blurs like on phones.
+- Icons for the settings are on top of the picture, choices below as thumbnails. Sections that scroll at the bottom: Body, Clothes, Accessories, Scene, Theme, Speed.
+- Surroundings (place, weather and day): back camera, outside view.
+- The shutter at the bottom centre saves the choice. Proposal: "Cancel" goes back to how it was, the button beside it turns the camera.
+- The speed trial and the theme are shown on the run view.
 
-**12. Yeni koşu**
-- Hedef: mesafe, süre veya serbest. Müzik: liste veya "Sonra ekle". Görünüm: hazır tema veya düzenleme.
-- "Koşuya başla" geçişi başlatır. Öneri: ardından 3, 2, 1 sayılır.
-- Koşu sırasında hedefin yüzdesi görünür. Müzik koşu ekranından eklenir veya değiştirilir.
-- Öneri: "Bitir" Mola ekranındadır ve yaklaşık 1 saniye basılı tutulur. Koşu kaydedilir, özet açılır. Özetin üstünde karakterin selfiesi durur.
-- "Müziği duraklat" yalnızca müziği durdurur. Süre ve mesafe devam eder.
-- Ayarlara girip çıkarken süre ve mesafe kesilmez.
-- Bir saati geçen süre saat:dakika:saniye olarak yazılır. Uzun adlar tek satırda kısalır.
+**12. New run**
+- Goal: distance, time or free. Music: a list or "Add later". Look: a ready theme or editing.
+- "Start run" plays the transition. Proposal: then it counts 3, 2, 1.
+- The percentage of the goal shows during the run. Music is added or changed from the run screen.
+- Proposal: "Finish" is on the Break screen and is held for about 1 second. The run is saved and the summary opens, with a selfie of the character on top.
+- "Pause music" stops the music only. Time and distance go on.
+- Time and distance are not interrupted by opening settings.
+- A time above one hour is written as hours:minutes:seconds. Long names are shortened on one line.
 
-**13. Takvim ve hedef**
-- Her koşu mesafe, süre, tempo, saat ve müzik listesiyle telefona kaydedilir.
-- Üç görünüm: hafta (günlük mesafe çubukları), ay (koşu, hedef, anı ve dinlenme işaretleri), yıl (12 küçük ay). Aya dokununca o ay açılır.
-- Güne dokununca o günün koşuları, oradan koşunun anısı açılır.
-- Öneri: Günlük ve haftalık mesafe hedefi ayrı ayarlanır.
+**13. Calendar and goals**
+- Every run is stored on the phone with distance, time, pace, clock time and the list of songs.
+- Three views: week (daily distance bars), month (marks for run, goal, memory and rest), year (12 small months). A tap on a month opens it.
+- A tap on a day opens its runs, and from there the memory of the run.
+- Proposal: Daily and weekly distance goals are set separately.
 
-**14. Animasyonlar**
-- Ayarlardaki anahtar, seçilene kadar telefonun hareket ayarını izler. Elle seçim korunur, telefon ayarına dönülebilir.
-- Öneri: Kapalıyken geçişler anında olur, karakter ve sahne sabit durur.
+**14. Animations**
+- The switch in settings follows the motion setting of the phone until it is set. A choice by hand is kept, and it can go back to the phone setting.
+- Proposal: When off, transitions are instant, character and scene stand still.
 
-**15. Ana ekran**
-- On uygulama: Koşu, Müzik, Çalar, Takvim, Galeri, Başarımlar, Podcast, Su, Karakter, Ayarlar.
-- Uygulama simgesinden büyüyerek açılır, aynı simgeye küçülerek kapanır.
-- Saat, tarih, hava ve seri üstte durur. Koşu sürerken "Koşuya dön" görünür.
+**15. Home screen**
+- Ten apps: Run, Music, Player, Calendar, Gallery, Awards, Podcast, Water, Character, Settings.
+- An app grows out of its icon and shrinks back into it.
+- Clock, date, weather and streak are at the top. "Back to run" shows during a run.
 
-**16. Nefes molası**
-- "Mola" süreyi ve mesafeyi durdurur, koşuyu bitirmez. Nefes al, nefes ver ritmi ve mola süresi görünür.
-- "Koşuya devam et" aynı koşuyu sürdürür. Mola sayısı ve toplam süresi koşuya yazılır.
-- Öneri: Müzik molada çalmaya devam eder.
+**16. Break**
+- "Break" stops time and distance but does not finish the run. A breathe in, breathe out rhythm and the time of the break are shown.
+- "Continue run" goes on with the same run. Number and total time of breaks are written to the run.
+- Proposal: Music keeps playing during a break.
 
-**17. Kamera, galeri ve anılar**
-- Koşu ekranındaki kamera tuşu telefonun gerçek kamerasını uygulama içinde açar. Dizayn taslağındaki karakter yalnızca yer tutucudur.
-- Her çekimden sonra sorulur: "Anıya ekle", "Galeride kalsın" veya "Sil". Öneri: Karar verilmeden kapatılırsa görüntü galeride kalır, anıya eklenmez.
-- Fotoğraf sayfasında "Koşunun anısında göster" anahtarı bulunur. Karar sonradan değiştirilir.
-- Fotoğraf ve video her zaman silinir. Öneri: 6 saniye "Geri al" görünür.
-- Fotoğraf sayfası koşunun tarihini, mesafesini, süresini ve o an çalan şarkıyı gösterir.
-- Koşu anısı: ölçüler, molalar, fotoğraf ve videolar, podcast bölümleri, dinlenen şarkılar, not.
-- Karakter ekranı bundan ayrıdır. Oradaki deklanşör yalnızca karakterin görünümünü kaydeder.
+**17. Camera, gallery and memories**
+- The camera button on the run screen opens the real camera of the phone inside the app. The character in the prototype is only a placeholder.
+- After every shot it asks: "Add to memory", "Keep in gallery" or "Delete". Proposal: If it is closed without a decision, the picture stays in the gallery and does not enter the memory.
+- The photo page has a "Show in the run's memory" switch. The decision can change later.
+- Photos and videos can always be deleted. Proposal: "Undo" shows for 6 seconds.
+- The photo page shows the date, distance and time of the run and the song that played at that moment.
+- Run memory: numbers, breaks, photos and videos, podcast episodes, songs played, a note.
+- The character screen is separate. Its shutter only saves the look of the character.
 
-**18. Başarımlar ve hedefler**
-- Toplam mesafe, süre, kalori ve koşu sayısı. Mesafe ve koşu madalyaları.
-- Haftalık hedefler: mesafe, koşu sayısı, su. Hafta bitince beş sayfalık özet açılır ve yeni hedef seçilir.
-- Kalori tahmindir: ağırlık ve mesafeden hesaplanır.
+**18. Awards and goals**
+- Total distance, time, calories and number of runs. Medals for distance and runs.
+- Weekly goals: distance, number of runs, water. When the week ends a recap of five pages opens and a new goal is chosen.
+- Calories are an estimate from weight and distance.
 
-**19. Seri**
-- Koşu yapılan günler sayılır. Dinlenme günü sayıyı artırmaz ve bozmaz.
-- Öneri: Art arda en fazla 2 dinlenme günü. Sınır ayarlanır, aşılınca seri baştan başlar.
+**19. Streak**
+- Days with a run count. A rest day neither adds to the count nor breaks it.
+- Proposal: At most 2 rest days in a row. The limit can be set; past it the streak starts over.
 
-**20. Su**
-- Bardak, kupa ve şişe tek dokunuşla eklenir. Yanlış kayıt geri alınır veya silinir.
-- Günlük hedef, son 7 gün ve hatırlatıcı bulunur. Hatırlatıcının aralığı ve saatleri seçilir, hedef dolunca durur.
+**20. Water**
+- Glass, mug and bottle are added with one tap. A wrong entry can be undone or deleted.
+- Daily goal, last 7 days and a reminder. Interval and hours of the reminder can be chosen, it stops once the goal is met.
 
-**21. Albüm, etiket, kip**
-- Albüm oluşturulur, ad ve kapak rengi verilir. Bir şarkı birden çok albüme eklenir.
-- Şarkıya hazır veya yeni etiket atanır. Şarkılar etikete göre süzülür.
-- Kip, etiketlerden oluşan çalma biçimidir (varsayım). Etiketi alan yeni şarkı kendiliğinden girer. "Bu kiple koş" koşuyu o müzikle açar.
+**21. Album, tag, mood**
+- Albums are created with a name and a cover colour. A song can be added to several albums.
+- Songs get ready or new tags. Songs can be filtered by tag.
+- A mood is a way of playing made of tags (assumption). A new song with the tag joins by itself. "Run with this mood" opens the run with that music.
 
 **22. Podcast**
-- Koşu ekranındaki mikrofon kaydı başlatır. Kayıt duraklatılır, küçültülür, tam ekranda da sürer.
-- Arkadaki müziğin sesi kayıt sırasında ve sonradan ayarlanır. Bunun için ses ve müzik ayrı saklanır.
-- Bölümler podcast başlıkları altında toplanır. Her bölüm koşusuna bağlıdır, adı değişir, silinir, geri alınır.
-- Öneri: Koşu bitince açık kayıt kendiliğinden kaydedilir.
-- Sınır: Kulaklık takılı değilse mikrofon hoparlördeki müziği de duyar.
+- The microphone on the run screen starts a recording. It can be paused and minimised, and goes on in full screen.
+- The volume of the music behind it is set during the recording and afterwards. For that, voice and music are stored apart.
+- Episodes are grouped under podcast titles. Every episode belongs to its run; it can be renamed, deleted and restored.
+- Proposal: An open recording is saved by itself when the run finishes.
+- Limit: Without headphones the microphone also hears the music from the speaker.
 
-**23. Birim, dil, saat ve konum**
-- Birimler: km veya mil, tempo veya hız, °C veya °F, kg veya lb, ml veya fl oz.
-- Dil telefondan gelir, elle değişir. Taslakta Türkçe, İngilizce, Almanca, İspanyolca örnektir.
-- 24 veya 12 saat biçimi ve haftanın ilk günü seçilir.
-- Saat dilimi konumdan gelir veya şehir seçilir. Yaz saati otomatiktir, sıradaki geçiş tarihi yazılır. Elle açılıp kapanır.
+**23. Units, language, clock and location**
+- Units: km or miles, pace or speed, °C or °F, kg or lb, ml or fl oz.
+- The language comes from the phone and can be changed by hand. The prototype has Turkish, English, German and Spanish as samples.
+- 24 or 12-hour clock and the first day of the week can be chosen.
+- The time zone comes from the location or from a chosen city. Daylight saving is automatic and the date of the next change is shown. It can be turned on and off by hand.
 
-## Saklanan veriler
+## Stored data
 
-Hepsi telefonda durur. Hesap veya sunucu yoktur.
+Everything stays on the phone. There is no account or server.
 
-| Veri | İçerik |
+| Data | Content |
 |---|---|
-| Koşu | UTC başlangıç ve bitiş, saat dilimi, mesafe, süre, tempo, kalori, yer, hava, molalar, hedef, not |
-| Dinlenenler | Koşu, şarkı, başlama anı |
-| Şarkı | Dosya, ad, sanatçı, süre, kapak, etiketler |
-| Albüm ve kip | Ad, renk, şarkı sırası. Kipte etiket listesi |
-| Fotoğraf ve video | Dosya, koşu, çekim anı, anıda görünme durumu |
-| Podcast | Ses dosyası, çalan müziğin zamanları, müzik sesi, başlık, koşu |
-| Su | Saat ve miktar, günlük hedef, hatırlatıcı |
-| Başarım ve seri | Koşulardan hesaplanır. Yalnızca hedefler, dinlenme sınırı ve ağırlık saklanır |
-| Ayarlar | Karakter, tema, birim, dil, saat, animasyon, kulaklık tuşları |
+| Run | Start and end in UTC, time zone, distance, time, pace, calories, place, weather, breaks, goal, note |
+| Played | Run, song, start moment |
+| Song | File, name, artist, length, cover, tags |
+| Album and mood | Name, colour, song order. A list of tags for a mood |
+| Photo and video | File, run, moment of capture, whether it shows in the memory |
+| Podcast | Voice file, times of the music that played, music volume, title, run |
+| Water | Time and amount, daily goal, reminder |
+| Awards and streak | Computed from the runs. Only goals, rest limit and weight are stored |
+| Settings | Character, theme, units, language, clock, animation, headset buttons |
 
-- Koşu saati UTC ve kendi saat dilimiyle saklanır. Yaz saati veya seyahat eski koşunun gününü değiştirmez.
-- Mesafe, sıcaklık, ağırlık ve su tek birimle saklanır, yalnızca gösterimde çevrilir.
-- Şarkı silinince eski koşuların şarkı adı kalır.
-- Öneri: Bütün veri tek dosya olarak dışa aktarılır ve geri yüklenir. Telefon değişince anılar kaybolmaz.
+- The time of a run is stored in UTC with its own time zone. Daylight saving or travel does not change the day of an old run.
+- Distance, temperature, weight and water are stored in one unit and converted only on display.
+- When a song is deleted, old runs keep its name.
+- Proposal: All data can be exported to one file and restored. Memories are not lost with a new phone.
 
-## Sonraki aşamalar (sırası açık)
+## Next phases (order open)
 
-- **Aralıklı antrenman:** ısınma/hızlı/yavaş süreleri, müzik üstüne sesli uyarı.
-- **GPS takibi:** rota ve harita. Mesafe, süre, hız ve koşu geçmişi Aşama 1'e girer, çünkü hedef ve takvim bunlara dayanır.
-- **BPM eşleme:** uygun şarkıyı seçme, hız ayarı veya ikisi. Karar ertelendi.
+- **Interval training:** warm-up/fast/slow times, spoken cues over the music.
+- **GPS tracking:** route and map. Distance, time, speed and run history are part of phase 1, because goals and calendar depend on them.
+- **BPM matching:** picking a fitting song, adjusting the speed, or both. Postponed.
 
-Dizayn aşamasında koşu ekranında bu üçü için yer ayrılır. Her biri kendi planını alır.
+The design keeps space for these three on the run screen. Each gets its own plan.
 
-## Kapsam dışı
+## Out of scope
 
-Hesap sistemi, bulut eşitleme, sosyal özellikler, mağaza yayını, reklam, YouTube içinde arama.
+Accounts, cloud sync, social features, store release, ads, searching inside YouTube.
 
-## Riskler
+## Risks
 
-- **YouTube şartları:** İzinsiz indirme, kişisel kullanımda da şartlara aykırıdır. Risk kullanıcıya aittir.
-- **YouTube değişiklikleri:** İndirme zaman zaman bozulur. Bu parça diğerlerinden ayrı tutulur. Bozulduğunda çalar ve dosya aktarma etkilenmez.
-- **Android kurulum kuralı:** Google geliştirici doğrulaması Ocak 2027'den itibaren kademeli olarak dünyaya yayılıyor. Kişisel kullanım yolları açık: ücretsiz sınırlı dağıtım hesabı, bilgisayardan ADB ile kurulum veya tek seferlik gelişmiş akış (24 saat bekleme). Yol, teknoloji aşamasında seçilir.
-- **Pil:** Sürekli animasyon ve hız ölçümü pil tüketir. Öneri: ekran kapalıyken animasyon tamamen durur.
-- **Tam ekranda duraklatma:** Tuşlar gizliyken iki dokunuş gerekir. Hızlı kontrol için kulaklık kullanılır.
-- **İzinler:** Konum hava, hız ve saat dilimi için; kamera, mikrofon ve bildirim ilk kullanımda istenir. Verilmeyen izin yalnızca kendi özelliğini kapatır.
-- **Depolama:** Video ve podcast çok yer kaplar. Öneri: Ayarlarda kullanılan alan görünür.
-- **Koşarken kamera:** Ekrana bakmak tehlikelidir. Öneri: Kamera açılınca mola önerilir.
-- **Kapsam:** Özellik sayısı arttı. Aşama 1 teknoloji adımından sonra parçalara bölünür.
+- **YouTube terms:** Downloading without permission breaks the terms, for personal use too. The risk is the user's.
+- **YouTube changes:** Downloads break from time to time. This part is kept apart from the others. When it breaks, the player and file import are not affected.
+- **Android install rule:** Google's developer verification rolls out step by step around the world from January 2027. Ways for personal use stay open: a free limited distribution account, installing from a computer with ADB, or a one-time advanced flow (24 hour wait). The way is chosen in the technology phase.
+- **Battery:** Constant animation and speed measurement use battery. Proposal: animation stops completely while the screen is off.
+- **Pausing in full screen:** Two taps are needed while the buttons are hidden. The headset is the quick way.
+- **Permissions:** Location for weather, speed and time zone; camera, microphone and notifications are asked on first use. A permission that is not given turns off only its own feature.
+- **Storage:** Video and podcast take a lot of space. Proposal: The space used is shown in settings.
+- **Camera while running:** Looking at the screen is dangerous. Proposal: A break is offered when the camera opens.
+- **Scope:** The number of features grew. Phase 1 is split into parts after the technology step.
 
-## Sıradaki adımlar
+## Next steps
 
-1. Ürün belgesi: tamamlandı.
-2. Görsel dizayn: tamamlandı, A "Sahil" yönü onaylandı.
-3. Teknoloji: tamamlandı. Kotlin + Jetpack Compose seçildi.
-4. Uygulama planı: [Aşama 0 ve 1](../plans/2026-12-28-asama-0-1-iskelet-ve-muzik.md) yazıldı, onay bekliyor. Kod plan onayından sonra başlar.
+1. Product document: done.
+2. Visual design: done, direction A "Beach" was approved.
+3. Technology: done. Kotlin + Jetpack Compose was chosen.
+4. Implementation plan: [Phases 0 and 1](../plans/2026-12-28-phase-0-1-skeleton-and-music.md) and the [roadmap](../plans/2026-12-28-kipmusic-roadmap.md). The current state is in the roadmap.
 
-## Doğrulama
+## Verification
 
-Dizayn aşaması: her taslak telefon boyutunda ekran görüntüsüyle kontrol edilir.
+Design phase: every draft is checked with a screenshot in phone size.
 
-Uygulama, gerçek telefonda şu senaryolarla tamamlanmış sayılır. Hangisinin hangi aşamada denendiği yol haritasındadır:
-1. Yerel dosya eklenir, orijinali silinir, müzik yine çalar.
-2. YouTube linkinden ses iner, uçak modunda çalar.
-3. Geçersiz link anlaşılır hata verir, uygulama çalışmaya devam eder.
-4. Ekran kapalı 60 dakika kesintisiz çalar.
-5. Telefon cepteyken kulaklıkla duraklat, sonraki, önceki çalışır.
-6. Atanan özel görev kulaklıktan çalışır, uygulama yeniden açılınca korunur.
-7. İnternet kapalıyken hava elle seçilir, sahne değişir.
-8. Saat gün batımına geçince sahne kendiliğinden değişir.
-9. Durma, yürüme ve koşma sırasında karakter birkaç saniye içinde uyar.
-10. Karakter seçimleri uygulama kapanıp açılınca korunur.
-11. Tema seçimi bütün ekranlara uygulanır, uygulama kapanıp açılınca korunur.
-12. Tam ekranda ilk dokunuş müziği değiştirmez, yalnızca tuşları gösterir.
-13. Animasyon anahtarı ilk açılışta telefonun ayarına uyar, elle seçim yeniden açılışta korunur.
-14. Koşu başlangıcında ve ayarlara girişte kamera geçişi gerçek telefonda takılmaz.
-15. Biten koşu takvimde doğru günde görünür, uygulama yeniden açılınca korunur.
-16. Müziksiz başlayan koşuya sonradan müzik eklenir, kayıt kesilmez.
-17. Koşudayken ayarlara girilip dönülür, süre ve mesafe eksilmez.
-18. Deklanşör seçimi kaydeder, "Vazgeç" önceki hali geri getirir.
-19. Koşarken koşu ekranı tuşlarına bakmadan veya tek bakışta basılır. Kilitliyken cepte dokunma algılanmaz.
-20. Koşarken ayarlara girilip dönülür, süre kronometreyle aynı kalır.
-21. Açık pencere telefonun geri tuşuyla kapanır.
-22. Uzun şarkı adı, bir saati geçen koşu ve en koyu ten rengi ekranda okunur kalır.
-23. Yer seçimi koşuya, menü arkasına ve selfieye uygulanır, uygulama yeniden açılınca korunur.
-24. Yağmur ve kar altı yerin hepsinde zemini değiştirir.
-25. Mola verilince süre ve mesafe durur, devam edince aynı koşu sürer.
-26. Çekilen fotoğraf seçilmeden anıya girmez. Silinen fotoğraf galeriden ve anıdan kalkar.
-27. Takvimdeki günden anıya, galerideki fotoğraftan koşuya geçilir.
-28. Dinlenme günü seriyi bozmaz, sınır aşılınca seri yeniden başlar.
-29. Podcast kaydı ekran kapalıyken sürer, müzik sesi sonradan değişir.
-30. Su hatırlatıcısı uygulama kapalıyken gelir, seçilen saatlerin dışında gelmez.
-31. Bir şarkı iki albümde görünür, birinden çıkarılınca diğerinde kalır.
-32. Saat dilimi veya yaz saati değişince eski koşular aynı günde kalır.
-33. Koşu sürerken ana ekranın arkasındaki yer akar, takılmaz.
+The app counts as done with these scenarios on a real phone. The roadmap says which one is tried in which phase:
+1. A local file is added, the original is deleted, the music still plays.
+2. Audio downloads from a YouTube link and plays in airplane mode.
+3. An invalid link gives a clear error and the app goes on working.
+4. Plays for 60 minutes without a gap while the screen is off.
+5. Pause, next and previous work from the headset while the phone is in the pocket.
+6. An assigned action works from the headset and survives reopening the app.
+7. With the internet off the weather is picked by hand and the scene changes.
+8. The scene changes by itself when the clock reaches sunset.
+9. The character follows standing, walking and running within a few seconds.
+10. Character choices survive closing and opening the app.
+11. The theme applies to all screens and survives closing and opening the app.
+12. The first touch in full screen does not change the music, it only shows the buttons.
+13. The animation switch follows the phone setting on first start, a choice by hand survives reopening.
+14. The camera move at the start of a run and into settings does not stutter on a real phone.
+15. A finished run shows on the right day in the calendar and survives reopening the app.
+16. Music is added to a run that started without it, the recording is not interrupted.
+17. Settings are opened and closed during a run, time and distance lose nothing.
+18. The shutter saves the choice, "Cancel" brings back the earlier look.
+19. The run screen buttons can be pressed without looking or at a glance. While locked no touch is taken in the pocket.
+20. Settings are opened and closed during a run, the time still matches a stopwatch.
+21. An open sheet closes with the back button of the phone.
+22. A long song name, a run above one hour and the darkest skin tone stay readable.
+23. The chosen place applies to the run, behind the menus and in the selfie, and survives reopening the app.
+24. Rain and snow change the ground in all six places.
+25. Time and distance stop during a break, the same run goes on afterwards.
+26. A photo does not enter the memory unless chosen. A deleted photo leaves the gallery and the memory.
+27. A day in the calendar leads to the memory, a photo in the gallery leads to the run.
+28. A rest day does not break the streak, past the limit it starts over.
+29. A podcast recording goes on while the screen is off, the music volume can change later.
+30. The water reminder comes while the app is closed and never outside the chosen hours.
+31. A song shows in two albums; removed from one it stays in the other.
+32. Old runs stay on the same day when the time zone or daylight saving changes.
+33. During a run the place behind the home screen moves and does not stutter.

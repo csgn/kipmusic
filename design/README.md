@@ -1,64 +1,64 @@
-# kipmusic: onaylanan dizayn
+# kipmusic: approved design
 
-Onay tarihi: 28 Aralık 2026. Seçilen yön: A "Sahil". Davranış kuralları [ürün belgesinde](../docs/superpowers/specs/2026-12-28-kipmusic-design.md), yapım sırası [yol haritasında](../docs/superpowers/plans/2026-12-28-kipmusic-yol-haritasi.md).
+Approved on 28 December 2026. Chosen direction: A "Beach". The rules for behaviour are in the [product document](../docs/superpowers/specs/2026-12-28-kipmusic-design.md), the build order in the [roadmap](../docs/superpowers/plans/2026-12-28-kipmusic-roadmap.md).
 
-Tıklanabilir taslak: https://claude.ai/artifact/TQqCyKXGzBdhiJithQop6M (yalnızca sahibine açık)
+Clickable prototype: https://claude.ai/artifact/TQqCyKXGzBdhiJithQop6M (open to its owner only, in Turkish)
 
-## Klasörler
+## Folders
 
-| Yol | İçerik | Uygulamada kullanımı |
+| Path | Content | Use in the app |
 |---|---|---|
-| `ekranlar/` | 60 ekran görüntüsü, 390x844 telefon, 2 kat çözünürlük | Görünüm karşılaştırması |
-| `values.json` | Renkler, gün ve hava değerleri, hız ve adım tabloları, dolap seçenekleri, süreler | Olduğu gibi veri olarak alınır |
-| `texts.json` | Türkçe, İngilizce, Almanca, İspanyolca arayüz metinleri (ana ekran, koşu, ayarlar) | Çeviri dosyasının başlangıcı |
-| `prototip/` | Taslağın ana sayfaları ve pano dizini | Çizim yolları ve hareket formülleri buradan taşınır |
-| `kaynak/` | Taslağı üreten betikler | Yalnızca taslak yeniden üretilecekse |
+| `screens/` | 60 screenshots, 390x844 phone, double resolution | Comparing the look |
+| `values.json` | Colours, day and weather values, speed and stride tables, wardrobe choices, durations | Taken over as data |
+| `texts.json` | Interface texts in Turkish, English, German and Spanish (home screen, run, settings) | Start of the translation files |
+| `prototype/` | Main pages of the prototype and the index of its boards | Drawing paths and motion formulas come from here |
+| `source/` | Scripts that build the prototype | Only for building the prototype again |
 
-`values.json` ve `texts.json` prototipten otomatik çıkarıldı. Değer değişirse önce taslak, sonra bu dosyalar güncellenir.
+`values.json` and `texts.json` were extracted from the prototype. When a value changes, the prototype is changed first, then these files.
 
-## Ekranlar
+## Screens
 
-| Bölüm | Ekranlar |
+| Section | Screens |
 |---|---|
-| Müzik | [Koşu ekranı](ekranlar/Main.jpg), [Çalar](ekranlar/Calar.jpg), [Kütüphane](ekranlar/Kutuphane.jpg), [Müzik ekle](ekranlar/Ekle.jpg), [Kulaklık](ekranlar/Kulaklik.jpg) |
-| Karakter, hava, hız | [Karakter](ekranlar/Karakter.jpg), [Hava bilinmiyor](ekranlar/Sahne.jpg), [Sabah, yağmur, yürüyüş](ekranlar/Sabah.jpg), [Gündüz, açık, depar](ekranlar/Gunduz.jpg), [Gün batımı, kar, koşu](ekranlar/Kar.jpg) |
-| Tema | [Tema ayarı](ekranlar/Tema.jpg), [Gece](ekranlar/Gece.jpg), [Dolu renk](ekranlar/Dolu.jpg) |
-| Tam ekran ve kilit | [Tam ekran, tuşlar gizli](ekranlar/Tam.jpg), [Tam ekran, tuşlar açık](ekranlar/TamTus.jpg), [Tam ekran, kilitli](ekranlar/Kilit.jpg) |
-| Yeni koşu, özet, ayarlar | [Yeni koşu](ekranlar/YeniKosu.jpg), [Takvim](ekranlar/Takvim.jpg), [Koşu özeti](ekranlar/Ozet.jpg), [Ayarlar](ekranlar/Ayarlar.jpg) |
-| Koşu yerleri | [Yer seçimi](ekranlar/Yer.jpg), [Orman](ekranlar/Orman.jpg), [Sahil yolu, gün batımı](ekranlar/Yol.jpg), [Şehir, gece, yağmur](ekranlar/Sehir.jpg), [Dağ, sabah, kar](ekranlar/Dag.jpg), [Çöl](ekranlar/Col.jpg) |
-| Dolap | [Cinsiyet](ekranlar/Cinsiyet.jpg), [Üst giyim](ekranlar/Ust.jpg), [Alt giyim](ekranlar/Alt.jpg), [Başlıklar](ekranlar/Baslik.jpg), [Kulaklık, kablo seçimi](ekranlar/KulaklikSec.jpg), [Çantalar](ekranlar/Canta.jpg), [Takılar](ekranlar/Taki.jpg) |
-| Ana ekran | [Ana ekran](ekranlar/Menu.jpg), [Ana ekran, koşu sürerken](ekranlar/MenuKosu.jpg) |
-| Takvim, galeri, anılar | [Takvim, hafta](ekranlar/TakvimHafta.jpg), [Takvim, yıl](ekranlar/TakvimYil.jpg), [Galeri](ekranlar/Galeri.jpg), [Fotoğraf](ekranlar/Foto.jpg), [Koşu anısı](ekranlar/Ani.jpg), [Koşuda gerçek kamera](ekranlar/Kamera.jpg), [Çekimden sonra seçim](ekranlar/Cekim.jpg) |
-| Seri, başarımlar, su | [Başarımlar ve seri](ekranlar/Basarim.jpg), [Haftanın özeti](ekranlar/Hafta.jpg), [Su](ekranlar/Su.jpg), [Su, hatırlatıcı](ekranlar/SuHatirlat.jpg) |
-| Albüm, etiket, kip | [Albümler](ekranlar/Album.jpg), [Şarkı, albüm ve etiket](ekranlar/Sarki.jpg), [Kipler](ekranlar/Kip.jpg), [Yeni kip](ekranlar/YeniKip.jpg) |
-| Podcast | [Koşarken kayıt](ekranlar/PodKayit.jpg), [Podcast](ekranlar/Podcast.jpg), [Bölüm](ekranlar/Bolum.jpg) |
-| Birim, saat, dil | [Ölçü birimleri](ekranlar/Birim.jpg), [Saat, konum, yaz saati](ekranlar/Saat.jpg), [Dil](ekranlar/Dil.jpg) |
-| Işık ve nefes molası | [Bir gün, hızlandırılmış](ekranlar/GunAkisi.jpg), [Sabah ışığı](ekranlar/Isik9.jpg), [Akşamüstü ışığı](ekranlar/Isik16.jpg), [Nefes molası](ekranlar/Mola.jpg) |
+| Music | [Run screen](screens/Main.jpg), [Player](screens/Player.jpg), [Library](screens/Library.jpg), [Add music](screens/Add.jpg), [Headphones](screens/Headphones.jpg) |
+| Character, weather, speed | [Character](screens/Character.jpg), [Weather unknown](screens/Scene.jpg), [Morning, rain, walk](screens/Morning.jpg), [Day, clear, sprint](screens/Day.jpg), [Sunset, snow, run](screens/Snow.jpg) |
+| Theme | [Theme settings](screens/Theme.jpg), [Night](screens/Night.jpg), [Solid colour](screens/Solid.jpg) |
+| Full screen and lock | [Full screen, buttons hidden](screens/Full.jpg), [Full screen, buttons shown](screens/FullButtons.jpg), [Full screen, locked](screens/Lock.jpg) |
+| New run, summary, settings | [New run](screens/NewRun.jpg), [Calendar](screens/Calendar.jpg), [Run summary](screens/Summary.jpg), [Settings](screens/Settings.jpg) |
+| Places to run | [Place picker](screens/Place.jpg), [Forest](screens/Forest.jpg), [Coast road, sunset](screens/Road.jpg), [City, night, rain](screens/City.jpg), [Mountain, morning, snow](screens/Mountain.jpg), [Desert](screens/Desert.jpg) |
+| Wardrobe | [Sex](screens/Sex.jpg), [Tops](screens/Top.jpg), [Bottoms](screens/Bottom.jpg), [Headwear](screens/Headwear.jpg), [Headphones, cable choice](screens/HeadphonePick.jpg), [Bags](screens/Bags.jpg), [Jewellery](screens/Jewellery.jpg) |
+| Home screen | [Home screen](screens/Menu.jpg), [Home screen during a run](screens/MenuRun.jpg) |
+| Calendar, gallery, memories | [Calendar, week](screens/CalendarWeek.jpg), [Calendar, year](screens/CalendarYear.jpg), [Gallery](screens/Gallery.jpg), [Photo](screens/Photo.jpg), [Run memory](screens/Memory.jpg), [Real camera during a run](screens/Camera.jpg), [Choice after a shot](screens/Capture.jpg) |
+| Streak, awards, water | [Awards and streak](screens/Awards.jpg), [Weekly recap](screens/Week.jpg), [Water](screens/Water.jpg), [Water, reminder](screens/WaterReminder.jpg) |
+| Album, tag, mood | [Albums](screens/Album.jpg), [Song, album and tag](screens/Song.jpg), [Moods](screens/Moods.jpg), [New mood](screens/NewMood.jpg) |
+| Podcast | [Recording on the run](screens/PodRecord.jpg), [Podcast](screens/Podcast.jpg), [Episode](screens/Episode.jpg) |
+| Units, clock, language | [Units](screens/Units.jpg), [Clock, location, daylight saving](screens/Time.jpg), [Language](screens/Language.jpg) |
+| Light and break | [One day, sped up](screens/DayLapse.jpg), [Morning light](screens/Light9.jpg), [Late afternoon light](screens/Light16.jpg), [Break](screens/Break.jpg) |
 
-## Taslakta temsili olanlar
+## What is only a stand-in
 
-- Fotoğraf ve videodaki karakter yer tutucudur. Uygulama telefonun gerçek kamerasını açar.
-- Konum, hız, hava, mikrofon ve bildirim taklit edilir. Şarkılar, koşular ve sayılar örnektir.
-- Panolar arasında bilgi taşınmaz.
-- Çeviriler anadil konuşuru tarafından denetlenmedi.
+- The character in photos and videos is a placeholder. The app opens the real camera of the phone.
+- Location, speed, weather, microphone and notifications are imitated. Songs, runs and numbers are samples.
+- Boards do not share information.
+- The translations were not checked by native speakers.
 
-## Prototipten taşınacak parçalar
+## Parts to carry over from the prototype
 
-`prototip/Main.dc.html` içindeki yerler:
+Places in `prototype/Main.dc.html`:
 
-| Ad | Görevi |
+| Name | Purpose |
 |---|---|
-| `GP`, `CAD`, `STR`, `gait` | Hıza göre adım. Basan ayak yere sabit kalır |
-| `lightAt`, `phase`, `TIMES` | Saate göre güneş, ay, gölge ve gökyüzü rengi |
-| `zoneOf`, `setZone` | Saat dilimi, yaz saati, doğuş ve batış |
-| `PLACES`, `draw3` | Altı koşu yeri, yandan ve göz hizasından aynı çizim |
-| `self` | Koşarken selfie karakterinin hareketi |
-| `defs` içindeki `fl*`, `ft*`, `fh*`, `th*`, `sn*` | Dolap parçalarının çizimleri, önden ve yandan |
+| `GP`, `CAD`, `STR`, `gait` | Stride by speed. The planted foot stays fixed on the ground |
+| `lightAt`, `phase`, `TIMES` | Sun, moon, shadow and sky colour by the clock |
+| `zoneOf`, `setZone` | Time zone, daylight saving, sunrise and sunset |
+| `PLACES`, `draw3` | Six places, the same drawing from the side and at eye level |
+| `self` | Motion of the selfie character during a run |
+| `fl*`, `ft*`, `fh*`, `th*`, `sn*` in `defs` | Drawings of the wardrobe pieces, front and side |
 
-## Taslağı yeniden üretme
+## Building the prototype again
 
 ```bash
-cd design/kaynak && mkdir -p project && sh build.sh
+cd design/source && mkdir -p project && sh build.sh
 ```
 
-Python 3 ve Node gerekir. Çıktı `project/` klasörüne yazılır ve depoya eklenmez. Betikler sırayla birbirinin üstüne yama uygular, uygulama koduna örnek alınmaz. B ve C yönlerinin panoları yalnızca çevrimiçi taslaktadır.
+Needs Python 3 and Node. The output goes to `project/` and is not added to the repository. The scripts patch each other in order and are no example for app code. The boards of directions B and C are only in the online prototype.
