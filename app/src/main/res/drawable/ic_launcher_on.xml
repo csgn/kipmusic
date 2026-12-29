@@ -1,8 +1,15 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-  <group android:scaleX="0.82" android:scaleY="0.82" android:translateX="19" android:translateY="18">
-    <path android:pathData="M9 34H20M5 44H17M10 54H18" android:strokeColor="#FFD9C2" android:strokeWidth="3.6" android:strokeLineCap="round" />
-    <path android:pathData="M27 27L40 25Q43 34 50 38L68 45Q76 48 76 57H27Q23 42 27 27Z" android:fillColor="#FFFFFF" />
-    <path android:pathData="M25 55H77V58Q77 63 72 63H30Q25 63 25 58Z" android:fillColor="#10131A" />
-    <path android:pathData="M45 41L50 35M52 45L57 39" android:strokeColor="#FF7A59" android:strokeWidth="3.2" android:strokeLineCap="round" />
+  <!-- A pair of notes that are running legs, the heads are shoes. The gaps are real, so the one colour icon looks the same. -->
+  <group android:scaleX="0.722" android:scaleY="0.722" android:translateX="46.74" android:translateY="32.37">
+    <path android:pathData="M0.00 44.43C1.95 31.53 3.77 24.16 3.87 12.57Q3.87 7.57 8.73 6.38L29.92 1.19Q34.77 0.00 34.77 5.00C34.87 16.59 32.85 23.96 30.90 36.86" android:strokeColor="#FFFFFF" android:strokeWidth="5.27" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <path android:pathData="M6.71 10.20L31.94 3.92" android:strokeColor="#FFFFFF" android:strokeWidth="6.09" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    <group android:translateX="0.00" android:translateY="44.43" android:rotation="12.00" android:scaleX="-1.08" android:scaleY="1.08">
+      <path android:pathData="M-2.28 -0.60C-2.28 2.00 -3.20 3.60 -3.20 6.80Q-3.50 9.20 -1.30 9.20H15.70Q18.10 9.20 17.50 6.80C16.10 1.10 12.30 -1.60 8.75 -1.90C5.25 -2.00 2.28 -2.20 2.28 -1.60Z" android:fillColor="#FFFFFF" />
+      <path android:pathData="M-1.30 11.00H15.70Q17.90 11.00 17.30 12.80C16.50 16.19 14.50 17.49 12.10 17.49H1.90C-0.90 17.49 -2.70 16.19 -3.20 12.80Q-3.50 11.00 -1.30 11.00Z" android:fillColor="#FFFFFF" />
+    </group>
+    <group android:translateX="30.90" android:translateY="36.86" android:rotation="0.00" android:scaleX="-1.08" android:scaleY="1.08">
+      <path android:pathData="M-2.28 -0.60C-2.28 2.00 -3.20 3.60 -3.20 6.80Q-3.50 9.20 -1.30 9.20H15.70Q18.10 9.20 17.50 6.80C16.10 1.10 12.30 -1.60 8.75 -1.90C5.25 -2.00 2.28 -2.20 2.28 -1.60Z" android:fillColor="#FFFFFF" />
+      <path android:pathData="M-1.30 11.00H15.70Q17.90 11.00 17.30 12.80C16.50 16.19 14.50 17.49 12.10 17.49H1.90C-0.90 17.49 -2.70 16.19 -3.20 12.80Q-3.50 11.00 -1.30 11.00Z" android:fillColor="#FFFFFF" />
+    </group>
   </group>
 </vector>

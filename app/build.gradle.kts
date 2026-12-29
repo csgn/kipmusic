@@ -19,7 +19,7 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.5.3"
+        versionName = "0.5.4"
         // The downloader carries Python with it. Every processor type adds more than 30 MB to the APK.
         ndk { abiFilters += "arm64-v8a" }
     }
