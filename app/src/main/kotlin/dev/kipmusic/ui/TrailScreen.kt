@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,8 +56,11 @@ typealias MapPoint = Pair<Double, Double>
 /** What a finger can do on the map. Points are counted from the start of the route. */
 class MapTouch(val add: (MapPoint) -> Unit, val pick: (Int) -> Unit, val move: (Int, MapPoint) -> Unit)
 
-/** What the map shows: the route and the runner [here]. It is [near] the runner or shows the whole route. Without [touch] nothing on it can be changed. */
-class MapUi(val trail: Trail, val here: MapPoint?, val near: Boolean, val touch: MapTouch?, val onLoaded: (Boolean) -> Unit)
+/**
+ * What the map shows: the route and the runner [here]. It is [near] the runner or shows the whole route, and goes there again whenever [asked] grows.
+ * Without [touch] nothing on it can be changed. A [fixed] start cannot be moved.
+ */
+class MapUi(val trail: Trail, val here: MapPoint?, val near: Boolean, val touch: MapTouch?, val fixed: Boolean = false, val asked: Int = 0, val onLoaded: (Boolean) -> Unit)
 
 typealias MapView = @Composable (MapUi) -> Unit
 
@@ -68,12 +72,13 @@ typealias FindWay = suspend (from: MapPoint, to: MapPoint) -> List<MapPoint>?
 
 /** The map with its makers, and a word instead of it when it cannot be loaded. */
 @Composable
-fun MapCard(map: MapView, trail: Trail, here: MapPoint?, near: Boolean, modifier: Modifier = Modifier, touch: MapTouch? = null, onNear: (Boolean) -> Unit) {
+fun MapCard(map: MapView, trail: Trail, here: MapPoint?, near: Boolean, modifier: Modifier = Modifier, touch: MapTouch? = null, fixed: Boolean = false, onLocate: (() -> Unit)? = null, onNear: (Boolean) -> Unit) {
     val links = LocalUriHandler.current
     var loaded by remember { mutableStateOf(true) }
     var attempt by remember { mutableIntStateOf(0) }
+    var asked by remember { mutableIntStateOf(0) }
     Box(modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Kip.Card2)) {
-        key(attempt) { map(MapUi(trail, here, near, touch) { loaded = it }) }
+        key(attempt) { map(MapUi(trail, here, near, touch, fixed, asked) { loaded = it }) }
         if (!loaded) Column(
             Modifier.fillMaxSize().background(Kip.Card2).padding(20.dp), Arrangement.spacedBy(12.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
         ) {
@@ -81,10 +86,16 @@ fun MapCard(map: MapView, trail: Trail, here: MapPoint?, near: Boolean, modifier
             Pill(stringResource(R.string.try_again), { loaded = true; attempt++ }, background = Color.White, size = 16.sp)
         }
         else {
-            // There is nothing to choose between before there is a route and a runner.
-            if (here != null && trail.stops.size > 1) IconKey(
-                if (near) KipIcons.Full else KipIcons.Target, stringResource(if (near) R.string.whole_route else R.string.zoom_to_me), { onNear(!near) },
+            val out = near && trail.stops.size > 1
+            if (here != null) IconKey(
+                if (out) KipIcons.Full else KipIcons.Target, stringResource(if (out) R.string.whole_route else R.string.zoom_to_me), { asked++; onNear(!out) },
                 Modifier.align(Alignment.TopEnd).padding(10.dp).size(48.dp), background = Kip.Card,
+            )
+            // It is always said why the runner is not on the map.
+            else if (onLocate != null) Pill(stringResource(R.string.location_off), onLocate, Modifier.align(Alignment.TopStart).padding(10.dp), Kip.Error, KipIcons.Distance, size = 15.sp)
+            else KipText(
+                stringResource(R.string.finding_you), 15.sp, 600,
+                modifier = Modifier.align(Alignment.TopStart).padding(10.dp).clip(CircleShape).background(Kip.Card).padding(horizontal = 14.dp, vertical = 9.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
             // The makers of the map ask to be named on it.
             KipText(
@@ -98,10 +109,10 @@ fun MapCard(map: MapView, trail: Trail, here: MapPoint?, near: Boolean, modifier
 
 /**
  * The route starts where the runner is [here], every touch adds a point and the last one is the finish. The way between follows the streets.
- * While the place is unknown the first touch is the start. [onLocate] is given while the location is off.
+ * Until the place is [exact] the first touch is the start. [onLocate] is given while the location is off.
  */
 @Composable
-fun TrailScreen(old: Trail, here: MapPoint?, map: MapView, find: FindWay, onBack: () -> Unit, onLocate: (() -> Unit)? = null, onUse: (Trail) -> Unit) {
+fun TrailScreen(old: Trail, here: MapPoint?, map: MapView, find: FindWay, onBack: () -> Unit, onLocate: (() -> Unit)? = null, exact: Boolean = true, onUse: (Trail) -> Unit) {
     val fmt = LocalFmt.current
     var text by rememberSaveable { mutableStateOf(old.text()) }
     var near by rememberSaveable { mutableStateOf(old.stops.size < 2) }
@@ -109,29 +120,29 @@ fun TrailScreen(old: Trail, here: MapPoint?, map: MapView, find: FindWay, onBack
     val trail = remember(text) { Trail.of(text) }
     val count = trail.stops.size
     fun change(to: Trail.() -> Trail) { text = Trail.of(text).to().text() }
-    LaunchedEffect(here) { if (here != null) change { from(here) } }
+    // About the right place is enough for a new route, but it does not change a drawn one.
+    LaunchedEffect(here, exact) { if (here != null && (exact || trail.stops.isEmpty())) change { from(here) } }
     // One way is asked for at a time. A stop that is added meanwhile does not disturb it.
     LaunchedEffect(trail.waiting) {
         val ends = trail.waiting ?: return@LaunchedEffect
         val way = find(ends.first, ends.second)
         change { led(ends, way) }
     }
-    val first = if (here == null) 0 else 1
+    val fixed = here != null && exact
+    val first = if (fixed) 1 else 0
     val touch = MapTouch({ change { this + it } }, { if (it > 0) picked = it }) { index, to -> if (index >= first) change { moved(index, to) } }
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().ground().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
             Title(stringResource(R.string.trail), onBack, 30.sp)
-            MapCard(map, trail, here, near, Modifier.weight(1f), touch) { near = it }
+            MapCard(map, trail, here, near, Modifier.weight(1f), touch, fixed, onLocate) { near = it }
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 val say = when {
                     count > 1 -> "${fmt.units.distance(trail.meters)} ${fmt.units.distanceName}"
                     count == 1 -> stringResource(R.string.touch_next)
-                    onLocate == null -> stringResource(R.string.finding_you)
                     else -> stringResource(R.string.touch_start)
                 }
                 KipText(say, if (count < 2) 17.sp else 30.sp, if (count < 2) 600 else 700, maxLines = 2, modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite })
-                if (count == 0 && onLocate != null) Pill(stringResource(R.string.location_off), onLocate, background = Kip.Card2, icon = KipIcons.Distance, size = 15.sp)
-                if (count > first) {
+                if (count > if (here == null) 0 else 1) {
                     IconKey(KipIcons.Undo, stringResource(R.string.undo), { change { back() } }, Modifier.size(48.dp), background = Kip.Card2)
                     IconKey(KipIcons.Trash, stringResource(R.string.clear_trail), { text = (if (here == null) Trail() else Trail().from(here)).text() }, Modifier.size(48.dp), background = Kip.Card2)
                 }

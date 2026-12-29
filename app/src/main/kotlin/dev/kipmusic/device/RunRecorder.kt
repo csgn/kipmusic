@@ -64,6 +64,7 @@ class RunRecorder(
         val guide = trail?.let { TrailGuide(it, run.distanceM) }
         var reachedAt = 0L
         var at: Pair<Double, Double>? = null
+        var atSec = 0L
         var fixAt = run.elapsedSec
         var savedAt = run.elapsedSec
         var song: Long? = null
@@ -100,7 +101,8 @@ class RunRecorder(
     fun fix(lat: Double, lon: Double, accuracyM: Float) {
         val live = live ?: return
         val sec = live.sec
-        if (accuracyM <= NEAR_M) live.at = lat to lon
+        // About the right place is better than none, and than an old one.
+        if (accuracyM <= EXACT_M) { live.at = lat to lon; live.atSec = sec } else if (live.at == null || sec - live.atSec > TOLD_SEC) live.at = lat to lon
         if (live.tracker.fix(sec, lat, lon, accuracyM)) {
             live.fixAt = sec
             live.guide?.run {
@@ -203,9 +205,6 @@ class RunRecorder(
 
     private companion object {
         const val SAVE_EVERY_SEC = 5
-
-        /** A place less exact than this is not shown on the map. */
-        const val NEAR_M = 50f
 
         /** A reached checkpoint is shown this long. */
         const val TOLD_SEC = 30

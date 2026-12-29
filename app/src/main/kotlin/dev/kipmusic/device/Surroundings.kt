@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Address
 import android.location.Geocoder
+import android.location.Location
 import android.location.LocationManager
 import android.os.Build
 import android.os.Looper
@@ -53,25 +54,41 @@ fun Context.lastPlace(): Pair<Double, Double>? {
     }
 }
 
+/** A place the phone was at. Only an [exact] one is good enough for the start of a route, any other tells about where it is. */
+data class Here(val at: Pair<Double, Double>, val exact: Boolean)
+
 /** A last place older than this may be another one by now. */
 private const val FRESH_NS = 120_000_000_000L
 
-/** A place less exact than this would move the start of a route about. */
-private const val EXACT_M = 50f
+/** An exact place is not replaced by a rough one for this long. */
+private const val KEEP_NS = 30_000_000_000L
+internal const val EXACT_M = 50f
 
-/** Where the phone is, as long as somebody looks. Nothing comes without permission. */
-fun Context.places(): Flow<Pair<Double, Double>> = callbackFlow {
+/** Where the phone is, as long as somebody looks. The first answer may be old or rough, better ones follow. Nothing comes without permission. */
+fun Context.places(): Flow<Here> = callbackFlow {
     val manager = getSystemService(LocationManager::class.java)
-    val listener = LocationListenerCompat { if (it.hasAccuracy() && it.accuracy <= EXACT_M) trySend(it.latitude to it.longitude) }
-    try {
-        val provider = listOf("fused", LocationManager.GPS_PROVIDER).firstOrNull { it in manager.allProviders }
-        if (may(Manifest.permission.ACCESS_FINE_LOCATION) && provider != null) {
-            manager.getLastKnownLocation(provider)?.takeIf { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < FRESH_NS }?.let(listener::onLocationChanged)
-            val request = LocationRequestCompat.Builder(2_000).setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY).build()
-            LocationManagerCompat.requestLocationUpdates(manager, provider, request, listener, Looper.getMainLooper())
+    var last: Location? = null
+    fun Location.off() = if (hasAccuracy()) accuracy else Float.MAX_VALUE
+    val listener = LocationListenerCompat { new ->
+        val age = SystemClock.elapsedRealtimeNanos() - new.elapsedRealtimeNanos
+        val old = last
+        val better = old == null || new.off() <= maxOf(EXACT_M, old.off()) || new.elapsedRealtimeNanos - old.elapsedRealtimeNanos > KEEP_NS
+        if (better) {
+            last = new
+            trySend(Here(new.latitude to new.longitude, new.off() <= EXACT_M && age < FRESH_NS))
         }
-    } catch (_: SecurityException) {
-        // The permission may have just been taken back.
+    }
+    if (may(Manifest.permission.ACCESS_COARSE_LOCATION) || may(Manifest.permission.ACCESS_FINE_LOCATION)) {
+        // Each of them may be silent: satellites indoors, the others on a phone without the services for them.
+        val providers = listOf("fused", LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER).filter { it in manager.allProviders }
+        val known = providers.mapNotNull { try { manager.getLastKnownLocation(it) } catch (_: SecurityException) { null } }
+        known.maxByOrNull { it.elapsedRealtimeNanos }?.let(listener::onLocationChanged)
+        val request = LocationRequestCompat.Builder(2_000).setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY).build()
+        for (provider in providers) try {
+            LocationManagerCompat.requestLocationUpdates(manager, provider, request, listener, Looper.getMainLooper())
+        } catch (_: SecurityException) {
+            // Satellites are not for an approximate permission.
+        }
     }
     awaitClose { manager.removeUpdates(listener) }
 }

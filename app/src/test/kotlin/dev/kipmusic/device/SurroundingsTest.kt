@@ -115,28 +115,59 @@ class SurroundingsTest {
         assertNull(it.sky.value)
     }
 
-    @Test
-    fun `whoever looks learns where the phone is`() = runTest(UnconfinedTestDispatcher()) {
-        val manager = testContext.getSystemService(LocationManager::class.java)
+    private val manager get() = testContext.getSystemService(LocationManager::class.java)
+
+    private fun at(lat: Double, accuracy: Float, provider: String = LocationManager.GPS_PROVIDER, ageSec: Long = 0) = Location(provider).apply {
+        latitude = lat; longitude = 29.0; this.accuracy = accuracy; time = 1; elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos() - ageSec * 1_000_000_000
+    }
+
+    private fun looking(permission: String?, before: () -> Unit = {}, block: (seen: List<Here>, tell: (Location) -> Unit) -> Unit) = runTest(UnconfinedTestDispatcher()) {
         val phone = shadowOf(manager)
-        fun at(lat: Double, accuracy: Float) = Location(LocationManager.GPS_PROVIDER).apply {
-            latitude = lat; longitude = 29.0; this.accuracy = accuracy; time = 1; elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
-        }
-        phone.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
-        val seen = mutableListOf<Pair<Double, Double>>()
-        val without = backgroundScope.launch { testContext.places().collect(seen::add) }
-        phone.simulateLocation(at(41.0, 5f))
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(emptyList(), seen)
-        without.cancel()
-        shadowOf(testContext as Application).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
-        val looking = backgroundScope.launch { testContext.places().collect(seen::add) }
-        phone.simulateLocation(at(41.1, 5f))
-        // One that is far from exact would move the start of the route about.
-        phone.simulateLocation(at(41.5, 900f))
-        shadowOf(Looper.getMainLooper()).idle()
-        assertEquals(41.1 to 29.0, seen.last())
-        looking.cancel()
+        SystemClock.setCurrentTimeMillis(10_000_000)
+        for (one in listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)) phone.setProviderEnabled(one, true)
+        if (permission != null) shadowOf(testContext as Application).grantPermissions(permission)
+        before()
+        val seen = mutableListOf<Here>()
+        val job = backgroundScope.launch { testContext.places().collect(seen::add) }
+        block(seen) { phone.simulateLocation(it); shadowOf(Looper.getMainLooper()).idle() }
+        job.cancel()
         assertEquals(emptyList(), phone.getLocationUpdateListeners())
+    }
+
+    @Test
+    fun `without permission nobody learns where the phone is`() = looking(null) { seen, tell ->
+        tell(at(41.0, 5f))
+        assertEquals(emptyList(), seen)
+    }
+
+    @Test
+    fun `a rough place is shown until there is an exact one`() = looking(Manifest.permission.ACCESS_FINE_LOCATION) { seen, tell ->
+        // Indoors only the network knows about where the phone is.
+        tell(at(41.1, 400f, LocationManager.NETWORK_PROVIDER))
+        assertEquals(Here(41.1 to 29.0, exact = false), seen.last())
+        // A worse one does not replace it.
+        tell(at(41.5, 900f, LocationManager.NETWORK_PROVIDER))
+        assertEquals(41.1 to 29.0, seen.last().at)
+        tell(at(41.2, 8f))
+        assertEquals(Here(41.2 to 29.0, exact = true), seen.last())
+        tell(at(41.3, 90f, LocationManager.NETWORK_PROVIDER))
+        assertEquals(41.2 to 29.0, seen.last().at)
+        // Without satellites for a while the rough one is better than an old one.
+        SystemClock.setCurrentTimeMillis(SystemClock.uptimeMillis() + 60_000)
+        tell(at(41.3, 90f, LocationManager.NETWORK_PROVIDER))
+        assertEquals(Here(41.3 to 29.0, exact = false), seen.last())
+    }
+
+    @Test
+    fun `the last known place is shown at once`() =
+        looking(Manifest.permission.ACCESS_FINE_LOCATION, { shadowOf(manager).setLastKnownLocation(LocationManager.NETWORK_PROVIDER, at(41.0, 20f, LocationManager.NETWORK_PROVIDER, ageSec = 900)) }) { seen, _ ->
+            // The runner may be somewhere else by now.
+            assertEquals(listOf(Here(41.0 to 29.0, exact = false)), seen)
+        }
+
+    @Test
+    fun `an approximate permission gives a rough place`() = looking(Manifest.permission.ACCESS_COARSE_LOCATION) { seen, tell ->
+        tell(at(41.0, 2000f, LocationManager.NETWORK_PROVIDER))
+        assertTrue(seen.isNotEmpty() && !seen.last().exact)
     }
 }

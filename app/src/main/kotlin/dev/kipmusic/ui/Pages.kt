@@ -153,8 +153,8 @@ fun Page(
             val here by remember(tools.locationOn) { context.places() }.collectAsStateWithLifecycle(null)
             val world by graph.surroundings.world.collectAsStateWithLifecycle()
             TrailScreen(
-                settings.trail, here, { StreetMap(about ?: (world.lat to world.lon), about != null, it) }, graph.streets::between, back,
-                if (tools.locationOn) null else ({ tools.turnOnLocation {} }),
+                settings.trail, here?.at, { StreetMap(about ?: (world.lat to world.lon), about != null, it) }, graph.streets::between, back,
+                if (tools.locationOn) null else ({ tools.turnOnLocation {} }), here?.exact == true,
             ) { trail ->
                 change { it.copy(trail = trail, goal = Goal(GoalType.Distance, trail.meters)) }
                 back()

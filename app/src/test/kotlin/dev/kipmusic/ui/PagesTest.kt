@@ -306,6 +306,7 @@ class PagesTest : ScreenTestBase() {
         rule.onNodeWithText("Finding your location").assertIsDisplayed()
         here = 41.0 to 29.0
         rule.waitForIdle()
+        rule.onNodeWithText("Finding your location").assertDoesNotExist()
         assertEquals(here, map!!.here)
         assertEquals(listOf(41.0 to 29.0), map!!.trail.stops)
         // The start is the runner, there is nothing to take back yet.
@@ -321,6 +322,34 @@ class PagesTest : ScreenTestBase() {
         label("Clear route").performClick()
         rule.waitForIdle()
         assertEquals(listOf(41.01 to 29.0), map!!.trail.stops)
+    }
+
+    @Test
+    fun `a rough place is on the map but does not change a drawn route`() {
+        val old = Trail() + (41.0 to 29.0) + (41.01 to 29.0)
+        var here by mutableStateOf<MapPoint?>(null)
+        var exact by mutableStateOf(false)
+        phone { TrailScreen(old, here, paper, { from, to -> listOf(from, from, to) }, {}, exact = exact) {} }
+        // With a route on the map it is also said why the runner is missing.
+        rule.onNodeWithText("Finding your location").assertIsDisplayed()
+        here = 41.002 to 29.0
+        rule.waitForIdle()
+        assertEquals(here, map!!.here)
+        assertEquals(old.stops, map!!.trail.stops)
+        assertFalse(map!!.fixed)
+        exact = true
+        rule.waitForIdle()
+        assertEquals(here, map!!.trail.stops[0])
+        assertTrue(map!!.fixed)
+    }
+
+    @Test
+    fun `the map can always go back to the runner`() {
+        phone { TrailScreen(Trail(), 41.0 to 29.0, paper, { _, _ -> null }, {}) {} }
+        val before = map!!.asked
+        label("Zoom to me").performClick()
+        rule.waitForIdle()
+        assertTrue(map!!.near && map!!.asked > before)
     }
 
     @Test

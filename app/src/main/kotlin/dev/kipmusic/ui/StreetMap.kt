@@ -97,7 +97,8 @@ private class Street(context: Context, from: MapPoint, zoom: Double, first: MapU
             this.map = map
             map.uiSettings.isRotateGesturesEnabled = false
             map.uiSettings.isTiltGesturesEnabled = false
-            if (!ui.near) view.post { whole(false) }
+            // The place may have been known before the map was.
+            view.post { if (!ui.near) whole(false) else ui.here?.let { map.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(it.first, it.second), NEAR_ZOOM)) } }
             map.addOnMapClickListener { at -> ui.touch?.add(at.latitude to at.longitude); true }
             map.addOnCameraMoveStartedListener { if (it == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) free = true }
             map.setStyle(Style.Builder().fromUri(STYLE)) { style ->
@@ -171,12 +172,14 @@ private class Street(context: Context, from: MapPoint, zoom: Double, first: MapU
         if (held == null) draw(next.trail)
         place()
         val here = next.here
-        if (next.near != old.near) free = false
+        val asked = next.near != old.near || next.asked != old.asked
+        if (asked) free = false
+        val found = here != null && (old.here == null || next.fixed && !old.fixed)
         when {
-            !next.near -> if (old.near) whole(true)
+            !next.near -> if (asked || found && !free) whole(true)
             here == null || free -> Unit
             // While a route is drawn the map comes to the runner once, during a run it stays with the runner.
-            !old.near || old.here == null -> map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(here.first, here.second), NEAR_ZOOM))
+            asked || found -> map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(here.first, here.second), NEAR_ZOOM))
             next.touch == null && here != old.here -> map?.animateCamera(CameraUpdateFactory.newLatLng(LatLng(here.first, here.second)))
         }
     }
@@ -201,7 +204,7 @@ private class Street(context: Context, from: MapPoint, zoom: Double, first: MapU
                     // The finish is touched at its flag, above the place it stands on.
                     at.x to if (i == ui.trail.stops.lastIndex && ui.trail.home == Return.None) at.y - 22 * density else at.y
                 }
-                held = grabbed(points, event.x, event.y, 28 * density, if (ui.here == null) 0 else 1)
+                held = grabbed(points, event.x, event.y, 28 * density, if (ui.fixed) 1 else 0)
                 downX = event.x
                 downY = event.y
                 moving = false

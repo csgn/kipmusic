@@ -160,6 +160,17 @@ class RunRecorderTest {
     }
 
     @Test
+    fun `the map of the run has a rough place before an exact one`() = test {
+        val r = recorder()
+        r.begin()
+        r.fix(41.5, 29.0, 300f)
+        assertEquals(41.5 to 29.0, r.now.value!!.at)
+        r.fix(lat, 29.0, 5f)
+        r.fix(41.5, 29.0, 300f)
+        assertEquals(lat to 29.0, r.now.value!!.at)
+    }
+
+    @Test
     fun `a run that is carried on keeps its route`() = test {
         val r = recorder()
         r.start(Goal(GoalType.Distance, there.meters), "beach", "rain", 18.0, "Europe/Istanbul", there)
