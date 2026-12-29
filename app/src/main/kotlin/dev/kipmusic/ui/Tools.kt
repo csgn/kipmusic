@@ -36,7 +36,9 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.kipmusic.Graph
 import dev.kipmusic.R
 import dev.kipmusic.device.HomeMode
+import dev.kipmusic.core.Goal
 import dev.kipmusic.core.ListRef
+import dev.kipmusic.core.follows
 import dev.kipmusic.data.Media
 import dev.kipmusic.data.Run
 import dev.kipmusic.data.utcNow
@@ -274,7 +276,7 @@ class RunJobs(private val graph: Graph, private val context: Context, private va
         val sky = graph.surroundings.sky.value
         // Only real weather is recorded, never the one picked for the scene.
         val weather = sky?.weather
-        graph.run.start(settings.goal, settings.stage.place.key, weather?.name?.lowercase().orEmpty(), sky?.tempC, graph.surroundings.world.value.zone.id)
+        graph.run.start(settings.goal, settings.stage.place.key, weather?.name?.lowercase().orEmpty(), sky?.tempC, graph.surroundings.world.value.zone.id, settings.route)
         RunService.start(app)
         // The start does not wait for the disk.
         graph.scope.launch { graph.store.change { it.copy(otherApp = list == ListRef.Other) } }
@@ -287,7 +289,8 @@ class RunJobs(private val graph: Graph, private val context: Context, private va
     }
 
     fun carryOn(run: Run) = graph.scope.launch {
-        graph.run.carryOn(run)
+        // The route is the one of this run as long as its length is still the goal.
+        graph.run.carryOn(run, graph.store.settings.first().trail.takeIf { Goal(run.goalType, run.goalValue).follows(it.line) })
         RunService.start(app)
         stack.openOnly(Screen.Run)
     }

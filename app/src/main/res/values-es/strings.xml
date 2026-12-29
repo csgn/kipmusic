@@ -456,7 +456,7 @@
     <string name="trail">Ruta</string>
     <string name="touch_start">Toca el punto de salida</string>
     <string name="touch_next">Toca el siguiente punto</string>
-    <string name="trail_lines">La ruta sigue calles y caminos. Los puntos se envían al servicio de rutas de OpenStreetMap.</string>
+    <string name="trail_lines">La ruta sigue calles y caminos. Tu ubicación y los puntos se envían al servicio de rutas de OpenStreetMap.</string>
     <string name="finding_streets">Buscando el camino</string>
     <string name="no_street">No hay camino, se usa una línea recta.</string>
     <string name="use_streets">Cálculo de rutas</string>
@@ -505,6 +505,20 @@
     <string name="change_trail">Cambiar la ruta</string>
     <string name="own_look">Colores propios</string>
     <string name="resume_run">Reanudar carrera</string>
+    <string name="one_way">Solo ida</string>
+    <string name="there_and_back">Ida y vuelta</string>
+    <string name="round_way">Circular</string>
+    <string name="point_help">Toca un punto para añadir una nota. Arrástralo para moverlo.</string>
+    <string name="finding_you">Buscando tu ubicación</string>
+    <string name="checkpoint">Punto de control %d</string>
+    <string name="finish_point">Meta</string>
+    <string name="point_note">¿Qué plan hay aquí?</string>
+    <string name="delete_point">Eliminar punto</string>
+    <string name="point_reached">%s alcanzado</string>
+    <string name="route_done">Ruta completada</string>
+    <string name="open_map">Abrir el mapa</string>
+    <string name="zoom_to_me">Acercar a mí</string>
+    <string name="whole_route">Ruta completa</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>
@@ -535,4 +549,5 @@
     <string-array name="hair_colors"><item>negro</item><item>castaño</item><item>pelirrojo</item><item>rubio</item><item>gris</item><item>rosa</item></string-array>
     <string-array name="metal_colors"><item>oro</item><item>plata</item><item>rosa</item><item>negro</item><item>azul</item><item>rojo</item></string-array>
     <string-array name="weekdays_short"><item>Lu</item><item>Ma</item><item>Mi</item><item>Ju</item><item>Vi</item><item>Sá</item><item>Do</item></string-array>
+    <string-array name="point_plans"><item>Descansar</item><item>Beber agua</item><item>Acelerar</item><item>Caminar</item></string-array>
 </resources>

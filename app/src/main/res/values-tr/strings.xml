@@ -456,7 +456,7 @@
     <string name="trail">Rota</string>
     <string name="touch_start">Başlangıç noktasına dokun</string>
     <string name="touch_next">Geçilecek veya varılacak yere dokun</string>
-    <string name="trail_lines">Rota yaya yollarını izler. Dokunulan noktalar OpenStreetMap rota servisine gönderilir.</string>
+    <string name="trail_lines">Rota yaya yollarını izler. Konum ve noktalar OpenStreetMap rota servisine gönderilir.</string>
     <string name="finding_streets">Yol aranıyor</string>
     <string name="no_street">Yol bulunamadı, düz çizgi kullanıldı.</string>
     <string name="use_streets">Rota hesabı</string>
@@ -505,6 +505,20 @@
     <string name="change_trail">Rotayı değiştir</string>
     <string name="own_look">Kendi renklerin</string>
     <string name="resume_run">Koşuyu sürdür</string>
+    <string name="one_way">Tek yön</string>
+    <string name="there_and_back">Git gel</string>
+    <string name="round_way">Başa dön</string>
+    <string name="point_help">Noktaya dokun, not ekle. Noktayı sürükle, yerini değiştir.</string>
+    <string name="finding_you">Konum aranıyor</string>
+    <string name="checkpoint">Kontrol noktası %d</string>
+    <string name="finish_point">Bitiş</string>
+    <string name="point_note">Burada ne yapılacak?</string>
+    <string name="delete_point">Noktayı sil</string>
+    <string name="point_reached">%s, varıldı</string>
+    <string name="route_done">Rota tamamlandı</string>
+    <string name="open_map">Haritayı aç</string>
+    <string name="zoom_to_me">Konumuma yaklaş</string>
+    <string name="whole_route">Rotanın tamamı</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>
@@ -535,4 +549,5 @@
     <string-array name="hair_colors"><item>siyah</item><item>kahve</item><item>kızıl</item><item>sarı</item><item>gri</item><item>pembe</item></string-array>
     <string-array name="metal_colors"><item>altın</item><item>gümüş</item><item>rose</item><item>siyah</item><item>mavi</item><item>kırmızı</item></string-array>
     <string-array name="weekdays_short"><item>Pt</item><item>Sa</item><item>Ça</item><item>Pe</item><item>Cu</item><item>Ct</item><item>Pz</item></string-array>
+    <string-array name="point_plans"><item>Dinlen</item><item>Su iç</item><item>Hızlan</item><item>Yürü</item></string-array>
 </resources>

@@ -1,21 +1,30 @@
 package dev.kipmusic.device
 
+import android.Manifest
+import android.app.Application
 import android.location.Address
+import android.location.Location
+import android.location.LocationManager
+import android.os.Looper
+import android.os.SystemClock
 import dev.kipmusic.core.Weather
 import dev.kipmusic.data.Settings
+import dev.kipmusic.testContext
+import java.time.Instant
+import java.util.Locale
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.time.Instant
-import java.util.Locale
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
@@ -104,5 +113,30 @@ class SurroundingsTest {
         place = 39.9 to 32.8
         it.refresh()
         assertNull(it.sky.value)
+    }
+
+    @Test
+    fun `whoever looks learns where the phone is`() = runTest(UnconfinedTestDispatcher()) {
+        val manager = testContext.getSystemService(LocationManager::class.java)
+        val phone = shadowOf(manager)
+        fun at(lat: Double, accuracy: Float) = Location(LocationManager.GPS_PROVIDER).apply {
+            latitude = lat; longitude = 29.0; this.accuracy = accuracy; time = 1; elapsedRealtimeNanos = SystemClock.elapsedRealtimeNanos()
+        }
+        phone.setProviderEnabled(LocationManager.GPS_PROVIDER, true)
+        val seen = mutableListOf<Pair<Double, Double>>()
+        val without = backgroundScope.launch { testContext.places().collect(seen::add) }
+        phone.simulateLocation(at(41.0, 5f))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(emptyList(), seen)
+        without.cancel()
+        shadowOf(testContext as Application).grantPermissions(Manifest.permission.ACCESS_FINE_LOCATION)
+        val looking = backgroundScope.launch { testContext.places().collect(seen::add) }
+        phone.simulateLocation(at(41.1, 5f))
+        // One that is far from exact would move the start of the route about.
+        phone.simulateLocation(at(41.5, 900f))
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(41.1 to 29.0, seen.last())
+        looking.cancel()
+        assertEquals(emptyList(), phone.getLocationUpdateListeners())
     }
 }

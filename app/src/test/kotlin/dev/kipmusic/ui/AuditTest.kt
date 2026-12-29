@@ -52,7 +52,7 @@ import kotlin.test.assertTrue
 
 private const val ZONE = "Europe/Istanbul"
 private val PhoneApps = listOf("Calculator", "Calendar", "Camera", "Clock", "Contacts", "Files", "Messages", "Phone", "Photos", "Authenticator", "Weather").map { PhoneApp(it, android.content.ComponentName("some.app", it)) }
-private val Paper: MapView = { _, _, _ -> Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
+private val Paper: MapView = { Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
 
 /** Titles of the user as long as they like. */
 private val Endless = listOf("A very long song", "An orchestra", "Ten kilometres", "Sunday long run")
@@ -114,11 +114,13 @@ abstract class AuditTest : ScreenTestBase() {
 
     @Composable
     private fun Running(run: RunNow = now, mode: RunMode = RunMode.Normal, playing: PlayerUi = player, fix: String? = null, voice: PodcastNow? = null, folded: Boolean = false) =
-        RunScreen(run, mode, playing, "All songs", commands, "Moda, Istanbul", fix, voice, 20, RunActions(), folded)
+        RunScreen(run, mode, playing, "All songs", commands, "Moda, Istanbul", fix, voice, 20, RunActions(), folded, Paper)
 
     @Composable
     private fun NewRun(goal: Goal, trail: List<Pair<Double, Double>> = emptyList()) =
         SetupScreen(goal, "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, trail = trail) {}
+
+    private val route = (Trail() + (41.0 to 29.0) + (41.01 to 29.0) + (41.012 to 29.012)).noted(1, "Rest here for five minutes and drink water").by(dev.kipmusic.core.Return.Same)
 
     private val cases: List<Case> = listOf(
         Case("Home", bare = true) { HomeScreen(5, sky, HERE, null, week, player, { _, _ -> }, {}) },
@@ -128,9 +130,14 @@ abstract class AuditTest : ScreenTestBase() {
         Case("SetupTime") { NewRun(Goal(GoalType.Time, 5400.0)) },
         Case("SetupFree") { NewRun(Goal(GoalType.Free, null)) },
         Case("SetupRoute") { listOf(41.0 to 29.0, 41.01 to 29.0, 41.012 to 29.012).let { NewRun(Goal(GoalType.Distance, trailMeters(it)), it) } },
-        Case("Trail") { TrailScreen(Trail(), Paper, { _, _ -> null }, {}) {} },
-        Case("TrailWaiting") { TrailScreen(Trail() + (41.0 to 29.0) + (41.1 to 29.0), Paper, { _, _ -> kotlinx.coroutines.awaitCancellation() }, {}) {} },
-        Case("TrailStraight") { TrailScreen(Trail.of("41.0,29.0;41.1,29.0"), Paper, { _, _ -> null }, {}) {} },
+        Case("Trail") { TrailScreen(Trail(), null, Paper, { _, _ -> null }, {}) {} },
+        Case("TrailWaiting") { TrailScreen(Trail() + (41.0 to 29.0) + (41.1 to 29.0), null, Paper, { _, _ -> kotlinx.coroutines.awaitCancellation() }, {}) {} },
+        Case("TrailStraight") { TrailScreen(Trail.of("41.0,29.0;41.1,29.0"), null, Paper, { _, _ -> null }, {}) {} },
+        Case("TrailBack") { TrailScreen(route, 41.0 to 29.0, Paper, { a, b -> listOf(a, a, b) }, {}) {} },
+        Case("TrailPoint", bare = true) { PointSheet(route.checkpoints[0], {}) {} },
+        Case("RunRoute", free = true) { Running(now.copy(trail = route, next = route.checkpoints[0], nextMeters = 450.0)) },
+        Case("RunRouteFull", free = true) { Running(now.copy(trail = route, next = route.checkpoints[1], nextMeters = 450.0, reached = route.checkpoints[0]), mode = RunMode.Full) },
+        Case("RunMap", free = true) { RunMap(now.copy(trail = route, next = route.checkpoints[0], nextMeters = 450.0), Paper) {} },
         Case("Run", free = true) { Running() },
         Case("RunFix", free = true) { Running(fix = "Waiting for location") },
         Case("RunFolded", free = true) { Running(folded = true) },

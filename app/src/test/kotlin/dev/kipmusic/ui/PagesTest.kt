@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import dev.kipmusic.core.contrast
 import dev.kipmusic.core.DayPart
@@ -87,7 +88,9 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 private const val ZONE = "Europe/Istanbul"
@@ -242,24 +245,27 @@ class PagesTest : ScreenTestBase() {
         assertEquals(listOf("music"), said)
     }
 
+    private var map: MapUi? = null
+    private val paper: MapView = { map = it; Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
+
+    private fun onMap(what: MapTouch.() -> Unit) { rule.runOnUiThread { map!!.touch!!.what() }; rule.waitForIdle() }
+
     @Test
     fun `a route is drawn on the map and its length is told`() {
-        var touch: (MapPoint) -> Unit = {}
-        var loaded: (Boolean) -> Unit = {}
-        var drawn = Trail()
         val asked = mutableListOf<MapPoint>()
-        val map: MapView = { trail, onTouch, onLoaded -> drawn = trail; touch = onTouch; loaded = onLoaded; Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
         var used = Trail()
         var way by mutableStateOf<List<MapPoint>?>(null)
         var known by mutableStateOf(false)
         val find: FindWay = { from, to -> asked += listOf(from, to); snapshotFlow { known }.first { it }; way }
-        phone { TrailScreen(Trail(), map, find, { said += "back" }) { used = it } }
-        fun touch(lat: Double, lon: Double) { rule.runOnUiThread { touch(lat to lon) }; rule.waitForIdle() }
+        phone { TrailScreen(Trail(), null, paper, find, { said += "back" }, { said += "locate" }) { used = it } }
         rule.shot("TrailEmpty")
+        // Without a location the first touch is the start.
+        click("Location off")
+        assertEquals(listOf("locate"), said)
         rule.onNodeWithText("Use route").assertDoesNotExist()
-        touch(41.0, 29.0)
+        onMap { add(41.0 to 29.0) }
         rule.onNodeWithText("Use route").assertDoesNotExist()
-        touch(41.01, 29.0)
+        onMap { add(41.01 to 29.0) }
         // The length waits for the streets.
         rule.onNodeWithText("Finding the way").assertIsDisplayed()
         rule.onNodeWithText("Use route").assertDoesNotExist()
@@ -272,7 +278,7 @@ class PagesTest : ScreenTestBase() {
         assertEquals(listOf(41.0 to 29.0, 41.01 to 29.0), asked)
         // Where no street is found the line is straight, and it can be asked again.
         way = null
-        touch(41.01, 29.01)
+        onMap { add(41.01 to 29.01) }
         rule.onNodeWithText("2.34 km").assertIsDisplayed()
         rule.onNodeWithText("No way was found, a straight line is used.").assertIsDisplayed()
         rule.shot("TrailStraight")
@@ -283,14 +289,136 @@ class PagesTest : ScreenTestBase() {
         rule.onNodeWithText("1.50 km").assertIsDisplayed()
         assertEquals(6, asked.size)
         click("Use route")
-        assertEquals(drawn, used)
+        assertEquals(map!!.trail, used)
         label("Clear route").performClick()
         rule.waitForIdle()
-        assertEquals(Trail(), drawn)
-        rule.runOnUiThread { loaded(false) }
+        assertEquals(Trail(), map!!.trail)
+        rule.runOnUiThread { map!!.onLoaded(false) }
         rule.shot("TrailNoMap")
         click("Try again")
         rule.onNodeWithText("Try again").assertDoesNotExist()
+    }
+
+    @Test
+    fun `a route starts at the runner and its points can be moved`() {
+        var here by mutableStateOf<MapPoint?>(null)
+        phone { TrailScreen(Trail(), here, paper, { from, to -> listOf(from, from, to) }, {}) {} }
+        rule.onNodeWithText("Finding your location").assertIsDisplayed()
+        here = 41.0 to 29.0
+        rule.waitForIdle()
+        assertEquals(here, map!!.here)
+        assertEquals(listOf(41.0 to 29.0), map!!.trail.stops)
+        // The start is the runner, there is nothing to take back yet.
+        rule.onNodeWithContentDescription("Undo").assertDoesNotExist()
+        onMap { add(41.01 to 29.0) }
+        rule.onNodeWithText("1.11 km").assertIsDisplayed()
+        onMap { move(1, 41.02 to 29.0) }
+        rule.onNodeWithText("2.22 km").assertIsDisplayed()
+        onMap { move(0, 41.5 to 29.0) }
+        assertEquals(41.0 to 29.0, map!!.trail.stops[0])
+        here = 41.01 to 29.0
+        rule.onNodeWithText("1.11 km").assertIsDisplayed()
+        label("Clear route").performClick()
+        rule.waitForIdle()
+        assertEquals(listOf(41.01 to 29.0), map!!.trail.stops)
+    }
+
+    @Test
+    fun `a route comes back by the same way or in a round`() {
+        phone { TrailScreen(Trail() + (41.0 to 29.0) + (41.01 to 29.0) + (41.01 to 29.01), 41.0 to 29.0, paper, { from, to -> listOf(from, from, to) }, {}) {} }
+        rule.onNodeWithText("1.95 km").assertIsDisplayed()
+        click("Out and back")
+        rule.onNodeWithText("3.90 km").assertIsDisplayed()
+        rule.shot("TrailBack")
+        click("Loop")
+        rule.onNodeWithText("3.34 km").assertIsDisplayed()
+        click("One way")
+        rule.onNodeWithText("1.95 km").assertIsDisplayed()
+    }
+
+    @Test
+    fun `a point of the route gets a note`() {
+        var used = Trail()
+        phone { TrailScreen(Trail() + (41.0 to 29.0) + (41.01 to 29.0) + (41.02 to 29.0), 41.0 to 29.0, paper, { from, to -> listOf(from, from, to) }, {}) { used = it } }
+        onMap { pick(1) }
+        rule.onNodeWithText("Checkpoint 1").assertIsDisplayed()
+        rule.shot("TrailPoint")
+        label("What is the plan here?").performTextInput("Meet the ")
+        label("What is the plan here?").performTextInput("others")
+        click("Done")
+        rule.waitForIdle()
+        assertEquals("Meet the others", map!!.trail.noteOf(1))
+        onMap { pick(2) }
+        rule.onNodeWithText("Finish").assertIsDisplayed()
+        click("Drink water")
+        click("Done")
+        click("Use route")
+        assertEquals("Drink water", used.noteOf(2))
+        onMap { pick(1) }
+        click("Delete point")
+        rule.waitForIdle()
+        assertEquals(listOf(41.0 to 29.0, 41.02 to 29.0), map!!.trail.stops)
+        assertEquals("Drink water", map!!.trail.noteOf(1))
+        // The start belongs to the runner.
+        onMap { pick(0) }
+        rule.onNodeWithText("Delete point").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the run shows its route but does not let it be changed`() {
+        val trail = (Trail() + (41.0 to 29.0) + (41.01 to 29.0) + (41.02 to 29.0)).noted(1, "Rest here")
+        val on = now.copy(trail = trail, next = trail.checkpoints[0], nextMeters = 450.0, at = 41.006 to 29.0)
+        var run by mutableStateOf(on)
+        scene.motion.snap(10.6)
+        design { RunScreen(run, RunMode.Normal, player, "All songs", commands, "Moda, Istanbul", null, null, 20, RunActions(), map = paper) }
+        rule.onNodeWithText("Rest here").assertIsDisplayed()
+        rule.onNodeWithText("0.45 km").assertIsDisplayed()
+        rule.shot("RunRoute")
+        label("Open map").performClick()
+        rule.waitForIdle()
+        assertEquals(trail, map!!.trail)
+        assertEquals(41.006 to 29.0, map!!.here)
+        assertNull(map!!.touch)
+        assertTrue(map!!.near)
+        rule.shot("RunMap")
+        label("Whole route").performClick()
+        rule.waitForIdle()
+        assertFalse(map!!.near)
+        label("Close").performClick()
+        rule.waitForIdle()
+        label("Open map").assertIsDisplayed()
+        run = on.copy(next = trail.checkpoints[1], nextMeters = 1100.0, reached = trail.checkpoints[0])
+        rule.onNodeWithText("Rest here reached").assertIsDisplayed()
+        run = on.copy(next = null, reached = trail.checkpoints[1])
+        rule.onNodeWithText("Route completed").assertIsDisplayed()
+        run = now
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Open map").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the pins of the map`() {
+        design {
+            androidx.compose.foundation.layout.Row(Modifier.background(Color(0xFFE8E4D8))) {
+                for (pin in listOf(flagPin(3f), numberPin("1", 3f), numberPin("12", 3f), numberPin("128", 3f))) androidx.compose.foundation.Image(pin.asImageBitmap(), null)
+            }
+        }
+        rule.shot("MapPins")
+        val pin = flagPin(1f)
+        // Its tip stands on the finish.
+        assertNotEquals(0, pin.getPixel(pin.width / 2, pin.height - 4))
+        assertEquals(0, pin.getPixel(2, pin.height - 2))
+    }
+
+    @Test
+    fun `a finger takes the nearest point of the map`() {
+        val points = listOf(100f to 100f, 200f to 100f, 210f to 100f)
+        assertEquals(1, grabbed(points, 190f, 110f, 30f))
+        assertEquals(2, grabbed(points, 215f, 90f, 30f))
+        assertNull(grabbed(points, 150f, 160f, 30f))
+        // The start is not taken.
+        assertNull(grabbed(points, 100f, 100f, 30f))
+        assertEquals(0, grabbed(points, 100f, 100f, 30f, from = 0))
     }
 
     @Test
@@ -344,6 +472,16 @@ class PagesTest : ScreenTestBase() {
         // Only what was touched is a point, the bends of the streets are not.
         assertEquals(listOf("start", "end"), all.drop(1).map { it.getJSONObject("properties").getString("kind") })
         assertEquals(1, org.json.JSONObject(trailJson(Trail() + (41.0 to 29.0))).getJSONArray("features").length())
+    }
+
+    @Test
+    fun `whoever comes back finds the finish at the start`() {
+        val trail = (Trail() + (41.0 to 29.0) + (41.1 to 29.0) + (41.2 to 29.0)).noted(1, "Say \"hi\"").by(dev.kipmusic.core.Return.Same)
+        val spots = org.json.JSONObject(trailJson(trail)).getJSONArray("features").let { all -> (1 until all.length()).map { all.getJSONObject(it) } }
+        assertEquals(listOf("start", "between", "between", "end"), spots.map { it.getJSONObject("properties").getString("kind") })
+        assertEquals(41.0, spots.last().getJSONObject("geometry").getJSONArray("coordinates").getDouble(1))
+        assertEquals(listOf("1", "2"), spots.subList(1, 3).map { it.getJSONObject("properties").getString("icon") })
+        assertEquals("Say \"hi\"", spots[1].getJSONObject("properties").getString("note"))
     }
 
     @Test

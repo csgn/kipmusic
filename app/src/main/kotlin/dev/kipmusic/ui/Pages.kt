@@ -2,6 +2,7 @@ package dev.kipmusic.ui
 
 import dev.kipmusic.device.DAY_REPORT_HOUR
 import dev.kipmusic.device.lastPlace
+import dev.kipmusic.device.places
 import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.routeLine
@@ -73,7 +74,7 @@ fun RunLayer(
             fold = { down -> graph.scope.launch { graph.store.change { it.copy(runFolded = down) } } },
         ),
         settings.runFolded,
-    )
+    ) { ui -> StreetMap(ui.trail.stops.first(), true, ui) }
 }
 
 /** Said when no location arrives for this long. */
@@ -148,9 +149,13 @@ fun Page(
             }
         }
         Screen.Trail -> {
-            val here = remember { context.lastPlace() }
+            val about = remember { context.lastPlace() }
+            val here by remember(tools.locationOn) { context.places() }.collectAsStateWithLifecycle(null)
             val world by graph.surroundings.world.collectAsStateWithLifecycle()
-            TrailScreen(settings.trail, { trail, onTouch, onLoaded -> StreetMap(here ?: (world.lat to world.lon), here != null, trail, onTouch, onLoaded) }, graph.streets::between, back) { trail ->
+            TrailScreen(
+                settings.trail, here, { StreetMap(about ?: (world.lat to world.lon), about != null, it) }, graph.streets::between, back,
+                if (tools.locationOn) null else ({ tools.turnOnLocation {} }),
+            ) { trail ->
                 change { it.copy(trail = trail, goal = Goal(GoalType.Distance, trail.meters)) }
                 back()
             }

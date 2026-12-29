@@ -2,6 +2,7 @@ package dev.kipmusic.device
 
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.GoalType
+import dev.kipmusic.core.Trail
 import dev.kipmusic.data.KipDatabase
 import dev.kipmusic.data.RunState
 import dev.kipmusic.memoryDatabase
@@ -134,5 +135,40 @@ class RunRecorderTest {
         val id = r.finish()!!
         r.song(a)
         assertEquals(listOf("a", "b"), db.runs().plays(id).first().map { it.title })
+    }
+
+    private val there = (Trail() + (41.0 to 29.0) + (41.002 to 29.0) + (41.004 to 29.0)).noted(1, "Rest here")
+
+    @Test
+    fun `the next checkpoint of the route is told`() = test {
+        val r = recorder()
+        r.start(Goal(GoalType.Distance, there.meters), "beach", "rain", 18.0, "Europe/Istanbul", there)
+        r.fix(lat, 29.0, 5f)
+        assertEquals(1, r.now.value!!.next!!.number)
+        assertEquals(222.0, r.now.value!!.nextMeters, 3.0)
+        assertNull(r.now.value!!.reached)
+        r.run(68)
+        // What was planned for this place is told for a while.
+        assertEquals("Rest here", r.now.value!!.reached!!.note)
+        assertEquals(2, r.now.value!!.next!!.number)
+        r.run(40)
+        assertNull(r.now.value!!.reached)
+        r.finish()
+        r.begin()
+        r.fix(lat, 29.0, 5f)
+        assertNull(r.now.value!!.next)
+    }
+
+    @Test
+    fun `a run that is carried on keeps its route`() = test {
+        val r = recorder()
+        r.start(Goal(GoalType.Distance, there.meters), "beach", "rain", 18.0, "Europe/Istanbul", there)
+        r.fix(lat, 29.0, 5f)
+        r.run(100)
+        r.pause()
+        val again = recorder()
+        again.carryOn(db.runs().open()!!, there)
+        assertEquals(2, again.now.value!!.next!!.number)
+        assertEquals(145.0, again.now.value!!.nextMeters, 12.0)
     }
 }

@@ -3,28 +3,19 @@ package dev.kipmusic.device
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
-import android.os.Build
 import android.location.Address
 import android.location.Geocoder
 import android.location.LocationManager
+import android.os.Build
+import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationListenerCompat
+import androidx.core.location.LocationManagerCompat
+import androidx.core.location.LocationRequestCompat
 import dev.kipmusic.core.World
 import dev.kipmusic.core.worldOf
 import dev.kipmusic.data.Settings
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import java.io.IOException
 import java.time.Instant
 import java.time.LocalDateTime
@@ -32,6 +23,22 @@ import java.time.ZoneId
 import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.math.abs
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 fun Context.may(permission: String) = ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
 
@@ -44,6 +51,29 @@ fun Context.lastPlace(): Pair<Double, Double>? {
     } catch (_: SecurityException) {
         null
     }
+}
+
+/** A last place older than this may be another one by now. */
+private const val FRESH_NS = 120_000_000_000L
+
+/** A place less exact than this would move the start of a route about. */
+private const val EXACT_M = 50f
+
+/** Where the phone is, as long as somebody looks. Nothing comes without permission. */
+fun Context.places(): Flow<Pair<Double, Double>> = callbackFlow {
+    val manager = getSystemService(LocationManager::class.java)
+    val listener = LocationListenerCompat { if (it.hasAccuracy() && it.accuracy <= EXACT_M) trySend(it.latitude to it.longitude) }
+    try {
+        val provider = listOf("fused", LocationManager.GPS_PROVIDER).firstOrNull { it in manager.allProviders }
+        if (may(Manifest.permission.ACCESS_FINE_LOCATION) && provider != null) {
+            manager.getLastKnownLocation(provider)?.takeIf { SystemClock.elapsedRealtimeNanos() - it.elapsedRealtimeNanos < FRESH_NS }?.let(listener::onLocationChanged)
+            val request = LocationRequestCompat.Builder(2_000).setQuality(LocationRequestCompat.QUALITY_HIGH_ACCURACY).build()
+            LocationManagerCompat.requestLocationUpdates(manager, provider, request, listener, Looper.getMainLooper())
+        }
+    } catch (_: SecurityException) {
+        // The permission may have just been taken back.
+    }
+    awaitClose { manager.removeUpdates(listener) }
 }
 
 /** Time, sun and weather. They come from the location or the chosen city. */

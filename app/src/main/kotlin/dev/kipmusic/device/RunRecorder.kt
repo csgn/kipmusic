@@ -1,8 +1,11 @@
 package dev.kipmusic.device
 
+import dev.kipmusic.core.Checkpoint
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.Pause
 import dev.kipmusic.core.RunTracker
+import dev.kipmusic.core.Trail
+import dev.kipmusic.core.TrailGuide
 import dev.kipmusic.core.kcal
 import dev.kipmusic.data.Breather
 import dev.kipmusic.data.Play
@@ -33,6 +36,15 @@ data class RunNow(
     val kmh: Double? = null,
     /** Time since the last reliable location. */
     val lostSec: Long = 0,
+    /** The route this run follows. */
+    val trail: Trail? = null,
+    val next: Checkpoint? = null,
+    /** How far [next] is along the route. */
+    val nextMeters: Double = 0.0,
+    /** The checkpoint the runner has just come to. */
+    val reached: Checkpoint? = null,
+    /** Where the runner was seen last, also during a break. */
+    val at: Pair<Double, Double>? = null,
 ) {
     val percent: Int? get() = goal.percent(meters, activeSec)
 }
@@ -48,7 +60,10 @@ class RunRecorder(
     /** The countdown is running. The service stays open meanwhile, so the run starts even if the screen turns off. */
     val starting = MutableStateFlow(false)
 
-    private class Live(var run: Run, val tracker: RunTracker, val zeroMs: Long) {
+    private class Live(var run: Run, val tracker: RunTracker, val zeroMs: Long, val trail: Trail?) {
+        val guide = trail?.let { TrailGuide(it, run.distanceM) }
+        var reachedAt = 0L
+        var at: Pair<Double, Double>? = null
         var fixAt = run.elapsedSec
         var savedAt = run.elapsedSec
         var song: Long? = null
@@ -67,13 +82,13 @@ class RunRecorder(
 
     private val Live.sec get() = (clockMs() - zeroMs) / 1000
 
-    suspend fun start(goal: Goal, place: String, weather: String, tempC: Double?, zoneId: String) {
+    suspend fun start(goal: Goal, place: String, weather: String, tempC: Double?, zoneId: String, trail: Trail? = null) {
         if (live != null) return
         val fresh = Run(
             startUtc = utc(), zoneId = zoneId, place = place, weather = weather, tempC = tempC, goalType = goal.type, goalValue = goal.value,
         )
         val run = fresh.copy(id = dao.insert(fresh))
-        begin(Live(run, RunTracker(), clockMs()))
+        begin(Live(run, RunTracker(), clockMs(), trail))
     }
 
     private fun begin(next: Live) {
@@ -85,8 +100,14 @@ class RunRecorder(
     fun fix(lat: Double, lon: Double, accuracyM: Float) {
         val live = live ?: return
         val sec = live.sec
+        if (accuracyM <= NEAR_M) live.at = lat to lon
         if (live.tracker.fix(sec, lat, lon, accuracyM)) {
             live.fixAt = sec
+            live.guide?.run {
+                val old = reached
+                fix(lat, lon)
+                if (reached != old) live.reachedAt = sec
+            }
             val speed = (live.tracker.speedKmh(sec) ?: 0.0) / 3.6
             val point = RunPoint(runId = live.run.id, tSec = sec, lat = lat, lon = lon, speedMps = speed.toFloat(), accuracyM = accuracyM)
             write { dao.insert(point) }
@@ -134,10 +155,10 @@ class RunRecorder(
     /** A run left unfinished by an earlier launch. */
     suspend fun unfinished(): Run? = if (live != null) null else dao.open()
 
-    suspend fun carryOn(run: Run) {
+    suspend fun carryOn(run: Run, trail: Trail? = null) {
         if (live != null) return
         val pauses = dao.breathers(run.id).map { Pause(it.startSec, it.durationSec) }
-        begin(Live(run, RunTracker(run.distanceM, run.activeSec, pauses, run.elapsedSec), clockMs() - run.elapsedSec * 1000))
+        begin(Live(run, RunTracker(run.distanceM, run.activeSec, pauses, run.elapsedSec), clockMs() - run.elapsedSec * 1000, trail))
         save(live!!)
     }
 
@@ -176,10 +197,17 @@ class RunRecorder(
         state.value = RunNow(
             live.run.id, live.run.goal, live.tracker.meters, live.tracker.activeSec, sec, pausedAt != null,
             if (pausedAt == null) 0 else sec - pausedAt, live.tracker.speedKmh(sec), sec - live.fixAt,
+            live.trail, live.guide?.next, live.guide?.left ?: 0.0, live.guide?.reached?.takeIf { sec - live.reachedAt < TOLD_SEC }, live.at,
         )
     }
 
     private companion object {
         const val SAVE_EVERY_SEC = 5
+
+        /** A place less exact than this is not shown on the map. */
+        const val NEAR_M = 50f
+
+        /** A reached checkpoint is shown this long. */
+        const val TOLD_SEC = 30
     }
 }

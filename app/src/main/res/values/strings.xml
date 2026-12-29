@@ -457,7 +457,7 @@
     <string name="trail">Route</string>
     <string name="touch_start">Touch where the run starts</string>
     <string name="touch_next">Touch where to go next</string>
-    <string name="trail_lines">The route follows streets and paths. The touched points are sent to the OpenStreetMap route service.</string>
+    <string name="trail_lines">The route follows streets and paths. Your location and the points are sent to the OpenStreetMap route service.</string>
     <string name="finding_streets">Finding the way</string>
     <string name="no_street">No way was found, a straight line is used.</string>
     <string name="use_streets">Route finding</string>
@@ -506,6 +506,20 @@
     <string name="change_trail">Change route</string>
     <string name="own_look">Own colors</string>
     <string name="resume_run">Resume run</string>
+    <string name="one_way">One way</string>
+    <string name="there_and_back">Out and back</string>
+    <string name="round_way">Loop</string>
+    <string name="point_help">Touch a point to add a note. Drag it to move it.</string>
+    <string name="finding_you">Finding your location</string>
+    <string name="checkpoint">Checkpoint %d</string>
+    <string name="finish_point">Finish</string>
+    <string name="point_note">What is the plan here?</string>
+    <string name="delete_point">Delete point</string>
+    <string name="point_reached">%s reached</string>
+    <string name="route_done">Route completed</string>
+    <string name="open_map">Open map</string>
+    <string name="zoom_to_me">Zoom to me</string>
+    <string name="whole_route">Whole route</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>
@@ -536,4 +550,5 @@
     <string-array name="hair_colors"><item>black</item><item>brown</item><item>red</item><item>blond</item><item>grey</item><item>pink</item></string-array>
     <string-array name="metal_colors"><item>gold</item><item>silver</item><item>rose</item><item>black</item><item>blue</item><item>red</item></string-array>
     <string-array name="weekdays_short"><item>Mo</item><item>Tu</item><item>We</item><item>Th</item><item>Fr</item><item>Sa</item><item>Su</item></string-array>
+    <string-array name="point_plans"><item>Rest</item><item>Drink water</item><item>Speed up</item><item>Walk</item></string-array>
 </resources>

@@ -456,7 +456,7 @@
     <string name="trail">Route</string>
     <string name="touch_start">Startpunkt antippen</string>
     <string name="touch_next">Nächsten Punkt antippen</string>
-    <string name="trail_lines">Die Route folgt Straßen und Wegen. Die Punkte gehen an den Routendienst von OpenStreetMap.</string>
+    <string name="trail_lines">Die Route folgt Straßen und Wegen. Standort und Punkte gehen an den Routendienst von OpenStreetMap.</string>
     <string name="finding_streets">Weg wird gesucht</string>
     <string name="no_street">Kein Weg gefunden, gerade Linie verwendet.</string>
     <string name="use_streets">Routensuche</string>
@@ -505,6 +505,20 @@
     <string name="change_trail">Route ändern</string>
     <string name="own_look">Eigene Farben</string>
     <string name="resume_run">Lauf fortsetzen</string>
+    <string name="one_way">Einfach</string>
+    <string name="there_and_back">Hin und her</string>
+    <string name="round_way">Rundkurs</string>
+    <string name="point_help">Punkt antippen für eine Notiz. Ziehen verschiebt ihn.</string>
+    <string name="finding_you">Standort wird gesucht</string>
+    <string name="checkpoint">Kontrollpunkt %d</string>
+    <string name="finish_point">Ziel</string>
+    <string name="point_note">Was ist hier geplant?</string>
+    <string name="delete_point">Punkt löschen</string>
+    <string name="point_reached">%s erreicht</string>
+    <string name="route_done">Route geschafft</string>
+    <string name="open_map">Karte öffnen</string>
+    <string name="zoom_to_me">Zu mir zoomen</string>
+    <string name="whole_route">Ganze Route</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>
@@ -535,4 +549,5 @@
     <string-array name="hair_colors"><item>schwarz</item><item>braun</item><item>rot</item><item>blond</item><item>grau</item><item>rosa</item></string-array>
     <string-array name="metal_colors"><item>Gold</item><item>Silber</item><item>Rosé</item><item>Schwarz</item><item>Blau</item><item>Rot</item></string-array>
     <string-array name="weekdays_short"><item>Mo</item><item>Di</item><item>Mi</item><item>Do</item><item>Fr</item><item>Sa</item><item>So</item></string-array>
+    <string-array name="point_plans"><item>Pause</item><item>Trinken</item><item>Schneller</item><item>Gehen</item></string-array>
 </resources>

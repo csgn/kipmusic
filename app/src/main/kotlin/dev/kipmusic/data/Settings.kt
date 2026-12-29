@@ -14,6 +14,7 @@ import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Units
 import dev.kipmusic.core.WaterReminder
 import dev.kipmusic.core.Trail
+import dev.kipmusic.core.follows
 import java.util.Locale
 import org.json.JSONObject
 
@@ -77,6 +78,9 @@ data class Settings(
     val dayReport: Boolean = true,
 ) {
     val body: Body get() = Body(heightCm, weightKg, age, sex)
+
+    /** The route the next run follows. */
+    val route: Trail? get() = trail.takeIf { goal.follows(it.line) }
 
     fun units(locale: Locale) = Units(if (mile) DistanceUnit.Mile else DistanceUnit.Km, speed, fahrenheit, pound, ounce, locale)
 

@@ -1,31 +1,18 @@
 package dev.kipmusic.ui
 
-import kotlin.math.sin
-import kotlin.math.cos
-import kotlin.math.PI
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.foundation.Canvas
-import androidx.compose.animation.core.Animatable
-import androidx.compose.ui.graphics.Shape
-import dev.kipmusic.ui.scene.Part
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.util.lerp
-import androidx.compose.ui.unit.lerp
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
-import dev.kipmusic.ui.scene.panelGround
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -46,21 +33,28 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -72,8 +66,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
 import dev.kipmusic.R
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.timeText
@@ -81,8 +77,13 @@ import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.PodcastNow
 import dev.kipmusic.device.RunNow
+import dev.kipmusic.ui.scene.Part
 import dev.kipmusic.ui.scene.SideView
+import dev.kipmusic.ui.scene.panelGround
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 enum class RunMode { Normal, Full, Locked }
@@ -100,15 +101,15 @@ class RunActions(
 @Composable
 fun RunScreen(
     run: RunNow, mode: RunMode, player: PlayerUi, listName: String, commands: PlayerCommands, place: String, fix: String?,
-    voice: PodcastNow?, duck: Int, does: RunActions, folded: Boolean = false,
+    voice: PodcastNow?, duck: Int, does: RunActions, folded: Boolean = false, map: MapView? = null,
 ) = CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) {
-    RunView(run, mode, player, listName, commands, place, fix, voice, duck, does, folded)
+    RunView(run, mode, player, listName, commands, place, fix, voice, duck, does, folded, map)
 }
 
 @Composable
 private fun RunView(
     run: RunNow, mode: RunMode, player: PlayerUi, listName: String, commands: PlayerCommands, place: String, fix: String?,
-    voice: PodcastNow?, duck: Int, does: RunActions, folded: Boolean,
+    voice: PodcastNow?, duck: Int, does: RunActions, folded: Boolean, map: MapView?,
 ) = BoxWithConstraints(Modifier.fillMaxSize()) {
     val top = max(12.dp, topBar() + 4.dp)
     val bottom = bottomBar()
@@ -129,6 +130,8 @@ private fun RunView(
     // The finish key stays visible during a break.
     LaunchedEffect(voice == null, run.paused) { recording = voice != null && !run.paused }
     var ending by remember(run.paused) { mutableStateOf(false) }
+    var mapped by rememberSaveable { mutableStateOf(false) }
+    val onMap = if (map != null && run.trail != null) ({ mapped = true }) else null
     val podcast = recording && voice != null
     // The podcast panel needs the room of the large one.
     val fold = rememberFold(folded || podcast, !podcast, does.fold)
@@ -143,7 +146,7 @@ private fun RunView(
         Box(Modifier.fillMaxSize().panelGround(scene, ground, full))
         Box(Modifier.fillMaxWidth().height(lerp(stage, tall, full))) {
             Popup(mode == RunMode.Normal) {
-                Box(Modifier.popped(0f)) { Sized { RunOverlay(run, player, listName, place, fix, voice, duck, does, top / size, touch, podcast, { recording = it }, ending) } }
+                Box(Modifier.popped(0f)) { Sized { RunOverlay(run, player, listName, place, fix, voice, duck, does, top / size, touch, podcast, { recording = it }, ending || mapped, onMap) } }
             }
         }
         if (full < 1) Sized {
@@ -154,6 +157,7 @@ private fun RunView(
             BigPill(stringResource(R.string.finish_run), does.finish)
             BigPill(stringResource(R.string.cancel), { ending = false }, background = Kip.Card3)
         } } }
+        if (map != null) Popup(run.takeIf { mapped && it.trail != null && mode == RunMode.Normal }) { Box(Modifier.popped()) { Sized { RunMap(it, map, top / size, bottom / size) { mapped = false } } } }
     }
 }
 
@@ -165,7 +169,7 @@ private fun SideKey(icon: ImageVector, label: String, size: Dp, onClick: () -> U
 @Composable
 private fun RunOverlay(
     run: RunNow, player: PlayerUi, listName: String, place: String, fix: String?, voice: PodcastNow?, duck: Int,
-    does: RunActions, top: Dp, touch: Int, panel: Boolean, onPanel: (Boolean) -> Unit, ending: Boolean,
+    does: RunActions, top: Dp, touch: Int, panel: Boolean, onPanel: (Boolean) -> Unit, ending: Boolean, onMap: (() -> Unit)?,
 ) = Box(Modifier.fillMaxSize()) {
     val ink = Color(LocalScene.current.skyInk)
     val song = player.song
@@ -203,6 +207,7 @@ private fun RunOverlay(
             Glyph(KipIcons.Distance, 20.dp, ink)
             KipText(place, 16.sp, 600, ink)
         }
+        NextPill(run, Modifier.padding(end = 72.dp))
         // Opens whatever is missing, so the run can still be measured from here on.
         if (fix != null) Row(
             Modifier.heightIn(min = 44.dp).key(shape = Kip.KeyShape, background = Kip.Error, onClick = does.locate).padding(horizontal = 14.dp),
@@ -215,6 +220,7 @@ private fun RunOverlay(
     }
     Column(Modifier.align(Alignment.TopEnd).offset(y = side).padding(end = 14.dp), Arrangement.spacedBy(8.dp), Alignment.End) {
         SideKey(KipIcons.Full, full, 44.dp, { does.mode(RunMode.Full) })
+        if (onMap != null) SideKey(KipIcons.Map, stringResource(R.string.open_map), 44.dp, onMap)
         SideKey(KipIcons.Camera, stringResource(R.string.photo_or_video), 44.dp, does.camera)
         if (voice == null) SideKey(KipIcons.Mic, stringResource(R.string.record_podcast), 44.dp, does.record)
         else Row(
@@ -349,6 +355,7 @@ private fun FullKeys(
         Behind(top + 210.dp)
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = top + 72.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth()) { RunNumbers(run, ink, ink, 34) }
+            NextPill(run)
             if (run.paused) Box(Modifier.clip(Kip.KeyShape).background(Color.Black).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 KipText(stringResource(R.string.time_paused), 18.sp, 700, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }

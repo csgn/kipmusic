@@ -77,6 +77,12 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Go to the home screen while running, press back | The run screen comes back | |
 | Extra | Look at the home screen while running | The character runs live on the card, distance and time go on | |
 | Extra | Tap two places on the route map | The line follows the streets within a few seconds | |
+| Extra | Open the route map outdoors | The blue dot shows the current place and the route starts there | |
+| Extra | Drag a checkpoint, then drag the map beside it | The point moves and its way is found again, the map moves only beside the point | |
+| Extra | Tap a checkpoint and write a note | The note stands below the point on the map | |
+| Extra | Choose "Out and back", then "Loop" | The distance doubles, then a way back to the start is found, the flag stands at the start | |
+| Extra | Run a route with two checkpoints | The next checkpoint and its distance are shown, the note is told on arrival | |
+| Extra | Open the map during a run and drag a point | Only the map moves, the route stays as it is | |
 | Extra | Play a song with a long name; look at the home, player and run screens | The name scrolls and can be read whole, a short name stands still | |
 | Extra | Look at the app list and the launch screen of the phone | White legs shaped like a note on black, feet are not cut off | |
 | Extra | Close and open the app | The note runs on the spot, then the home screen follows | |

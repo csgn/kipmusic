@@ -1,6 +1,5 @@
 package dev.kipmusic.ui
 
-import kotlin.math.abs
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -52,6 +51,7 @@ import dev.kipmusic.core.newMedals
 import dev.kipmusic.core.streak
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Breather
+import dev.kipmusic.core.follows
 import dev.kipmusic.core.trailMeters
 import dev.kipmusic.data.Music
 import dev.kipmusic.data.Run
@@ -72,10 +72,6 @@ private enum class Way(val type: GoalType, @StringRes val label: Int, val icon: 
     Time(GoalType.Time, R.string.time, KipIcons.Time),
     Free(GoalType.Free, R.string.free, KipIcons.Wind),
 }
-
-/** The length of a drawn route is the goal. Another goal leaves the route drawn but unused. */
-private fun Goal.follows(trail: List<MapPoint>) =
-    type == GoalType.Distance && trail.size > 1 && abs((value ?: 0.0) - trailMeters(trail)) < .01
 
 /** [list] is the music chosen at first. [onLocate] is given while the distance cannot be measured. [onStart] gets `null` for a run without music. */
 @Composable

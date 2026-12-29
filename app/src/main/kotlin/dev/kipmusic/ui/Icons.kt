@@ -64,7 +64,9 @@ object KipIcons {
         "M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 5.5v-2a1.5 1.5 0 0 1 3 0V12M14 5.5a1.5 1.5 0 0 1 3 0V12M17 7.5a1.5 1.5 0 0 1 3 0V16a6 6 0 0 1-6 6h-2" +
             "a6 6 0 0 1-5-2.7C6.6 18.8 5.4 16.9 3.5 13.5a1.5 1.5 0 0 1 .5-2a1.9 1.9 0 0 1 2.3 .3L8 13.5",
     )
-    val Flag = icon("M5.5 21.5V3.5M5.5 4.5H19l-3 4.5 3 4.5H5.5")
+    val Target = icon("M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 2.5V6M12 18v3.5M2.5 12H6M18 12h3.5")
+    val Map = icon("M3.5 6l5.5-2.5 6 2.5 5.5-2.5v14.5l-5.5 2.5-6-2.5-5.5 2.5zM9 3.5v14.5M15 6v14.5")
+    val Flag = icon(FLAG)
     val Menu = icon(
         "M4 6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM13 6a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z" +
             "M4 15a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM13 15a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-3a2 2 0 0 1-2-2z",
@@ -74,6 +76,7 @@ object KipIcons {
     val Wind = icon("M3 9h11a3 3 0 1 0-3-3M3 13.5h15a3 3 0 1 1-3 3M3 18h7")
 }
 
+internal const val FLAG = "M5.5 21.5V3.5M5.5 4.5H19l-3 4.5 3 4.5H5.5"
 private const val HEART = "M12 20S4 15 4 9.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 8 2.2C20 15 12 20 12 20z"
 
 private fun icon(path: String, filled: Boolean = false, stroked: Boolean = !filled): ImageVector {
