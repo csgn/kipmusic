@@ -13,6 +13,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
@@ -20,6 +21,7 @@ import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.ListenableFuture
 import dev.kipmusic.Graph
 import dev.kipmusic.MainActivity
+import dev.kipmusic.R
 import dev.kipmusic.core.HeadsetAction
 import dev.kipmusic.core.HeadsetMap
 import dev.kipmusic.core.PlaybackSnapshot
@@ -53,6 +55,7 @@ class PlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
+        setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_run) })
         player = buildPlayer(ExoPlayer.Builder(this))
         player.addListener(SkipBroken(player))
         player.addListener(Saver())

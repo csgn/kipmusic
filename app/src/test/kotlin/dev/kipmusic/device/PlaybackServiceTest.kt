@@ -64,6 +64,19 @@ class PlaybackServiceTest {
     private fun store(value: PlaybackSnapshot?) = pump { graph.store.setSnapshot(value) }
 
     @Test
+    fun `the music notification shows the note of the app`() {
+        store(PlaybackSnapshot(ListRef.All, listOf(add("a").id), 0, 0, null, Repeat.Off))
+        val service = start().get()
+        val seen = testContext.getSystemService(android.app.NotificationManager::class.java)
+        service.addSession(service.session)
+        service.player.play()
+        // The service puts itself in front with the notification, or shows it like any other.
+        fun shown() = org.robolectric.Shadows.shadowOf(service).lastForegroundNotification ?: org.robolectric.Shadows.shadowOf(seen).allNotifications.firstOrNull()
+        pumpUntil("notification") { shown() != null }
+        assertEquals(dev.kipmusic.R.drawable.ic_run, shown()!!.smallIcon.resId)
+    }
+
+    @Test
     fun `the queue is the same after a restart`() {
         val ids = listOf("a", "b", "c").map { add(it).id }
         val saved = PlaybackSnapshot(ListRef.Favorites, ids, 1, 84_000, listOf(1, 2, 0), Repeat.All)
