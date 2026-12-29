@@ -260,6 +260,7 @@
     <string name="rest_limit">Descansos seguidos</string>
     <string name="days_word">días</string>
     <string name="rest_note">Ese descanso no rompe la racha.</string>
+    <string name="to_songs">Ir a las canciones</string>
     <string name="songs">Canciones</string>
     <string name="albums">Álbumes</string>
     <string name="moods">Modos</string>

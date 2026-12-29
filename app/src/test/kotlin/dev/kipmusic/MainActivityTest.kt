@@ -484,6 +484,34 @@ class MainActivityTest {
     }
 
     @Test
+    fun `music added during a run is played and the back key returns to the run`() {
+        allow()
+        startRun()
+        label("Add music").performClick()
+        see("YouTube link")
+        rule.onNodeWithText("Go to songs").assertDoesNotExist()
+        runBlocking { testContext.graph.songs.add(song("s", "Song 000")) }
+        click("Go to songs")
+        see("Song 000")
+        rule.waitForIdle()
+        back()
+        running()
+    }
+
+    @Test
+    fun `the back key on home returns to the run`() {
+        allow()
+        startRun()
+        label("Home screen").performClick()
+        home()
+        openMusic()
+        back()
+        home()
+        back()
+        running()
+    }
+
+    @Test
     fun `the camera returns to the run without showing home`() {
         allow()
         startRun()
@@ -556,6 +584,10 @@ class MainActivityTest {
         rule.mainClock.advanceTimeBy(300)
         rule.mainClock.autoAdvance = true
         see("Pause run")
+        label("Home screen").performClick()
+        see("Back to run")
+        rule.waitForIdle()
+        rule.shot("PlainHomeRun")
     }
 
     @Test

@@ -1,5 +1,8 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.ui.scene.RunnerView
+import kotlin.math.cos
+import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.sin
 import kotlin.math.PI
 import androidx.compose.ui.graphics.graphicsLayer
@@ -30,6 +33,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -97,47 +101,44 @@ fun HomeScreen(
     streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, onOpen: (Screen, Offset?) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, isHome: Boolean = false,
 ) {
     val fmt = LocalFmt.current
-    Column(
-        Modifier.testTag("home").fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
-        Arrangement.spacedBy(14.dp),
-    ) {
-        Column(Modifier.padding(horizontal = 4.dp)) {
-            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                val clock = fmt.clock(fmt.now)
-                KipText(clock, if (clock.length > 5) 46.sp else 66.sp, 700, modifier = Modifier.weight(1f, false))
-                val label = "${stringResource(R.string.awards)}: ${stringResource(R.string.streak_n, streak)}"
-                Row(
-                    Modifier.heightIn(min = 44.dp).key(label, background = Kip.Card2) { onOpen(Screen.Medals, null) }.padding(horizontal = 14.dp),
-                    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
-                ) {
-                    Glyph(KipIcons.Bolt, 18.dp, YellowBright)
-                    KipText(streak.toString(), 20.sp, 700)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // The run gets the room that is left, so the icons stay whole. On a tight screen the hours of the weather give way.
+        val spare = maxHeight - HOME_REST
+        val tall = spare.coerceIn(124.dp, maxOf(124.dp, maxWidth * .5f))
+        Column(
+            Modifier.testTag("home").fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
+            Arrangement.spacedBy(14.dp),
+        ) {
+            Column(Modifier.padding(horizontal = 4.dp)) {
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                    val clock = fmt.clock(fmt.now)
+                    KipText(clock, if (clock.length > 5) 46.sp else 66.sp, 700, modifier = Modifier.weight(1f, false))
+                    val label = "${stringResource(R.string.awards)}: ${stringResource(R.string.streak_n, streak)}"
+                    Row(
+                        Modifier.heightIn(min = 44.dp).key(label, background = Kip.Card2) { onOpen(Screen.Medals, null) }.padding(horizontal = 14.dp),
+                        Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+                    ) {
+                        Glyph(KipIcons.Bolt, 18.dp, YellowBright)
+                        KipText(streak.toString(), 20.sp, 700)
+                    }
                 }
+                KipText(fmt.longDay(fmt.today), 17.sp, 500, maxLines = 2)
             }
-            KipText(fmt.longDay(fmt.today), 17.sp, 500, maxLines = 2)
-        }
-        when {
-            run != null -> Row(
-                Modifier.fillMaxWidth().heightIn(min = 60.dp).key(background = Kip.Accent) { onOpen(Screen.Run, null) }.padding(horizontal = 20.dp),
-                Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
-            ) {
-                val ink = readableOn(Kip.Accent)
-                KipText(stringResource(R.string.back_to_run), 19.sp, 700, ink, modifier = Modifier.weight(1f))
-                KipText("${fmt.units.distance(run.meters)} ${fmt.units.distanceName}", 19.sp, 700, ink)
-                KipText(timeText(run.activeSec), 19.sp, 700, ink)
+            when {
+                run != null -> RunBanner(run, tall) { onOpen(Screen.Run, null) }
+                recap != null -> RecapBanner(recap) { onOpen(Screen.WeekStory, null) }
+                dayKcal != null -> DayBanner(dayKcal) { onOpen(Screen.Day, null) }
             }
-            recap != null -> RecapBanner(recap) { onOpen(Screen.WeekStory, null) }
-            dayKcal != null -> DayBanner(dayKcal) { onOpen(Screen.Day, null) }
-        }
-        SkyCard(sky, world) { onOpen(Screen.Time, null) }
-        NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle)
-        // The return key takes room during a run, the icons move up to stay whole.
-        Column(Modifier.padding(top = if (run != null) 4.dp else 12.dp), Arrangement.spacedBy(10.dp)) {
-            // The other apps are opened from here only while there is no other home screen.
-            App.entries.filter { isHome || it != App.Apps }.chunked(4).forEach { line ->
-                Row(Modifier.fillMaxWidth()) {
-                    line.forEach { app -> AppIcon(app, Modifier.weight(1f)) { onOpen(app.screen, it) } }
-                    repeat(4 - line.size) { Box(Modifier.weight(1f)) }
+            SkyCard(sky, world, run == null || spare >= tall + HOURS) { onOpen(Screen.Time, null) }
+            NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle)
+            // The return key takes room during a run, the icons move up to stay whole.
+            Column(Modifier.padding(top = if (run != null) 4.dp else 12.dp), Arrangement.spacedBy(10.dp)) {
+                // The other apps are opened from here only while there is no other home screen.
+                App.entries.filter { isHome || it != App.Apps }.chunked(4).forEach { line ->
+                    Row(Modifier.fillMaxWidth()) {
+                        line.forEach { app -> AppIcon(app, Modifier.weight(1f)) { onOpen(app.screen, it) } }
+                        repeat(4 - line.size) { Box(Modifier.weight(1f)) }
+                    }
                 }
             }
         }
@@ -155,6 +156,55 @@ fun MedalRow(text: String, color: Color, onClick: () -> Unit) = Row(
     KipText(text, 17.sp, 700, maxLines = 2, modifier = Modifier.weight(1f))
     Glyph(KipIcons.Forward, 24.dp)
 }
+
+/** Height of everything on Home but the run in progress, and of the weather in the coming hours. */
+private val HOME_REST = 636.dp
+private val HOURS = 96.dp
+
+/** The run in progress: the runner in the real scenery, the numbers and a light going round the edge. */
+@Composable
+private fun RunBanner(run: RunNow, tall: Dp, onOpen: () -> Unit) {
+    val fmt = LocalFmt.current
+    val shape = RoundedCornerShape(30.dp)
+    val moving = LocalAnimated.current && !run.paused
+    val time = if (!moving) null else rememberInfiniteTransition("run").animateFloat(0f, 1f, infiniteRepeatable(tween(3_000, easing = LinearEasing)), "run")
+    val glow = listOf(Kip.Warm, YellowBright, Kip.Accent, Kip.Warm)
+    Box(Modifier.fillMaxWidth().clip(shape).clickable(role = Role.Button, onClick = onOpen).semantics(true) {}) {
+        RunnerView(LocalScene.current, Modifier.matchParentSize())
+        // The numbers are read on a dark side, the runner stays bright.
+        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(0f to Color.Black, .1f to Color.Black, .32f to Color.Black.copy(alpha = .58f), .54f to Color.Transparent)))
+        Column(Modifier.fillMaxWidth(.5f).heightIn(min = tall).padding(start = 18.dp, top = 6.dp, bottom = 10.dp), Arrangement.spacedBy(1.dp, Alignment.CenterVertically)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(10.dp).graphicsLayer { alpha = .65f + .35f * cos((time?.value ?: 0f) * 4 * PI).toFloat() }.clip(CircleShape).background(if (run.paused) YellowBright else LiveRed))
+                KipText(if (run.paused) stringResource(R.string.time_paused) else timeText(run.activeSec), 19.sp, 700, fit = true)
+            }
+            KipText("${fmt.units.distance(run.meters)} ${fmt.units.distanceName}", 36.sp, 700, fit = true)
+            Row(
+                Modifier.padding(top = 5.dp).clip(CircleShape).background(Kip.Accent).padding(start = 14.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
+            ) {
+                val ink = readableOn(Kip.Accent)
+                KipText(stringResource(R.string.back_to_run), 16.sp, 700, ink, modifier = Modifier.weight(1f, false), fit = true)
+                Glyph(KipIcons.Forward, 20.dp, ink)
+            }
+        }
+        Box(
+            Modifier.matchParentSize().drawBehind {
+                val line = 3.dp.toPx()
+                val round = CornerRadius(30.dp.toPx() - line / 2)
+                val at = Offset(line / 2, line / 2)
+                val area = Size(size.width - line, size.height - line)
+                val turn = (time?.value ?: 0f) * 2 * PI.toFloat()
+                val reach = Offset(cos(turn) * size.width / 2, sin(turn) * size.width / 2)
+                drawRoundRect(Brush.linearGradient(glow, center - reach, center + reach), at, area, round, style = Stroke(line))
+                // How much of the goal is done.
+                run.percent?.let { drawLine(YellowBright, Offset(0f, size.height - 4.dp.toPx()), Offset(size.width * it.coerceIn(0, 100) / 100f, size.height - 4.dp.toPx()), 8.dp.toPx()) }
+            },
+        )
+    }
+}
+
+private val LiveRed = Color(0xFFFF5A4F)
 
 private val Confetti = listOf(Color.White, Color(0xFF6E97FF), Color(0xFF8B5CD6), Color(0xFFFFD23F), Color(0xFF2FA39A))
 
@@ -208,7 +258,7 @@ private const val AHEAD = 24
 
 /** The place, its weather now and in the coming hours, on the colours of the scene's sky. */
 @Composable
-private fun SkyCard(sky: Sky?, world: World, onOpen: () -> Unit) {
+private fun SkyCard(sky: Sky?, world: World, ahead: Boolean, onOpen: () -> Unit) {
     val fmt = LocalFmt.current
     val scene = LocalScene.current
     val ink = Color(scene.skyInk)
@@ -236,7 +286,7 @@ private fun SkyCard(sky: Sky?, world: World, onOpen: () -> Unit) {
             }
             if (sky != null) SkyIcon(sky.weather, 54.dp)
         }
-        if (hours.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+        if (ahead && hours.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
             for (hour in hours) Column(Modifier.widthIn(min = 52.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
                 KipText(clock(hour.at), 12.sp, 500, ink)
                 SkyIcon(hour.weather, 32.dp)

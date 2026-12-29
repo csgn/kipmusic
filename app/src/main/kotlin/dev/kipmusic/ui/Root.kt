@@ -247,13 +247,16 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     val isHome by graph.home.on.collectAsStateWithLifecycle()
     val locked by graph.home.locked.collectAsStateWithLifecycle()
     var leaving by remember { mutableStateOf(false) }
-    BackHandler(stack.current.screen != Screen.Home || starting != null || isHome) {
+    BackHandler(stack.current.screen != Screen.Home || starting != null || isHome || run != null) {
         when {
             starting != null -> starting = null
             outside && mode == RunMode.Locked -> Unit
             outside && mode == RunMode.Full -> mode = RunMode.Normal
+            stack.back() -> Unit
+            // A run goes on behind home.
+            run != null -> stack.openOnly(Screen.Run)
             // There is nothing behind the home screen of the phone.
-            else -> if (!stack.back()) leaving = true
+            else -> leaving = true
         }
     }
 

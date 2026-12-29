@@ -42,7 +42,7 @@ import dev.kipmusic.device.Reason
 @Composable
 fun AddScreen(
     items: List<ImportItem>, downloads: List<Download>, shared: String, onDownload: (String) -> Unit, onRetry: (Long) -> Unit, onRemove: (Long) -> Unit,
-    onPick: () -> Unit, onBack: () -> Unit,
+    onPick: () -> Unit, onBack: () -> Unit, onSongs: (() -> Unit)? = null,
 ) {
     var link by rememberSaveable(shared) { mutableStateOf(shared) }
     var wrong by rememberSaveable(shared) { mutableStateOf(false) }
@@ -84,6 +84,8 @@ fun AddScreen(
                 Modifier.padding(top = 6.dp).fillMaxWidth().heightIn(min = 56.dp), Kip.Card2, KipIcons.File,
             )
         }
+        // In the middle of a run the next thing is to play them.
+        if (onSongs != null) item { BigPill(stringResource(R.string.to_songs), onSongs) }
         if (downloads.isNotEmpty()) item {
             KipText(stringResource(R.string.downloads), 18.sp, 700, modifier = Modifier.padding(top = 12.dp).semantics { heading() })
         }

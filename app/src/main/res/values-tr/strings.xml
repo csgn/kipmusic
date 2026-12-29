@@ -260,6 +260,7 @@
     <string name="rest_limit">Art arda dinlenme</string>
     <string name="days_word">gün</string>
     <string name="rest_note">Seri bu kadar dinlenmeyle bozulmaz.</string>
+    <string name="to_songs">Şarkılara geç</string>
     <string name="songs">Şarkılar</string>
     <string name="albums">Albümler</string>
     <string name="moods">Kipler</string>

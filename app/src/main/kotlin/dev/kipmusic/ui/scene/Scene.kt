@@ -247,6 +247,28 @@ fun SideView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifie
     }
 }
 
+/** The whole runner from the side in a small wide picture, right of its middle. */
+@Composable
+fun RunnerView(state: SceneState, modifier: Modifier) = Canvas(modifier) {
+    val kit = state.kit ?: return@Canvas
+    val vals = state.vals ?: return@Canvas
+    state.watch()
+    drawRect(Color(vals.color("sky")))
+    // The scenery is not wider than this. A flatter picture shows the runner without the legs.
+    val width = (RUNNER_TALL * size.width / size.height).coerceAtMost(404f)
+    scaled(width) { c ->
+        // The scenery ends a little behind the runner.
+        c.translate((width - 128f).coerceAtMost(230f) - SIDE_FEET.x, RUNNER_TALL - 18f - SIDE_FEET.y)
+        kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose())
+    }
+}
+
+/** Room for the tallest runner with a hat. */
+private const val RUNNER_TALL = 218f
+
+/** Where the runner stands in the side camera. */
+private val SIDE_FEET = Offset(190f, 339f)
+
 private fun SceneState.sidePose(alpha: Float = 1f) =
     sidePose(motion, weather, stage.place == Place.Road || stage.place == Place.City, alpha)
 

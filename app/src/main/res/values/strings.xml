@@ -261,6 +261,7 @@
     <string name="rest_limit">Rest days in a row</string>
     <string name="days_word">days</string>
     <string name="rest_note">This much rest keeps the streak.</string>
+    <string name="to_songs">Go to songs</string>
     <string name="songs">Songs</string>
     <string name="albums">Albums</string>
     <string name="moods">Moods</string>

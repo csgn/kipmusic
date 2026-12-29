@@ -141,9 +141,18 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
+    fun `a waiting run says so on home`() {
+        phone(bare = true) { HomeScreen(5, null, HERE, now.copy(paused = true), null, PlayerUi(), { _, _ -> }, {}) }
+        rule.shot("MainRunPaused")
+        rule.onNodeWithText("Time paused", substring = true).assertExists()
+    }
+
+    @Test
     fun `home leads back to the run in progress`() {
-        phone(bare = true) { HomeScreen(5, null, HERE, now, null, PlayerUi(), { screen, _ -> said += screen.name }, {}) }
+        phone(bare = true) { HomeScreen(5, sky, HERE, now, null, player, { screen, _ -> said += screen.name }, {}) }
         rule.shot("MainRun")
+        // The run leaves the icons on the screen.
+        rule.onNodeWithText("Settings").assertIsDisplayed()
         rule.onNodeWithText("Back to run", substring = true).performClick()
         assertEquals(listOf("Run"), said)
     }

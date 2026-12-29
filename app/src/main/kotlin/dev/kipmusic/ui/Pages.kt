@@ -171,7 +171,7 @@ fun Page(
         Screen.Add -> {
             val items by graph.importer.items.collectAsStateWithLifecycle()
             val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())
-            AddScreen(items, downloads, shared, graph.downloads::add, graph.downloads::retry, graph.downloads::remove, tools.pickSongs, back)
+            AddScreen(items, downloads, shared, graph.downloads::add, graph.downloads::retry, graph.downloads::remove, tools.pickSongs, back, if (run != null && !music?.songs.isNullOrEmpty()) ({ stack.replace(Screen.Library) }) else null)
         }
         Screen.Headset -> {
             val map by graph.store.headset.collectAsStateWithLifecycle(HeadsetMap())
