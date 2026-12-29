@@ -12,6 +12,11 @@ import android.location.LocationManager
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.SystemClock
+import android.provider.Settings.Global
+import android.view.View
+import android.widget.RemoteViews
+import androidx.annotation.LayoutRes
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -20,17 +25,26 @@ import androidx.core.location.LocationManagerCompat
 import androidx.core.location.LocationRequestCompat
 import dev.kipmusic.Graph
 import dev.kipmusic.R
+import dev.kipmusic.core.Weather
+import dev.kipmusic.core.textOn
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Settings
 import dev.kipmusic.graph
 import dev.kipmusic.localized
+import dev.kipmusic.ui.scene.NoteArt
+import dev.kipmusic.ui.scene.accentOn
+import java.time.Instant
+import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** The keys of the run notification. */
@@ -39,29 +53,80 @@ enum class RunKey(@StringRes val label: Int) {
     Resume(R.string.resume_run),
     PauseMusic(R.string.pause_music),
     PlayMusic(R.string.play_music),
+    Previous(R.string.previous_song),
     Next(R.string.next_song),
 }
 
-/** Distance, time, pace, goal and the song, with keys for the run and the [music]. */
-fun runNote(words: Context, settings: Settings, now: RunNow, music: PlayerUi): NotificationCompat.Builder {
+private val Steps = listOf(R.id.note_step0, R.id.note_step1, R.id.note_step2, R.id.note_step3, R.id.note_step4, R.id.note_step5, R.id.note_step6, R.id.note_step7)
+
+/** The time from which the clock of the notification counts, so that it shows the time of the run without the breaks. */
+private fun RunNow.begun() = SystemClock.elapsedRealtime() - activeSec * 1000
+
+/**
+ * Distance, time, pace, goal and the song in the scenery of the run, with keys for the run and the [music].
+ * The runner of [art] crosses the picture with the goal and runs while [moving].
+ */
+fun runNote(
+    words: Context, settings: Settings, now: RunNow, music: PlayerUi, art: NoteArt?, moving: Boolean = true, begun: Long = now.begun(),
+): NotificationCompat.Builder {
     val units = settings.units(words.resources.configuration.locales[0])
     val percent = now.percent
-    val title = "${units.distance(now.meters)} ${units.distanceName}, ${timeText(now.activeSec)}"
+    val distance = "${units.distance(now.meters)} ${units.distanceName}"
     val rate = listOfNotNull("${units.rate(now.meters, now.activeSec)} ${units.rateName}", percent?.let { words.getString(R.string.percent, it) }).joinToString()
     val song = music.song?.let { listOf(it.title.ifEmpty { words.getString(R.string.music) }, it.artist).filter(String::isNotEmpty).joinToString() }
-    val keys = listOf(if (now.paused) RunKey.Resume else RunKey.Pause) +
-        if (song == null) emptyList() else listOf(if (music.playing) RunKey.PauseMusic else RunKey.PlayMusic, RunKey.Next)
-    return notification(words, Channel.Run, title, rate, OPEN_RUN)
-        .setSubText(words.getString(if (now.paused) R.string.run_break else R.string.run_in_progress))
-        .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(rate, song).joinToString("\n")))
-        .setOngoing(true)
-        .apply {
-            if (percent != null) setProgress(100, percent.coerceAtMost(100), false)
-            for (key in keys) {
-                val press = Intent(words, RunService::class.java).setAction(key.name)
-                addAction(0, words.getString(key.label), PendingIntent.getService(words, 0, press, PendingIntent.FLAG_IMMUTABLE))
-            }
+
+    fun RemoteViews.key(id: Int, key: RunKey, icon: Int? = null) {
+        val press = Intent(words, RunService::class.java).setAction(key.name)
+        setOnClickPendingIntent(id, PendingIntent.getService(words, 0, press, PendingIntent.FLAG_IMMUTABLE))
+        setContentDescription(id, words.getString(key.label))
+        icon?.let { setImageViewResource(id, it) }
+    }
+
+    fun RemoteViews.show(id: Int, on: Boolean) = setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
+
+    val hold = if (now.paused) RunKey.Resume else RunKey.Pause
+
+    /** What the open and the closed form have in common. */
+    fun form(@LayoutRes layout: Int) = RemoteViews(words.packageName, layout).apply {
+        setTextViewText(R.id.note_distance, distance)
+        setTextViewText(R.id.note_rate, rate)
+        setChronometer(R.id.note_time, begun, null, !now.paused)
+        show(R.id.note_play, song != null)
+        if (music.playing) key(R.id.note_play, RunKey.PauseMusic, R.drawable.note_pause) else key(R.id.note_play, RunKey.PlayMusic, R.drawable.note_play)
+    }
+
+    val closed = form(R.layout.note_run_small).apply { key(R.id.note_hold, hold, if (now.paused) R.drawable.ic_run else R.drawable.note_hold) }
+    val open = form(R.layout.note_run).apply {
+        key(R.id.note_hold, hold)
+        setTextViewText(R.id.note_hold_text, words.getString(hold.label))
+        val accent = accentOn(settings.theme.accent)
+        setInt(R.id.note_hold_back, "setColorFilter", accent)
+        setTextColor(R.id.note_hold_text, 0xFF000000.toInt() or textOn(accent and 0xFFFFFF))
+        for (id in listOf(R.id.note_song, R.id.note_previous, R.id.note_next)) show(id, song != null)
+        setTextViewText(R.id.note_song, song.orEmpty())
+        key(R.id.note_previous, RunKey.Previous)
+        key(R.id.note_next, RunKey.Next)
+
+        val part = percent?.let { (it / 100f).coerceIn(0f, 1f) }
+        // The room before the runner is one part of this many.
+        setFloat(R.id.note_track, "setWeightSum", 1 / (part ?: .5f).coerceAtLeast(.001f))
+        val runs = moving && !now.paused
+        show(R.id.note_runner, art != null && runs)
+        show(R.id.note_still, art != null && !runs)
+        if (art != null) {
+            setImageViewBitmap(R.id.note_scene, art.road(part))
+            if (runs) Steps.forEachIndexed { i, id -> setImageViewBitmap(id, art.steps[i]) }
+            else setImageViewBitmap(R.id.note_still, if (now.paused) art.still else art.steps[0])
+            setInt(R.id.note_runner, "setFlipInterval", NoteArt.FRAME_MS)
         }
+    }
+    // A watch and the like show the plain texts.
+    return notification(words, Channel.Run, "$distance, ${timeText(now.activeSec)}", rate, OPEN_RUN)
+        .setSubText(words.getString(if (now.paused) R.string.run_break else R.string.run_in_progress))
+        .setStyle(NotificationCompat.DecoratedCustomViewStyle())
+        .setCustomContentView(closed)
+        .setCustomBigContentView(open)
+        .setOngoing(true)
 }
 
 /** Stays open during a run and gets the location with the screen off. Without the permission only time is measured. */
@@ -86,12 +151,13 @@ class RunService : Service() {
     private var shown: Notification? = null
 
     /** What the notification has to follow at once. */
-    private data class Look(val paused: Boolean?, val own: Pair<Long?, Boolean>, val other: Pair<Long?, Boolean>)
+    private data class Look(val paused: Boolean?, val own: Pair<Long?, Boolean>, val other: Pair<Long?, Boolean>, val art: NoteArt?)
 
     private fun look() = Look(
         graph.run.now.value?.paused,
         graph.player.ui.value.run { song?.id to playing },
         graph.other.now.value.ui.run { song?.id to playing },
+        art.value,
     )
 
     /** A key pressed on a notification that outlived its run does nothing. */
@@ -102,7 +168,11 @@ class RunService : Service() {
             key == RunKey.Resume -> graph.run.resume()
             else -> scope.launch {
                 val music = if (otherHeard(graph.store.settings.first().otherApp, graph.player.ui.value)) graph.other else graph.player
-                if (key == RunKey.Next) music.next() else music.toggle()
+                when (key) {
+                    RunKey.Next -> music.next()
+                    RunKey.Previous -> music.previous()
+                    else -> music.toggle()
+                }
             }
         }
     }
@@ -128,6 +198,29 @@ class RunService : Service() {
         return START_NOT_STICKY
     }
 
+    /** What the pictures are made of. The hour counts in quarters, the light does not change much in between. */
+    private data class Scenery(val look: Any, val theme: Any, val stage: Any, val body: Any, val weather: Weather, val quarter: Int)
+
+    private var scenery: Scenery? = null
+    private var drawing: Job? = null
+    private val art = MutableStateFlow<NoteArt?>(null)
+
+    /** The pictures are drawn again only when the runner, the place or the weather has changed. The run does not wait for them. */
+    private fun draw(settings: Settings) {
+        val world = graph.surroundings.world.value
+        val at = Instant.now()
+        val hour = world.hour(at)
+        val weather = graph.surroundings.sky.value?.weather ?: Weather.Clear
+        val next = Scenery(settings.look, settings.theme, settings.stage, settings.body, weather, (hour * 4).toInt())
+        if (next == scenery) return
+        scenery = next
+        drawing?.cancel()
+        drawing = scope.launch {
+            val kit = graph.scenes.await()
+            art.value = withContext(Dispatchers.Default) { NoteArt.draw(kit, settings, weather, world.sun(at), hour) }
+        }
+    }
+
     private suspend fun follow() {
         // The keys of the notification also work while the app is out of sight.
         graph.player.connect(USER)
@@ -135,6 +228,7 @@ class RunService : Service() {
         val screen = getSystemService(PowerManager::class.java)
         var last: Look? = null
         var at = 0L
+        var begun = 0L
         while (graph.run.now.value != null || graph.run.starting.value) {
             graph.run.tick()
             val now = graph.run.now.value
@@ -143,21 +237,27 @@ class RunService : Service() {
                 continue
             }
             val look = look()
-            // With the screen off every ten seconds are enough.
-            if (look != last || now.elapsedSec - at >= 10 || (screen.isInteractive && !now.paused)) {
+            // The clock of the notification runs by itself. The rest is renewed every few seconds, with the screen off less often.
+            if (look != last || now.elapsedSec - at >= if (screen.isInteractive && !now.paused) 4 else 10) {
+                // The measured time comes in whole seconds. The clock is set only when it is really off, or it would jump.
+                if (abs(now.begun() - begun) > 1_500 || now.paused) begun = now.begun()
                 last = look
                 at = now.elapsedSec
                 val settings = graph.store.settings.first()
+                draw(settings)
                 val own = graph.player.ui.value
                 val music = if (otherHeard(settings.otherApp, own)) graph.other.now.value.ui else own
-                shown = runNote(localized(settings.language), settings, now, music).build().also {
+                shown = runNote(localized(settings.language), settings, now, music, art.value, moving(settings), begun).build().also {
                     getSystemService(NotificationManager::class.java).notify(NOTE_RUN, it)
                 }
             }
-            withTimeoutOrNull(1_000) { combine(graph.run.now, graph.player.ui, graph.other.now) { _, _, _ -> look() }.first { it != last } }
+            withTimeoutOrNull(1_000) { combine(graph.run.now, graph.player.ui, graph.other.now, art) { _, _, _, _ -> look() }.first { it != last } }
         }
         stopSelf()
     }
+
+    private fun moving(settings: Settings) =
+        settings.animation ?: (Global.getFloat(contentResolver, Global.ANIMATOR_DURATION_SCALE, 1f) != 0f)
 
     private fun listen() {
         if (listening) return

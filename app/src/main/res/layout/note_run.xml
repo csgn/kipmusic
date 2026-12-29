@@ -1,0 +1,187 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The open run notification. A phone allows 252 dp for it at least, its own header included. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    tools:ignore="ContentDescription,HardcodedText,UseAppTint">
+
+    <FrameLayout
+        android:id="@+id/note_card"
+        android:layout_width="match_parent"
+        android:layout_height="112dp"
+        android:background="@drawable/note_card"
+        android:clipToOutline="true"
+        tools:targetApi="31">
+
+        <ImageView
+            android:id="@+id/note_scene"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitXY" />
+
+        <!-- The share of the empty room before the runner is one part of the weight sum. -->
+        <LinearLayout
+            android:id="@+id/note_track"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:baselineAligned="false"
+            android:gravity="bottom"
+            android:orientation="horizontal"
+            android:weightSum="2">
+
+            <FrameLayout
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <FrameLayout
+                android:layout_width="48dp"
+                android:layout_height="72dp"
+                android:layout_marginBottom="6dp">
+
+            <ViewFlipper
+                android:id="@+id/note_runner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:autoStart="true"
+                android:flipInterval="90"
+                android:importantForAccessibility="noHideDescendants">
+            <ImageView android:id="@+id/note_step0" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <ImageView android:id="@+id/note_step1" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <ImageView android:id="@+id/note_step2" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <ImageView android:id="@+id/note_step3" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <ImageView android:id="@+id/note_step4" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <ImageView android:id="@+id/note_step5" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <ImageView android:id="@+id/note_step6" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <ImageView android:id="@+id/note_step7" android:layout_width="match_parent" android:layout_height="match_parent" />
+            </ViewFlipper>
+
+            <ImageView
+                android:id="@+id/note_still"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/note_distance"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="5dp"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="#FFFFFFFF"
+            android:textSize="27dp"
+            android:textStyle="bold"
+            tools:ignore="SpUsage" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="6dp"
+            android:layout_marginEnd="12dp"
+            android:gravity="end"
+            android:orientation="vertical">
+
+            <Chronometer
+                android:id="@+id/note_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:includeFontPadding="false"
+                android:textColor="#FFFFFFFF"
+                android:textSize="17dp"
+                android:textStyle="bold"
+                tools:ignore="SpUsage" />
+
+            <TextView
+                android:id="@+id/note_rate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="#FFFFFFFF"
+                android:textSize="13dp"
+                tools:ignore="SpUsage" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <TextView
+        android:id="@+id/note_song"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textColor="@color/note_ink"
+        android:textSize="13dp"
+        tools:ignore="SpUsage" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <FrameLayout
+            android:id="@+id/note_hold"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_weight="1">
+
+            <ImageView
+                android:id="@+id/note_hold_back"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitXY"
+                android:src="@drawable/note_pill" />
+
+            <TextView
+                android:id="@+id/note_hold_text"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:autoSizeMaxTextSize="15dp"
+                android:autoSizeMinTextSize="9dp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="10dp"
+                android:textStyle="bold" />
+        </FrameLayout>
+
+        <ImageView
+            android:id="@+id/note_previous"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/note_round"
+            android:padding="11dp"
+            android:src="@drawable/note_previous"
+            android:tint="@color/note_ink" />
+
+        <ImageView
+            android:id="@+id/note_play"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/note_round"
+            android:padding="11dp"
+            android:src="@drawable/note_play"
+            android:tint="@color/note_ink" />
+
+        <ImageView
+            android:id="@+id/note_next"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="6dp"
+            android:background="@drawable/note_round"
+            android:padding="11dp"
+            android:src="@drawable/note_next"
+            android:tint="@color/note_ink" />
+    </LinearLayout>
+</LinearLayout>

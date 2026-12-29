@@ -83,6 +83,7 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Müzik çalınır, sonra koşu başlatılır, telefonun üst çubuğuna bakılır | İki bildirimin simgesi de ayakkabılı nota olur | |
 | Ek | "Koşuyu başlat" tuşuna basılır | Ekran yumuşakça geri çekilir, sahne, sayılar ve koşu ekranı birbirine karışarak gelir | |
 | Ek | Koşuda müzik çalarken uygulama arka plana alınır, bildirim açılır | Mesafe, süre, tempo ve şarkı görünür. Koşu ve müzik bildirimden durur, sürer, sonraki şarkıya geçer | |
+| Ek | Koşu sırasında bildirim önce kapalı, sonra açık halde izlenir | Karakter resimde koşar, hedefe göre bayrağa yaklaşır, süre akar. Molada durur. Dört tuş da çalışır, resmin köşeleri yuvarlaktır | |
 | Ek | Tablette dik ve yan açılır, klavye açılır | Ortada dik telefon boyunda durur, yazı alanı örtülmez | |
 | 19 | Kilitli telefon cepte taşınır | Dokunma algılanmaz | |
 | 20 | Koşu süresi kronometreyle karşılaştırılır | Aynı kalır | |

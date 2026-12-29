@@ -19,14 +19,14 @@ android {
         minSdk = 29
         targetSdk = 36
         versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.5.8"
+        versionName = "0.5.9"
         // The downloader carries Python with it. Every processor type adds more than 30 MB to the APK.
         ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
         if (keystore != null) {
-            create("kisisel") {
+            create("personal") {
                 storeFile = file(keystore)
                 storePassword = System.getenv("KIP_KEYSTORE_PASSWORD")
                 keyAlias = System.getenv("KIP_KEY_ALIAS")
@@ -39,7 +39,7 @@ android {
         release {
             isMinifyEnabled = false
             // Without the personal key the debug key is used. A debug build runs noticeably slower on a phone.
-            signingConfig = signingConfigs.findByName("kisisel") ?: signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("personal") ?: signingConfigs.getByName("debug")
         }
     }
 

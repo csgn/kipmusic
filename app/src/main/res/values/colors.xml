@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The keys of the run notification lie on the light or dark ground of the phone. -->
+    <color name="note_key">#FFE3E5EA</color>
+    <color name="note_ink">#FF17181C</color>
+</resources>

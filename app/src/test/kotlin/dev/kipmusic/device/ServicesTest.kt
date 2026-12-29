@@ -1,5 +1,8 @@
 package dev.kipmusic.device
 
+import dev.kipmusic.R
+import android.widget.FrameLayout
+import android.view.View
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Application
@@ -121,12 +124,24 @@ class ServicesTest {
     }
 
     private fun note() = notes.getNotification(NOTE_RUN)
-    private fun keys() = note()?.actions.orEmpty().map { it.title.toString() }
+
+    @Suppress("DEPRECATION")
+    private fun open(note: Notification) = note.bigContentView?.apply(testContext, FrameLayout(testContext))
+    private val ids = listOf(R.id.note_hold, R.id.note_previous, R.id.note_play, R.id.note_next)
+
+    /** Names of the keys in the notification. */
+    private fun keys(note: Notification? = note()): List<String> {
+        val view = note?.let(::open) ?: return emptyList()
+        return ids.map { view.findViewById<View>(it) }.filter { it.visibility == View.VISIBLE }.map { it.contentDescription.toString() }
+    }
 
     /** What the phone does when a key of the notification is pressed. */
     private fun press(service: ServiceController<RunService>, key: String) {
-        val intent = shadowOf(note().actions.single { it.title.toString() == key }.actionIntent).savedIntent
-        service.get().onStartCommand(intent, 0, 2)
+        val app = shadowOf(testContext as Application)
+        app.clearStartedServices()
+        val view = open(note())!!
+        ids.map { view.findViewById<View>(it) }.single { it.contentDescription == key }.performClick()
+        service.get().onStartCommand(app.nextStartedService, 0, 2)
     }
 
     @Test
@@ -147,14 +162,12 @@ class ServicesTest {
     fun `the notification shows how the run goes and what plays`() {
         val now = RunNow(1, Goal(GoalType.Distance, 5000.0), meters = 2140.0, activeSec = 750)
         val song = PlayerUi(song("Night road").copy(artist = "Kip"), playing = true)
-        val shown = runNote(testContext, Settings(), now, song).build()
+        val shown = runNote(testContext, Settings(), now, song, null).build()
         assertEquals("2.14 km, 12:30", shown.extras.getString(Notification.EXTRA_TITLE))
         assertEquals("5:50 /km, 42%", shown.extras.getString(Notification.EXTRA_TEXT))
-        assertEquals("5:50 /km, 42%\nNight road, Kip", shown.extras.getString(Notification.EXTRA_BIG_TEXT))
-        assertEquals(42, shown.extras.getInt(Notification.EXTRA_PROGRESS))
-        assertEquals(listOf("Pause run", "Pause music", "Next song"), shown.actions.map { it.title.toString() })
-        val still = runNote(testContext, Settings(), now.copy(paused = true), song.copy(playing = false)).build()
-        assertEquals(listOf("Resume run", "Play music", "Next song"), still.actions.map { it.title.toString() })
+        assertEquals(listOf("Pause run", "Previous song", "Pause music", "Next song"), keys(shown))
+        val still = runNote(testContext, Settings(), now.copy(paused = true), song.copy(playing = false), null).build()
+        assertEquals(listOf("Resume run", "Previous song", "Play music", "Next song"), keys(still))
     }
 
     @Test
@@ -166,9 +179,9 @@ class ServicesTest {
         // The app was open and goes out of sight.
         graph.other.connect("screen")
         graph.other.release("screen")
-        until("no music keys") { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); keys() == listOf("Pause run", "Pause music", "Next song") }
+        until("no music keys") { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); keys() == listOf("Pause run", "Previous song", "Pause music", "Next song") }
         press(service, "Pause music")
-        until("the music did not stop") { keys() == listOf("Pause run", "Play music", "Next song") }
+        until("the music did not stop") { keys() == listOf("Pause run", "Previous song", "Play music", "Next song") }
         service.destroy()
     }
 

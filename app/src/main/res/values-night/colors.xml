@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="note_key">#FF33363E</color>
+    <color name="note_ink">#FFFFFFFF</color>
+</resources>
