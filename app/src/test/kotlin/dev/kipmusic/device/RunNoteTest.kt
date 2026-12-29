@@ -15,6 +15,7 @@ import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.Place
 import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Sun
+import dev.kipmusic.core.Trail
 import dev.kipmusic.core.Weather
 import dev.kipmusic.data.Settings
 import dev.kipmusic.localized
@@ -190,5 +191,39 @@ class RunNoteTest {
         assertEquals("Pause music", view.findViewById<View>(R.id.note_play).contentDescription)
         assertTrue(view.height <= 48 * testContext.resources.displayMetrics.density)
         assertNull(note().actions)
+    }
+
+    private val trail = (Trail() + (41.0 to 29.0) + (41.01 to 29.0) + (41.02 to 29.0)).noted(1, "Rest here")
+    private val underWay = now.copy(trail = trail, next = trail.checkpoints[0], nextMeters = 450.0)
+
+    @Test
+    fun `the next checkpoint and the way to it stand in both forms`() {
+        val open = open(note(underWay))
+        assertEquals("0.45 km, Rest here", open.text(R.id.note_stop))
+        // The pace is told as before.
+        assertEquals("5:50 /km, 42%", open.text(R.id.note_rate))
+        assertTrue(open.height <= 200 * testContext.resources.displayMetrics.density, "${open.height}")
+        shot(open, "stop")
+        val closed = open(note(underWay), big = false)
+        assertEquals("0.45 km, Rest here", closed.text(R.id.note_stop))
+        assertTrue(!closed.shows(R.id.note_rate))
+        assertTrue(closed.height <= 48 * testContext.resources.displayMetrics.density)
+        shot(closed, "stop-closed")
+        assertEquals("0.45 km, Rest here", note(underWay).extras.getCharSequence(Notification.EXTRA_TEXT).toString())
+        assertEquals("1,10 km, Ziel", open(note(underWay.copy(next = trail.checkpoints[1], nextMeters = 1100.0), language = "de")).text(R.id.note_stop))
+    }
+
+    @Test
+    fun `reaching a checkpoint is told in the notification`() {
+        assertEquals("Rest here reached", open(note(underWay.copy(next = trail.checkpoints[1], reached = trail.checkpoints[0]))).text(R.id.note_stop))
+        assertEquals("Route completed", open(note(underWay.copy(next = null, reached = trail.checkpoints[1]))).text(R.id.note_stop))
+    }
+
+    @Test
+    fun `a run without a route has no checkpoint in its notification`() {
+        for (run in listOf(now, underWay.copy(next = null))) for (big in listOf(true, false)) {
+            val view = open(note(run), big)
+            assertTrue(!view.shows(R.id.note_stop_row) && view.shows(R.id.note_rate))
+        }
     }
 }

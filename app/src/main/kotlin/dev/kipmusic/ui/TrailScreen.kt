@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import android.content.res.Resources
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,6 +33,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
@@ -157,11 +159,10 @@ fun TrailScreen(old: Trail, here: MapPoint?, map: MapView, find: FindWay, onBack
 }
 
 /** What the runner calls a checkpoint. */
-@Composable
-fun checkpointName(point: Checkpoint): String = when {
-    point.note.isNotEmpty() -> point.note
-    point.finish -> stringResource(R.string.finish_point)
-    else -> stringResource(R.string.checkpoint, point.number)
+internal fun Checkpoint.name(words: Resources): String = when {
+    note.isNotEmpty() -> note
+    finish -> words.getString(R.string.finish_point)
+    else -> words.getString(R.string.checkpoint, number)
 }
 
 private const val NOTE_LENGTH = 60
@@ -171,7 +172,7 @@ private const val NOTE_LENGTH = 60
 fun PointSheet(point: Checkpoint, onDone: (String) -> Unit, onDelete: () -> Unit) {
     var note by rememberSaveable(point.number) { mutableStateOf(point.note) }
     val plan = stringResource(R.string.point_note)
-    Sheet(checkpointName(point.copy(note = "")), { onDone(note) }, footer = { BigPill(stringResource(R.string.done), { onDone(note) }) }) {
+    Sheet(point.copy(note = "").name(LocalResources.current), { onDone(note) }, footer = { BigPill(stringResource(R.string.done), { onDone(note) }) }) {
         Field(note, { note = it.take(NOTE_LENGTH) }, plan, Modifier.fillMaxWidth(), plan, onDone = { onDone(note) })
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             stringArrayResource(R.array.point_plans).forEach { Chip(it, note == it, background = Kip.Card3) { note = it } }

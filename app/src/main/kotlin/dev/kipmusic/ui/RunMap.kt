@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import android.content.res.Resources
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -28,20 +30,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
+import dev.kipmusic.core.Units
 import dev.kipmusic.device.RunNow
+
+/** What is told about the checkpoints and the distance to the next one. `null` without a route and after its end. */
+internal fun RunNow.stop(words: Resources, units: Units): Pair<String, String?>? = when {
+    reached?.finish == true -> words.getString(R.string.route_done) to null
+    reached != null -> words.getString(R.string.point_reached, reached.name(words)) to null
+    next != null -> next.name(words) to "${units.distance(nextMeters)} ${units.distanceName}"
+    else -> null
+}
 
 /** The next checkpoint and the way to it. One that was just reached is told first, with the plan for it. */
 @Composable
 internal fun NextStop(run: RunNow, ink: Color, modifier: Modifier = Modifier) {
-    val units = LocalFmt.current.units
     val reached = run.reached
     val next = run.next
-    val (text, far) = when {
-        reached != null && reached.finish -> stringResource(R.string.route_done) to null
-        reached != null -> stringResource(R.string.point_reached, checkpointName(reached)) to null
-        next != null -> checkpointName(next) to "${units.distance(run.nextMeters)} ${units.distanceName}"
-        else -> return
-    }
+    val (text, far) = run.stop(LocalResources.current, LocalFmt.current.units) ?: return
     val finish = (reached ?: next)?.finish == true
     Row(modifier.heightIn(min = 32.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
         Glyph(if (reached != null && !finish) KipIcons.Check else KipIcons.Flag, 20.dp, ink)

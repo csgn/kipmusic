@@ -110,11 +110,43 @@
         </LinearLayout>
     </FrameLayout>
 
+    <!-- Only on a route. -->
+    <LinearLayout
+        android:id="@+id/note_stop_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <ImageView
+            android:layout_width="13dp"
+            android:layout_height="13dp"
+            android:src="@drawable/note_flag"
+            android:tint="@color/note_ink" />
+
+        <TextView
+            android:id="@+id/note_stop"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="5dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:textColor="@color/note_ink"
+            android:textSize="13dp"
+            android:textStyle="bold"
+            tools:ignore="SpUsage" />
+    </LinearLayout>
+
     <TextView
         android:id="@+id/note_song"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
+        android:layout_marginTop="4dp"
+        android:includeFontPadding="false"
         android:ellipsize="end"
         android:maxLines="1"
         android:textColor="@color/note_ink"
@@ -124,7 +156,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="7dp"
+        android:layout_marginTop="6dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 

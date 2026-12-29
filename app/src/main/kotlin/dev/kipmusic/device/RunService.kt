@@ -33,6 +33,7 @@ import dev.kipmusic.graph
 import dev.kipmusic.localized
 import dev.kipmusic.ui.scene.NoteArt
 import dev.kipmusic.ui.scene.accentOn
+import dev.kipmusic.ui.stop
 import java.time.Instant
 import kotlin.math.abs
 import kotlinx.coroutines.Dispatchers
@@ -84,6 +85,8 @@ fun runNote(
 
     fun RemoteViews.show(id: Int, on: Boolean) = setViewVisibility(id, if (on) View.VISIBLE else View.GONE)
 
+    val stop = now.stop(words.resources, units)?.let { (text, far) -> listOfNotNull(far, text).joinToString() }
+
     val hold = if (now.paused) RunKey.Resume else RunKey.Pause
 
     val accent = accentOn(settings.theme.accent)
@@ -92,6 +95,8 @@ fun runNote(
     fun form(@LayoutRes layout: Int) = RemoteViews(words.packageName, layout).apply {
         setTextViewText(R.id.note_distance, distance)
         setTextViewText(R.id.note_rate, rate)
+        setTextViewText(R.id.note_stop, stop.orEmpty())
+        show(R.id.note_stop_row, stop != null)
         setChronometer(R.id.note_time, begun, null, !now.paused)
         key(R.id.note_hold, hold)
         setImageViewResource(R.id.note_hold_icon, if (now.paused) R.drawable.note_go else R.drawable.note_hold)
@@ -101,7 +106,8 @@ fun runNote(
         if (music.playing) key(R.id.note_play, RunKey.PauseMusic, R.drawable.note_pause) else key(R.id.note_play, RunKey.PlayMusic, R.drawable.note_play)
     }
 
-    val closed = form(R.layout.note_run_small)
+    // There is only one line beside the time. On a route the checkpoint is needed more than the pace.
+    val closed = form(R.layout.note_run_small).apply { show(R.id.note_rate, stop == null) }
     val open = form(R.layout.note_run).apply {
         for (id in listOf(R.id.note_song, R.id.note_previous, R.id.note_next)) show(id, song != null)
         setTextViewText(R.id.note_song, song.orEmpty())
@@ -122,7 +128,7 @@ fun runNote(
         }
     }
     // A watch and the like show the plain texts.
-    return notification(words, Channel.Run, "$distance, ${timeText(now.activeSec)}", rate, OPEN_RUN)
+    return notification(words, Channel.Run, "$distance, ${timeText(now.activeSec)}", stop ?: rate, OPEN_RUN)
         .setSubText(words.getString(if (now.paused) R.string.run_break else R.string.run_in_progress))
         .setStyle(NotificationCompat.DecoratedCustomViewStyle())
         .setCustomContentView(closed)
@@ -152,10 +158,12 @@ class RunService : Service() {
     private var shown: Notification? = null
 
     /** What the notification has to follow at once. */
-    private data class Look(val paused: Boolean?, val own: Pair<Long?, Boolean>, val other: Pair<Long?, Boolean>, val art: NoteArt?)
+    private data class Look(val paused: Boolean?, val next: Int?, val reached: Int?, val own: Pair<Long?, Boolean>, val other: Pair<Long?, Boolean>, val art: NoteArt?)
 
     private fun look() = Look(
         graph.run.now.value?.paused,
+        graph.run.now.value?.next?.number,
+        graph.run.now.value?.reached?.number,
         graph.player.ui.value.run { song?.id to playing },
         graph.other.now.value.ui.run { song?.id to playing },
         art.value,

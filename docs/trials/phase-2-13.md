@@ -82,6 +82,7 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Tap a checkpoint and write a note | The note stands below the point on the map | |
 | Extra | Choose "Out and back", then "Loop" | The distance doubles, then a way back to the start is found, the flag stands at the start | |
 | Extra | Run a route with two checkpoints | The next checkpoint and its distance are shown, the note is told on arrival | |
+| Extra | Look at the notification while running a route | The next checkpoint and its distance are shown, open and closed | |
 | Extra | Open the map during a run and drag a point | Only the map moves, the route stays as it is | |
 | Extra | Play a song with a long name; look at the home, player and run screens | The name scrolls and can be read whole, a short name stands still | |
 | Extra | Look at the app list and the launch screen of the phone | White legs shaped like a note on black, feet are not cut off | |
