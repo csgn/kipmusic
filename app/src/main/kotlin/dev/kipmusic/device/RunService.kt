@@ -86,22 +86,23 @@ fun runNote(
 
     val hold = if (now.paused) RunKey.Resume else RunKey.Pause
 
+    val accent = accentOn(settings.theme.accent)
+
     /** What the open and the closed form have in common. */
     fun form(@LayoutRes layout: Int) = RemoteViews(words.packageName, layout).apply {
         setTextViewText(R.id.note_distance, distance)
         setTextViewText(R.id.note_rate, rate)
         setChronometer(R.id.note_time, begun, null, !now.paused)
+        key(R.id.note_hold, hold)
+        setImageViewResource(R.id.note_hold_icon, if (now.paused) R.drawable.note_go else R.drawable.note_hold)
+        setInt(R.id.note_hold_back, "setColorFilter", accent)
+        setInt(R.id.note_hold_icon, "setColorFilter", 0xFF000000.toInt() or textOn(accent and 0xFFFFFF))
         show(R.id.note_play, song != null)
         if (music.playing) key(R.id.note_play, RunKey.PauseMusic, R.drawable.note_pause) else key(R.id.note_play, RunKey.PlayMusic, R.drawable.note_play)
     }
 
-    val closed = form(R.layout.note_run_small).apply { key(R.id.note_hold, hold, if (now.paused) R.drawable.ic_run else R.drawable.note_hold) }
+    val closed = form(R.layout.note_run_small)
     val open = form(R.layout.note_run).apply {
-        key(R.id.note_hold, hold)
-        setTextViewText(R.id.note_hold_text, words.getString(hold.label))
-        val accent = accentOn(settings.theme.accent)
-        setInt(R.id.note_hold_back, "setColorFilter", accent)
-        setTextColor(R.id.note_hold_text, 0xFF000000.toInt() or textOn(accent and 0xFFFFFF))
         for (id in listOf(R.id.note_song, R.id.note_previous, R.id.note_next)) show(id, song != null)
         setTextViewText(R.id.note_song, song.orEmpty())
         key(R.id.note_previous, RunKey.Previous)

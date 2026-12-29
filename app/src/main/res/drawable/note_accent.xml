@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- White, coloured in the accent of the theme. The size makes the picture round on every phone. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+    <size android:width="42dp" android:height="42dp" />
+    <solid android:color="#FFFFFFFF" />
+</shape>

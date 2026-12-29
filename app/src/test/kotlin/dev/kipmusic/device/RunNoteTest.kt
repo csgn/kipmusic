@@ -104,7 +104,7 @@ class RunNoteTest {
         assertTrue(open(note()).shows(R.id.note_runner))
         val still = open(note(now.copy(paused = true)))
         assertTrue(!still.shows(R.id.note_runner) && still.shows(R.id.note_still))
-        assertEquals("Resume run", still.text(R.id.note_hold_text))
+        assertEquals("Resume run", still.findViewById<View>(R.id.note_hold).contentDescription)
         shot(still, "break")
         assertTrue(!open(note(moving = false)).shows(R.id.note_runner))
     }
@@ -137,9 +137,6 @@ class RunNoteTest {
     fun `the notification fits in every language and looks right in every place`() {
         for (language in listOf("en", "tr", "de", "es")) for (paused in listOf(false, true)) {
             val view = open(note(now.copy(meters = 21_140.0, activeSec = 7_550, paused = paused), language = language), width = 240)
-            val hold = view.findViewById<TextView>(R.id.note_hold_text)
-            assertTrue(hold.layout.getLineWidth(0) <= hold.width - hold.paddingLeft - hold.paddingRight, "$language $paused")
-            assertEquals(0, hold.layout.getEllipsisCount(0))
             val distance = view.findViewById<View>(R.id.note_distance)
             assertTrue(distance.right < (view.findViewById<View>(R.id.note_time).parent as View).left, language)
             if (paused) shot(view, "lang-$language")
@@ -166,6 +163,24 @@ class RunNoteTest {
         val row = (90 * density).toInt()
         val from = (card.width * .88f).toInt()
         assertTrue((from until card.width - 6).any { card.getPixel(it, row) == Color.WHITE })
+    }
+
+    @Test
+    fun `the key of the run is a small round icon with a name for screen readers`() {
+        val pictures = listOf(false, true).map { paused ->
+            for (big in listOf(true, false)) {
+                val view = open(note(now.copy(paused = paused)), big)
+                val hold = view.findViewById<View>(R.id.note_hold)
+                assertEquals(hold.height, hold.width)
+                assertEquals(view.findViewById<View>(R.id.note_play).width, hold.width)
+                assertEquals(if (paused) "Resume run" else "Pause run", hold.contentDescription)
+            }
+            shot(open(note(now.copy(paused = paused))), "key-$paused")
+        }
+        // The icons of pausing and going on differ.
+        val box = open(note()).findViewById<View>(R.id.note_hold).let { IntArray(it.width * it.height) to it }
+        fun Bitmap.key() = box.first.clone().also { getPixels(it, 0, box.second.width, 0, height - box.second.height, box.second.width, box.second.height) }.toList()
+        assertNotEquals(pictures[0].key(), pictures[1].key())
     }
 
     @Test

@@ -56,15 +56,24 @@
         </LinearLayout>
     </LinearLayout>
 
-    <ImageView
+    <FrameLayout
         android:id="@+id/note_hold"
         android:layout_width="38dp"
         android:layout_height="38dp"
-        android:layout_marginStart="6dp"
-        android:background="@drawable/note_round"
-        android:padding="11dp"
-        android:src="@drawable/note_pause"
-        android:tint="@color/note_ink" />
+        android:layout_marginStart="6dp">
+
+        <ImageView
+            android:id="@+id/note_hold_back"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:src="@drawable/note_accent" />
+
+        <ImageView
+            android:id="@+id/note_hold_icon"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="9dp" />
+    </FrameLayout>
 
     <ImageView
         android:id="@+id/note_play"
