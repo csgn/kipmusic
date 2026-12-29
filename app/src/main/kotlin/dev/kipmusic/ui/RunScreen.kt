@@ -18,10 +18,14 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import dev.kipmusic.ui.scene.panelGround
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -399,6 +404,9 @@ private class Touching(private val real: PlayerCommands, private val touched: ()
 @Composable
 fun Countdown(left: Int, folded: Boolean = false, onCancel: () -> Unit) = CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) { CountdownView(left, folded, onCancel) }
 
+/** A digit of the countdown takes the place of the last one. */
+private const val COUNT_MS = 350
+
 /** Top of the runner's head in the side drawing. */
 private const val HEAD = 151f
 
@@ -407,6 +415,9 @@ private const val FEET = 303f
 
 @Composable
 private fun CountdownView(left: Int, folded: Boolean, onCancel: () -> Unit) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    val animated = LocalAnimated.current
+    val enter = remember { Animatable(if (animated) 0f else 1f) }
+    LaunchedEffect(Unit) { enter.animateTo(1f, tween(COUNT_MS, easing = FastOutSlowInEasing)) }
     val top = topBar()
     val bottom = bottomBar()
     val scene = LocalScene.current
@@ -421,14 +432,22 @@ private fun CountdownView(left: Int, folded: Boolean, onCancel: () -> Unit) = Bo
         val head = FEET - (FEET - HEAD) * scene.body.tall.toFloat()
         val digit = ((head + offset - top.value - 16f) / 1.02f / LocalDensity.current.fontScale).coerceIn(60f, 230f)
         Box(
-            Modifier.fillMaxWidth().padding(top = top).clearAndSetSemantics { contentDescription = label; liveRegion = LiveRegionMode.Assertive },
+            Modifier.fillMaxWidth().padding(top = top).clearAndSetSemantics { contentDescription = label; liveRegion = LiveRegionMode.Assertive }
+                .graphicsLayer { alpha = enter.value; scaleX = 1.3f - .3f * enter.value; scaleY = scaleX },
             Alignment.Center,
-        ) { KipText(left.toString(), digit.sp, 700, Color(scene.skyInk)) }
+        ) {
+            // The next digit grows out of the one that leaves.
+            val time = if (animated) COUNT_MS else 0
+            AnimatedContent(left, transitionSpec = {
+                (fadeIn(tween(time)) + scaleIn(tween(time), .6f)) togetherWith (fadeOut(tween(time)) + scaleOut(tween(time), 1.4f)) using null
+            }, contentAlignment = Alignment.Center, label = "digit") { KipText(it.toString(), digit.sp, 700, Color(scene.skyInk)) }
+        }
     }
     Sized {
         Pill(
             stringResource(R.string.cancel), onCancel,
-            Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = bottom / size + 24.dp).fillMaxWidth().height(92.dp), Kip.Card2, size = 22.sp,
+            Modifier.align(Alignment.BottomCenter).padding(start = 14.dp, end = 14.dp, bottom = bottom / size + 24.dp).fillMaxWidth().height(92.dp)
+                .graphicsLayer { alpha = enter.value; translationY = 60.dp.toPx() * (1 - enter.value) }, Kip.Card2, size = 22.sp,
         )
     }
 }

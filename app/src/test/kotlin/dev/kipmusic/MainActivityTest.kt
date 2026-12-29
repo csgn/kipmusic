@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.click
@@ -604,6 +605,40 @@ class MainActivityTest {
         see("Back to run")
         rule.waitForIdle()
         rule.shot("PlainHomeRun")
+    }
+
+    /** What is drawn, small and grey. */
+    private fun picture(): IntArray {
+        val image = rule.onRoot().captureToImage().asAndroidBitmap()
+        val small = android.graphics.Bitmap.createScaledBitmap(image, 60, 130, true)
+        return IntArray(60 * 130).also { small.getPixels(it, 0, 60, 0, 0, 60, 130) }.map { (it shr 16 and 255) + (it shr 8 and 255) + (it and 255) }.toIntArray()
+    }
+
+    @Test
+    fun `nothing jumps between the start key and the run`() {
+        allow()
+        app("Run")
+        see("Start run")
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Start run").performClick()
+        var last = picture()
+        val jumps = ArrayList<Float>()
+        var after = 0
+        while (after < 20 && jumps.size < 200) {
+            rule.mainClock.advanceTimeBy(32)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            val now = picture()
+            jumps += now.indices.sumOf { kotlin.math.abs(now[it] - last[it]) } / 3f / now.size
+            last = now
+            if (rule.onAllNodesWithText("Pause run").fetchSemanticsNodes().isNotEmpty()) after++
+        }
+        rule.mainClock.autoAdvance = true
+        assertEquals(20, after)
+        // A soft change grows and fades over several pictures. A jump stands alone.
+        val alone = jumps.indices.map { jumps[it] - maxOf(jumps.getOrElse(it - 1) { 0f }, jumps.getOrElse(it + 1) { 0f }) }
+        assertTrue(alone.max() < 3f, "step ${alone.indexOf(alone.max())}: ${alone.max()}")
+        assertTrue(jumps.max() < 18f, "step ${jumps.indexOf(jumps.max())}: ${jumps.max()}")
     }
 
     @Test

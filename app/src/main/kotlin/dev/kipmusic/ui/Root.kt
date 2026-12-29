@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -160,6 +161,12 @@ const val QUICK_TURN_MS = 900
 
 /** Without the first person view the app only fades into the run. */
 private const val FADE_MS = 450
+
+/** The same at the start of a run, where there is time to look. */
+private const val START_FADE_MS = 1_000
+
+/** The run screen comes over the countdown. */
+private const val ARRIVE_MS = 700
 private const val NOTICE_MS = 3_000L
 const val OPEN_MS = 300
 private val Bare = setOf(Screen.Home, Screen.Camera, Screen.WeekStory, Screen.Wardrobe, Screen.Photo)
@@ -186,12 +193,20 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     LaunchedEffect(outside) {
         val to = if (outside) 1f else 0f
         val time = when {
-            !settings.firstPerson -> FADE_MS
+            !settings.firstPerson -> if (starting != null) START_FADE_MS else FADE_MS
             starting == null && run != null -> QUICK_TURN_MS
             else -> TURN_MS
         }
         if (animated) turn.animateTo(to, tween((time * settings.turnPace.time).toInt(), easing = LinearEasing)) else turn.snapTo(to)
         if (!outside) mode = RunMode.Normal
+    }
+
+    // From 0 to 1 while the run screen replaces the countdown.
+    val arrive = remember { Animatable(1f) }
+    LaunchedEffect(starting == null) {
+        if (starting != null) arrive.snapTo(0f)
+        else if (animated && arrive.value < 1f) arrive.animateTo(1f, tween(ARRIVE_MS, easing = FastOutSlowInEasing))
+        else arrive.snapTo(1f)
     }
 
     SceneLife(graph, stack.current.screen == Screen.Wardrobe, starting != null || turn.isRunning)
@@ -264,21 +279,44 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
         // The turn moves only the drawing, the screen is rebuilt only at its start and end.
         val start by remember { derivedStateOf { turn.value <= 0f } }
         val end by remember { derivedStateOf { turn.value >= 1f } }
+        val arriving by remember { derivedStateOf { arrive.value < 1f } }
         val shownRun = run
         when {
-            end && starting != null -> Countdown(left.coerceAtLeast(1), settings.runFolded) { starting = null }
-            end && shownRun != null -> RunLayer(graph, settings, shownRun, mode, named ?: worldName(world, settings), tools, does, stack) { mode = it }
+            end && (starting != null || shownRun != null) -> {
+                if (starting != null || arriving) Box(Modifier.leaving(starting == null)) {
+                    Countdown(left.coerceAtLeast(1), settings.runFolded) { starting = null }
+                }
+                if (starting == null && shownRun != null) Box(Modifier.graphicsLayer { alpha = arrive.value }) {
+                    RunLayer(graph, settings, shownRun, mode, named ?: worldName(world, settings), tools, does, stack) { mode = it }
+                }
+            }
             else -> {
                 val bottom = bottomBar()
                 val small = RUN_PANEL * sizeScale()
                 val held = settings.firstPerson
                 if (start && held) EyeView(scene, Modifier.fillMaxSize().cached())
-                else if (!start) TurnView(scene, { if (held) turn.value else 1f }, Modifier.fillMaxSize(), (bottom + small - RUN_PANEL).value)
+                else if (!start) TurnView(scene, { if (held) turn.value else 1f }, Modifier.fillMaxSize().then(if (held) Modifier else Modifier.settling { turn.value }), (bottom + small - RUN_PANEL).value)
+                val ground = @Composable {
+                    val fold = if (settings.runFolded) 1f else 0f
+                    val tall = panelHeight(fold) * sizeScale() + bottom
+                    val deck = maxOf(tall + PANEL_FADE, DECK * sizeScale() + bottom)
+                    val panel = Modifier.fillMaxSize().leaving(true).graphicsLayer {
+                        // Without a phone to drop it rises behind the app as that fades.
+                        val from = if (held) .7 else .25
+                        translationY = deck.toPx() * (1 - smooth((turn.value - from) / (1 - from)).toFloat())
+                    }
+                    Box(panel.panelGround(scene, tall)) {
+                        if (shownRun != null && starting == null) CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) {
+                            Sized { RunDeck(shownRun, player, commands, RunActions(), fold, bottom / sizeScale(), clear = topBar() / sizeScale() + 316.dp) }
+                        }
+                    }
+                }
+                if (!start && !held) ground()
                 Box(
                     when {
                         start -> Modifier.fillMaxSize()
                         held -> Modifier.fillMaxSize().dropped { turn.value }.ignoring(outside)
-                        else -> Modifier.fillMaxSize().graphicsLayer { alpha = 1f - smooth(turn.value.toDouble()).toFloat() }.ignoring(outside)
+                        else -> Modifier.fillMaxSize().receding { turn.value }.ignoring(outside)
                     },
                 ) {
                     val screen = framed.screen
@@ -295,25 +333,29 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                         }
                     }
                 }
-                if (!start) {
-                    val fold = if (settings.runFolded) 1f else 0f
-                    val ground = panelHeight(fold) * sizeScale() + bottom
-                    val deck = maxOf(ground + PANEL_FADE, DECK * sizeScale() + bottom)
-                    val panel = Modifier.fillMaxSize().leaving(true).graphicsLayer {
-                        // It fades in under the app when there is no phone to drop.
-                        if (!held) return@graphicsLayer
-                        translationY = deck.toPx() * (1 - smooth((turn.value - .7) / .3).toFloat())
-                    }
-                    Box(panel.panelGround(scene, ground)) {
-                        if (shownRun != null && starting == null) CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) {
-                            Sized { RunDeck(shownRun, player, commands, RunActions(), fold, bottom / sizeScale(), clear = topBar() / sizeScale() + 316.dp) }
-                        }
-                    }
-                }
+                if (!start && held) ground()
             }
         }
         NoticeText(does, end && shownRun != null)
     }
+}
+
+/** The app goes away from the eye and fades, as if the camera pulled back. [turn] is the whole transition. */
+private fun Modifier.receding(turn: () -> Float): Modifier = graphicsLayer {
+    compositingStrategy = CompositingStrategy.Offscreen
+    val gone = smooth(turn() / .8).toFloat()
+    alpha = 1f - gone
+    scaleX = 1f - .1f * gone
+    scaleY = scaleX
+    clip = true
+    shape = RoundedCornerShape((40 * smooth(turn() / .3).toFloat()).dp)
+}
+
+/** The scenery comes to rest with the same pull. */
+private fun Modifier.settling(turn: () -> Float): Modifier = graphicsLayer {
+    val near = 1f - smooth(turn().toDouble()).toFloat()
+    scaleX = 1f + .15f * near
+    scaleY = scaleX
 }
 
 /** A run waiting for the countdown. */
