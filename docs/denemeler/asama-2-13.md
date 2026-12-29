@@ -5,7 +5,7 @@ Müzik denemeleri ayrı sayfadadır: [Aşama 1](asama-1.md).
 - Tarih:
 - Telefon ve Android sürümü:
 - Kulaklık:
-- Sürüm (0.5.2):
+- Sürüm (0.5.3):
 
 Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek telefonda görülür.
 
@@ -65,7 +65,7 @@ Otomatik testler ekranları ve kuralları dener. Aşağıdakiler yalnız gerçek
 | Ek | Karakterin Vücut sekmesinde cinsiyet seçilir | Karakter de değişir, başka yerde cinsiyet seçimi yoktur | |
 | Ek | Çok koyu bir fotoğraf çekilir | Galeride kenar çizgisiyle görünür | |
 | Ek | Her yerde koşu ekranına bakılır | Ağaç, lamba, bina ve dağ karakterden uzundur | |
-| Ek | Kurulu sürümün üstüne 0.5.2 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
+| Ek | Kurulu sürümün üstüne 0.5.3 kurulur | Müzik, kipler ve ayarlar yerinde kalır | |
 | Ek | Ayarlarda "Ana ekran modu" açılır, Android sorusu onaylanır | kipmusic açılır, ana ekran hareketi hep ona döner | |
 | Ek | Ana ekran modunda telefona 2 dakika dokunulmaz | Ekran kararır, sönmez, dokununca parlar | |
 | Ek | Ana ekran modunda ekran kapatılıp açılır | Kilitliyken kipmusic görünür | |

@@ -190,16 +190,16 @@ abstract class AuditTest : ScreenTestBase() {
         Case("CameraClosed", bare = true) { CameraScreen(Still(true), false, false, false, null, 0, {}, { _, _ -> }, {}, {}) },
     ) + WardrobeMode.entries.map { Case("Wardrobe$it", bare = true) { WardrobeScreen(it, true, {}, {}) } }
 
-    private data class Round(val case: Int, val language: String, val size: ScreenSize, val large: Boolean, val metric: Boolean, val stage: Stage)
+    private data class Round(val case: Int, val language: String, val size: ScreenSize, val large: Boolean, val metric: Boolean, val stage: Stage, val held: Boolean)
 
     private val found = sortedMapOf<String, Pair<Round, Int>>()
     private var rounds = 0
 
     protected fun audit(shape: String) {
         val list = buildList {
-            for (i in cases.indices) for (language in Languages) for (size in ScreenSize.entries) {
+            for (i in cases.indices) for (language in Languages) for (size in ScreenSize.entries) for (held in if (cases[i].free) listOf(false) else listOf(true, false)) {
                 val k = this.size
-                add(Round(i, language, size, k % 2 == 1, k % 3 != 0, Stage(Place.entries[k * 7 % Place.entries.size], Weather.entries[k * 5 % Weather.entries.size], DayPart.entries[k % DayPart.entries.size])))
+                add(Round(i, language, size, k % 2 == 1, k % 3 != 0, Stage(Place.entries[k * 7 % Place.entries.size], Weather.entries[k * 5 % Weather.entries.size], DayPart.entries[k % DayPart.entries.size]), held))
             }
         }
         var round by mutableStateOf(list[0])
@@ -211,7 +211,7 @@ abstract class AuditTest : ScreenTestBase() {
             key(at) {
                 val conf = Configuration(LocalConfiguration.current).apply { setLocale(Locale.forLanguageTag(at.language)); fontScale = if (at.large) 1.3f else 1f }
                 val context: Context = base.createConfigurationContext(conf)
-                val settings = Settings(language = at.language, mile = !at.metric, speed = !at.metric, fahrenheit = !at.metric, pound = !at.metric, ounce = !at.metric, h12 = !at.metric, size = at.size)
+                val settings = Settings(language = at.language, mile = !at.metric, speed = !at.metric, fahrenheit = !at.metric, pound = !at.metric, ounce = !at.metric, h12 = !at.metric, size = at.size, firstPerson = at.held)
                 val case = cases[at.case]
                 CompositionLocalProvider(
                     LocalConfiguration provides conf, LocalResources provides context.resources, LocalDensity provides Density(LocalDensity.current.density, conf.fontScale),
@@ -226,11 +226,11 @@ abstract class AuditTest : ScreenTestBase() {
             rule.waitForIdle()
             look(r)
             if (scrolled()) look(r)
-            if (r.size == ScreenSize.Large && r.language != "de" && shape != "tablet") rule.shot("Audit-$shape-${cases[r.case].name}-${r.language}")
+            if (r.size == ScreenSize.Large && r.language != "de" && shape != "tablet") rule.shot("Audit-$shape-${cases[r.case].name}-${r.language}${if (r.held) "-held" else ""}")
             rounds++
         }
         File("build/audit").mkdirs()
-        File("build/audit/$shape.txt").writeText("$rounds rounds\n" + found.entries.joinToString("\n") { (k, v) -> "$k | x${v.second} ${v.first.language} ${v.first.size} large=${v.first.large} ${v.first.stage}" })
+        File("build/audit/$shape.txt").writeText("$rounds rounds\n" + found.entries.joinToString("\n") { (k, v) -> "$k | x${v.second} ${v.first.language} ${v.first.size} large=${v.first.large} held=${v.first.held} ${v.first.stage}" })
         assertTrue(found.isEmpty(), found.entries.take(12).joinToString("\n") { (k, v) -> "$k, ${v.first}" })
     }
 

@@ -62,7 +62,7 @@ data class Settings(
     val toldWeek: String = "",
     val turnPace: TurnPace = TurnPace.Normal,
     /** The app is on a phone in the hand. Otherwise it fills the screen. */
-    val firstPerson: Boolean = true,
+    val firstPerson: Boolean = false,
     /** The panel of the run screen is pulled down. */
     val runFolded: Boolean = false,
     /** Runs are accompanied by the music of another app. */

@@ -106,6 +106,13 @@ class MainActivityTest {
 
     private fun back() = rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
+    /** Turns the phone in the hand on. */
+    private fun held() {
+        runBlocking { testContext.graph.store.change { it.copy(firstPerson = true) } }
+        home()
+        rule.waitForIdle()
+    }
+
     private fun openMusic() {
         app("Music")
         see("Add music")
@@ -298,7 +305,7 @@ class MainActivityTest {
         shadowOf(testContext as Application).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
         )
-        home()
+        held()
         val built = HashMap<String, Int>()
         Composer.setTracer(object : CompositionTracer {
             override fun isTraceInProgress() = true
@@ -533,6 +540,7 @@ class MainActivityTest {
 
     @Test
     fun `the turn between phone and run follows the chosen speed`() {
+        held()
         allow()
         startRun()
         fun back(pace: TurnPace): Int {
@@ -560,13 +568,21 @@ class MainActivityTest {
     }
 
     @Test
-    fun `without the first person view the app fills the screen`() {
+    fun `the first person view can be turned on`() {
         app("Settings")
         label("First person view").performClick()
-        settle("not kept") { !runBlocking { testContext.graph.store.settings.first().firstPerson } }
+        settle("not kept") { runBlocking { testContext.graph.store.settings.first().firstPerson } }
         label("Home screen").performClick()
         home()
         rule.waitForIdle()
+        val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
+        val app = rule.onNodeWithTag("home").fetchSemanticsNode().boundsInRoot
+        assertTrue(app.width < all.width * .9f, "$app $all")
+    }
+
+    @Test
+    fun `without the first person view the app fills the screen`() {
+        // It is off until it is asked for.
         val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
         val app = rule.onNodeWithTag("home").fetchSemanticsNode().boundsInRoot
         assertTrue(app.width > all.width * .98f, "$app $all")

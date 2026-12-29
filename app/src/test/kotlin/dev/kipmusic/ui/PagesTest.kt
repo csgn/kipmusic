@@ -348,7 +348,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the report of a day tells the calories used and needed`() {
-        val own = Settings(heightCm = 180, weightKg = 80.0, age = 30, sex = Sex.Male, waterGoal = 2_500)
+        val own = Settings(firstPerson = true, heightCm = 180, weightKg = 80.0, age = 30, sex = Sex.Male, waterGoal = 2_500)
         phone(own) { DayScreen(LocalDate.of(2026, 12, 28), listOf(runs[0]), 750, true, { said += "remind $it" }, { said += "body" }, { said += "back" }) }
         rule.shot("Day")
         // 2450 for the body and light movement, 518 for the run.
@@ -363,7 +363,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the measures are entered in the character editor and change its shape`() {
-        var own by mutableStateOf(Settings())
+        var own by mutableStateOf(Settings(firstPerson = true))
         rule.setContent {
             CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
                 DesignSize { PhoneFrame(null, false) { WardrobeScreen(WardrobeMode.Body, false, {}, {}) } }
@@ -826,7 +826,7 @@ class PagesTest : ScreenTestBase() {
     @Test
     fun `water`() {
         val water = listOf(Water(1, utc(28, 9), ZONE, 250), Water(2, utc(28, 12), ZONE, 500), Water(3, utc(27, 12), ZONE, 1500), Water(4, utc(26, 12), ZONE, 2500))
-        phone(Settings(reminder = WaterReminder(on = true)), bleed = true) { WaterScreen(water, true, { said += "add $it"; 9 }, {}, {}, {}, {}) }
+        phone(Settings(firstPerson = true, reminder = WaterReminder(on = true)), bleed = true) { WaterScreen(water, true, { said += "add $it"; 9 }, {}, {}, {}, {}) }
         rule.shot("Water")
         rule.onNodeWithText("Glass", substring = true).performClick()
         rule.waitForIdle()
@@ -1122,7 +1122,7 @@ class PagesTest : ScreenTestBase() {
     }
 
     private var drunk by mutableStateOf(listOf<Water>())
-    private fun drinking(goal: Int = 2000) = phone(Settings(waterGoal = goal), bleed = true) {
+    private fun drinking(goal: Int = 2000) = phone(Settings(firstPerson = true, waterGoal = goal), bleed = true) {
         WaterScreen(drunk, false, { ml -> drunk += Water(drunk.size + 1L, utc(28, 12), ZONE, ml); drunk.size.toLong() }, {}, {}, {}, {})
     }
 
@@ -1144,7 +1144,7 @@ class PagesTest : ScreenTestBase() {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
-                LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(testContext.resources, Settings(waterGoal = 1000), today),
+                LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(testContext.resources, Settings(firstPerson = true, waterGoal = 1000), today),
             ) { DesignSize { WaterScreen(drunk, false, { ml -> drunk += Water(drunk.size + 1L, utc(28, 12), ZONE, ml); drunk.size.toLong() }, {}, {}, {}, {}) } }
         }
         fun yellow() = rule.onRoot().captureToImage().asAndroidBitmap().let { map -> (0 until map.height step 3).sumOf { y -> (0 until map.width step 3).count { map.getPixel(it, y) == 0xFFFFD23F.toInt() } } }

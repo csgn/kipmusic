@@ -75,6 +75,8 @@ class WalkTest {
 
     private fun walk(seed: Long, steps: Int = 170) {
         val random = Random(seed)
+        // Half of the walks have the phone in the hand.
+        runBlocking { testContext.graph.store.change { it.copy(firstPerson = seed % 2 == 0L) } }
         val log = mutableListOf<String>()
         val pressed = HashMap<String, Int>()
         try {

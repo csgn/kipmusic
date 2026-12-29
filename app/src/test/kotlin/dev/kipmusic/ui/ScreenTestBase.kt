@@ -51,12 +51,12 @@ abstract class ScreenTestBase {
     }
 
     /** Shows the screen on the phone in the hand. With [bare] there is no home line. */
-    protected fun phone(settings: Settings = Settings(), bare: Boolean = false, bleed: Boolean = false, content: @Composable () -> Unit) = design(settings) {
+    protected fun phone(settings: Settings = Settings(firstPerson = true), bare: Boolean = false, bleed: Boolean = false, content: @Composable () -> Unit) = design(settings) {
         EyeView(scene, Modifier.fillMaxSize())
         PhoneFrame(if (bare) null else ({}), bleed, content)
     }
 
-    protected fun design(settings: Settings = Settings(), content: @Composable () -> Unit) = rule.setContent {
+    protected fun design(settings: Settings = Settings(firstPerson = true), content: @Composable () -> Unit) = rule.setContent {
         CompositionLocalProvider(
             LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, settings, today),
         ) { DesignSize(content) }
