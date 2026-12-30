@@ -43,6 +43,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.future
 import kotlinx.coroutines.launch
 
@@ -64,7 +65,7 @@ class PlaybackService : MediaSessionService() {
         super.onCreate()
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_run) })
         player = buildPlayer(ExoPlayer.Builder(this).setMediaSourceFactory(graph.streams.factory()).setLoadControl(graph.streams.loadControl()))
-        player.addListener(SkipBroken(player))
+        player.addListener(SkipBroken(player) { why -> player.currentMediaItem?.mediaId?.toLongOrNull()?.let { graph.trouble.value = Trouble(it, why) } })
         player.addListener(Saver())
         player.addListener(Listening())
         val open = PendingIntent.getActivity(
@@ -79,6 +80,10 @@ class PlaybackService : MediaSessionService() {
             }
         }
         scope.launch { dropDeleted() }
+        // Once it is allowed the note about mobile data is out of date.
+        scope.launch {
+            graph.store.settings.collect { settings -> if (settings.mobileData) graph.trouble.update { it?.takeIf { it.why != Offline.Mobile } } }
+        }
         scope.launch { graph.store.headset.collect { headsetMap = it } }
         // The music is turned down while a podcast is recorded and up again afterwards.
         scope.launch {
@@ -219,6 +224,10 @@ class PlaybackService : MediaSessionService() {
             if (next.playing && (next.songId != before.songId || !before.playing)) {
                 scope.launch { graph.run.song(id?.let { graph.songs.byIds(listOf(it))[it] }) }
             } else if (!next.playing && before.playing) graph.run.song(null)
+        }
+
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (playWhenReady) graph.trouble.value = null
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {

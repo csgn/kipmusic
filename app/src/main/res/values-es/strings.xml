@@ -768,6 +768,12 @@
     <string name="to_phone_text">Suena también sin internet. Ideal para correr.</string>
     <string name="start_music">Poner música</string>
     <plurals name="n_shuffled"><item quantity="one">%d canción, aleatorio</item><item quantity="other">%d canciones, aleatorio</item></plurals>
+    <string name="stuck_mobile">Datos móviles desactivados</string>
+    <string name="stuck_mobile_text">Esta canción no está bajada. El móvil usa datos móviles y reproducir con ellos está desactivado.</string>
+    <string name="stuck_offline">Sin conexión</string>
+    <string name="stuck_offline_text">Esta canción no está bajada y no hay acceso a internet.</string>
+    <string name="stuck_refused">YouTube no abrió la canción</string>
+    <string name="stuck_refused_text">YouTube no abrió esta canción. Prueba más tarde o bájala.</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

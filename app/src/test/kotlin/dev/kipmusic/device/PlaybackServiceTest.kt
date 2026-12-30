@@ -162,6 +162,25 @@ class PlaybackServiceTest {
     }
 
     @Test
+    fun `it is known why the music stands until that changes`() {
+        val feed = pump { graph.songs.follow(FoundList("https://example.com/feed", "Run talk", entries = listOf(Found("https://example.com/a.mp3", "a", durationSec = 120))), 0) }
+        val song = pump { graph.songs.list(ListRef.Feed(feed)).single() }
+        store(PlaybackSnapshot(ListRef.Feed(feed), listOf(song.id), 0, 0, null, Repeat.Off))
+        val player = start().get().player
+        player.prepare()
+        player.play()
+        pumpUntil("stopping") { graph.trouble.value != null }
+        assertEquals(Trouble(song.id, Offline.Mobile), graph.trouble.value)
+        assertFalse(player.playWhenReady)
+        pump { graph.store.change { it.copy(mobileData = true) } }
+        pumpUntil("the note goes") { graph.trouble.value == null }
+        graph.trouble.value = Trouble(song.id, Offline.Refused)
+        player.play()
+        pumpUntil("a new try") { graph.trouble.value == null }
+        pump { graph.store.change { it.copy(mobileData = false) } }
+    }
+
+    @Test
     fun `an episode goes on where it was left`() {
         val (feed, all) = episodes()
         val list = ListRef.Feed(feed)

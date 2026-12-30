@@ -194,7 +194,7 @@ private fun RunOverlay(
         }
         SongTitle(song?.title ?: stringResource(R.string.no_music), 40.sp, ink, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.SpaceBetween) {
-            KipText(song?.artist ?: stringResource(if (player.list == ListRef.Other) R.string.start_other_song else R.string.running_without_music), 17.sp, 500, ink, modifier = Modifier.weight(1f, false))
+            KipText(player.under() ?: stringResource(if (player.list == ListRef.Other) R.string.start_other_song else R.string.running_without_music), 17.sp, 500, ink, modifier = Modifier.weight(1f, false))
             if (song != null && player.durationMs > 0) KipText(leftText(player), 17.sp, 700, ink)
         }
     }

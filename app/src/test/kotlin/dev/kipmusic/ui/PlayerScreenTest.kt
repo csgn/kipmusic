@@ -3,6 +3,7 @@ package dev.kipmusic.ui
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertIsDisplayed
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.swipeRight
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.data.Song
+import dev.kipmusic.device.Offline
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.shot
 import org.junit.Test
@@ -35,7 +37,7 @@ class PlayerScreenTest : ScreenTestBase() {
 
     private fun show(first: PlayerUi = ui(a)) {
         ui = first
-        design { PlayerScreen(ui, "All songs", commands, { events += "library" }, { events += "headset" }, empty) { events += "add" } }
+        design { PlayerScreen(ui, "All songs", commands, { events += "library" }, { events += "headset" }, empty, { events += "down" }, { events += "mobile" }) { events += "add" } }
     }
 
     private fun key(label: String) = rule.onNodeWithContentDescription(label)
@@ -46,6 +48,44 @@ class PlayerScreenTest : ScreenTestBase() {
         rule.onNodeWithText("1:24").assertIsDisplayed()
         rule.onNodeWithText("3:37").assertIsDisplayed()
         rule.shot("Player")
+    }
+
+    @Test
+    fun `pulled down it goes away, a short pull lets it back`() {
+        show()
+        val before = key("Pause music").getUnclippedBoundsInRoot().top
+        val page = rule.onNodeWithText("Morning Frost")
+        page.performTouchInput { down(center); repeat(8) { moveBy(Offset(0f, 12f), 40) } }
+        rule.waitForIdle()
+        assertTrue(key("Pause music").getUnclippedBoundsInRoot().top > before, "it follows the finger")
+        page.performTouchInput { advanceEventTime(300); up() }
+        rule.waitForIdle()
+        assertEquals(before, key("Pause music").getUnclippedBoundsInRoot().top)
+        assertEquals(emptyList(), events)
+        page.performTouchInput { down(center); repeat(10) { moveBy(Offset(0f, 60f), 40) }; advanceEventTime(300); up() }
+        rule.waitForIdle()
+        assertEquals(listOf("down"), events)
+        assertEquals(emptyList(), commands.said)
+    }
+
+    @Test
+    fun `a quick swipe down is enough`() {
+        show()
+        rule.onNodeWithText("Morning Frost").performTouchInput { down(center); repeat(5) { moveBy(Offset(0f, 25f), 8) }; up() }
+        rule.waitForIdle()
+        assertEquals(listOf("down"), events)
+    }
+
+    @Test
+    fun `it says why nothing plays and offers the way on`() {
+        show(ui(a).copy(playing = false, positionMs = 0, trouble = Offline.Mobile))
+        rule.shot("PlayerMobile")
+        rule.onNodeWithText("Playing over mobile data is off").assertIsDisplayed()
+        rule.onNodeWithText("Play over mobile data").performClick()
+        assertEquals(listOf("mobile"), events)
+        ui = ui.copy(trouble = Offline.Refused)
+        rule.onNodeWithText("Try again").performClick()
+        assertEquals(listOf("toggle"), commands.said)
     }
 
     @Test

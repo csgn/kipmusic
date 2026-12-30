@@ -37,6 +37,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -49,17 +51,18 @@ import dev.kipmusic.core.Repeat
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.SOURCE_PODCAST
 import dev.kipmusic.data.online
+import dev.kipmusic.device.Offline
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.ui.scene.LocalAir
 import dev.kipmusic.ui.scene.Part
 
-/** [empty] means there is no music at all, so the only way on is [onAdd]. */
+/** [empty] means there is no music at all, so the only way on is [onAdd]. Pulled down it goes [onDown], [onMobile] allows mobile data and plays. */
 @Composable
 fun PlayerScreen(
-    ui: PlayerUi, listName: String, commands: PlayerCommands, onLibrary: () -> Unit, onHeadset: () -> Unit, empty: Boolean = false, onAdd: () -> Unit = {},
+    ui: PlayerUi, listName: String, commands: PlayerCommands, onLibrary: () -> Unit, onHeadset: () -> Unit, empty: Boolean = false, onDown: () -> Unit = {}, onMobile: () -> Unit = {}, onAdd: () -> Unit = {},
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().ground()) {
+    BoxWithConstraints(Modifier.fillMaxSize().pulledDown(onDown).ground()) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight),
             Arrangement.SpaceBetween,
@@ -74,10 +77,11 @@ fun PlayerScreen(
                 ) {
                     SongTitle(ui.song?.title ?: stringResource(R.string.no_music), 36.sp, modifier = Modifier.semantics { heading() })
                     // The row keeps its place without an artist, so the keys do not move.
-                    KipText(if (ui.loading && ui.song?.online == true) stringResource(R.string.stream_loading) else ui.song?.artist.orEmpty(), 18.sp)
+                    KipText(ui.under().orEmpty(), 18.sp)
                     if (ui.song != null) {
                         Position(ui, commands::seekTo)
                         Keys(ui, commands)
+                        ui.trouble?.let { TroubleCard(it, if (it == Offline.Mobile) onMobile else commands::toggle) }
                     } else BigPill(stringResource(if (empty) R.string.add_music else R.string.pick_song), if (empty) onAdd else onLibrary, icon = if (empty) KipIcons.Plus else KipIcons.Note)
                 }
             }
@@ -93,6 +97,25 @@ fun PlayerScreen(
             )
         }
     }
+}
+
+/** Says why nothing plays and offers the way on. */
+@Composable
+private fun TroubleCard(why: Offline, onGo: () -> Unit) = Card(Modifier.padding(top = 6.dp)) {
+    KipText(
+        stringResource(when (why) { Offline.Mobile -> R.string.stuck_mobile_text; Offline.NoNetwork -> R.string.stuck_offline_text; Offline.Refused -> R.string.stuck_refused_text }),
+        16.sp, 600, maxLines = 5, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+    )
+    BigPill(stringResource(if (why == Offline.Mobile) R.string.mobile_stream else R.string.try_again), onGo)
+}
+
+/** The line under the title: the artist, or what keeps the song from playing. */
+@Composable
+internal fun PlayerUi.under(): String? = when {
+    song == null -> null
+    trouble != null -> stringResource(when (trouble) { Offline.Mobile -> R.string.stuck_mobile; Offline.NoNetwork -> R.string.stuck_offline; Offline.Refused -> R.string.stuck_refused })
+    loading && song.online -> stringResource(R.string.stream_loading)
+    else -> song.artist
 }
 
 @Composable

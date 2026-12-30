@@ -768,6 +768,12 @@
     <string name="to_phone_text">Spielt auch ohne Internet. Ideal zum Laufen.</string>
     <string name="start_music">Musik starten</string>
     <plurals name="n_shuffled"><item quantity="one">%d Titel, gemischt</item><item quantity="other">%d Titel, gemischt</item></plurals>
+    <string name="stuck_mobile">Mobile Daten sind aus</string>
+    <string name="stuck_mobile_text">Dieser Titel ist nicht geladen. Das Handy nutzt mobile Daten, und Abspielen darüber ist aus.</string>
+    <string name="stuck_offline">Keine Verbindung</string>
+    <string name="stuck_offline_text">Dieser Titel ist nicht geladen, und das Internet ist nicht erreichbar.</string>
+    <string name="stuck_refused">YouTube hat den Titel nicht geöffnet</string>
+    <string name="stuck_refused_text">YouTube hat diesen Titel nicht geöffnet. Später erneut versuchen oder den Titel laden.</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

@@ -768,6 +768,12 @@
     <string name="to_phone_text">İnternetsiz de çalar. Koşu için önerilir.</string>
     <string name="start_music">Müziği başlat</string>
     <plurals name="n_shuffled"><item quantity="one">%d şarkı, karışık çalar</item><item quantity="other">%d şarkı, karışık çalar</item></plurals>
+    <string name="stuck_mobile">Mobil veriyle çalma kapalı</string>
+    <string name="stuck_mobile_text">Bu şarkı indirilmemiş. Telefon şu an mobil veride ve mobil veriyle çalma kapalı.</string>
+    <string name="stuck_offline">Bağlantı yok</string>
+    <string name="stuck_offline_text">Bu şarkı indirilmemiş ve internete ulaşılamıyor.</string>
+    <string name="stuck_refused">YouTube şarkıyı açmadı</string>
+    <string name="stuck_refused_text">YouTube bu şarkıyı açmadı. Biraz sonra yeniden dene ya da şarkıyı indir.</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

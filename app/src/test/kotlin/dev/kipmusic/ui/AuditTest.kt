@@ -218,6 +218,8 @@ abstract class AuditTest : ScreenTestBase() {
         Case("LibraryEmpty") { LibraryScreen(Music(emptyList(), Lists()), null, PlayerUi(), commands, LibraryActions()) },
         Case("Player") { PlayerScreen(player, "All songs", commands, {}, {}, false) {} },
         Case("PlayerLong") { PlayerScreen(PlayerUi(long, ListRef.All, false, 3_700_000, 7_322_000), "All songs", commands, {}, {}, false) {} },
+        Case("PlayerMobile") { PlayerScreen(player.copy(playing = false, trouble = dev.kipmusic.device.Offline.Mobile), "All songs", commands, {}, {}, false) {} },
+        Case("PlayerRefused") { PlayerScreen(player.copy(playing = false, trouble = dev.kipmusic.device.Offline.Refused), "All songs", commands, {}, {}, false) {} },
         Case("PlayerEmpty") { PlayerScreen(PlayerUi(), "All songs", commands, {}, {}, true) {} },
         Case("Headset") { HeadsetScreen(HeadsetMap(), {}, {}) },
         Case("Add") {

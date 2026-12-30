@@ -143,6 +143,34 @@ class OnlineTest {
         assertNull(IOException().offline)
     }
 
+    @Test
+    fun `the server sees the app the address was made for`() {
+        val seen = mutableListOf<String?>()
+        val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { call ->
+            seen += call.requestHeaders.getFirst("User-Agent")
+            if (call.requestURI.path == "/no") call.sendResponseHeaders(403, -1) else call.sendResponseHeaders(200, 1)
+            call.responseBody.use { if (call.requestURI.path != "/no") it.write(1) }
+        }
+        server.start()
+        try {
+            val at = "http://127.0.0.1:${server.address.port}"
+            val own = Streams(testContext, { Net.Free }, { false }) { SoundUrl(if ("aaaaaaaaaaa" in it) "$at/yes" else "$at/no", mapOf("User-Agent" to "the asker"), Long.MAX_VALUE) }
+            fun read(url: String) = own.source().createDataSource().run { try { open(DataSpec(Uri.parse(url))) } finally { close() } }
+            read("https://youtu.be/aaaaaaaaaaa")
+            read("$at/yes")
+            assertEquals(listOf<String?>("the asker", "kipmusic"), seen)
+            // An address the server turns down is told like a video that does not open.
+            assertEquals(Offline.Refused, assertFailsWith<IOException> { read("https://youtu.be/bbbbbbbbbbb") }.offline)
+        } finally {
+            server.stop(0)
+        }
+        assertEquals(Offline.NoNetwork, assertFailsWith<IOException> { own(1) }.offline)
+    }
+
+    /** Nobody listens at this port any more. */
+    private fun own(port: Int) = Streams(testContext, { Net.Free }, { false }) { error("") }.source().createDataSource().open(DataSpec(Uri.parse("http://127.0.0.1:$port/a")))
+
     private val a = Found("https://youtu.be/aaaaaaaaaaa", "A")
     private val b = Found("https://youtu.be/bbbbbbbbbbb", "B")
     private var given = FoundList("https://list", "Long runs", entries = listOf(a, b))

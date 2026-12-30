@@ -6,6 +6,7 @@ import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -27,7 +28,18 @@ enum class Offline { NoNetwork, Mobile, Refused }
 class NoStream(val why: Offline, cause: Throwable? = null) : IOException(cause)
 
 /** Set when the song could not come over the internet. */
-val Throwable.offline: Offline? get() = generateSequence(this) { it.cause }.filterIsInstance<NoStream>().firstOrNull()?.why
+@get:OptIn(UnstableApi::class)
+val Throwable.offline: Offline? get() = generateSequence(this) { it.cause }.firstNotNullOfOrNull {
+    when (it) {
+        is NoStream -> it.why
+        is HttpDataSource.InvalidResponseCodeException -> Offline.Refused
+        is HttpDataSource.HttpDataSourceException -> Offline.NoNetwork
+        else -> null
+    }
+}
+
+/** The music stands at [songId] because it could not come over the internet. */
+data class Trouble(val songId: Long, val why: Offline)
 
 /** The connection of the phone. A [Metered] one costs the user data. */
 enum class Net { None, Metered, Free }
@@ -52,11 +64,12 @@ class Streams(
 ) {
     private val known = ConcurrentHashMap<String, SoundUrl>()
 
-    fun factory(): DefaultMediaSourceFactory {
-        val web = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setUserAgent("kipmusic")
-        return DefaultMediaSourceFactory(context)
-            .setDataSourceFactory(ResolvingDataSource.Factory(DefaultDataSource.Factory(context, web), ::resolve))
-            .setLoadErrorHandlingPolicy(Patience())
+    fun factory(): DefaultMediaSourceFactory = DefaultMediaSourceFactory(context).setDataSourceFactory(source()).setLoadErrorHandlingPolicy(Patience())
+
+    internal fun source(): DataSource.Factory {
+        // The address of a video only works for the app it was made for, so its own headers replace this one. setUserAgent would win over them.
+        val web = DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true).setDefaultRequestProperties(mapOf("User-Agent" to "kipmusic"))
+        return ResolvingDataSource.Factory(DefaultDataSource.Factory(context, web), ::resolve)
     }
 
     /** Loads minutes ahead, so a stretch without a connection is not heard. */

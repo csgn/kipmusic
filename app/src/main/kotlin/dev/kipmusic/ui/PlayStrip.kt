@@ -59,7 +59,7 @@ fun AboveMenus(player: PlayerUi, offer: PlayOffer?, update: UpdateNow?, commands
         if (update != null) UpdateStrip(update, onUpdate)
         return
     }
-    Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp).fillMaxWidth().tip(Tip.Mini).clip(RoundedCornerShape(24.dp)).background(Kip.Card2)) {
+    Column(Modifier.padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp).fillMaxWidth().tip(Tip.Mini).then(if (song != null) Modifier.pulledUp(onOpen) else Modifier).clip(RoundedCornerShape(24.dp)).background(Kip.Card2)) {
         if (update != null) UpdateLine(update, onUpdate)
         val part = if (song == null || player.durationMs <= 0) 0f else (player.positionMs.toFloat() / player.durationMs).coerceIn(0f, 1f)
         val (gone, left) = Kip.Accent to Kip.Card3
@@ -89,7 +89,7 @@ fun AboveMenus(player: PlayerUi, offer: PlayOffer?, update: UpdateNow?, commands
                 if (song != null) SongCover(song.id, song.coverFile, cover) else Part(LocalScene.current, "app-player", 84f, cover)
                 Column(Modifier.weight(1f)) {
                     SongTitle(song?.title ?: offer!!.title, 17.sp)
-                    val under = song?.artist ?: offer!!.text
+                    val under = player.under() ?: offer!!.text
                     if (under.isNotEmpty()) KipText(under, 14.sp, color = Kip.Dim)
                 }
                 if (song == null) Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White), Alignment.Center) { Glyph(KipIcons.Play, 22.dp, Color.Black) }

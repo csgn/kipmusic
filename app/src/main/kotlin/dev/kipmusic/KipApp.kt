@@ -46,6 +46,7 @@ import dev.kipmusic.device.PodcastRecorder
 import dev.kipmusic.device.Reason
 import dev.kipmusic.device.RunRecorder
 import dev.kipmusic.device.Streams
+import dev.kipmusic.device.Trouble
 import dev.kipmusic.device.StreetClient
 import dev.kipmusic.device.Surroundings
 import dev.kipmusic.device.TagReader
@@ -136,7 +137,9 @@ class Graph(private val context: Context) {
     )
     val songs = SongRepository(db.songs(), db.lists(), context.filesDir, scope, db.feeds())
     val importer = Importer(context, songs, TagReader(context), scope)
-    val player = PlayerClient(context, songs, scope)
+    /** Why the music stopped for want of the internet, until it plays again. */
+    val trouble = MutableStateFlow<Trouble?>(null)
+    val player = PlayerClient(context, songs, scope, trouble)
     val other = OtherPlayer(context, scope) { nowPlaying.value.playing }
 
     /** The drawings are read once, a rebuilt screen does not wait for them. */

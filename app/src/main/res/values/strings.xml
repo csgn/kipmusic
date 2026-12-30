@@ -769,6 +769,12 @@
     <string name="to_phone_text">Plays without internet too. Best for runs.</string>
     <string name="start_music">Start music</string>
     <plurals name="n_shuffled"><item quantity="one">%d song, shuffled</item><item quantity="other">%d songs, shuffled</item></plurals>
+    <string name="stuck_mobile">Playing over mobile data is off</string>
+    <string name="stuck_mobile_text">This song is not downloaded. The phone is on mobile data, and playing over mobile data is off.</string>
+    <string name="stuck_offline">No connection</string>
+    <string name="stuck_offline_text">This song is not downloaded, and the internet cannot be reached.</string>
+    <string name="stuck_refused">YouTube did not open the song</string>
+    <string name="stuck_refused_text">YouTube did not open this song. Try again in a while, or download it.</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

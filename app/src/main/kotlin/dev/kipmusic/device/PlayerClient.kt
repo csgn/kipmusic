@@ -36,6 +36,8 @@ data class PlayerUi(
     val repeat: Repeat = Repeat.Off,
     /** Waits for the internet. */
     val loading: Boolean = false,
+    /** Why it stopped for want of the internet. */
+    val trouble: Offline? = null,
 )
 
 interface PlayerCommands {
@@ -69,6 +71,7 @@ class PlayerClient(
     private val context: Context,
     private val songs: SongRepository,
     private val scope: CoroutineScope,
+    trouble: StateFlow<Trouble?> = MutableStateFlow(null),
     private val token: () -> SessionToken = {
         SessionToken(context, ComponentName(context, PlaybackService::class.java))
     },
@@ -77,10 +80,11 @@ class PlayerClient(
 
     private val now = MutableStateFlow(Now(null, PlayerUi()))
 
-    val ui: StateFlow<PlayerUi> = combine(now, songs.songs) { now, all ->
+    val ui: StateFlow<PlayerUi> = combine(now, songs.songs, trouble) { now, all, trouble ->
         val song = all.find { it.id == now.id }
         now.ui.copy(
             song = song,
+            trouble = trouble?.takeIf { it.songId == now.id && !now.ui.playing }?.why,
             durationMs = if (now.ui.durationMs > 0) now.ui.durationMs else (song?.durationSec ?: 0) * 1000,
         )
     }.stateIn(scope, SharingStarted.Eagerly, PlayerUi())

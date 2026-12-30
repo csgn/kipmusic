@@ -185,7 +185,10 @@ fun Page(
             val ref = if (route.screen == Screen.Album) ListRef.Album(route.id) else ListRef.Mood(route.id)
             Found(music?.takeIf { it.nameOf(ref) != null }, music != null, back) { ListScreen(ref, it, player, graph.player, libraryActions(graph, stack), back) }
         }
-        Screen.Player -> PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { player.list.let { if (it is ListRef.Feed) open(Screen.Feed, it.id) else open(Screen.Library) } }, { open(Screen.Headset) }, music?.songs.isNullOrEmpty()) { open(Screen.Add) }
+        Screen.Player -> PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { player.list.let { if (it is ListRef.Feed) open(Screen.Feed, it.id) else open(Screen.Library) } }, { open(Screen.Headset) }, music?.songs.isNullOrEmpty(), { stack.back() }, {
+            // The player asks for the setting as soon as it loads.
+            graph.scope.launch { graph.store.change { it.copy(mobileData = true) }; graph.player.toggle() }
+        }) { open(Screen.Add) }
         Screen.Add -> {
             val items by graph.importer.items.collectAsStateWithLifecycle()
             val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())

@@ -1,15 +1,18 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Settings
 import dev.kipmusic.data.online
+import dev.kipmusic.device.Offline
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.Release
 import dev.kipmusic.device.UpdateNow
@@ -54,6 +57,35 @@ class PlayStripTest : ScreenTestBase() {
         assertTrue(step.getUnclippedBoundsInRoot().bottom < rule.onNodeWithContentDescription("Open player: Morning Frost").getUnclippedBoundsInRoot().bottom)
         step.performClick()
         assertEquals(listOf("update"), said)
+    }
+
+    @Test
+    fun `a song that cannot play says so on every page`() {
+        show(playing.copy(playing = false, trouble = Offline.Mobile))
+        rule.onNodeWithContentDescription("Open player: Morning Frost").assertIsDisplayed()
+        rule.shot("PlayStripMobile")
+    }
+
+    @Test
+    fun `pulled up it opens the player, a short pull lets it back`() {
+        show(playing)
+        val song = rule.onNodeWithContentDescription("Open player: Morning Frost")
+        val before = song.getUnclippedBoundsInRoot().top
+        song.performTouchInput { down(center); repeat(6) { moveBy(Offset(0f, -6f), 40) }; advanceEventTime(300); up() }
+        rule.waitForIdle()
+        assertEquals(emptyList(), said)
+        assertEquals(before, song.getUnclippedBoundsInRoot().top)
+        song.performTouchInput { down(center); repeat(8) { moveBy(Offset(0f, -30f), 40) }; advanceEventTime(300); up() }
+        rule.waitForIdle()
+        assertEquals(listOf("open"), said)
+        // It can begin on a key as well, which is not pressed by it.
+        rule.onNodeWithContentDescription("Pause music").performTouchInput { down(center); repeat(5) { moveBy(Offset(0f, -25f), 8) }; up() }
+        rule.waitForIdle()
+        assertEquals(listOf("open", "open"), said)
+        song.performTouchInput { down(center); repeat(8) { moveBy(Offset(0f, 30f), 20) }; up() }
+        rule.waitForIdle()
+        assertEquals(listOf("open", "open"), said)
+        assertEquals(emptyList(), commands.said)
     }
 
     @Test
