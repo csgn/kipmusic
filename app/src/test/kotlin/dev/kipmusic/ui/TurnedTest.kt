@@ -15,8 +15,6 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.sp
-import dev.kipmusic.data.AppStyle
-import dev.kipmusic.data.Settings
 import dev.kipmusic.shot
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -26,8 +24,8 @@ class TurnedTest : ScreenTestBase() {
     private val events = mutableListOf<String>()
     private var shown by mutableStateOf(true)
 
-    private fun show() = design(Settings(style = AppStyle.Classic)) {
-        if (shown) Turned(stack.current, stack.below) { route, _ ->
+    private fun show() = design {
+        if (shown) Turned(stack.current, stack.below) { route ->
             DisposableEffect(Unit) { events += "in ${route.screen}"; onDispose { events += "out ${route.screen}" } }
             if (route.screen == Screen.Player) Column(Modifier.fillMaxSize().pulledDown { stack.back() }.verticalScroll(rememberScrollState())) { repeat(40) { KipText("player $it", 20.sp) } }
             else KipText("the calendar", 40.sp)

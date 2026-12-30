@@ -7,14 +7,13 @@ import org.json.JSONObject
 typealias Poly = DoubleArray
 
 class Sprite(val color: String, val points: Poly, val width: Double)
-class Thing(val name: String, val layer: Int, val x: Double, val y: Double, val scale: Double)
-class Decal(val layer: Int, val color: String, val points: Poly, val opacity: String?)
-class Ridge(val color: String, val layer: Int, val points: Poly)
+class Decal(val color: String, val points: Poly)
+class Ridge(val color: String, val points: Poly)
 class Band(val y: Double, val color: String)
 class Far(val name: String, val azimuth: Double, val scale: Double)
 class Near(val name: String, val x: Double, val z: Double, val scale: Double)
 class Wall(val from: Double, val to: Double, val z: Double, val low: Double, val high: Double, val color: String)
-class Puddle(val layer: Int, val x: Double, val y: Double, val r: Double, val r2: Double)
+class Puddle(val x: Double, val y: Double, val r: Double, val r2: Double)
 
 class PlaceMap(
     val ground: String,
@@ -24,8 +23,6 @@ class PlaceMap(
     val ridges: List<Ridge>,
     val bands: List<Band>,
     val far: List<Far>,
-    val side: List<Thing>,
-    val decals: List<Decal>,
     val roadDecals: List<Decal>,
     val near: List<Near>,
     val walls: List<Wall>,
@@ -36,7 +33,7 @@ class Swatch(val color: Int, val snow: Double)
 class Tint(val multiply: DoubleArray, val add: Int, val amount: Double, val lit: Double)
 class WeatherLook(val gray: Double, val sun: Double, val cloud: Double)
 
-/** `assets/scene/world.json`: map and colours of the places. Both cameras read it. */
+/** `assets/scene/world.json`: map and colours of the places. The cameras of the phone and the colours read it. */
 class World(json: String) {
     private val root = JSONObject(json)
 
@@ -46,10 +43,7 @@ class World(json: String) {
     val shadows: Map<String, Poly> = root.getJSONObject("SHD").entries { (it as JSONArray).poly() }
     val palm: List<Poly> = root.getJSONArray("PALM").map { (it as JSONArray).poly() }
     val cloud = poly("CLOUD")
-    val hills = listOf(poly("HILL"), poly("HILL2"))
-    val stars = listOf(poly("STAR"), poly("STAR2"))
     val tracks: List<DoubleArray> = root.getJSONArray("TRK").map { (it as JSONArray).doubles() }
-    val steps: List<DoubleArray> = root.getJSONArray("FOOT").map { (it as JSONArray).doubles() }
     private val city = root.getJSONArray("CITY").jsonArray { Wall(it.getDouble(0), it.getDouble(1), it.getDouble(2), 0.0, it.getDouble(3), it.getString(4)) }
 
     val places: Map<String, PlaceMap> = root.getJSONObject("PLACES").entries { value ->
@@ -61,12 +55,10 @@ class World(json: String) {
             sea = p.optInt("sea") == 1,
             road = p.optInt("car") == 1,
             azimuth = p.optDouble("az", 1.05),
-            ridges = p.list("prof") { Ridge(it.getString(0), it.getInt(1), it.getJSONArray(2).poly()) },
+            ridges = p.list("prof") { Ridge(it.getString(0), it.getJSONArray(2).poly()) },
             bands = p.list("bands") { Band(it.getDouble(0), it.getString(1)) },
             far = p.list("sky") { Far(it.getString(0), it.getDouble(1), it.getDouble(2)) },
-            side = p.list("side") { Thing(it.getString(0), it.getInt(1), it.getDouble(2), it.getDouble(3), it.getDouble(4)) },
-            decals = p.list("dec") { Decal(it.getInt(0), it.getString(1), it.getJSONArray(2).poly(), it.optString(3).ifEmpty { null }) },
-            roadDecals = p.list("pdec") { Decal(0, it.getString(0), it.getJSONArray(1).poly(), null) },
+            roadDecals = p.list("pdec") { Decal(it.getString(0), it.getJSONArray(1).poly()) },
             near = p.list("pov") { Near(it.getString(0), it.getDouble(1), it.getDouble(2), it.getDouble(3)) },
             walls = when {
                 facades -> city
@@ -75,11 +67,8 @@ class World(json: String) {
             facades = facades,
         )
     }
-    val sidePuddles: Map<String, List<Puddle>> = root.getJSONObject("PUDS").entries { it.jsonArray { p ->
-        Puddle(p.getInt(0), p.getDouble(1), p.getDouble(2), p.getDouble(3), p.getDouble(3) * .16)
-    } }
-    val eyePuddles: Map<String, List<Puddle>> = root.getJSONObject("PUDP").entries { it.jsonArray { p ->
-        Puddle(0, p.getDouble(0), p.getDouble(1), p.getDouble(2), p.getDouble(3))
+    val puddles: Map<String, List<Puddle>> = root.getJSONObject("PUDP").entries { it.jsonArray { p ->
+        Puddle(p.getDouble(0), p.getDouble(1), p.getDouble(2), p.getDouble(3))
     } }
 
     val swatches: Map<String, Map<String, Swatch>> = root.getJSONObject("PAL").entries { swatches(it) }

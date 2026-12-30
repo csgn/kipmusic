@@ -132,7 +132,7 @@ fun TrailScreen(old: Trail, here: MapPoint?, map: MapView, find: FindWay, onBack
     val first = if (fixed) 1 else 0
     val touch = MapTouch({ change { this + it } }, { if (it > 0) picked = it }) { index, to -> if (index >= first) change { moved(index, to) } }
     Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().ground().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 10.dp), Arrangement.spacedBy(10.dp)) {
             Title(stringResource(R.string.trail), onBack, 30.sp)
             MapCard(map, trail, here, near, Modifier.weight(1f).tip(Tip.Map), touch, fixed, onLocate) { near = it }
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {

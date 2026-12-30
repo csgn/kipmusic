@@ -19,7 +19,6 @@ import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Weather
 import dev.kipmusic.core.contrast
 import dev.kipmusic.core.weekOf
-import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Backdrop
 import dev.kipmusic.data.Settings
 import dev.kipmusic.device.PlayerUi
@@ -80,19 +79,19 @@ class AirTest : ScreenTestBase() {
         assertTrue((0 until 900).maxOf { flash(it * .01) } <= .25f)
     }
 
-    private fun home(settings: Settings, sky: Sky? = Sky(Weather.Snow, -2.0, List(6) { SkyHour(1_798_472_400L + it * 3600, Weather.Snow, -2.0 - it) }), open: (Screen) -> Unit = {}) = design(settings) {
-        PhoneFrame(null, tab = Tab.Home, front = true) {
-            ClassicHome(5, sky, HERE, null, null, PlayerUi(a), weekOf(emptyList(), today.toLocalDate()), open, {})
+    private fun page(settings: Settings, sky: Sky? = Sky(Weather.Snow, -2.0, List(6) { SkyHour(1_798_472_400L + it * 3600, Weather.Snow, -2.0 - it) }), open: (Screen) -> Unit = {}) = design(settings) {
+        AppFrame(Tab.Home, {}, null, front = true) {
+            HomeScreen(5, sky, HERE, null, null, PlayerUi(a), weekOf(emptyList(), today.toLocalDate()), open, {})
         }
     }
 
     private fun pixels(): PixelMap { rule.waitForIdle(); return rule.onRoot().captureToImage().toPixelMap() }
 
     @Test
-    fun `the classic style wears the weather from the sky to the menus`() {
+    fun `the screens wear the weather from the sky to the menus`() {
         var backdrop by mutableStateOf(Backdrop.Vivid)
-        val now = Settings(style = AppStyle.Classic)
-        home(now)
+        val now = Settings()
+        page(now)
         val tops = mutableSetOf<Int>()
         val bars = mutableSetOf<Int>()
         for (weather in Weather.entries) {
@@ -120,7 +119,7 @@ class AirTest : ScreenTestBase() {
     @Test
     fun `the first page tells the weather on the sky and the coming hours below`() {
         val opened = mutableListOf<Screen>()
-        home(Settings(style = AppStyle.Classic)) { opened += it }
+        page(Settings()) { opened += it }
         rule.onAllNodesWithText("-2°")[0].performClick()
         rule.onNodeWithText("Snow").assertExists()
         rule.onNodeWithText("The road may be slippery.").assertExists()
@@ -130,22 +129,20 @@ class AirTest : ScreenTestBase() {
 
     @Test
     fun `without a known weather the first page says so`() {
-        home(Settings(style = AppStyle.Classic), sky = null)
+        page(Settings(), sky = null)
         rule.onNodeWithText("Weather unknown", substring = true).assertExists()
     }
 
     @Test
-    fun `the strength of the background is chosen in the classic style`() {
-        var own by mutableStateOf(Settings(style = AppStyle.Classic))
+    fun `the strength of the background is chosen in the settings`() {
+        var own by mutableStateOf(Settings())
         rule.setContent {
             CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(androidx.compose.ui.platform.LocalResources.current, own, today)) {
-                DesignSize { PhoneFrame(null) { SettingsScreen(true, HERE, { own = it(own) }, {}) } }
+                DesignSize { AppFrame(Tab.Home, {}, null) { SettingsScreen(true, HERE, { own = it(own) }, {}) } }
             }
         }
         rule.onNodeWithText("Weather background").assertExists()
         rule.onNodeWithText("Calm").performScrollTo().performClick()
         assertEquals(Backdrop.Calm, own.backdrop)
-        own = own.copy(style = AppStyle.Phone)
-        rule.onNodeWithText("Weather background").assertDoesNotExist()
     }
 }

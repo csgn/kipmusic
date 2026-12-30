@@ -111,7 +111,7 @@ private class Style(
 
 /**
  * Drawings carried over from the approved design. The files are a small subset of SVG, their `{{name}}` gaps
- * are filled from [Vals] in every frame. The files are generated from the design sources.
+ * are filled from [Vals] in every frame.
  */
 class Drawings(files: List<InputStream>) {
     private val ids = HashMap<String, Node>()

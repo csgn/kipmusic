@@ -61,7 +61,7 @@ import dev.kipmusic.ui.scene.Part
 fun PlayerScreen(
     ui: PlayerUi, listName: String, commands: PlayerCommands, onLibrary: () -> Unit, onHeadset: () -> Unit, sound: String, onSound: () -> Unit, empty: Boolean = false, onDown: () -> Unit = {}, onAdd: () -> Unit = {},
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize().pulledDown(onDown).ground()) {
+    BoxWithConstraints(Modifier.fillMaxSize().pulledDown(onDown)) {
         Column(
             Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight),
             Arrangement.SpaceBetween,
@@ -117,7 +117,7 @@ private fun CoverHeader(ui: PlayerUi, list: String, swipe: Swipe, over: Modifier
             Arrangement.spacedBy(8.dp),
             Alignment.CenterVertically,
         ) {
-            if (LocalMenus.current) IconKey(KipIcons.Down, stringResource(R.string.back), onDown, Modifier.size(48.dp), background = Color.Black)
+            IconKey(KipIcons.Down, stringResource(R.string.back), onDown, Modifier.size(48.dp), background = Color.Black)
             val label = stringResource(R.string.open_library, list)
             Box(Modifier.weight(1f)) { Row(
                 Modifier

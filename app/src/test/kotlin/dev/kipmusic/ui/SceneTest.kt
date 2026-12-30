@@ -17,14 +17,10 @@ import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Sun
 import dev.kipmusic.core.Weather
 import dev.kipmusic.shot
-import dev.kipmusic.testContext
 import dev.kipmusic.ui.scene.BackView
-import dev.kipmusic.ui.scene.EyeView
-import dev.kipmusic.ui.scene.SceneKit
 import dev.kipmusic.ui.scene.SceneState
 import dev.kipmusic.ui.scene.SelfieView
 import dev.kipmusic.ui.scene.SideView
-import dev.kipmusic.ui.scene.TurnView
 import dev.kipmusic.ui.scene.vals
 import org.junit.Test
 import kotlin.test.assertTrue
@@ -125,19 +121,6 @@ class SceneTest : ScreenTestBase() {
     }
 
     @Test
-    fun `eye view and transition`() {
-        state.stage = Stage(Place.Beach)
-        val p = androidx.compose.runtime.mutableFloatStateOf(0f)
-        rule.setContent { if (p.floatValue == 0f) EyeView(state, Modifier.fillMaxSize()) else TurnView(state, { p.floatValue }, Modifier.fillMaxSize()) }
-        for (place in listOf(Place.Beach, Place.City, Place.Forest)) for (at in listOf(0f, .5f, .8f, .99f)) {
-            state.stage = Stage(place)
-            p.floatValue = at
-            rule.waitForIdle()
-            rule.shot("Eye-$place-$at")
-        }
-    }
-
-    @Test
     fun `selfie`() {
         state.speed = 0.0
         state.motion.snap(0.0)
@@ -200,7 +183,7 @@ class SceneTest : ScreenTestBase() {
         state.motion.snap(12.0)
         val still = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
-            "eye" to { EyeView(state, Modifier.fillMaxSize()) }, "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
+            "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
         )) for (place in listOf(Place.City, Place.Forest, Place.Desert)) {
             camera.value = view
             state.stage = Stage(place, Weather.Clear, DayPart.Day)
@@ -219,10 +202,8 @@ class SceneTest : ScreenTestBase() {
         state.motion.snap(0.0)
         val empty = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
-            "eye" to { EyeView(state, Modifier.fillMaxSize()) },
             "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
             "selfie" to { SelfieView(state, 1f, 0f, 60f, 342f, Modifier.fillMaxSize()) },
-            "turn" to { TurnView(state, { .6f }, Modifier.fillMaxSize()) },
             "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
         )) for (place in listOf(Place.Road, Place.City)) {
             camera.value = view
@@ -267,7 +248,6 @@ class SceneTest : ScreenTestBase() {
         repeat(100) { state.step(.05) }
         val dark = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
-            "eye" to { EyeView(state, Modifier.fillMaxSize()) },
             "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
             "selfie" to { SelfieView(state, 1f, 0f, 60f, 342f, Modifier.fillMaxSize()) },
             "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
@@ -306,34 +286,25 @@ class SceneTest : ScreenTestBase() {
         fun height(name: String) = world.sprites.getValue(name).maxOf { s -> -(1 until s.points.size step 2).minOf { s.points[it] } }
         val tall = mapOf("pine" to 2.0, "oak" to 1.8, "ctree" to 2.0, "palm" to 1.4, "lamp" to 1.9, "b1" to 3.0, "b2" to 3.0, "b3" to 3.0, "b4" to 3.0)
         val small = world.places.flatMap { (place, map) ->
-            // On the picture itself: the top is well above the head of the runner, who stands at 303.
-            map.side.filter { it.layer != 6 && it.name in tall }.mapNotNull { t ->
-                val top = t.y - t.scale * height(t.name)
-                if (303 - top < runner * 1.4) "$place top ${t.name} $top" else null
-            } + map.side.mapNotNull { t ->
-                val times = t.scale * height(t.name) / (runner * (t.y - 169) / 134)
-                if (times < (tall[t.name] ?: 0.0)) "$place side ${t.name} $times" else null
-            } + map.near.mapNotNull { t ->
+            map.near.mapNotNull { t ->
                 val times = t.scale * height(t.name) / 175
-                if (times < (tall[t.name] ?: 0.0)) "$place eye ${t.name} $times" else null
+                if (times < (tall[t.name] ?: 0.0)) "$place ${t.name} $times" else null
             }
         }
         assertEquals(emptyList(), small)
         // Houses of the street, seen from the pavement.
         assertTrue(world.places.getValue("city").walls.all { it.high > 3 * runner })
-        // The mountains stand above the runner's head, which is 10 units above the horizon.
-        assertTrue(world.places.getValue("mount").side.filter { it.layer == 1 }.all { it.scale * height(it.name) > 100 })
     }
 
     @Test
     fun `the view does not jump when the runner stops`() {
         state.stage = Stage(Place.Beach, Weather.Clear, DayPart.Day)
-        rule.setContent { EyeView(state, Modifier.fillMaxSize()) }
+        rule.setContent { BackView(state, 0f, Modifier.fillMaxSize()) }
         state.speed = 12.0
         state.motion.snap(12.0)
         repeat(60) { state.step(.05) }
         val before = picture()
-        rule.shot("Eye-running")
+        rule.shot("Back-running")
         state.speed = 0.0
         state.motion.snap(0.0)
         state.step(0.0)
@@ -355,7 +326,7 @@ class SceneTest : ScreenTestBase() {
         assertTrue(before.indices.count { before[it] != after[it] } > 200)
     }
 
-    /** The rain behind the phone once stood still while the rain of the side camera fell. */
+    /** The rain of the other cameras once stood still while the rain of the side camera fell. */
     @Test
     fun `rain and snow fall in every camera`() {
         val camera = androidx.compose.runtime.mutableStateOf<@androidx.compose.runtime.Composable () -> Unit>({})
@@ -364,10 +335,8 @@ class SceneTest : ScreenTestBase() {
         state.motion.snap(0.0)
         val still = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
-            "eye" to { EyeView(state, Modifier.fillMaxSize()) },
             "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
             "selfie" to { SelfieView(state, 1.9f, -178f, -4f, 342f, Modifier.fillMaxSize()) },
-            "turn" to { TurnView(state, { .5f }, Modifier.fillMaxSize()) },
             "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
         )) for (weather in listOf(Weather.Rain, Weather.Storm, Weather.Snow)) {
             camera.value = view
@@ -382,9 +351,9 @@ class SceneTest : ScreenTestBase() {
     }
 
     @Test
-    fun `falling rain covers the whole eye view at any time`() {
+    fun `falling rain covers the whole picture at any time`() {
         state.stage = Stage(Place.Desert, Weather.Rain, DayPart.Night)
-        rule.setContent { EyeView(state, Modifier.fillMaxSize()) }
+        rule.setContent { BackView(state, 0f, Modifier.fillMaxSize()) }
         val empty = (0 until 40).flatMap { step ->
             val before = picture()
             state.step(.05)
@@ -392,7 +361,7 @@ class SceneTest : ScreenTestBase() {
             val part = before.size / 8
             (0 until 8).filter { band -> (band * part until (band + 1) * part).count { before[it] != after[it] } < 100 }.map { "$step $it" }
         }
-        rule.shot("Eye-Rain")
+        rule.shot("Back-Rain")
         assertEquals(emptyList(), empty)
     }
 

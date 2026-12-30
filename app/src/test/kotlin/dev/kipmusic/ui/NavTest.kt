@@ -34,7 +34,7 @@ class NavTest {
         stack.openOnly(Screen.More)
         stack.open(Screen.Settings)
         assertEquals(Tab.More, stack.tab)
-        stack.drop(Screen.More)
+        assertTrue(stack.back())
         assertTrue(stack.back())
         assertEquals(Screen.Home, stack.current.screen)
         for (screen in Screen.entries) BackStack(listOf(Route(screen, 1))).tab
@@ -66,9 +66,9 @@ class NavTest {
     @Test
     fun `the run stays open after a trip to the camera`() {
         stack.openOnly(Screen.Run)
-        assertEquals(Screen.Home, stack.framed.screen)
+        assertEquals(Screen.Home, stack.page.screen)
         stack.open(Screen.Camera)
-        assertEquals(Screen.Camera, stack.framed.screen)
+        assertEquals(Screen.Camera, stack.page.screen)
         stack.back()
         assertEquals(Screen.Run, now)
     }

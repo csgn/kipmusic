@@ -1,27 +1,28 @@
 package dev.kipmusic.ui
 
-import dev.kipmusic.data.AppStyle
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import java.time.Instant
 import java.time.ZoneId
 import dev.kipmusic.core.Dst
+import dev.kipmusic.core.weekOf
 import dev.kipmusic.core.worldOf
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.kipmusic.PHONE
-import dev.kipmusic.PhoneLook
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.core.Sun
 import dev.kipmusic.data.Settings
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.song
-import dev.kipmusic.ui.scene.EyeView
 import dev.kipmusic.testContext
 import dev.kipmusic.ui.scene.SceneKit
 import dev.kipmusic.ui.scene.SceneState
@@ -39,15 +40,15 @@ internal val Kit by lazy { SceneKit.load(testContext) }
 @Config(sdk = [36], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenTestBase {
-    @get:Rule(order = 0)
-    val look = PhoneLook()
-
-    @get:Rule(order = 1)
+    @get:Rule
     val rule = createComposeRule()
 
     protected val a = song("a", "Morning Frost", id = 1)
 
     protected val today: LocalDateTime = LocalDateTime.of(2026, 12, 28, 18, 40)
+    /** A week without a run. */
+    protected val quiet = weekOf(emptyList(), today.toLocalDate())
+
     protected val scene = SceneState().apply {
         kit = Kit
         sun = Sun(8.4, 17.7)
@@ -55,25 +56,31 @@ abstract class ScreenTestBase {
         animated = false
     }
 
-    /** Shows the screen on the phone in the hand. With [bare] there is no home line. */
-    protected fun phone(settings: Settings = Settings(style = AppStyle.Phone, firstPerson = true), bare: Boolean = false, bleed: Boolean = false, content: @Composable () -> Unit) = design(settings) {
-        EyeView(scene, Modifier.fillMaxSize())
-        PhoneFrame(if (bare) null else ({}), bleed, content = content)
+    /** Shows the screen between the menus. With [bare] it has the whole phone. */
+    protected fun phone(settings: Settings = Settings(), bare: Boolean = false, content: @Composable () -> Unit) = design(settings) {
+        AppFrame(if (bare) null else Tab.Home, {}, null, content = content)
     }
 
-    protected fun design(settings: Settings = Settings(style = AppStyle.Phone, firstPerson = true), content: @Composable () -> Unit) = rule.setContent {
+    /** Shows the first page. */
+    protected fun home(settings: Settings = Settings(), content: @Composable () -> Unit) = design(settings) { AppFrame(Tab.Home, {}, null, front = true, content = content) }
+
+    protected fun design(settings: Settings = Settings(), content: @Composable () -> Unit) = rule.setContent {
         CompositionLocalProvider(
             LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, settings, today),
         ) { DesignSize(content) }
     }
 
-    /** Shows the whole screen in the classic look with settings that change. */
+    /** Shows the whole screen with settings that change. */
     @Composable
     protected fun Dressed(settings: Settings, content: @Composable () -> Unit) = CompositionLocalProvider(
         LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, settings, today),
     ) { DesignSize(content) }
 
-    protected fun click(text: String) = rule.onNodeWithText(text).performClick()
+    /** Touches a key of the page. The menus at the bottom can have the same name. */
+    protected fun click(text: String) {
+        val alone = rule.onAllNodesWithText(text).fetchSemanticsNodes().size == 1
+        (if (alone) rule.onNodeWithText(text) else rule.onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab).not())).performClick()
+    }
 }
 
 /** Time and place without a known location. */

@@ -1,7 +1,6 @@
 package dev.kipmusic.ui
 
 import dev.kipmusic.device.PlayerUi
-import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -36,7 +35,7 @@ class GuideTest : ScreenTestBase() {
             val guide = remember { Guide() }
             CompositionLocalProvider(LocalGuide provides guide) {
                 Box(Modifier.fillMaxSize()) {
-                    PhoneFrame(null, tab = Tab.Run) {
+                    AppFrame(Tab.Run, {}, null) {
                         SetupScreen(Settings().goal, "14", dev.kipmusic.data.Music(listOf(a), dev.kipmusic.data.Lists()), ListRef.All, KeyTheme(), { said += "goal" }, {}, {}) { said += "run" }
                         Popup(popup) { Sheet("A sheet", {}) {} }
                     }

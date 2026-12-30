@@ -64,7 +64,7 @@ fun trailJson(trail: Trail): String {
     })
 }
 
-/** One map on the screen. It is drawn as a texture, so it turns and is cut together with the phone in the hand. */
+/** One map on the screen. It is drawn as a texture, so it moves and is cut together with its page. */
 private class Street(context: Context, from: MapPoint, zoom: Double, first: MapUi) {
     private var map: MapLibreMap? = null
     private var style: Style? = null

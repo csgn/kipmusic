@@ -16,7 +16,6 @@ import dev.kipmusic.core.Reach
 import dev.kipmusic.core.RunFacts
 import dev.kipmusic.core.progressOf
 import dev.kipmusic.core.weekOf
-import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Settings
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.shot
@@ -28,11 +27,11 @@ class ProgressScreenTest : ScreenTestBase() {
     /** Kilometres of thirteen weeks, the last one is the open week of the 28th of December. */
     private val km = listOf(6.2, 8.1, 7.4, 11.0, 12.6, 0.0, 9.8, 13.5, 14.2, 12.9, 16.8, 18.4, 7.2)
     private val runs = km.mapIndexedNotNull { i, it -> if (it == 0.0) null else RunFacts(LocalDate.of(2026, 10, 5).plusWeeks(i.toLong()), 8, it * 1000, (it * (412 - i * 5)).toLong(), 300, "clear") }
-    private val classic = Settings(style = AppStyle.Classic)
+    private val plain = Settings()
     private val said = mutableListOf<String>()
 
-    private fun show(runs: List<RunFacts> = this.runs, settings: Settings = classic) = design(settings) {
-        PhoneFrame(null, tab = Tab.Home) { ProgressScreen(runs) { said += "back" } }
+    private fun show(runs: List<RunFacts> = this.runs, settings: Settings = plain) = design(settings) {
+        AppFrame(Tab.Home, {}, null) { ProgressScreen(runs) { said += "back" } }
     }
 
     private fun see(text: String) = rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
@@ -95,15 +94,15 @@ class ProgressScreenTest : ScreenTestBase() {
 
     @Test
     fun `speed in miles is compared too`() {
-        show(settings = classic.copy(mile = true, speed = true))
+        show(settings = plain.copy(mile = true, speed = true))
         see("0.6 mph faster")
     }
 
     @Test
     fun `the first page leads to the progress`() {
         val progress = progressOf(runs, LocalDate.of(2026, 12, 28), Reach.Weeks12)
-        design(classic) {
-            PhoneFrame(null, tab = Tab.Home, front = true) { ClassicHome(5, null, HERE, null, null, PlayerUi(), weekOf(runs, LocalDate.of(2026, 12, 28)), { said += it.name }, {}, progress = progress) }
+        design(plain) {
+            AppFrame(Tab.Home, {}, null, front = true) { HomeScreen(5, null, HERE, null, null, PlayerUi(), weekOf(runs, LocalDate.of(2026, 12, 28)), { said += it.name }, {}, progress = progress) }
         }
         see("7.4 km more per week")
         rule.shot("ProgressHome")

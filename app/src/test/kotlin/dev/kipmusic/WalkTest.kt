@@ -8,11 +8,9 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
-import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.click
@@ -79,7 +77,7 @@ class WalkTest {
 
     private fun walk(seed: Long, steps: Int = 170) {
         val random = Random(seed)
-        // Half of the walks have the phone in the hand, and a third the menus at the bottom.
+        // Half of the walks have the guide of the screens.
         runBlocking { testContext.graph.store.change { it.copy(tips = seed % 2 == 0L) } }
         // One walk in three begins with the setup.
         if (seed % 3 == 0L) runBlocking { testContext.graph.store.reset() }

@@ -163,7 +163,7 @@ fun PhotoScreen(
     val swipe by rememberUpdatedState(::move)
     val video = media.type == MediaType.Video
     val collage = media.type == MediaType.Collage
-    Column(Modifier.fillMaxSize().ground()) {
+    Column(Modifier.fillMaxSize()) {
         Box(
             Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card).photoEdge(RoundedCornerShape(38.dp)).pointerInput(Unit) {
                 var moved = 0f
@@ -251,7 +251,7 @@ fun MemoryScreen(
 ) {
     val fmt = LocalFmt.current
     val inside = media.filter { it.inMemory }.sortedBy { it.takenUtc }
-    Column(Modifier.fillMaxSize().ground().verticalScroll(rememberScrollState())) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().height(262.dp).clip(RoundedCornerShape(38.dp))) {
             val cover = inside.firstOrNull()
             if (cover != null) MediaImage(cover, Modifier.fillMaxSize().photoEdge(RoundedCornerShape(38.dp))) else dev.kipmusic.ui.scene.SelfieView(LocalScene.current, 1f, 0f, 0f, 342f, Modifier.fillMaxSize())

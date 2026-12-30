@@ -18,16 +18,13 @@ import dev.kipmusic.core.follows
 import java.util.Locale
 import org.json.JSONObject
 
-/** How long the turn between the phone and the run takes, as a part of the usual time. */
+/** How long the change between the screens and the run takes, as a part of the usual time. */
 enum class TurnPace(val time: Float) { Slow(1.6f), Normal(1f), Fast(.5f) }
 
-/** [Classic] has its menus at the bottom, [Phone] a home screen with icons. */
-enum class AppStyle { Classic, Phone }
-
-/** How strongly the classic style wears the weather. */
+/** How strongly the screens wear the weather. */
 enum class Backdrop { Vivid, Calm }
 
-/** Size of text and keys. [scale] multiplies the design's measure, the scene and the hand do not change. */
+/** Size of text and keys. [scale] multiplies the design's measure, the scene does not change. */
 enum class ScreenSize(val scale: Float) { Small(.78f), Medium(.88f), Large(1f) }
 
 /** The user's choices. Kept in metres, kg and ml. */
@@ -68,8 +65,6 @@ data class Settings(
     /** First day of the last week whose review was announced. */
     val toldWeek: String = "",
     val turnPace: TurnPace = TurnPace.Normal,
-    /** The app is on a phone in the hand. Otherwise it fills the screen. */
-    val firstPerson: Boolean = false,
     /** The panel of the run screen is pulled down. */
     val runFolded: Boolean = false,
     /** Runs are accompanied by the music of another app. */
@@ -82,7 +77,6 @@ data class Settings(
     val toldDay: String = "",
     /** The report of the day is announced in the evening. */
     val dayReport: Boolean = true,
-    val style: AppStyle = AppStyle.Classic,
     val backdrop: Backdrop = Backdrop.Vivid,
     /** What the runner wants to be called. */
     val name: String = "",
@@ -99,11 +93,6 @@ data class Settings(
     /** The version being installed from within the app. */
     val updating: String = "",
 ) {
-    val classic: Boolean get() = style == AppStyle.Classic || !Features.phoneLook
-
-    /** The phone is seen in the hand. */
-    val held: Boolean get() = firstPerson && !classic
-
     val body: Body get() = Body(heightCm, weightKg, age, sex)
 
     /** The first values, the setup is gone through again. The name and what belongs to the next run stay, and so does what was already seen, or it would be announced again. */
@@ -124,8 +113,8 @@ data class Settings(
         .put("remindTo", reminder.endHour).put("remindAfterRun", reminder.afterRun)
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
-        .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trail.text())
-        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("style", style.name).put("backdrop", backdrop.name).put("name", name)
+        .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trail.text())
+        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("backdrop", backdrop.name).put("name", name)
         .put("welcomed", welcomed).put("tips", tips).put("toured", toured.joinToString(","))
         .put("updates", updates).put("toldVersion", toldVersion).put("updating", updating)
         .toString()
@@ -163,8 +152,7 @@ data class Settings(
                 j.optString("seenWeek"), whole("duck", d.duck, 0..100),
                 ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size, j.optString("toldWeek"),
                 TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
-                j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), Trail.of(j.optString("trail")), j.optString("seenDay"), j.optString("toldDay"), j.optBoolean("dayReport", d.dayReport),
-                AppStyle.entries.find { it.name == j.optString("style") } ?: d.style,
+                j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), Trail.of(j.optString("trail")), j.optString("seenDay"), j.optString("toldDay"), j.optBoolean("dayReport", d.dayReport),
                 Backdrop.entries.find { it.name == j.optString("backdrop") } ?: d.backdrop,
                 j.optString("name"),
                 // Versions without a setup wrote nothing about it. Whoever used them does not need it any more.

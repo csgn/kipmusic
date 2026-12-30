@@ -93,8 +93,6 @@ import kotlinx.coroutines.launch
 /** Nothing is animated when the user has turned it off. */
 val LocalAnimated = staticCompositionLocalOf { true }
 
-/** Room taken by the line at the bottom of the phone. Scrolling screens add it at their end. */
-val BAR = 44.dp
 
 fun Modifier.key(label: String? = null, shape: Shape = CircleShape, background: Color = Color.Transparent, onClick: () -> Unit) =
     clip(shape).background(background).clickable(role = Role.Button, onClick = onClick)
@@ -103,7 +101,7 @@ fun Modifier.key(label: String? = null, shape: Shape = CircleShape, background: 
 /** Main column of a screen, scrolls when it does not fit. */
 @Composable
 fun Page(modifier: Modifier = Modifier, gap: Dp = 8.dp, content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxSize().ground().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 16.dp)
+    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 16.dp)
         .then(modifier),
     Arrangement.spacedBy(gap), content = content,
 )

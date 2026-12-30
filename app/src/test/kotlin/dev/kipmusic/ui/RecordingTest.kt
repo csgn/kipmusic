@@ -1,5 +1,9 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -60,23 +64,6 @@ class RecordingTest : ScreenTestBase() {
     fun plain() = Kip.apply(KeyTheme())
 
     @Test
-    fun `the phone has left the screen by mid transition`() {
-        var turn by mutableFloatStateOf(0f)
-        design { Box(Modifier.fillMaxSize().dropped { turn }.background(Color.Red)) }
-        fun red(): Double {
-            val map = rule.onRoot().captureToImage().toPixelMap()
-            var n = 0; var all = 0
-            for (y in 0 until map.height step 8) for (x in 0 until map.width step 8) { all++; if (map[x, y] == Color.Red) n++ }
-            return n.toDouble() / all
-        }
-        val seen = listOf(0f, .1f, .2f, .3f, .42f, 1f).map { turn = it; rule.waitForIdle(); red() }
-        assertEquals(1.0, seen.first(), .01, "$seen")
-        assertEquals(seen.sortedDescending(), seen)
-        assertEquals(0.0, seen[4], "$seen")
-        assertEquals(0.0, seen[5], "$seen")
-    }
-
-    @Test
     fun `a break shows in full screen and the run can be resumed`() {
         running(now.copy(paused = true, breakSec = 5), RunMode.Full)
         rule.mainClock.advanceTimeBy(HIDE_MS + 1_000)
@@ -89,21 +76,13 @@ class RecordingTest : ScreenTestBase() {
     @Test
     fun `chart and done stay visible with a long water history`() {
         val all = List(60) { Water(it.toLong(), utc - it, zone, 500) }
-        phone(bleed = true) { WaterScreen(all, false, { 1 }, {}, {}, {}, {}) }
+        phone { WaterScreen(all, false, { 1 }, {}, {}, {}, {}) }
         rule.onNodeWithText("Today and last 7 days").performClick()
         rule.shot("WaterLong")
         rule.onNodeWithText("Done").assertWhole()
         rule.onNodeWithText("Average", substring = true).assertWhole()
-        val line = rule.onNodeWithContentDescription("Home screen").fetchSemanticsNode().boundsInRoot
-        assertTrue(rule.onNodeWithText("Done").fetchSemanticsNode().boundsInRoot.bottom <= line.top + 28, "the line covers the key")
-    }
-
-    @Test
-    @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-xhdpi")
-    fun `every icon name is visible during a run`() {
-        phone(bare = true) { HomeScreen(0, null, HERE, now, null, PlayerUi(), { _, _ -> }, {}) }
-        rule.shot("TabletRunHome")
-        rule.onNodeWithText("Settings").assertWhole()
+        val menus = rule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and hasText("Home")).fetchSemanticsNode().boundsInRoot
+        assertTrue(rule.onNodeWithText("Done").fetchSemanticsNode().boundsInRoot.bottom <= menus.top, "the menus cover the key")
     }
 
     @Test
@@ -141,18 +120,4 @@ class RecordingTest : ScreenTestBase() {
         rule.shot("RunRain")
     }
 
-    @Test
-    fun `pictures of the transition`() {
-        val music = dev.kipmusic.data.Music(listOf(a), dev.kipmusic.data.Lists())
-        var turn by mutableFloatStateOf(0f)
-        design {
-            dev.kipmusic.ui.scene.EyeView(scene, Modifier.fillMaxSize())
-            Box(Modifier.fillMaxSize().dropped { turn }) {
-                PhoneFrame({}, false) {
-                    SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, null, KeyTheme(), {}, {}, {}, { said += "locate" }) {}
-                }
-            }
-        }
-        listOf(0f, .1f, .2f, .3f, .4f).forEachIndexed { i, t -> turn = t; rule.waitForIdle(); rule.shot("Turn-$i") }
-    }
 }

@@ -26,7 +26,7 @@ object Kip {
     val Bg = Color(0xFF000000)
     val Card = Color(0xFF121317)
 
-    /** A card on the screen and what lies on that card. In the classic style they take on the colour of the weather. */
+    /** A card on the screen and what lies on that card. They take on the colour of the weather. */
     val Card2: Color @Composable @ReadOnlyComposable get() = LocalAir.current?.card ?: PlainCard2
     val Card3: Color @Composable @ReadOnlyComposable get() = LocalAir.current?.inner ?: PlainCard3
     val PlainCard2 = Color(0xFF1A1C21)

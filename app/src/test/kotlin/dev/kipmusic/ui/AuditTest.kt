@@ -20,8 +20,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.graphics.isSpecified
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -45,7 +43,6 @@ import dev.kipmusic.data.*
 import dev.kipmusic.data.Album
 import dev.kipmusic.data.AlbumSong
 import dev.kipmusic.data.DownloadError
-import dev.kipmusic.data.Features
 import dev.kipmusic.data.Feed
 import dev.kipmusic.data.FeedItem
 import dev.kipmusic.data.Found
@@ -70,7 +67,6 @@ import org.junit.Test
 import org.robolectric.annotation.Config
 
 private const val ZONE = "Europe/Istanbul"
-private val PhoneApps = listOf("Calculator", "Calendar", "Camera", "Clock", "Contacts", "Files", "Messages", "Phone", "Photos", "Authenticator", "Weather").map { PhoneApp(it, android.content.ComponentName("some.app", it)) }
 private val Paper: MapView = { Box(Modifier.fillMaxSize().background(Color(0xFFE8E4D8))) }
 
 /** Titles of the user as long as they like. */
@@ -129,8 +125,8 @@ abstract class AuditTest : ScreenTestBase() {
         override fun done(keep: Boolean) = Unit
     }
 
-    /** [bare] screens have no home line, [free] ones stand outside the phone. */
-    private class Case(val name: String, val bare: Boolean = false, val free: Boolean = false, val bleed: Boolean = false, val above: (@Composable () -> Unit)? = null, val show: @Composable () -> Unit)
+    /** [free] cases stand outside the menus. */
+    private class Case(val name: String, val free: Boolean = false, val above: (@Composable () -> Unit)? = null, val show: @Composable () -> Unit)
 
     @Composable
     private fun Running(run: RunNow = now, mode: RunMode = RunMode.Normal, playing: PlayerUi = player, fix: String? = null, voice: PodcastNow? = null, folded: Boolean = false) =
@@ -175,13 +171,13 @@ abstract class AuditTest : ScreenTestBase() {
     private fun offer() = startOffer(1_240) {}
 
     /** The strip of the player stands under every page of the app but these. */
-    private fun Case.under(): (@Composable () -> Unit)? = above ?: if (name.startsWith("ClassicHome") || name.startsWith("Player") || name.startsWith("Wardrobe") || name in setOf("Story", "Photo", "Camera", "CameraClosed")) null else ({ AboveMenus(player, null, null, commands, {}) {} })
+    private fun Case.under(): (@Composable () -> Unit)? = above ?: if (name.startsWith("Home") || name.startsWith("Player") || name.startsWith("Wardrobe") || name in setOf("Story", "Photo", "Camera", "CameraClosed")) null else ({ AboveMenus(player, null, null, commands, {}) {} })
 
     private val cases: List<Case> = listOf(
-        Case("ClassicHome", bare = true) { ClassicHome(5, sky, HERE, null, week, player, week, {}, {}) },
-        Case("ClassicHomeRun", bare = true) { ClassicHome(120, null, HERE, now, null, PlayerUi(), week, {}, {}) },
-        Case("ClassicHomeUpdate", bare = true) { ClassicHome(5, sky, HERE, null, null, player, week, {}, {}, update = "0.12.0") },
-        Case("ClassicHomeProgress", bare = true) { ClassicHome(5, sky, HERE, null, null, player, week, {}, {}, progress = progressOf(hills, LocalDate.of(2026, 12, 28), Reach.Weeks12)) },
+        Case("Home") { HomeScreen(5, sky, HERE, null, week, player, week, {}, {}) },
+        Case("HomeRun") { HomeScreen(120, null, HERE, now, null, PlayerUi(), week, {}, {}) },
+        Case("HomeUpdate") { HomeScreen(5, sky, HERE, null, null, player, week, {}, {}, update = "0.12.0") },
+        Case("HomeProgress") { HomeScreen(5, sky, HERE, null, null, player, week, {}, {}, progress = progressOf(hills, LocalDate.of(2026, 12, 28), Reach.Weeks12)) },
         Case("Progress") { ProgressScreen(hills) {} },
         Case("ProgressFar") { ProgressScreen(listOf(far.facts, far.facts.copy(day = LocalDate.of(2026, 10, 8), meters = 9_900.0))) {} },
         Case("ProgressEmpty") { ProgressScreen(emptyList()) {} },
@@ -192,14 +188,14 @@ abstract class AuditTest : ScreenTestBase() {
             Case("Update$stage") { UpdateScreen("0.11.0", UpdateNow(stage, next, 23_400_000), false, {}, {}) {} }
         }.toTypedArray(),
         *listOf(UpdateStage.Loading, UpdateStage.Loaded, UpdateStage.Asking, UpdateStage.Installing, UpdateStage.Broken).map { stage ->
-            Case("Strip$stage", bare = true, above = { UpdateStrip(UpdateNow(stage, next, 23_400_000)) {} }) { MoreScreen {} }
+            Case("Strip$stage", above = { UpdateStrip(UpdateNow(stage, next, 23_400_000)) {} }) { MoreScreen {} }
         }.toTypedArray(),
         *listOf(UpdateStage.Loading, UpdateStage.NoSpace, UpdateStage.Asking).map { stage ->
-            Case("Both$stage", bare = true, above = { AboveMenus(player, null, UpdateNow(stage, next, 23_400_000), commands, {}) {} }) { MoreScreen {} }
+            Case("Both$stage", above = { AboveMenus(player, null, UpdateNow(stage, next, 23_400_000), commands, {}) {} }) { MoreScreen {} }
         }.toTypedArray(),
-        Case("StripStart", bare = true, above = { AboveMenus(PlayerUi(), offer(), null, commands, {}) {} }) { MoreScreen {} },
-        Case("ClassicHomeStart", bare = true) { ClassicHome(5, sky, HERE, null, null, PlayerUi(), week, {}, {}, offer = offer()) },
-        Case("More", bare = true) { MoreScreen {} },
+        Case("StripStart", above = { AboveMenus(PlayerUi(), offer(), null, commands, {}) {} }) { MoreScreen {} },
+        Case("HomeStart") { HomeScreen(5, sky, HERE, null, null, PlayerUi(), week, {}, {}, offer = offer()) },
+        Case("More") { MoreScreen {} },
         Case("Setup") { NewRun(Goal(GoalType.Distance, 6000.0)) },
         Case("SetupTime") { NewRun(Goal(GoalType.Time, 5400.0)) },
         Case("SetupFree") { NewRun(Goal(GoalType.Free, null)) },
@@ -208,7 +204,7 @@ abstract class AuditTest : ScreenTestBase() {
         Case("TrailWaiting") { TrailScreen(Trail() + (41.0 to 29.0) + (41.1 to 29.0), null, Paper, { _, _ -> kotlinx.coroutines.awaitCancellation() }, {}) {} },
         Case("TrailStraight") { TrailScreen(Trail.of("41.0,29.0;41.1,29.0"), null, Paper, { _, _ -> null }, {}) {} },
         Case("TrailBack") { TrailScreen(route, 41.0 to 29.0, Paper, { a, b -> listOf(a, a, b) }, {}) {} },
-        Case("TrailPoint", bare = true) { PointSheet(route.checkpoints[0], {}) {} },
+        Case("TrailPoint") { PointSheet(route.checkpoints[0], {}) {} },
         Case("RunRoute", free = true) { Running(now.copy(trail = route, next = route.checkpoints[0], nextMeters = 450.0)) },
         Case("RunRouteFull", free = true) { Running(now.copy(trail = route, next = route.checkpoints[1], nextMeters = 450.0, reached = route.checkpoints[0]), mode = RunMode.Full) },
         Case("RunMap", free = true) { RunMap(now.copy(trail = route, next = route.checkpoints[0], nextMeters = 450.0), Paper) {} },
@@ -274,12 +270,12 @@ abstract class AuditTest : ScreenTestBase() {
         Case("ProfileEmpty") { ProfileScreen(emptyList(), emptyList(), {}, {}, {}, {}, {}, null) },
         Case("Medals") { MedalsScreen(runs + far, {}, {}) },
         Case("MedalsEmpty") { MedalsScreen(emptyList(), {}, {}) },
-        Case("Story", bare = true) { WeekStoryScreen(week, media[2], runs[2], listOf(plays[0] to 3, plays[1] to 1), 20_000.0, {}, {}, {}) },
-        Case("Water", bleed = true) { WaterScreen(water, true, { 9 }, {}, {}, {}, {}) },
-        Case("WaterEmpty", bleed = true) { WaterScreen(emptyList(), false, { 9 }, {}, {}, {}, {}) },
+        Case("Story") { WeekStoryScreen(week, media[2], runs[2], listOf(plays[0] to 3, plays[1] to 1), 20_000.0, {}, {}, {}) },
+        Case("Water") { WaterScreen(water, true, { 9 }, {}, {}, {}, {}) },
+        Case("WaterEmpty") { WaterScreen(emptyList(), false, { 9 }, {}, {}, {}, {}) },
         Case("Settings") { SettingsScreen(true, world, {}, {}) },
-        Case("DeleteAll", bare = true) { DeleteAllSheet({}, {}) {} },
-        Case("ResetSettings", bare = true) { ResetSheet({}) {} },
+        Case("DeleteAll") { DeleteAllSheet({}, {}) {} },
+        Case("ResetSettings") { ResetSheet({}) {} },
         Case("Icon") { IconScreen(dev.kipmusic.data.IconLook(), {}, {}) },
         Case("Units") { UnitsScreen({}, {}) },
         Case("Time") { TimeScreen(world, Instant.ofEpochSecond(utc(28, 18)), false, {}, {}, {}) },
@@ -289,14 +285,14 @@ abstract class AuditTest : ScreenTestBase() {
         Case("About") { AboutScreen() },
         Case("Gallery") { GalleryScreen(media, runs, {}, {}, {}) },
         Case("GalleryEmpty") { GalleryScreen(emptyList(), runs, {}, {}, {}) },
-        Case("Photo", bare = true) { PhotoScreen(media[0], galleryOrder(media, runs), runs[0], plays[0], {}, {}, {}, {}, {}) },
+        Case("Photo") { PhotoScreen(media[0], galleryOrder(media, runs), runs[0], plays[0], {}, {}, {}, {}, {}) },
         Case("Memory") { MemoryScreen(runs[0], listOf(Breather(1, 600, 70)), media.filter { it.runId == 1L }, episodes.take(1), shows, plays, {}, {}, {}, {}, {}, {}) },
         Case("Podcast") { PodcastScreen(shows, episodes, runs, { _, _ -> }) {} },
         Case("PodcastEmpty") { PodcastScreen(emptyList(), emptyList(), emptyList(), { _, _ -> }) {} },
         Case("Episode") { EpisodeScreen(episodes[1], shows[1], runs[0], media[0], EpisodeUi(1, true, 60_000, 754_000, 25, "Morning Frost", "When the rain stops"), EpisodeActions({}, {}, {}, {})) },
         Case("Collage") { CollageScreen(runs[0], media.filter { it.type == MediaType.Photo }, routeLine(listOf(41.0 to 29.0, 41.01 to 29.0, 41.01 to 29.01)), {}, {}) },
-        Case("Camera", bare = true) { CameraScreen(Still(false), true, true, true, media[0], 2, {}, { _, _ -> }, {}, {}) },
-        Case("CameraClosed", bare = true) { CameraScreen(Still(true), false, false, false, null, 0, {}, { _, _ -> }, {}, {}) },
+        Case("Camera") { CameraScreen(Still(false), true, true, true, media[0], 2, {}, { _, _ -> }, {}, {}) },
+        Case("CameraClosed") { CameraScreen(Still(true), false, false, false, null, 0, {}, { _, _ -> }, {}, {}) },
         Case("Greeting1", free = true) { Landscaped { Greeting(1) {} } },
         Case("Greeting2", free = true) { Landscaped { Greeting(2) {} } },
         Case("Welcome0", free = true) { Welcoming(0, WelcomeNow(backup = BackupState.Broken)) },
@@ -309,7 +305,7 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Welcome5Again", free = true) { Welcoming(5, WelcomeNow(true, true, 1_240, empty = false)) },
     ) + Tip.entries.chunked(4).mapIndexed { i, tips ->
         Case("Tips$i") { Page { tips.forEachIndexed { at, tip -> GuideCard(tip, at, 5, {}, {}) {} } } }
-    } + WardrobeMode.entries.map { Case("Wardrobe$it", bare = true) { WardrobeScreen(it, true, {}, {}) } }
+    } + WardrobeMode.entries.map { Case("Wardrobe$it") { WardrobeScreen(it, true, {}, {}) } }
 
     private data class Round(val case: Int, val language: String, val size: ScreenSize, val large: Boolean, val metric: Boolean, val stage: Stage)
 
@@ -324,7 +320,6 @@ abstract class AuditTest : ScreenTestBase() {
                 add(Round(i, language, size, size == ScreenSize.Large || k % 2 == 1, k % 3 != 0, Stage(Place.entries[k * 7 % Place.entries.size], Weather.entries[(k * 5 + i) % Weather.entries.size], DayPart.entries[(k + i / 3) % DayPart.entries.size])))
             }
         }
-        Features.phoneLook = false
         var round by mutableStateOf(list[0])
         scene.speed = 10.6
         scene.motion.snap(10.6)
@@ -340,7 +335,7 @@ abstract class AuditTest : ScreenTestBase() {
                     LocalConfiguration provides conf, LocalResources provides context.resources, LocalDensity provides Density(LocalDensity.current.density, conf.fontScale),
                     LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(context.resources, settings, today),
                 ) {
-                    DesignSize { if (case.free) case.show() else PhoneFrame(if (case.bare) null else ({}), case.bleed, Tab.Home, onBack = {}, front = case.name.startsWith("ClassicHome"), above = case.under()) { case.show() } }
+                    DesignSize { if (case.free) case.show() else AppFrame(Tab.Home, {}, {}, front = case.name.startsWith("Home"), above = case.under()) { case.show() } }
                 }
             }
         }

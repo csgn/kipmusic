@@ -91,9 +91,9 @@ fun WaterScreen(
         delay(UNDO_MS)
         added = null
     }
-    Box(Modifier.fillMaxSize().ground()) {
+    Box(Modifier.fillMaxSize()) {
         Waves(today / goal.toFloat(), stringResource(R.string.goal_n, "${fmt.water(goal)} ${fmt.waterUnit}"))
-        Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (LocalMenus.current) 14.dp else BAR * 1.2f)) {
+        Column(Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 14.dp)) {
             Title(stringResource(R.string.water)) {
                 val r = fmt.settings.reminder
                 Pill(
@@ -196,7 +196,7 @@ private fun DrawScope.wave(y: Float, shift: Float, color: Color) {
 @Composable
 private fun HistorySheet(all: List<Water>, goal: Int, onDelete: (Long) -> Unit, onClose: () -> Unit) {
     val fmt = LocalFmt.current
-    Sheet(stringResource(R.string.water_history), onClose, if (LocalMenus.current) 0.dp else BAR / sizeScale(), { BigPill(stringResource(R.string.done), onClose) }) {
+    Sheet(stringResource(R.string.water_history), onClose, footer = { BigPill(stringResource(R.string.done), onClose) }) {
         val days = List(7) { fmt.today.minusDays(6L - it) }
         val sums = days.map { all.total(it) }
         val most = max(goal * 1.1, sums.max().toDouble())
@@ -235,7 +235,7 @@ private fun ReminderSheet(
     r: WaterReminder, goal: Int, blocked: Boolean, onChange: (WaterReminder) -> Unit, onGoal: (Int) -> Unit, onAllow: () -> Unit, onClose: () -> Unit,
 ) {
     val fmt = LocalFmt.current
-    Sheet(stringResource(R.string.reminder), onClose, if (LocalMenus.current) 0.dp else BAR / sizeScale()) {
+    Sheet(stringResource(R.string.reminder), onClose) {
         ToggleRow(stringResource(R.string.remind), r.on) { onChange(r.copy(on = it)); if (it && blocked) onAllow() }
         ToggleRow(stringResource(R.string.after_run_too), r.afterRun) { onChange(r.copy(afterRun = it)) }
         StepRow(stringResource(R.string.interval), r.everyHours.toString(), stringResource(R.string.hours_word), r.everyHours > 1, r.everyHours < 6) { onChange(r.copy(everyHours = r.everyHours + it)) }

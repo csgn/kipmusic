@@ -17,7 +17,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,22 +28,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -67,7 +59,6 @@ import dev.kipmusic.core.timeText
 import dev.kipmusic.core.playlistLink
 import dev.kipmusic.core.webLink
 import dev.kipmusic.core.youtubeLink
-import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Backdrop
 import dev.kipmusic.data.DownloadState
 import dev.kipmusic.data.Run
@@ -78,11 +69,9 @@ import dev.kipmusic.device.RunService
 import dev.kipmusic.device.UpdateJob
 import dev.kipmusic.device.WaterAlarm
 import dev.kipmusic.localeOf
-import dev.kipmusic.ui.scene.EyeView
 import dev.kipmusic.ui.scene.PANEL_FADE
 import dev.kipmusic.ui.scene.SceneClock
 import dev.kipmusic.ui.scene.SceneState
-import dev.kipmusic.ui.scene.TurnView
 import dev.kipmusic.ui.scene.panelGround
 import java.time.Instant
 import java.time.LocalDateTime
@@ -98,9 +87,6 @@ sealed interface Asked {
     data object Water : Asked
     data object Day : Asked
     data object Update : Asked
-
-    /** The home key of the phone. */
-    data object Home : Asked
 
     /** Text shared from another app. */
     data class Add(val text: String) : Asked
@@ -135,11 +121,8 @@ fun Root(graph: Graph, asked: Asked?, onAsked: () -> Unit) {
 }
 
 @Composable
-private fun App(graph: Graph, scene: SceneState, chosen: Settings, animated: Boolean, asked: Asked?, onAsked: () -> Unit) {
+private fun App(graph: Graph, scene: SceneState, now: Settings, animated: Boolean, asked: Asked?, onAsked: () -> Unit) {
     val activity = LocalActivity.current
-    val isHome by graph.home.on.collectAsStateWithLifecycle()
-    // The home screen of the phone needs the icons, whatever a backup brought back.
-    val now = if (isHome) chosen.copy(style = AppStyle.Phone) else chosen
     val phone = LocalConfiguration.current
     val base = LocalContext.current
     val words = remember(now.language, phone, activity) { activity?.words(now.language) ?: base }
@@ -174,7 +157,7 @@ private fun Welcome(graph: Graph, settings: Settings, tools: Tools, onFinish: (r
     val music by graph.songs.music.collectAsStateWithLifecycle(null)
     val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())
     val runs by graph.runs.runs.collectAsStateWithLifecycle(null)
-    SceneLife(graph, editing = true, moving = false, classic = true)
+    SceneLife(graph, editing = true, moving = false)
     // The runner sets off on the first page and stands still for the choices.
     LaunchedEffect(step) { scene.speed = if (step == 0) 9.0 else 0.0 }
     fun change(to: (Settings) -> Settings) { graph.scope.launch { graph.store.change(to) } }
@@ -216,12 +199,7 @@ private fun Graph.clock(): LocalDateTime {
     return world.time(at)
 }
 
-const val TURN_MS = 2_100
-
-/** Trips to the phone and back in the middle of a run. */
-const val QUICK_TURN_MS = 900
-
-/** Without the first person view the app only fades into the run. */
+/** The app fades into the run. */
 private const val FADE_MS = 450
 
 /** The same at the start of a run, where there is time to look. */
@@ -230,10 +208,11 @@ private const val START_FADE_MS = 1_000
 /** The run screen comes over the countdown. */
 private const val ARRIVE_MS = 700
 private const val NOTICE_MS = 3_000L
-const val OPEN_MS = 300
+
+/** These have the whole screen for themselves, without the menus. Home shows its own. */
 private val Bare = setOf(Screen.Home, Screen.Camera, Screen.WeekStory, Screen.Wardrobe, Screen.Photo)
 
-/** The eye view with the phone in hand, or the side camera with the run. The transition between them is seamless. */
+/** The screens with their menus, or the side camera with the run. They fade into each other. */
 @Composable
 private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?, toRun: Boolean, onAsked: () -> Unit) {
     val scene = LocalScene.current
@@ -256,11 +235,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     val animated = LocalAnimated.current
     LaunchedEffect(outside) {
         val to = if (outside) 1f else 0f
-        val time = when {
-            !settings.held -> if (starting != null) START_FADE_MS else FADE_MS
-            starting == null && run != null -> QUICK_TURN_MS
-            else -> TURN_MS
-        }
+        val time = if (starting != null) START_FADE_MS else FADE_MS
         if (animated) turn.animateTo(to, tween((time * settings.turnPace.time).toInt(), easing = LinearEasing)) else turn.snapTo(to)
         if (!outside) mode = RunMode.Normal
     }
@@ -273,9 +248,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
         else arrive.snapTo(1f)
     }
 
-    // Only the classic style has this page.
-    LaunchedEffect(settings.classic) { if (!settings.classic) stack.drop(Screen.More) }
-    SceneLife(graph, stack.current.screen == Screen.Wardrobe, starting != null || turn.isRunning, settings.classic)
+    SceneLife(graph, stack.current.screen == Screen.Wardrobe, starting != null || turn.isRunning)
     LaunchedEffect(Unit) { unfinished = graph.run.unfinished() }
     LaunchedEffect(asked) {
         when (asked) {
@@ -284,8 +257,6 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             Asked.Water -> stack.openOnly(Screen.Water)
             Asked.Day -> stack.openOnly(Screen.Day)
             Asked.Update -> stack.openOnly(Screen.Update)
-            // A run is not left by it.
-            Asked.Home -> if (run == null && starting == null) stack.open(Screen.Home)
             is Asked.Add -> {
                 stack.open(Screen.Add)
                 val list = playlistLink(asked.text)
@@ -325,10 +296,10 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     }
     val update by graph.updates.now.collectAsStateWithLifecycle()
 
-    // The screen being left stays on the phone while it drops out of view.
-    val kept = remember { arrayOf(stack.framed) }
-    if (!outside) kept[0] = stack.framed
-    val framed = kept[0]
+    // The screen being left stays while it fades.
+    val kept = remember { arrayOf(stack.page) }
+    if (!outside) kept[0] = stack.page
+    val page = kept[0]
 
     val fmt = LocalFmt.current
     val weather = settings.stage.weather?.let(fmt::weather) ?: skyText(sky) ?: stringResource(R.string.weather_unknown)
@@ -342,7 +313,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                 // The service can only be started while the screen is on. It opens now, so the phone can go into a pocket during the countdown.
                 RunService.start(context.applicationContext)
                 // Drawing stops when the screen turns off. Counting starts even if the transition has not ended.
-                withTimeoutOrNull((TURN_MS * settings.turnPace.time).toLong() + 400) { snapshotFlow { turn.value }.first { it >= 1f } }
+                withTimeoutOrNull((START_FADE_MS * settings.turnPace.time).toLong() + 400) { snapshotFlow { turn.value }.first { it >= 1f } }
                 repeat(3) { delay(1_000); left-- }
                 // The goal may have changed right before the start.
                 does.start(start.list, graph.store.settings.first())
@@ -353,19 +324,14 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             starting = null
         }
     }
-    val isHome by graph.home.on.collectAsStateWithLifecycle()
-    val locked by graph.home.locked.collectAsStateWithLifecycle()
-    var leaving by remember { mutableStateOf(false) }
-    BackHandler(stack.current.screen != Screen.Home || starting != null || isHome || run != null) {
+    BackHandler(stack.current.screen != Screen.Home || starting != null || run != null) {
         when {
             starting != null -> starting = null
             outside && mode == RunMode.Locked -> Unit
             outside && mode == RunMode.Full -> mode = RunMode.Normal
             stack.back() -> Unit
             // A run goes on behind home.
-            run != null -> stack.openOnly(Screen.Run)
-            // There is nothing behind the home screen of the phone.
-            else -> leaving = true
+            else -> stack.openOnly(Screen.Run)
         }
     }
 
@@ -387,18 +353,14 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             }
             else -> {
                 val bottom = bottomBar()
-                val small = RUN_PANEL * sizeScale()
-                val held = settings.held
-                if (start && held) EyeView(scene, Modifier.fillMaxSize().cached())
-                else if (!start) TurnView(scene, { if (held) turn.value else 1f }, Modifier.fillMaxSize().then(if (held) Modifier else Modifier.settling { turn.value }), (bottom + small - RUN_PANEL).value)
-                val ground = @Composable {
+                if (!start) {
+                    RunnerAhead(Modifier.settling { turn.value })
                     val fold = if (settings.runFolded) 1f else 0f
                     val tall = panelHeight(fold) * sizeScale() + bottom
                     val deck = maxOf(tall + PANEL_FADE, DECK * sizeScale() + bottom)
                     val panel = Modifier.fillMaxSize().leaving(true).graphicsLayer {
-                        // Without a phone to drop it rises behind the app as that fades.
-                        val from = if (held) .7 else .25
-                        translationY = deck.toPx() * (1 - smooth((turn.value - from) / (1 - from)).toFloat())
+                        // It rises behind the app as that fades.
+                        translationY = deck.toPx() * (1 - smooth((turn.value - .25) / .75).toFloat())
                     }
                     Box(panel.panelGround(scene, tall)) {
                         if (shownRun != null && starting == null) CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) {
@@ -406,23 +368,15 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                         }
                     }
                 }
-                if (!start && !held) ground()
-                Box(
-                    when {
-                        start -> Modifier.fillMaxSize()
-                        held -> Modifier.fillMaxSize().dropped { turn.value }.ignoring(outside)
-                        else -> Modifier.fillMaxSize().receding { turn.value }.ignoring(outside)
-                    },
-                ) {
-                    val screen = framed.screen
-                    val shown: @Composable (@Composable (Route, (Screen, Offset?) -> Unit) -> Unit) -> Unit = { if (settings.classic) Turned(framed, stack.below.takeIf { below -> framed == stack.current && (below?.screen == Screen.Home || below?.screen !in Bare) }, it) else Apps(framed, it) }
+                Box(if (start) Modifier.fillMaxSize() else Modifier.fillMaxSize().receding { turn.value }.ignoring(outside)) {
+                    val screen = page.screen
+                    val below = stack.below.takeIf { page == stack.current && (it?.screen == Screen.Home || it?.screen !in Bare) }
                     // The first pages of the menus lie side by side.
-                    val menu = stack.tab.takeIf { settings.classic && it.screen == screen && framed == stack.current }
+                    val menu = stack.tab.takeIf { it.screen == screen && page == stack.current }
                     val swipe = rememberSwipe(menu)
                     fun turnTo(tab: Tab) = stack.openOnly(if (tab == Tab.Run && run != null) Screen.Run else tab.screen)
                     fun beside(by: Int): (() -> Unit)? = menu?.let { Tab.entries.getOrNull(it.ordinal + by) }?.let { { turnTo(it) } }
-                    PhoneFrame(
-                        if (screen in Bare) null else ({ stack.open(Screen.Home) }), screen == Screen.Water,
+                    AppFrame(
                         stack.tab.takeIf { screen == Screen.Home || screen !in Bare }, ::turnTo,
                         if (screen in NoBack) ({ stack.back() }) else null, front = screen == Screen.Home,
                         // Nobody updates in the middle of a run.
@@ -435,24 +389,19 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                             ) { stack.open(Screen.Update) }
                         },
                     ) {
-                        Box(Modifier.fillMaxSize().swiped(swipe, beside(1), beside(-1)).moved(swipe)) { shown { route, onOpen ->
-                            if (locked && route.screen !in OverLock) LockedScreen({ stack.back() }) { tools.unlock {} }
-                            else Page(route, graph, settings, tools, stack, run, sky, weather, shared, onOpen, does) { starting = it }
-                        } }
-                        Popup(leaving && isHome) {
-                            LeaveHomeSheet({ leaving = false }) { tools.unlock { leaving = false; tools.leaveHome() } }
+                        Box(Modifier.fillMaxSize().swiped(swipe, beside(1), beside(-1)).moved(swipe)) {
+                            Turned(page, below) { route -> Page(route, graph, settings, tools, stack, run, sky, weather, shared, does) { starting = it } }
                         }
                         Popup(unfinished) { old ->
                             Unfinished(old, { unfinished = null; does.carryOn(old) }) { unfinished = null; does.save(old) }
                         }
                     }
                 }
-                if (!start && held) ground()
             }
         }
         val screen = stack.current.screen
         // The guide waits for a screen that has come to rest and can be used.
-        val rests = LocalBooted.current && starting == null && !arriving && !locked && unfinished == null && if (outside) end && mode == RunMode.Normal else start
+        val rests = LocalBooted.current && starting == null && !arriving && unfinished == null && if (outside) end && mode == RunMode.Normal else start
         GuideLayer(guide, screen, settings.tips && screen.name !in settings.toured && rests) { all ->
             graph.scope.launch { graph.store.change { if (all) it.copy(tips = false) else it.copy(toured = it.toured + screen.name) } }
         }
@@ -483,7 +432,7 @@ class Starting(val list: ListRef?)
 
 /** Links the scene to the time, the weather and the speed of the run. */
 @Composable
-private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean, classic: Boolean) {
+private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean) {
     val scene = LocalScene.current
     val run by graph.run.now.collectAsStateWithLifecycle()
     val sky by graph.surroundings.sky.collectAsStateWithLifecycle()
@@ -510,8 +459,8 @@ private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean, classic: 
     }
     val going = run?.paused == false
     val kmh = run?.kmh
-    // The classic style has its own weather behind the screens, the scene is seen only on a run.
-    val falls = scene.weather in Falling && (!classic || run != null)
+    // The screens have their own weather behind them, the scene is seen only on a run.
+    val falls = scene.weather in Falling && run != null
     val live = going || editing || moving || falls
     LaunchedEffect(going, kmh, editing) {
         // With an unknown speed the runner does not stop but runs at a medium pace.
@@ -523,51 +472,7 @@ private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean, classic: 
 
 val Falling = setOf(Weather.Rain, Weather.Storm, Weather.Snow)
 
-/** Home stays below, an opened screen grows from the touched icon and shrinks back into it. */
-@Composable
-private fun Apps(route: Route, page: @Composable (Route, (Screen, Offset?) -> Unit) -> Unit) {
-    val saved = rememberSaveableStateHolder()
-    val open = remember { Animatable(if (route.screen == Screen.Home) 0f else 1f) }
-    var from by remember { mutableStateOf<Offset?>(null) }
-    var last by remember { mutableStateOf(route.takeIf { it.screen != Screen.Home }) }
-    var origin by remember { mutableStateOf(TransformOrigin.Center) }
-    if (route.screen != Screen.Home) last = route
-    val home = route.screen == Screen.Home
-    val animated = LocalAnimated.current
-    LaunchedEffect(home) {
-        val to = if (home) 0f else 1f
-        if (animated) open.animateTo(to, tween(OPEN_MS, easing = FastOutSlowInEasing)) else open.snapTo(to)
-        if (home) { last = null; from = null }
-    }
-    val note by rememberUpdatedState<(Screen, Offset?) -> Unit> { _, at -> from = at }
-    Box(
-        Modifier.fillMaxSize().onGloballyPositioned {
-            val box = it.boundsInRoot()
-            val at = from
-            origin = if (at == null || box.isEmpty) TransformOrigin.Center
-            else TransformOrigin(((at.x - box.left) / box.width).coerceIn(0f, 1f), ((at.y - box.top) / box.height).coerceIn(0f, 1f))
-        },
-    ) {
-        val covered by remember { derivedStateOf { open.value >= 1f } }
-        if (home || !covered) saved.SaveableStateProvider("home") { page(Route(Screen.Home), note) }
-        val top = last
-        if (top != null) Box(
-            Modifier.fillMaxSize().graphicsLayer {
-                val v = open.value
-                if (v >= 1f) return@graphicsLayer
-                compositingStrategy = CompositingStrategy.Offscreen
-                transformOrigin = origin
-                scaleX = .16f + .84f * v
-                scaleY = .16f + .84f * v
-                alpha = (v * 6f).coerceAtMost(1f)
-                clip = true
-                shape = RectangleShape
-            }.ground().ignoring(home),
-        ) { saved.SaveableStateProvider("${top.screen} ${top.id}") { page(top, note) } }
-    }
-}
-
-/** Over the scenery: above the keys during a run, above the phone otherwise. */
+/** Over the scenery: above the keys during a run, above the page otherwise. */
 @Composable
 private fun BoxScope.NoticeText(jobs: RunJobs, running: Boolean) {
     LaunchedEffect(jobs.notice) {

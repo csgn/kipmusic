@@ -62,7 +62,7 @@ fun AddScreen(
     val rest = downloads - first.toSet()
     val restItems = items - firstItems.toSet()
     LazyColumn(
-        Modifier.fillMaxSize().ground().windowInsetsPadding(WindowInsets.safeDrawing),
+        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
         contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {

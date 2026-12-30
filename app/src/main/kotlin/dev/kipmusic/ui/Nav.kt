@@ -6,7 +6,7 @@ import androidx.compose.runtime.saveable.listSaver
 
 enum class Screen {
     Home, Setup, Run, Summary, Library, Album, Mood, Player, Add, Headset, Calendar, Medals, WeekStory, Water, Settings, Units, Time, Language,
-    Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe, About, Collage, Trail, Day, Apps, More, Profile, Update,
+    Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe, About, Collage, Trail, Day, More, Profile, Update,
     /** What a link holds. The id is the album that is looked at again, 0 for a new list and [AS_PODCAST] for one to listen to. */
     Found,
     Feed,
@@ -21,13 +21,10 @@ enum class Screen {
 const val SHARED = -1L
 const val AS_PODCAST = -1L
 
-/** What is seen over the lock screen of the phone. Everything else shows pictures, places or settings and waits until the phone is unlocked. */
-val OverLock = setOf(Screen.Home, Screen.Run, Screen.Setup, Screen.Summary, Screen.Library, Screen.Album, Screen.Mood, Screen.Player, Screen.Water, Screen.Feed)
-
-/** The menus of the classic style and the screen each starts with. */
+/** The menus at the bottom and the screen each starts with. */
 enum class Tab(val screen: Screen) { Home(Screen.Home), Music(Screen.Library), Run(Screen.Setup), Calendar(Screen.Calendar), More(Screen.More) }
 
-/** The home line leads out of these. Without it they need a back key above them. */
+/** These have no back key of their own and get one above them. */
 val NoBack = setOf(Screen.Gallery, Screen.Medals, Screen.Podcast, Screen.Water, Screen.Settings, Screen.About, Screen.Profile, Screen.Update)
 
 /** The open screen and the record it shows. [id] is 0 for a screen that needs no record. */
@@ -39,10 +36,10 @@ class BackStack(open: List<Route> = emptyList()) {
 
     val current: Route get() = above.lastOrNull() ?: Home
 
-    /** The screen seen on the phone in the hand. The run screen is outside the phone. */
-    val framed: Route get() = above.lastOrNull { it.screen != Screen.Run } ?: Home
+    /** The screen between the menus. The run has the whole phone for itself. */
+    val page: Route get() = above.lastOrNull { it.screen != Screen.Run } ?: Home
 
-    /** The page the back key leads to, or `null` if it is not on the phone. */
+    /** The page the back key leads to, or `null` if that is the run. */
     val below: Route? get() = if (above.isEmpty()) null else (above.getOrNull(above.lastIndex - 1) ?: Home).takeIf { it.screen != Screen.Run }
 
     /** The menu that led to the open screen. */
@@ -54,9 +51,6 @@ class BackStack(open: List<Route> = emptyList()) {
             Screen.Calendar, Screen.Day, Screen.Memory, Screen.WeekStory -> Tab.Calendar
             else -> Tab.More
         }
-
-    /** The back key does not come by this screen any more. */
-    fun drop(screen: Screen) { above.removeAll { it.screen == screen } }
 
     fun open(screen: Screen, id: Long = 0) {
         if (screen == Screen.Home) return above.clear()

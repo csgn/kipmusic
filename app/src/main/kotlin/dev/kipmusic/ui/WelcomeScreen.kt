@@ -71,7 +71,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.kipmusic.R
 import dev.kipmusic.core.DayPart
-import dev.kipmusic.core.Look
 import dev.kipmusic.core.Weather
 import dev.kipmusic.data.Backdrop
 import dev.kipmusic.data.ScreenSize
@@ -148,7 +147,7 @@ fun WelcomeScreen(step: Int, now: WelcomeNow, onStep: (Int) -> Unit, does: Welco
     val light by animateFloatAsState(if (step in 1..STOPS) .08f else if (greeting) 1f else .3f, if (animated) tween(900) else snap(), label = "light")
     Landscape({ skyOf(road, calm) }, true, topBar()) { light }
     if (greeting) return@Sized Greeting(beat) { beat = BEATS.size }
-    CompositionLocalProvider(LocalMenus provides true, LocalAir provides air) {
+    CompositionLocalProvider(LocalAir provides air) {
         Column(Modifier.fillMaxSize().then(if (step == 0) Modifier.testTag("welcome") else Modifier).padding(top = topBar(), bottom = max(keyboard, bottom))) {
             Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 if (step > 0) IconKey(KipIcons.Back, stringResource(R.string.back), { go(step - 1) }, background = Color(0x99080D16))

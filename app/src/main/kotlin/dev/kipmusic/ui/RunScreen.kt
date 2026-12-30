@@ -34,7 +34,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -136,7 +135,7 @@ private fun RunView(
     var touch by remember { mutableIntStateOf(0) }
     Box(Modifier.fillMaxSize().clipToBounds().pointerInput(Unit) { awaitPointerEventScope { while (true) { awaitPointerEvent(PointerEventPass.Initial); touch++ } } }) {
         // The runner keeps the same place above a large and a small panel.
-        SideView(scene, lerp(150f + (tall - RUN_PANEL * size - bottom).value - 702f, 200f + (tall.value - 844f), full), Modifier.fillMaxSize())
+        SideView(scene, lerp(room(tall - RUN_PANEL * size - bottom), 200f + (tall.value - 844f), full), Modifier.fillMaxSize())
         // The scenery fades into the panel at any height of it, there is no edge between them.
         Box(Modifier.fillMaxSize().panelGround(scene, ground, full))
         Box(Modifier.fillMaxWidth().height(lerp(stage, tall, full))) {
@@ -413,6 +412,15 @@ private class Touching(private val real: PlayerCommands, private val touched: ()
 @Composable
 fun Countdown(left: Int, folded: Boolean = false, onCancel: () -> Unit) = CompositionLocalProvider(LocalPillShape provides Kip.KeyShape) { CountdownView(left, folded, onCancel) }
 
+/** Room over the side drawing when the part above the panel is [stage] tall. The drawing was made for 702. */
+private fun room(stage: Dp) = 150f + stage.value - 702f
+
+/** The runner in the scenery as the run screen shows it, without anything over it. */
+@Composable
+internal fun RunnerAhead(modifier: Modifier) = BoxWithConstraints(Modifier.fillMaxSize()) {
+    SideView(LocalScene.current, room(maxHeight - RUN_PANEL * sizeScale() - bottomBar()), Modifier.fillMaxSize().then(modifier))
+}
+
 /** A digit of the countdown takes the place of the last one. */
 private const val COUNT_MS = 350
 
@@ -433,7 +441,7 @@ private fun CountdownView(left: Int, folded: Boolean, onCancel: () -> Unit) = Bo
     val label = counted(R.plurals.countdown, left)
     val size = sizeScale()
     val stage = maxHeight - RUN_PANEL * size - bottom
-    val offset = 150f + (stage.value - 702f)
+    val offset = room(stage)
     SideView(scene, offset, Modifier.fillMaxSize())
     Box(Modifier.fillMaxSize().panelGround(scene, panelHeight(if (folded) 1f else 0f) * size + bottom))
     Box(Modifier.fillMaxWidth().height(stage)) {

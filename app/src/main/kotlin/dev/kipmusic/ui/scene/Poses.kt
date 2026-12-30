@@ -2,7 +2,6 @@ package dev.kipmusic.ui.scene
 
 import android.graphics.Matrix
 import android.graphics.RectF
-import dev.kipmusic.core.Look
 import dev.kipmusic.core.Motion
 import dev.kipmusic.core.Stride
 import dev.kipmusic.core.Weather
@@ -58,7 +57,7 @@ enum class Lane(val sprite: String, val z: Double, val width: Double, private va
 }
 
 /** The runner and the flowing ground in the side camera. */
-fun sidePose(m: Motion, weather: Weather, cars: Boolean, alpha: Float = 1f): Pose = Pose().apply {
+fun sidePose(m: Motion, weather: Weather, cars: Boolean): Pose = Pose().apply {
     val stride = Stride(m.kmh)
     val p = m.phase
     val t = m.time
@@ -108,10 +107,6 @@ fun sidePose(m: Motion, weather: Weather, cars: Boolean, alpha: Float = 1f): Pos
         alphas["q$i"] = (.8 * (1 - f)).toFloat()
     }
     alphas["bolt"] = if (weather == Weather.Storm) max(0.0, 1 - ((t + 4) % 6) * 2.2).toFloat() else 0f
-    if (alpha < 1f) {
-        alphas["bg"] = alpha
-        alphas["bg2"] = alpha
-    }
 }
 
 /** Rain and snow repeat every [height] units. */

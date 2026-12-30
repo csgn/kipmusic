@@ -66,7 +66,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.kipmusic.R
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Media
-import dev.kipmusic.ui.scene.HeldHigh
 import dev.kipmusic.data.MediaType
 import java.io.File
 import java.util.UUID
@@ -142,8 +141,7 @@ fun CameraScreen(
     var video by remember { mutableStateOf(false) }
     val sec = camera.recordingSec
     BackHandler(sec != null) { camera.stopVideo() }
-    HeldHigh(allowed && camera.front)
-    Box(Modifier.fillMaxSize().ground()) {
+    Box(Modifier.fillMaxSize()) {
         Column {
             Box(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card), Alignment.Center) {
                 if (allowed) {

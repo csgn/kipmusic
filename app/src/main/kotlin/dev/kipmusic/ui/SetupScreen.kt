@@ -276,7 +276,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         else -> stringResource(R.string.goal_part, percent)
     }
     val pauses = if (breathers.isEmpty()) null else counted(R.plurals.breaks_n, breathers.size, timeText(breathers.sumOf { it.durationSec }))
-    BoxWithConstraints(Modifier.fillMaxSize().ground()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         // On a short screen the picture gives way, so the medal below it is never cut.
         val picture = (maxHeight - 480.dp).coerceIn(120.dp, 250.dp / sizeScale())
         Column {

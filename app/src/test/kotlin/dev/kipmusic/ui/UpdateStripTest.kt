@@ -5,8 +5,6 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.sp
-import dev.kipmusic.data.AppStyle
-import dev.kipmusic.data.Settings
 import dev.kipmusic.device.Release
 import dev.kipmusic.device.UpdateNow
 import dev.kipmusic.device.UpdateStage
@@ -27,8 +25,8 @@ class UpdateStripTest : ScreenTestBase() {
     @Test
     fun `the strip stands right above the menus and leads to the update`() {
         var opened = 0
-        design(Settings(style = AppStyle.Classic)) {
-            PhoneFrame(null, tab = Tab.Home, above = { UpdateStrip(UpdateNow(Loading, release, 10_000_000)) { opened++ } }) { KipText("page", 16.sp) }
+        design {
+            AppFrame(Tab.Home, {}, null, above = { UpdateStrip(UpdateNow(Loading, release, 10_000_000)) { opened++ } }) { KipText("page", 16.sp) }
         }
         val strip = rule.onNodeWithText("Version 0.13.0 is downloading").assertIsDisplayed()
         rule.onNodeWithText("25%", substring = true).assertIsDisplayed()

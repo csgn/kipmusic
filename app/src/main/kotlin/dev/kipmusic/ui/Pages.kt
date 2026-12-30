@@ -13,7 +13,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,7 +30,6 @@ import dev.kipmusic.core.progressOf
 import dev.kipmusic.core.routeLine
 import dev.kipmusic.core.streak
 import dev.kipmusic.core.weekOf
-import dev.kipmusic.core.zoneOrUtc
 import dev.kipmusic.data.Breather
 import dev.kipmusic.data.MediaType
 import dev.kipmusic.data.Music
@@ -91,11 +89,11 @@ fun RunLayer(
 /** Said when no location arrives for this long. */
 private const val LOST_SEC = 15
 
-/** The screen open on the phone. */
+/** The screen open between the menus. */
 @Composable
 fun Page(
     route: Route, graph: Graph, settings: Settings, tools: Tools, stack: BackStack, run: RunNow?, sky: Sky?, weather: String, shared: String,
-    onOpen: (Screen, Offset?) -> Unit, jobs: RunJobs, onStart: (Starting) -> Unit,
+    jobs: RunJobs, onStart: (Starting) -> Unit,
 ) = Box(Modifier.fillMaxSize()) {
     val scene = LocalScene.current
     val fmt = LocalFmt.current
@@ -107,7 +105,6 @@ fun Page(
     val shows by graph.podcasts.shows.collectAsStateWithLifecycle(emptyList())
     val episodes by graph.podcasts.episodes.collectAsStateWithLifecycle(null)
     val world by graph.surroundings.world.collectAsStateWithLifecycle()
-    val isHome by graph.home.on.collectAsStateWithLifecycle()
     val back: () -> Unit = { stack.back() }
     val change: ((Settings) -> Settings) -> Unit = { graph.scope.launch { graph.store.change(it) } }
     val allRuns = runs.orEmpty()
@@ -130,14 +127,7 @@ fun Page(
             val onSong = if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null
             val dayKcal = (settings.body.dayKcal + allRuns.filter { it.day == fmt.today }.sumOf { it.kcal }).takeIf { fmt.now.hour >= DAY_REPORT_HOUR && settings.seenDay != fmt.today.toString() }
             val update by graph.updates.now.collectAsStateWithLifecycle()
-            if (settings.classic) ClassicHome(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal, update.release?.version?.takeIf { !update.underway }, offer, progress)
-            else HomeScreen(
-                streak, sky, world, run, recap, heard,
-                { screen, at ->
-                    onOpen(screen, at)
-                    if (screen == Screen.Setup && run != null) stack.openOnly(Screen.Run) else open(screen)
-                }, keys::toggle, onSong, dayKcal, isHome, offer,
-            )
+            HomeScreen(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal, update.release?.version?.takeIf { !update.underway }, offer, progress)
             Popup(settings.reviewNews(facts, lastWeek) && run == null && route.screen == Screen.Home && LocalBooted.current) {
                 val told = { change { it.copy(toldWeek = lastWeek.toString()) } }
                 RecapCard(weekOf(facts, lastWeek), { told(); open(Screen.WeekStory) }, told)
@@ -285,14 +275,9 @@ fun Page(
             ) { if (android.os.Build.VERSION.SDK_INT >= 33) tools.requestOrSettings(Manifest.permission.POST_NOTIFICATIONS) else tools.openSettings() }
         }
         Screen.Settings -> SettingsScreen(
-            LocalAnimated.current, world, change, { open(it) }, isHome, { if (it) tools.askHome() else tools.leaveHome() },
+            LocalAnimated.current, world, change, { open(it) },
             { graph.scope.launch { graph.store.reset(); graph.icon.choose(IconLook()); graph.surroundings.refresh() } }, tools::deleteAll,
         )
-        Screen.Apps -> {
-            // An app may have come or gone meanwhile.
-            val apps by produceState<List<PhoneApp>?>(null, tools.seen) { value = tools.phoneApps(fmt.locale) }
-            AppsScreen(apps, tools::iconOf, back, tools::open)
-        }
         Screen.Units -> UnitsScreen(change, back)
         Screen.Icon -> IconScreen(graph.icon.look.collectAsStateWithLifecycle().value, graph.icon::choose, back)
         Screen.Time -> TimeScreen(
@@ -430,7 +415,7 @@ private fun libraryActions(graph: Graph, stack: BackStack): LibraryActions {
     fun go(block: suspend () -> Unit) { graph.scope.launch { block() } }
     val songs = graph.songs
     return LibraryActions(
-        { stack.open(Screen.Add) }, { stack.open(Screen.Player) },
+        { stack.open(Screen.Add) },
         {
             when (it) {
                 is ListRef.Album -> stack.open(Screen.Album, it.id)

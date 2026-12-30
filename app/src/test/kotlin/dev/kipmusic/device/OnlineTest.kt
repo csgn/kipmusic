@@ -1,7 +1,5 @@
 package dev.kipmusic.device
 
-import androidx.media3.datasource.DataSpec
-import android.net.Uri
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.data.DownloadError
 import dev.kipmusic.data.DownloadFailed
@@ -28,7 +26,6 @@ import java.io.IOException
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Playlists, podcasts and songs that play over the internet. */

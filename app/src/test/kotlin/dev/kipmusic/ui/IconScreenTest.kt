@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.core.graphics.get
 import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -23,12 +24,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.get
-import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.IconBack
 import dev.kipmusic.data.IconLook
 import dev.kipmusic.data.IconShoe
-import dev.kipmusic.data.Settings
 import dev.kipmusic.shot
 import dev.kipmusic.testContext
 import org.junit.Test
@@ -47,7 +45,7 @@ class IconScreenTest : ScreenTestBase() {
     @Test
     fun `the colours are chosen one by one`() {
         var look by mutableStateOf(IconLook())
-        phone(Settings(style = AppStyle.Classic)) { IconScreen(look, { look = it }) {} }
+        phone { IconScreen(look, { look = it }) {} }
         rule.shot("IconPage")
         rule.onNodeWithContentDescription("Shoes: blue").assertIsSelected()
         rule.onNodeWithContentDescription("Shoes: yellow").performScrollTo().performClick()

@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -36,8 +35,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
 import dev.kipmusic.core.ListRef
-import dev.kipmusic.core.playlistLink
-import dev.kipmusic.core.webLink
 import dev.kipmusic.data.Download
 import dev.kipmusic.data.DownloadState
 import dev.kipmusic.data.FeedItem
@@ -116,7 +113,7 @@ fun FeedScreen(id: Long, music: Music, player: PlayerUi, commands: PlayerCommand
     val songs = music.songsIn(ref)
     val places = music.lists.feedItems.filter { it.feedId == id }.associateBy { it.songId }
     var sure by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().ground()) {
+    Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(8.dp)) {
             item {
                 Column(Modifier.padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.spacedBy(12.dp)) {
@@ -144,7 +141,6 @@ fun FeedScreen(id: Long, music: Music, player: PlayerUi, commands: PlayerCommand
                 EpisodeLine(song, places[song.id], song.id == player.song?.id && player.playing, { commands.play(ref, song.id) }, { does.download(listOf(song)) }) { does.dropFile(song.id) }
             }
         }
-        if (!LocalMenus.current) player.song?.let { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) }
     }
 }
 

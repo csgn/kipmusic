@@ -245,7 +245,7 @@ fun CollageScreen(run: Run, photos: List<Media>, route: List<Pair<Float, Float>>
         return bitmap
     }
 
-    Column(Modifier.fillMaxSize().ground().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 8.dp), Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 8.dp), Arrangement.spacedBy(10.dp)) {
         Title(stringResource(R.string.collage), onBack, 28.sp)
         val preview = stringResource(R.string.collage_preview)
         Box(Modifier.fillMaxWidth().weight(1f), Alignment.Center) {

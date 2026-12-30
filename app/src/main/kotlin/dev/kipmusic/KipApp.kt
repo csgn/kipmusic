@@ -36,7 +36,6 @@ import dev.kipmusic.device.AppIcon
 import dev.kipmusic.device.DownloadService
 import dev.kipmusic.device.EpisodePlayer
 import dev.kipmusic.device.Finder
-import dev.kipmusic.device.HomeMode
 import dev.kipmusic.device.ImportItem
 import dev.kipmusic.device.Importer
 import dev.kipmusic.device.Microphone
@@ -75,7 +74,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 
 class KipApp : Application(), SingletonImageLoader.Factory {
     val graph by lazy { Graph(this) }
@@ -146,7 +144,6 @@ class Graph(private val context: Context) {
     val surroundings = Surroundings(store.settings, scope, WeatherClient(), context::lastPlace, context::placeName)
     val streets = StreetClient()
     private val finding = PlaceFinder(SystemClock::elapsedRealtime)
-    val home = HomeMode(context)
     val icon = AppIcon(context)
     val runs = RunRepository(db.runs(), scope)
     val run = RunRecorder(db.runs(), scope, SystemClock::elapsedRealtime, ::utcNow) { store.settings.first().weightKg }

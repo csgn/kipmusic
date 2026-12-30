@@ -69,7 +69,7 @@ Running earns something to look forward to. The user picks a road, runs its dist
 
 Runs from before this feature are not on a road. They stand below the first one as the beginning: the first run, the longest and those with photos.
 
-The map opens from the home screen in both styles. The run summary offers the opening when a road was finished. A record not opened yet waits on the map.
+The map opens from the home screen. The run summary offers the opening when a road was finished. A record not opened yet waits on the map.
 
 ## Building
 

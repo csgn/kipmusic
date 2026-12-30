@@ -1,7 +1,6 @@
 package dev.kipmusic.ui
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,7 +34,7 @@ fun HeadsetScreen(map: HeadsetMap, onChange: (HeadsetMap) -> Unit, onBack: () ->
     Column(
         Modifier
             .fillMaxSize()
-            .ground()
+            
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .verticalScroll(rememberScrollState())
             .padding(start = 14.dp, end = 14.dp, top = 20.dp, bottom = 14.dp),

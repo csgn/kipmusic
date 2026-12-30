@@ -1,5 +1,9 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.ui.scene.weathered
+import dev.kipmusic.ui.scene.LocalAir
+import androidx.compose.ui.semantics.heading
+import dev.kipmusic.core.Progress
 import dev.kipmusic.ui.scene.RunnerView
 import kotlin.math.cos
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -20,7 +24,6 @@ import java.time.Instant
 import dev.kipmusic.device.nextWet
 import dev.kipmusic.core.Weather
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.widthIn
@@ -28,7 +31,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.ui.platform.testTag
 import dev.kipmusic.core.World
-import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import java.time.LocalDateTime
 import dev.kipmusic.core.DayPart
@@ -36,33 +38,25 @@ import dev.kipmusic.device.SkyHour
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -79,69 +73,37 @@ import dev.kipmusic.device.RunNow
 import dev.kipmusic.device.Sky
 import dev.kipmusic.ui.scene.Part
 
-private enum class App(val screen: Screen, @StringRes val label: Int, val art: String) {
-    Run(Screen.Setup, R.string.run, "app-run"),
-    Music(Screen.Library, R.string.music, "app-music"),
-    Player(Screen.Player, R.string.player, "app-player"),
-    Calendar(Screen.Calendar, R.string.calendar, "app-calendar"),
-    Gallery(Screen.Gallery, R.string.gallery, "app-gallery"),
-    Medals(Screen.Medals, R.string.awards, "app-medals"),
-    Podcast(Screen.Podcast, R.string.podcast, "app-podcast"),
-    Water(Screen.Water, R.string.water, "app-water"),
-    Character(Screen.Wardrobe, R.string.character, "app-character"),
-    Settings(Screen.Settings, R.string.settings, "app-settings"),
-    About(Screen.About, R.string.about, "app-about"),
-    Apps(Screen.Apps, R.string.all_apps, "app-apps"),
-}
-
 /** Weather text: `18° Clear`. `null` when unknown. */
 @Composable
 fun skyText(sky: Sky?): String? = sky?.let { "${LocalFmt.current.units.temperature(it.tempC)} ${LocalFmt.current.weather(it.weather)}" }
 
-/** [onOpen] gets the screen to open and the point it grows from. */
+/** The first page: what is going on now and how the week goes. */
 @Composable
 fun HomeScreen(
-    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, onOpen: (Screen, Offset?) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, isHome: Boolean = false, offer: PlayOffer? = null,
-) {
+    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, week: Week, onOpen: (Screen) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, update: String? = null, offer: PlayOffer? = null, progress: Progress? = null,
+) = Page(Modifier.testTag("home"), 12.dp) {
     val fmt = LocalFmt.current
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        // The run gets the room that is left, so the icons stay whole. On a tight screen the hours of the weather give way.
-        val spare = maxHeight - HOME_REST
-        val tall = spare.coerceIn(124.dp, maxOf(124.dp, maxWidth * .5f))
-        Column(
-            Modifier.testTag("home").fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 12.dp),
-            Arrangement.spacedBy(14.dp),
-        ) {
-            Column(Modifier.padding(horizontal = 4.dp)) {
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-                    val clock = fmt.clock(fmt.now)
-                    KipText(clock, if (clock.length > 5) 46.sp else 66.sp, 700, modifier = Modifier.weight(1f, false))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FaceKey { onOpen(Screen.Profile, null) }
-                        StreakKey(streak) { onOpen(Screen.Medals, null) }
-                    }
-                }
-                KipText(fmt.longDay(fmt.today), 17.sp, 500, maxLines = 2)
-            }
-            when {
-                run != null -> RunBanner(run, tall) { onOpen(Screen.Run, null) }
-                recap != null -> RecapBanner(recap) { onOpen(Screen.WeekStory, null) }
-                dayKcal != null -> DayBanner(dayKcal) { onOpen(Screen.Day, null) }
-            }
-            SkyCard(sky, world, run == null || spare >= tall + HOURS) { onOpen(Screen.Time, null) }
-            NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle, offer = offer)
-            // The return key takes room during a run, the icons move up to stay whole.
-            Column(Modifier.padding(top = if (run != null) 4.dp else 12.dp), Arrangement.spacedBy(10.dp)) {
-                // The other apps are opened from here only while there is no other home screen.
-                App.entries.filter { isHome || it != App.Apps }.chunked(4).forEach { line ->
-                    Row(Modifier.fillMaxWidth()) {
-                        line.forEach { app -> AppIcon(app, Modifier.weight(1f)) { onOpen(app.screen, it) } }
-                        repeat(4 - line.size) { Box(Modifier.weight(1f)) }
-                    }
-                }
-            }
-        }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        FaceKey { onOpen(Screen.Profile) }
+        KipText(fmt.longDay(fmt.today), 21.sp, 700, maxLines = 2, modifier = Modifier.weight(1f).semantics { heading() })
+        StreakKey(streak) { onOpen(Screen.Medals) }
     }
+    SkyHead(sky) { onOpen(Screen.Time) }
+    when {
+        run != null -> RunBanner(run, 170.dp) { onOpen(Screen.Run) }
+        recap != null -> RecapBanner(recap) { onOpen(Screen.WeekStory) }
+        dayKcal != null -> DayBanner(dayKcal) { onOpen(Screen.Day) }
+    }
+    // Nobody updates in the middle of a run.
+    if (run == null && update != null) LinkRow(stringResource(R.string.update_ready, update), stringResource(R.string.update_ready_note), { onOpen(Screen.Update) })
+    if (run == null) BigPill(stringResource(R.string.new_run), { onOpen(Screen.Setup) }, Modifier.tip(Tip.NewRun), icon = KipIcons.Runner)
+    NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player) }, onToggle, Modifier.tip(Tip.Now).weathered(LocalAir.current), offer)
+    Card(Modifier.tip(Tip.WeekGoal).weathered(LocalAir.current), gap = 14.dp) {
+        Heading(stringResource(R.string.this_week_goals)) { TextKey(stringResource(R.string.change), { onOpen(Screen.Goals) }, color = Kip.Accent) }
+        WeekGoals(week)
+    }
+    if (progress != null) ProgressCard(progress, Modifier.weathered(LocalAir.current)) { onOpen(Screen.Progress) }
+    HoursCard(sky, world, Modifier.weathered(LocalAir.current)) { onOpen(Screen.Time) }
 }
 
 val YellowBright = Color(0xFFFFD23F)
@@ -164,10 +126,6 @@ fun MedalRow(text: String, color: Color, onClick: () -> Unit) = Row(
     KipText(text, 17.sp, 700, maxLines = 2, modifier = Modifier.weight(1f))
     Glyph(KipIcons.Forward, 24.dp)
 }
-
-/** Height of everything on Home but the run in progress, and of the weather in the coming hours. */
-private val HOME_REST = 636.dp
-private val HOURS = 96.dp
 
 /** The run in progress: the runner in the real scenery, the numbers and a light going round the edge. */
 @Composable
@@ -263,33 +221,6 @@ internal fun RecapBanner(week: Week, onOpen: () -> Unit) {
 
 /** Hours shown ahead. */
 private const val AHEAD = 24
-
-/** The place, its weather now and in the coming hours, on the colours of the scene's sky. */
-@Composable
-internal fun SkyCard(sky: Sky?, world: World, ahead: Boolean, onOpen: () -> Unit) {
-    val fmt = LocalFmt.current
-    val scene = LocalScene.current
-    val ink = Color(scene.skyInk)
-    val now = fmt.now.truncatedTo(ChronoUnit.HOURS)
-    val hours = remember(sky, world, now) { sky.ahead(world, now) }
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).drawBehind {
-            val vals = scene.vals
-            drawRect(if (vals == null) SolidColor(Kip.PlainCard2) else Brush.verticalGradient(listOf(Color(vals.color("sky")), Color(vals.color("sky2")))))
-        }.clickable(role = Role.Button, onClick = onOpen).padding(vertical = 14.dp),
-        Arrangement.spacedBy(10.dp),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                KipText(worldName(world, fmt.settings), 15.sp, 600, ink)
-                KipText(skyText(sky) ?: stringResource(R.string.weather_unknown), 24.sp, 700, ink, fit = true)
-                if (hours.isNotEmpty()) KipText(outlook(hours, world), 14.sp, 500, ink, maxLines = 2)
-            }
-            if (sky != null) SkyIcon(sky.weather, 54.dp)
-        }
-        if (ahead && hours.isNotEmpty()) Hours(hours, world, ink)
-    }
-}
 
 private fun Sky?.ahead(world: World, now: LocalDateTime) = this?.hours.orEmpty().filter { world.time(Instant.ofEpochSecond(it.at)) >= now }.take(AHEAD)
 
@@ -388,28 +319,3 @@ internal fun NowCard(player: PlayerUi, onOpen: () -> Unit, onToggle: () -> Unit,
         )
     }
 }
-
-@Composable
-private fun AppIcon(app: App, modifier: Modifier, onOpen: (Offset) -> Unit) {
-    var bounds by remember { mutableStateOf(Rect.Zero) }
-    Column(
-        modifier.clip(RoundedCornerShape(18.dp)).clickable(role = Role.Button) { onOpen(bounds.center) }.semantics(true) {}.padding(vertical = 4.dp),
-        Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally,
-    ) {
-        Box(Modifier.size(62.dp).onGloballyPositioned { bounds = it.boundsInRoot() }.clip(RoundedCornerShape(17.dp)).background(AppColors.getValue(app.art))) {
-            Part(LocalScene.current, app.art, 84f, Modifier.fillMaxSize())
-            if (app == App.Calendar) KipText(
-                LocalFmt.current.today.dayOfMonth.toString(), 34.sp, 700, Color.Black,
-                modifier = Modifier.align(Alignment.BottomCenter).offset(y = 3.dp).clearAndSetSemantics {},
-            )
-        }
-        KipText(stringResource(app.label), 13.sp, 600, fit = true)
-    }
-}
-
-/** Background of the app pictures. */
-private val AppColors = mapOf(
-    "app-run" to Color(0xFFFF7A59), "app-music" to Color(0xFF8B5CD6), "app-player" to Color(0xFF1D3B73), "app-calendar" to Color.White,
-    "app-gallery" to Color(0xFF2FA39A), "app-medals" to YellowBright, "app-podcast" to Color(0xFFE5484D), "app-water" to Color(0xFF9FD5F5),
-    "app-character" to Color(0xFFF28AB2), "app-settings" to Color(0xFF5B616C), "app-about" to Color(0xFF3E63DD), "app-apps" to Color(0xFF343B4A),
-)

@@ -29,10 +29,6 @@
     <queries>
         <intent>
             <action android:name="android.intent.action.MAIN" />
-            <category android:name="android.intent.category.LAUNCHER" />
-        </intent>
-        <intent>
-            <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.APP_MUSIC" />
         </intent>
         <package android:name="com.spotify.music" />
@@ -356,19 +352,6 @@
             android:excludeFromRecents="true"
             android:exported="false"
             android:process=":restart" />
-
-        <!-- The same screen as the home screen of the phone. It is switched on in the settings of the app. -->
-        <activity-alias
-            android:name=".HomeDoor"
-            android:enabled="false"
-            android:exported="true"
-            android:targetActivity=".KipActivity">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity-alias>
 
         <service
             android:name=".device.PlaybackService"

@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -34,7 +33,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -84,7 +82,7 @@ fun ProgressScreen(runs: List<RunFacts>, onBack: () -> Unit) {
     val progress = remember(runs, reach, fmt.today) { progressOf(runs, fmt.today, reach, !fmt.settings.sundayFirst) }
     // The last whole week is told first. Whoever began in this one sees it.
     var chosen by rememberSaveable(reach) { mutableIntStateOf(progress.hills.lastIndex - if (progress.hills.dropLast(1).any { it.meters > 0 }) 1 else 0) }
-    Column(Modifier.fillMaxSize().ground().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 14.dp, bottom = 16.dp), Arrangement.spacedBy(8.dp)) {
         Column(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp)) {
             Title(stringResource(R.string.progress), onBack)
             Segments(listOf(Reach.Weeks4 to stringResource(R.string.weeks_4), Reach.Weeks12 to stringResource(R.string.weeks_12), Reach.Year to stringResource(R.string.one_year)), reach, { reach = it })

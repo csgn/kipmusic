@@ -129,10 +129,10 @@ Use the release build to try the app on a phone. The debug build is noticeably s
 | `app/.../ui` | Compose screens. `Root.kt` handles the transitions, `Pages.kt` connects the screens to the data |
 | `app/.../ui/scene` | Drawing of the runner and the scenery |
 | `app/schemas/` | Schemas of the database versions |
-| `design/` | Approved design, color and motion values |
+| `design/` | Screenshots, color and motion values, script of the app icons |
 | `docs/` | Installation, product document, plans, checklists for real phones |
 
-`app/...` stands for `app/src/main/kotlin/dev/kipmusic`. Shared objects are created in the `Graph` class in `KipApp.kt`. The phone look, the first person view and the home screen mode are switched off in `data/Features.kt`; their code and tests are kept.
+`app/...` stands for `app/src/main/kotlin/dev/kipmusic`. Shared objects are created in the `Graph` class in `KipApp.kt`.
 
 Main libraries: Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibre and youtubedl-android. Their versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 

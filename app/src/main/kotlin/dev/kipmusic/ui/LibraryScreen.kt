@@ -69,7 +69,7 @@ import dev.kipmusic.device.PlayerUi
 
 /** What can be done in the library. */
 class LibraryActions(
-    val add: () -> Unit = {}, val openPlayer: () -> Unit = {}, val openList: (ListRef) -> Unit = {},
+    val add: () -> Unit = {}, val openList: (ListRef) -> Unit = {},
     val delete: (List<Long>) -> Unit = {}, val undo: (Long) -> Unit = {}, val favorite: (List<Long>, Boolean) -> Unit = { _, _ -> },
     val setTag: (songs: List<Long>, tag: Long, on: Boolean) -> Unit = { _, _, _ -> }, val newTag: (songs: List<Long>, name: String) -> Unit = { _, _ -> },
     val setAlbum: (songs: List<Long>, album: Long, on: Boolean) -> Unit = { _, _, _ -> },
@@ -115,7 +115,7 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
     }
     BackHandler(chosen.isNotEmpty(), ::leave)
 
-    Box(Modifier.fillMaxSize().ground()) {
+    Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize()) {
             // What is under the finger that chose the first song does not move.
             Box {
@@ -147,7 +147,6 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
             if (chosen.isNotEmpty()) PickBar(chosen, does, { many = it }, ::leave)
             Popup(undoable?.let { it to undoCount }) { (id, count) -> UndoBar(if (count > 1) counted(R.plurals.songs_deleted, count) else stringResource(R.string.song_deleted), { does.undo(id) }) }
             // Over the menus the player stands on every page.
-            if (!LocalMenus.current) player.song?.let { Box(Modifier.tip(Tip.Mini)) { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) } }
         }
         val song = songs?.find { it.id == menu }
         Popup(song.takeIf { !sheet }) { SongSheet(it, music!!, does, { sheet = true }) { menu = null } }
@@ -507,7 +506,7 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
         does.deleteList(ref, withSongs)
         onBack()
     }
-    Column(Modifier.fillMaxSize().ground()) {
+    Column(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)).background(back).padding(12.dp), Arrangement.spacedBy(8.dp),
         ) {
@@ -541,48 +540,6 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
         else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
             items(songs, key = { it.id }) { song -> SongRow(song, music, song.id == player.song?.id, { commands.play(ref, song.id) }, null) }
         }
-        if (!LocalMenus.current) player.song?.let { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) }
-    }
-}
-
-@Composable
-fun MiniPlayer(song: Song, playing: Boolean, onOpen: () -> Unit, onToggle: () -> Unit) {
-    val label = stringResource(R.string.open_player, song.title)
-    Row(
-        Modifier
-            .padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)
-            .fillMaxWidth()
-            .heightIn(min = 62.dp)
-            .clip(RoundedCornerShape(31.dp))
-            .background(Kip.Card2)
-            .padding(end = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            Modifier
-                .weight(1f)
-                .heightIn(min = 62.dp)
-                .clickable(onClick = onOpen)
-                .clearAndSetSemantics {
-                    contentDescription = label
-                    role = Role.Button
-                    onClick { onOpen(); true }
-                }
-                .padding(horizontal = 9.dp),
-            Arrangement.spacedBy(11.dp),
-            Alignment.CenterVertically,
-        ) {
-            SongCover(song.id, song.coverFile, Modifier.size(44.dp).clip(CircleShape))
-            Column(Modifier.weight(1f)) {
-                SongTitle(song.title, 17.sp)
-                if (song.artist.isNotEmpty()) KipText(song.artist, 14.sp, color = Kip.Dim)
-            }
-        }
-        IconKey(
-            if (playing) KipIcons.Pause else KipIcons.Play,
-            stringResource(if (playing) R.string.pause_music else R.string.play_music),
-            onToggle, Modifier.size(48.dp), Color.Black, 22.dp, Color.White,
-        )
     }
 }
 

@@ -56,7 +56,7 @@ class LibraryScreenTest : ScreenTestBase() {
             LibraryScreen(
                 songs?.let { Music(it, lists) }, undoable, PlayerUi(song = playing, playing = playing != null), commands,
                 LibraryActions(
-                    add = { events += "add" }, openPlayer = { events += "player" }, openList = { events += "open ${it.name}" },
+                    add = { events += "add" }, openList = { events += "open ${it.name}" },
                     delete = { events += "delete ${it.joinToString()}"; undoCount = it.size; undoable = it.last() }, undo = { events += "undo $it"; undoable = null },
                     favorite = { ids, on -> events += "favorite ${ids.joinToString()} $on" }, setTag = { ids, tag, on -> events += "tag ${ids.joinToString()} $tag $on" },
                     newTag = { ids, name -> events += "newtag ${ids.joinToString()} $name" }, setAlbum = { ids, album, on -> events += "album ${ids.joinToString()} $album $on" },
@@ -71,16 +71,14 @@ class LibraryScreenTest : ScreenTestBase() {
     private fun openMenu(song: Song) = rule.onNodeWithContentDescription("Options: ${song.title}").performClick()
 
     @Test
-    fun `the song row and mini player are visible`() {
+    fun `the songs can be played and added to`() {
         show(songs, playing = a)
         rule.onNodeWithText("12 songs, all on this phone").assertIsDisplayed()
         rule.shot("Library")
-        rule.onNodeWithContentDescription("Open player: Morning Frost").performClick()
-        rule.onNodeWithContentDescription("Pause music").performClick()
         click("Long Road")
         click("Add music")
-        assertEquals(listOf("player", "add"), events)
-        assertEquals(listOf("toggle", "play All 2"), commands.said)
+        assertEquals(listOf("add"), events)
+        assertEquals(listOf("play All 2"), commands.said)
     }
 
     @Test

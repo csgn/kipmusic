@@ -31,12 +31,12 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Try the three sizes in settings | Texts fit, buttons are easy to press | |
 | Extra | Start a run and watch the transition | The phone shrinks and drops, the scene appears | |
 | Extra | Start a run with location off, tap the notice | The permission or location setting opens, distance starts to grow | |
-| Extra | Pick rain, open the home screen and the camera | It keeps raining behind the phone | |
+| Extra | Pick rain, open the home screen and the camera | It keeps raining on the background | |
 | Extra | Close and open the app | Logo and bar appear, the home screen follows without a stutter | |
 | Extra | Pick the front camera on the character screen and in the camera | The view behind lifts to the sky and comes back down with the back camera | |
 | Extra | Add water until the goal is met | Water rises with every entry, a celebration appears at the goal | |
 | Extra | Open the app after a week with runs | "Here is your week!" appears once, and not after a week without runs | |
-| Extra | Pick Run in the speed trial | Trees, buildings and clouds behind the phone move too | |
+| Extra | Pick Run in the speed trial | Trees, buildings and clouds move past | |
 | Extra | Change the weather and the time of day | The bottom of the screens turns from black to the weather colour, texts stay readable | |
 | Extra | Finish a run | The summary has a "Home screen" button | |
 | Extra | Do not touch the screen for 20 seconds while running | It fades to full screen, but not during a break | |
@@ -89,7 +89,7 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Copy a YouTube link, then touch "Paste" in the setup | The song downloads and is in the library | |
 | Extra | Update an app that had the home screen mode on | The phone goes back to its own home screen or asks for one | |
 | Extra | Open each menu for the first time | Its parts are explained one after another, a tap closes the guide and it does not come back | |
-| Extra | Look at the app | Five menus at the bottom, no app style, first person view or home screen mode in settings | |
+| Extra | Look at the app | Five menus at the bottom, nothing about app style, first person view or home screen mode in settings | |
 | Extra | Look at the first page in different weather and at different hours | The sky, the land and the menu bar follow the weather, all texts are readable | |
 | Extra | Choose Calm under "Weather background" in settings | The background turns darker at once | |
 | Extra | Leave the app open for 10 minutes in rain or snow | The motion stays smooth and the phone does not get warm | |

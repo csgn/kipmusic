@@ -40,9 +40,7 @@ import dev.kipmusic.core.Dst
 import dev.kipmusic.core.World
 import dev.kipmusic.core.nextShift
 import dev.kipmusic.data.ScreenSize
-import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Backdrop
-import dev.kipmusic.data.Features
 import dev.kipmusic.data.Settings
 import dev.kipmusic.localeOf
 import java.time.Instant
@@ -58,7 +56,7 @@ fun languageName(code: String): String {
 private val LanguageNames = Settings.Languages.associateWith(::languageName)
 
 @Composable
-fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Settings) -> Unit, onOpen: (Screen) -> Unit, isHome: Boolean = false, onHome: (Boolean) -> Unit = {}, onReset: () -> Unit = {}, onDeleteAll: () -> Unit = {}) {
+fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Settings) -> Unit, onOpen: (Screen) -> Unit, onReset: () -> Unit = {}, onDeleteAll: () -> Unit = {}) {
     val s = LocalFmt.current.settings
     var asking by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
@@ -70,8 +68,7 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
             LinkRow(stringResource(R.string.sound), stringResource(R.string.sound_sub), { onOpen(Screen.Sound) })
         }
         Group(stringResource(R.string.group_look)) {
-            if (Features.phoneLook) StyleRow(s.style, isHome) { v -> change { it.copy(style = v) } }
-            if (s.classic) UnitRow(
+            UnitRow(
                 stringResource(R.string.backdrop), listOf(Backdrop.Vivid to stringResource(R.string.vivid), Backdrop.Calm to stringResource(R.string.calm)), s.backdrop,
             ) { v -> change { it.copy(backdrop = v) } }
             LinkRow(stringResource(R.string.character_theme), stringResource(R.string.character_theme_sub), { onOpen(Screen.Wardrobe) })
@@ -81,12 +78,9 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
                 listOf(ScreenSize.Small to stringResource(R.string.small), ScreenSize.Medium to stringResource(R.string.medium), ScreenSize.Large to stringResource(R.string.large)),
                 s.size,
             ) { v -> change { it.copy(size = v) } }
-            if (!s.classic) ToggleRow(stringResource(R.string.first_person), stringResource(if (s.firstPerson) R.string.first_person_on else R.string.first_person_off), s.firstPerson) { on ->
-                change { it.copy(firstPerson = on) }
-            }
             TipsRow(s, change)
             ToggleRow(stringResource(R.string.animations), stringResource(if (animated) R.string.on else R.string.off), animated) { on -> change { it.copy(animation = on) } }
-            // Without animations there is no turn to set.
+            // Without animations there is no change to set.
             if (animated) UnitRow(
                 stringResource(R.string.turn_pace),
                 listOf(TurnPace.Slow to stringResource(R.string.slow), TurnPace.Normal to stringResource(R.string.normal), TurnPace.Fast to stringResource(R.string.fast)),
@@ -99,10 +93,6 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
             LinkRow(stringResource(R.string.time_place), "${worldName(world, s)}, ${stringResource(if (s.h12) R.string.clock_12 else R.string.clock_24)}", { onOpen(Screen.Time) })
             LinkRow(stringResource(R.string.units), listOf(if (s.mile) "mi" else "km", if (s.fahrenheit) "°F" else "°C", if (s.pound) "lb" else "kg").joinToString(), { onOpen(Screen.Units) })
         }
-        // Only the icons can be the home screen of the phone.
-        if (!s.classic) Group(stringResource(R.string.group_phone)) {
-            ToggleRow(stringResource(R.string.home_mode), stringResource(if (isHome) R.string.home_mode_on else R.string.home_mode_off), isHome, onHome)
-        }
         Group(stringResource(R.string.group_data)) {
             LinkRow(stringResource(R.string.update), stringResource(R.string.update_tell_sub), { onOpen(Screen.Update) })
             LinkRow(stringResource(R.string.backup), stringResource(R.string.backup_sub), { onOpen(Screen.Backup) })
@@ -112,20 +102,6 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
     }
     Popup(asking) { ResetSheet({ asking = false }) { asking = false; onReset() } }
     Popup(deleting) { DeleteAllSheet({ deleting = false }, { deleting = false; onOpen(Screen.Backup) }) { deleting = false; onDeleteAll() } }
-}
-
-/** While kipmusic [isHome] of the phone the style stays as it is. */
-@Composable
-private fun StyleRow(style: AppStyle, isHome: Boolean, onChoose: (AppStyle) -> Unit) = Column(
-    Modifier.fillMaxWidth().clip(LocalRowShape.current).background(Kip.Card2).padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp),
-) {
-    KipText(stringResource(R.string.app_style), 17.sp, 600, maxLines = 2)
-    val phone = stringResource(R.string.style_phone)
-    if (isHome) KipText(phone, 16.sp) else Segments(listOf(AppStyle.Classic to stringResource(R.string.style_classic), AppStyle.Phone to phone), style, onChoose, Modifier.fillMaxWidth(), background = Kip.Card3)
-    KipText(
-        stringResource(if (isHome) R.string.style_fixed else if (style == AppStyle.Classic) R.string.style_classic_text else R.string.style_phone_text),
-        14.sp, color = Kip.Dim, maxLines = 5,
-    )
 }
 
 /** A reset cannot be taken back, so it says what goes and what stays. */

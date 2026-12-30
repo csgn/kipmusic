@@ -11,13 +11,8 @@ import androidx.compose.ui.draw.drawBehind
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Matrix
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
-import androidx.compose.runtime.DisposableEffect
-import dev.kipmusic.ui.LocalScene
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -44,17 +39,16 @@ import dev.kipmusic.core.smooth
 import dev.kipmusic.core.textOn
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.roundToInt
 
 /** Drawings read from disk once. */
 class SceneKit(val drawings: Drawings, val world: World) {
     companion object {
         const val SIDE = 1
-        const val SELFIE = 3
+        const val SELFIE = 2
         fun load(context: Context): SceneKit {
             val assets = context.assets
-            val files = listOf("parts", "side", "hand", "selfie", "apps").map { assets.open("scene/$it.svg") }
+            val files = listOf("parts", "side", "selfie").map { assets.open("scene/$it.svg") }
             return SceneKit(Drawings(files), World(assets.open("scene/world.json").use { it.reader().readText() }))
         }
     }
@@ -98,10 +92,6 @@ class SceneState {
 
     var animated by mutableStateOf(true)
 
-    /** The phone is held up for a selfie, so the eyes look at the sky behind it. */
-    var high by mutableStateOf(false)
-    val gaze = Animatable(0f)
-
     val motion = Motion()
     private var frame by mutableLongStateOf(0L)
 
@@ -120,10 +110,10 @@ class SceneState {
         return mix(old, now, fade)
     }
 
-    /** The classic style wears the weather in dark, quiet tones. */
+    /** The screens wear the weather in dark, quiet tones. */
     var calm by mutableStateOf(false)
 
-    /** Seconds the weather behind the classic screens has moved. */
+    /** Seconds the weather behind the screens has moved. */
     var airTime by mutableDoubleStateOf(0.0)
 
     val air: Air by derivedStateOf {
@@ -134,16 +124,6 @@ class SceneState {
 
     /** Text colour readable on the sky. */
     val skyInk: Int by derivedStateOf { 0xFF000000.toInt() or textOn((tone { v, _ -> v.color("sky") } ?: 0) and 0xFFFFFF) }
-
-    /** The tone of the sky, dark enough for text. The lower part of the screens fades into it. */
-    val ground: Color by derivedStateOf {
-        val hsv = FloatArray(3)
-        val sky = tone { v, _ -> mix(v.color("sky"), v.color("sky2"), .5) } ?: return@derivedStateOf Color.Black
-        android.graphics.Color.colorToHSV(sky, hsv)
-        // A night sky is darker than a day sky but not black.
-        hsv[2] = .18f + .1f * hsv[2]
-        Color(android.graphics.Color.HSVToColor(hsv))
-    }
 
     /** The colour of the ground nearest to the viewer in the side camera. The panel of the run goes on in it. */
     val floor: Color by derivedStateOf {
@@ -189,16 +169,6 @@ private inline fun DrawScope.places(state: SceneState, draw: DrawScope.(Vals, Pl
     c.restoreToCount(saved)
 }
 
-/**
- * Black that fades into the colour of the weather in its lowest [part], or in its lower half.
- * [below] pixels of the same fade are drawn by whatever lies under it.
- */
-fun Modifier.weatherGround(state: SceneState, part: Dp? = null, below: Float = 0f): Modifier = drawBehind {
-    val end = size.height + below
-    val from = if (part == null) end * .45f else end - part.toPx()
-    drawRect(Brush.verticalGradient(listOf(Color.Black, state.ground), from, end))
-}
-
 /** Colour of the haze in the side camera. */
 private val FOG = 0xFFDCE4EA.toInt()
 
@@ -240,48 +210,9 @@ private inline fun DrawScope.scaled(width: Float, block: (Canvas) -> Unit) = dra
     c.restoreToCount(saved)
 }
 
-/** Raises the phone for a selfie while [on], lowers it when the screen closes. */
-@Composable
-fun HeldHigh(on: Boolean) {
-    val scene = LocalScene.current
-    DisposableEffect(scene, on) {
-        scene.high = on
-        onDispose { scene.high = false }
-    }
-}
-
-/** Moves the eyes with the phone. */
-@Composable
-private fun Gaze(state: SceneState) = LaunchedEffect(state, state.high, state.animated) {
-    val to = if (state.high) 1f else 0f
-    if (state.animated) state.gaze.animateTo(to, tween(800, easing = CubicBezierEasing(.3f, .6f, .2f, 1f))) else state.gaze.snapTo(to)
-}
-
-/** How far the view sinks when the eyes look up. */
-private const val LIFT = 235f
-
-/** The place behind the phone, seen by the runner. */
-@Composable
-fun EyeView(state: SceneState, modifier: Modifier) {
-    Gaze(state)
-    Canvas(modifier) {
-        val kit = state.kit ?: return@Canvas
-        state.watch()
-        places(state) { vals, place ->
-            scaled(390f) { c ->
-                c.translate(0f, LIFT * state.gaze.value)
-                eye(c, kit, vals, place, state, 0.0, 0.0)
-            }
-        }
-    }
-}
-
-private fun eye(c: Canvas, kit: SceneKit, vals: Vals, place: Place, state: SceneState, side: Double, up: Double) {
+private fun ahead(c: Canvas, kit: SceneKit, vals: Vals, place: Place, state: SceneState) {
     val m = state.motion
-    EyePainter(
-        kit.world, place.key, vals, CanvasPen(c, vals), Camera.between(side, up, state.bob), side,
-        m.distance, m.time, inTurn = side > 0,
-    ).draw()
+    PlacePainter(kit.world, place.key, vals, CanvasPen(c, vals), Camera(163.0, 66 + state.bob), m.distance, m.time).draw()
     kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
 }
 
@@ -294,7 +225,7 @@ fun BackView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifie
         drawRect(Color(vals.color("sky")))
         scaled(342f) { c ->
             c.translate(-24f, top)
-            eye(c, kit, vals, place, state, 0.0, 0.0)
+            ahead(c, kit, vals, place, state)
         }
     }
 }
@@ -336,42 +267,7 @@ private const val RUNNER_TALL = 218f
 /** Where the runner stands in the side camera. */
 private val SIDE_FEET = Offset(190f, 339f)
 
-private fun SceneState.sidePose(place: Place, alpha: Float = 1f) =
-    sidePose(motion, weather, place == Place.Road || place == Place.City, alpha)
-
-/** Seamless transition between the eye and the side camera. [progress] 0 is the eye, 1 the side. [cut] is the room the run screen leaves at the bottom. */
-@Composable
-fun TurnView(state: SceneState, progress: () -> Float, modifier: Modifier, cut: Float = 0f) {
-    Gaze(state)
-    Canvas(modifier) { turn(state, progress, cut) }
-}
-
-private fun DrawScope.turn(state: SceneState, progress: () -> Float, cut: Float) {
-    // The design is 844 units tall. On a taller phone the runner stands lower and gets there at the end of the transition.
-    val extra = size.height / size.width * 390f - 844f - cut
-    val kit = state.kit ?: return
-    state.watch()
-    val p = progress().toDouble()
-    val side = smooth((p - .14) / .86)
-    val up = smooth(p / .6)
-    places(state) { vals, place ->
-        drawRect(Color(vals.color("sky")))
-        scaled(390f) { c ->
-            c.translate(0f, extra * side.toFloat())
-            // A phone still held high comes down in the first half of the turn.
-            val lift = LIFT * state.gaze.value * (1 - up.toFloat())
-            c.translate(0f, lift)
-            eye(c, kit, vals, place, state, side, up)
-            c.translate(0f, -lift)
-            val plane = EyePainter.runnerPlane(Camera.between(side, up)) ?: return@scaled
-            val saved = c.save()
-            c.concat(plane)
-            c.translate(0f, 150f)
-            kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose(place, max(0.0, (p - .965) / .035).toFloat().coerceAtMost(.999f)))
-            c.restoreToCount(saved)
-        }
-    }
-}
+private fun SceneState.sidePose(place: Place) = sidePose(motion, weather, place == Place.Road || place == Place.City)
 
 /** Picture of the front camera. [zoom], [x] and [y] are given for a width of 342 units. */
 @Composable
@@ -388,9 +284,9 @@ fun DrawScope.selfie(state: SceneState, zoom: Float, x: Float, y: Float, width: 
             val saved = c.save()
             c.translate(388f, -14f)
             c.scale(-1.12f, 1.12f)
-            EyePainter(
-                kit.world, place.key, vals, TiltedPen(CanvasPen(c, vals)), Camera(0.0, 0.0, 215.0, 66.0), 0.0,
-                m.distance, m.time, inTurn = false, reversed = true,
+            PlacePainter(
+                kit.world, place.key, vals, TiltedPen(CanvasPen(c, vals)), Camera(215.0, 66.0),
+                m.distance, m.time, reversed = true,
             ).draw()
             kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
             c.restoreToCount(saved)
@@ -424,7 +320,7 @@ private val Tilt = Matrix().apply {
     setValues(floatArrayOf(.25f, .11952f, 30.47f, 0f, .29675f, 70.41f, 0f, .00072f, .545f))
 }
 
-/** One piece of the design: an icon, an app picture, the hand. [box] is the drawing's own width. */
+/** One piece of the design: an icon or a picture. [box] is the drawing's own width. */
 @Composable
 fun Part(state: SceneState, id: String, box: Float, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
@@ -434,21 +330,6 @@ fun Part(state: SceneState, id: String, box: Float, modifier: Modifier) = Canvas
         val saved = c.save()
         c.clipRect(0f, 0f, size.width, size.height)
         c.scale(size.width / box, size.width / box)
-        kit.drawings.drawPart(c, id, vals)
-        c.restoreToCount(saved)
-    }
-}
-
-/** The hand holding the phone. Drawn for 390x844, stretched to the screen and moved sideways by [shift] units. */
-@Composable
-fun HandPart(state: SceneState, id: String, shift: Float, modifier: Modifier) = Canvas(modifier) {
-    val kit = state.kit ?: return@Canvas
-    val vals = state.vals ?: return@Canvas
-    drawIntoCanvas {
-        val c = it.nativeCanvas
-        val saved = c.save()
-        c.scale(size.width / 390f, size.height / 844f)
-        c.translate(shift, 0f)
         kit.drawings.drawPart(c, id, vals)
         c.restoreToCount(saved)
     }

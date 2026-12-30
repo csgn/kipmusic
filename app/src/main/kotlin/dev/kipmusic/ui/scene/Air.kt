@@ -15,7 +15,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -25,7 +24,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import dev.kipmusic.core.DayPart
 import dev.kipmusic.core.Weather
 import dev.kipmusic.core.contrast
@@ -36,7 +34,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 import kotlinx.coroutines.delay
 
-/** What the classic style wears in one weather at one hour: the sky, the land under it, the bar of the menus and the cards. */
+/** What the screens wear in one weather at one hour: the sky, the land under it, the bar of the menus and the cards. */
 data class Air(
     val weather: Weather, val part: DayPart, val calm: Boolean,
     val top: Color, val mid: Color, val low: Color,
@@ -56,7 +54,7 @@ data class Air(
     }
 }
 
-/** The colours of the open classic frame. Outside of it there are none and cards keep their plain grey. */
+/** The colours of the open frame. Outside of it there are none and cards keep their plain grey. */
 val LocalAir = compositionLocalOf<Air?> { null }
 
 private const val BLACK = 0xFF000000.toInt()
@@ -133,7 +131,7 @@ fun flash(time: Double): Float {
     return if (at <= 0 || at >= .5) 0f else (.25 * sin(PI * at / .5)).toFloat()
 }
 
-/** Lets the weather of the classic style move. A slow cloud needs fewer pictures than rain, and a clear sky needs none. */
+/** Lets the weather behind the screens move. A slow cloud needs fewer pictures than rain, and a clear sky needs none. */
 @Composable
 fun AirClock(state: SceneState) {
     val pace = when (state.weather) {
@@ -193,7 +191,7 @@ private class Drop(val x: Float, val y: Float, val size: Float)
 private val Drops = Random(7).let { r -> List(72) { Drop(r.nextFloat(), r.nextFloat(), r.nextFloat()) } }
 
 /**
- * The sky behind a classic screen. The [front] page has its texts on cards and shows the whole landscape.
+ * The sky behind a screen. The [front] page has its texts on cards and shows the whole landscape.
  * On the others texts lie right on it, so the land is darker and what is in the sky is faint. [clear] is the height of the status bar.
  */
 @Composable

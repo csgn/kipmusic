@@ -126,7 +126,7 @@ Every phase delivers a version that installs on the phone and is useful by itsel
 | 2. YouTube | Audio from a link, queue, errors and retry | 1 |
 | 3. Run recording | Distance from location, time, pace, break, run screen (plain background), calendar list | 1 |
 | 4. Scene | Six places, weather, day, light, a character that follows the speed, full screen, lock | 3 |
-| 5. First person camera | Home screen, phone in the hand, 3D transition, moving background | 4 |
+| 5. First person camera (removed) | Home screen with icons, phone in the hand, 3D transition. Replaced by menus at the bottom | 4 |
 | 6. Character and theme | Wardrobe, selfie, outside camera, theme | 5 |
 | 7. Goals and history | New run, calendar views, streak, awards, weekly recap | 3 |
 | 8. Camera and memories | Real camera, memory choice, gallery, run memory | 7 |
@@ -177,9 +177,8 @@ Status of phases 2-13: code and automated tests done, waiting for the [phone tri
 - Weather and day are first picked by hand. Automatic weather is in phase 12.
 - **Done:** Verification 7, 8, 9, 12, 19, 24.
 
-### Phase 5: First person camera
-- The side view and the first person view draw the same list of places. The transition takes about 2 seconds.
-- **Done:** Verification 14, 17, 21, 33.
+### Phase 5: First person camera (removed)
+- The first person view, the home screen with icons and the home screen mode were built, switched off and then removed. Menus at the bottom and a fade took their place.
 
 ### Phase 6: Character and theme
 - Wardrobe pieces are defined once: front, side and thumbnail come from the same source.

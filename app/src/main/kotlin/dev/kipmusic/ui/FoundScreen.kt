@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -62,7 +61,7 @@ private fun reasonText(reason: DownloadError) = when (reason) {
 }
 
 @Composable
-private fun Told(title: String, text: String, onBack: () -> Unit, onAgain: (() -> Unit)? = null) = Column(Modifier.fillMaxSize().ground().padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
+private fun Told(title: String, text: String, onBack: () -> Unit, onAgain: (() -> Unit)? = null) = Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(12.dp)) {
     Title(title, onBack, 28.sp)
     KipText(text, 17.sp, maxLines = 6, color = Kip.OnGround, modifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite })
     if (onAgain != null) BigPill(stringResource(R.string.try_again), onAgain)
@@ -77,7 +76,7 @@ private fun Ready(now: Finding.Ready, onSongs: (Finding.Ready, List<Found>) -> U
     var left by remember(list) { mutableStateOf(emptySet<String>()) }
     val chosen = list.entries.filter { it.url !in left }
     val fmt = LocalFmt.current
-    Column(Modifier.fillMaxSize().ground().padding(top = 12.dp)) {
+    Column(Modifier.fillMaxSize().padding(top = 12.dp)) {
         Column(Modifier.padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp)) {
             Title(list.title, onBack, 26.sp)
             val count = if (list.entries.isEmpty()) "" else if (now.album != null) counted(R.plurals.list_new_songs, list.entries.size) else counted(if (asPodcast) R.plurals.n_episodes else R.plurals.n_songs, list.entries.size)

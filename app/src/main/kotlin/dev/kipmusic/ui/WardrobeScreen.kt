@@ -78,7 +78,6 @@ import dev.kipmusic.core.Weather
 import dev.kipmusic.data.Settings
 import dev.kipmusic.core.gaitOf
 import dev.kipmusic.ui.scene.BackView
-import dev.kipmusic.ui.scene.HeldHigh
 import dev.kipmusic.ui.scene.Part
 import dev.kipmusic.ui.scene.SceneState
 import dev.kipmusic.ui.scene.SelfieView
@@ -134,7 +133,6 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
     var tool by rememberSaveable(mode) { mutableIntStateOf(0) }
     val tools = toolsOf(mode, scene)
     val now = tools.getOrNull(tool.coerceIn(0, (tools.size - 1).coerceAtLeast(0)))
-    HeldHigh(mode < WardrobeMode.Scene)
     val animated = LocalAnimated.current
     val flash = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -150,7 +148,7 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
     }
     fun go(by: Int) { mode = WardrobeMode.entries[(mode.ordinal + by).coerceIn(0, WardrobeMode.entries.lastIndex)] }
     val swipe by rememberUpdatedState(::go)
-    BoxWithConstraints(Modifier.fillMaxSize().ground()) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
         val low = maxHeight * .42f
         Column(Modifier.fillMaxSize()) {
             Box(
@@ -199,7 +197,6 @@ internal fun DressingRoom(mode: WardrobeMode, modifier: Modifier, between: @Comp
     var tool by rememberSaveable(mode) { mutableIntStateOf(0) }
     val tools = toolsOf(mode, scene)
     val now = tools[tool.coerceIn(tools.indices)]
-    HeldHigh(true)
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(30.dp)).background(Kip.Card)) {
             val tall = maxHeight / maxWidth * 342f

@@ -1,23 +1,15 @@
 package dev.kipmusic
 
-import android.app.ActivityManager
-import dev.kipmusic.data.AppStyle
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.Role
-import dev.kipmusic.device.OPEN_WATER
-import dev.kipmusic.device.EXTRA_OPEN
 import org.robolectric.Robolectric
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.platform.app.InstrumentationRegistry
-import android.view.WindowManager
 import android.provider.Settings
 import android.content.Intent
-import android.app.role.RoleManager
-import android.app.KeyguardManager
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onAllNodesWithTag
 import android.Manifest
@@ -27,8 +19,6 @@ import android.content.pm.ApplicationInfo
 import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionTracer
 import androidx.compose.runtime.InternalComposeTracingApi
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -75,17 +65,13 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class KipActivityTest {
-    @get:Rule(order = -1)
-    val look = PhoneLook()
-
     /** Robolectric does not start the service by itself. The connection is tested in PlayerClientTest. */
     @get:Rule(order = 0)
     val noService = object : ExternalResource() {
         override fun before() = shadowOf(testContext as Application)
             .declareComponentUnbindable(ComponentName(testContext, PlaybackService::class.java))
-            // Most tests are about the home screen with icons.
             .also { testContext.graph.updates.client = dev.kipmusic.device.ReleaseClient { throw java.io.FileNotFoundException() } }
-            .also { runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Phone, welcomed = true, tips = false) } } }
+            .also { runBlocking { testContext.graph.store.change { it.copy(welcomed = true, tips = false) } } }
     }
 
     @get:Rule(order = 1)
@@ -113,36 +99,28 @@ class KipActivityTest {
         done()
     }
 
-    /** An icon on Home. The same text can be on the page too, the icon is last. */
+    private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+    private fun tab(name: String) {
+        rule.waitUntil(8_000) { rule.onAllNodes(isTab and hasText(name)).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNode(isTab and hasText(name)).performClick()
+        rule.waitUntil(8_000) { rule.onAllNodes(isTab and hasText(name) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** Opens a page from its own menu, or from the last one that holds all the others. */
     private fun app(name: String) {
-        home()
-        rule.onAllNodesWithText(name).onLast().performClick()
+        if (name in listOf("Music", "Run", "Calendar")) tab(name)
+        else {
+            tab("More")
+            click(name)
+        }
         rule.waitUntil(8_000) { awayFromHome() }
     }
 
     private fun back() = rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
 
-    /** Turns the phone in the hand on. */
-    private fun held() {
-        runBlocking { testContext.graph.store.change { it.copy(firstPerson = true) } }
-        home()
-        rule.waitForIdle()
-    }
-
     private fun openMusic() {
         app("Music")
         see("Add music")
-    }
-
-    @Test
-    fun `home comes first and every icon opens`() {
-        val ids = listOf("Run", "Music", "Player", "Calendar", "Gallery", "Awards", "Podcast", "Water", "Settings", "About")
-        for (name in ids) {
-            app(name)
-            assertTrue(awayFromHome())
-            label("Home screen").performClick()
-            home()
-        }
     }
 
     @Test
@@ -172,48 +150,12 @@ class KipActivityTest {
         see("Song 000")
     }
 
-    /** The phone agreed that kipmusic is its home screen. */
-    private fun asHome(locked: Boolean = false) {
-        val roles = shadowOf(testContext.getSystemService(RoleManager::class.java))
-        roles.addAvailableRole(RoleManager.ROLE_HOME)
-        testContext.graph.home.ask()
-        roles.addHeldRole(RoleManager.ROLE_HOME)
-        shadowOf(testContext.getSystemService(KeyguardManager::class.java)).setIsDeviceLocked(locked)
-        testContext.graph.home.answered()
-        rule.waitForIdle()
-    }
-
-    @Test
-    fun `the home screen of the phone stays lit and asks before it goes`() {
-        val lit = { rule.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0 }
-        assertTrue(!lit())
-        rule.onNodeWithText("Apps").assertDoesNotExist()
-        asHome()
-        assertTrue(lit())
-        see("Apps")
-        rule.shot("HomeApps")
-        back()
-        see("Turn off home screen mode?")
-        rule.shot("LeaveHome")
-        click("Keep it on")
-        rule.waitUntil(8_000) { rule.onAllNodesWithText("Turn off home screen mode?").fetchSemanticsNodes().isEmpty() }
-        assertTrue(testContext.graph.home.on.value && !rule.activity.isFinishing)
-        back()
-        click("Turn it off")
-        rule.waitUntil(8_000) { !testContext.graph.home.on.value }
-        rule.waitForIdle()
-        assertTrue(!lit())
-        // The phone offers its other home screens.
-        assertEquals(Settings.ACTION_HOME_SETTINGS, shadowOf(testContext as Application).nextStartedActivity.action)
-    }
-
     @Test
     fun `a new version is shown on the first page and leads to its page`() {
         testContext.graph.updates.client = dev.kipmusic.device.ReleaseClient {
             """{"tag_name":"v99.0","assets":[{"name":"k.apk","size":9,"browser_download_url":"https://github.com/csgn/kipmusic/releases/download/v99.0/k.apk"}]}"""
         }
         runBlocking {
-            testContext.graph.store.change { it.copy(style = AppStyle.Classic) }
             testContext.graph.updates.check()
         }
         see("Version 99.0 is ready")
@@ -230,7 +172,6 @@ class KipActivityTest {
             """{"tag_name":"v99.0","assets":[{"name":"k.apk","size":9,"digest":"sha256:$sum","browser_download_url":"https://github.com/csgn/kipmusic/releases/download/v99.0/k.apk"}]}"""
         }
         runBlocking {
-            testContext.graph.store.change { it.copy(style = AppStyle.Classic) }
             testContext.graph.updates.check()
         }
         see("Version 99.0 is downloaded")
@@ -243,54 +184,17 @@ class KipActivityTest {
 
     @Test
     fun `deleting all data leaves nothing behind`() {
-        asHome()
-        click("Settings")
+        app("Settings")
         see("Delete all data")
         rule.onNodeWithText("Delete all data").performScrollTo().performClick()
         see("Delete all data?")
         shadowOf(testContext as Application).clearNextStartedActivities()
         rule.onAllNodesWithText("Delete all data").onLast().performClick()
-        // The home key of the phone must not lead here afterwards.
-        rule.waitUntil(8_000) { !testContext.graph.home.on.value }
         rule.waitForIdle()
         // The app opens again by itself and finds nothing of its own.
         val next = generateSequence { shadowOf(testContext as Application).nextStartedActivity }.last()
         assertEquals(RestartActivity::class.java.name, next.component!!.className)
         assertTrue((testContext as KipApp).backup.applyWipe())
-    }
-
-    @Test
-    fun `the home key leads back to the first page`() {
-        asHome()
-        openMusic()
-        rule.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(rule.activity, Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)) }
-        home()
-    }
-
-    @Test
-    fun `a notification opens the home screen of the phone and no second app`() {
-        asHome()
-        val second = Robolectric.buildActivity(KipActivity::class.java, Intent().putExtra(EXTRA_OPEN, OPEN_WATER)).create().get()
-        assertTrue(second.isFinishing)
-        val door = shadowOf(second).nextStartedActivity
-        assertTrue(door.hasCategory(Intent.CATEGORY_HOME))
-        rule.runOnUiThread { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(rule.activity, door) }
-        see("Glass")
-    }
-
-    @Test
-    fun `private pages wait for the lock of the phone`() {
-        asHome(locked = true)
-        openMusic()
-        label("Home screen").performClick()
-        app("Gallery")
-        see("Phone locked")
-        rule.waitForIdle()
-        rule.shot("PhoneLocked")
-        rule.onNodeWithText("Unlock").assertIsDisplayed()
-        shadowOf(testContext.getSystemService(KeyguardManager::class.java)).setIsDeviceLocked(false)
-        rule.runOnUiThread { testContext.graph.home.refresh() }
-        rule.waitUntil(8_000) { rule.onAllNodesWithText("Phone locked").fetchSemanticsNodes().isEmpty() }
     }
 
     @Test
@@ -332,7 +236,7 @@ class KipActivityTest {
         // The run goes on after a visit to the settings.
         label("Home screen").performClick()
         app("Settings")
-        label("Home screen").performClick()
+        tab("Home")
         see("Back to run")
         rule.shot("FlowHome")
         click("Back to run")
@@ -342,7 +246,6 @@ class KipActivityTest {
         rule.onRoot().performTouchInput { up() }
         see("Run saved")
         rule.shot("FlowSummary")
-        click("Home")
         app("Calendar")
         rule.waitForIdle()
         assertEquals(1, runBlocking { testContext.graph.runs.runs.first() }.size)
@@ -373,7 +276,6 @@ class KipActivityTest {
         shadowOf(testContext as Application).grantPermissions(
             Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.POST_NOTIFICATIONS,
         )
-        held()
         val built = HashMap<String, Int>()
         Composer.setTracer(object : CompositionTracer {
             override fun isTraceInProgress() = true
@@ -383,7 +285,7 @@ class KipActivityTest {
         try {
             app("Run")
             see("Start run")
-            val opened = built["dev.kipmusic.ui.Apps"] ?: 0
+            val opened = built["dev.kipmusic.ui.Turned"] ?: 0
             assertTrue(opened in 1..8, "$opened rebuilds while opening")
             built.clear()
             click("Start run")
@@ -478,7 +380,7 @@ class KipActivityTest {
         label("Increase: Age").performScrollTo().performClick()
         rule.onNodeWithText("Male").performScrollTo().performClick()
         label("Save").performClick()
-        home()
+        rule.waitUntil(8_000) { gone("Save") }
         var kept = dev.kipmusic.core.Body()
         runCatching { settle("wait") { kept = runBlocking { testContext.graph.store.settings.first() }.body; kept.sex == dev.kipmusic.core.Sex.Male } }
         assertEquals(dev.kipmusic.core.Body(173, 70.0, 31, dev.kipmusic.core.Sex.Male), kept)
@@ -498,7 +400,9 @@ class KipActivityTest {
     )
 
     private fun otherApp() {
-        click("Music")
+        val key = hasText("Music") and !isTab
+        rule.waitUntil(8_000) { rule.onAllNodes(key).fetchSemanticsNodes().size == 1 }
+        rule.onNode(key).performClick()
         click("Another app")
         click("Done")
         rule.waitUntil(8_000) { rule.onAllNodesWithText("Done").fetchSemanticsNodes().isEmpty() }
@@ -609,8 +513,7 @@ class KipActivityTest {
     }
 
     @Test
-    fun `the turn between phone and run follows the chosen speed`() {
-        held()
+    fun `the change between the screens and the run follows the chosen speed`() {
         allow()
         startRun()
         fun back(pace: TurnPace): Int {
@@ -627,7 +530,7 @@ class KipActivityTest {
             return steps * 50
         }
         val (fast, normal, slow) = listOf(TurnPace.Fast, TurnPace.Normal, TurnPace.Slow).map(::back)
-        assertTrue(fast < normal - 200 && normal < slow - 200, "$fast $normal $slow")
+        assertTrue(fast < normal - 100 && normal < slow - 100, "$fast $normal $slow")
     }
 
     @Test
@@ -640,41 +543,11 @@ class KipActivityTest {
     }
 
     @Test
-    fun `the first person view can be turned on`() {
-        app("Settings")
-        label("First person view").performClick()
-        settle("not kept") { runBlocking { testContext.graph.store.settings.first().firstPerson } }
-        label("Home screen").performClick()
-        home()
-        rule.waitForIdle()
-        val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        val app = rule.onNodeWithTag("home").fetchSemanticsNode().boundsInRoot
-        assertTrue(app.width < all.width * .9f, "$app $all")
-    }
-
-    @Test
     fun `the profile opens from the first page`() {
         label("Profile").performClick()
         see("Records")
         back()
         home()
-    }
-
-    private fun classic() {
-        runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Classic, firstPerson = true) } }
-        rule.waitUntil(8_000) { rule.onAllNodes(isTab).fetchSemanticsNodes().size == 5 }
-    }
-
-    private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
-    private fun tab(name: String) {
-        rule.onNode(isTab and hasText(name)).performClick()
-        rule.waitUntil(8_000) { rule.onAllNodes(isTab and hasText(name) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
-    }
-
-    @Test
-    fun `without a choice the app has the classic style`() {
-        runBlocking { testContext.graph.store.change { dev.kipmusic.data.Settings(welcomed = true, tips = false) } }
-        rule.waitUntil(8_000) { rule.onAllNodes(isTab).fetchSemanticsNodes().size == 5 }
     }
 
     @Test
@@ -720,14 +593,13 @@ class KipActivityTest {
     }
 
     @Test
-    fun `the classic style has its menus at the bottom`() {
-        classic()
-        rule.shot("ClassicHome")
+    fun `the menus are at the bottom and lead everywhere`() {
+        rule.shot("Home")
         rule.onNodeWithContentDescription("Home screen").assertDoesNotExist()
         for ((name, seen) in listOf("Run" to "New run", "Music" to "Add music", "Calendar" to "New run", "More" to "Gallery")) {
             tab(name)
             see(seen)
-            rule.shot("Classic$name")
+            rule.shot("Menu$name")
             // The first page of a menu has nothing to go back to.
             rule.onNodeWithContentDescription("Back").assertDoesNotExist()
         }
@@ -735,7 +607,7 @@ class KipActivityTest {
             click(name)
             label("Back")
             rule.onNode(isTab and hasText("More")).assertIsSelected()
-            rule.shot("ClassicMore$name")
+            rule.shot("More$name")
             label("Back").performClick()
             see("Podcast")
         }
@@ -748,19 +620,7 @@ class KipActivityTest {
     }
 
     @Test
-    fun `the home screen of the phone keeps its icons`() {
-        // A backup may bring the other style back meanwhile.
-        asHome()
-        runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Classic) } }
-        settle("not kept") { runBlocking { testContext.graph.store.settings.first().style } == AppStyle.Classic }
-        rule.waitForIdle()
-        see("Apps")
-        assertEquals(0, rule.onAllNodes(isTab).fetchSemanticsNodes().size)
-    }
-
-    @Test
     fun `the menus are swiped through`() {
-        classic()
         fun drag(x: Float) {
             // The free ground beside the title of a page.
             rule.onRoot().performTouchInput { down(percentOffset(.5f, .7f)); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(x / 10, 0f), 40) }; advanceEventTime(300); up() }
@@ -784,7 +644,6 @@ class KipActivityTest {
 
     @Test
     fun `the page before is seen behind the player that is pulled down`() {
-        classic()
         tab("More")
         click("Player")
         see("Add music")
@@ -802,7 +661,6 @@ class KipActivityTest {
 
     @Test
     fun `music is started from home and controlled on every other page`() {
-        classic()
         runBlocking { repeat(3) { testContext.graph.songs.add(song("s$it", "Song %03d".format(it))) } }
         val start = "Start music, 3 songs, shuffled"
         rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription(start).fetchSemanticsNodes().size == 1 }
@@ -828,13 +686,10 @@ class KipActivityTest {
     }
 
     @Test
-    fun `without the first person view the app fills the screen`() {
-        // It is off until it is asked for.
+    fun `the app fills the screen and fades into the run`() {
         val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
         val app = rule.onNodeWithTag("home").fetchSemanticsNode().boundsInRoot
         assertTrue(app.width > all.width * .98f, "$app $all")
-        rule.shot("Plain")
-        // The run opens without the long turn.
         allow()
         startRun()
         label("Take a photo or video").performClick()
@@ -843,14 +698,14 @@ class KipActivityTest {
         rule.mainClock.autoAdvance = false
         label("Close").performClick()
         rule.mainClock.advanceTimeBy(300)
-        rule.shot("PlainTurn")
+        rule.shot("Fade")
         rule.mainClock.advanceTimeBy(300)
         rule.mainClock.autoAdvance = true
         see("Pause run")
         label("Home screen").performClick()
         see("Back to run")
         rule.waitForIdle()
-        rule.shot("PlainHomeRun")
+        rule.shot("HomeRun")
     }
 
     /** What is drawn, small and grey. */
@@ -900,20 +755,6 @@ class KipActivityTest {
     }
 
     @Test
-    fun `nothing shows through an opening screen`() {
-        home()
-        rule.waitForIdle()
-        rule.mainClock.autoAdvance = false
-        rule.onAllNodesWithText("Run").onLast().performClick()
-        rule.mainClock.advanceTimeBy(240)
-        val map = rule.onRoot().captureToImage().toPixelMap()
-        val water = Color(0xFF9FD5F5)
-        var seen = 0
-        for (y in map.height / 3 until map.height * 2 / 3 step 3) for (x in 0 until map.width step 3) if (map[x, y] == water) seen++
-        assertEquals(0, seen)
-    }
-
-    @Test
     fun `a saved episode is announced on screen`() {
         allow(Manifest.permission.RECORD_AUDIO)
         startRun()
@@ -932,5 +773,11 @@ class KipActivityTest {
         assertEquals(listOf("dev.kipmusic.MainActivity"), listed())
         rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
         assertEquals(listOf(pink.door), listed())
+    }
+
+    @Test
+    fun `the app does not offer itself as the home screen of the phone`() {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME).setPackage(testContext.packageName)
+        assertEquals(emptyList(), testContext.packageManager.queryIntentActivities(home, 0).map { it.activityInfo.name })
     }
 }

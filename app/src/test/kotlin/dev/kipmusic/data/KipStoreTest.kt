@@ -38,8 +38,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import dev.kipmusic.PhoneLook
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -54,8 +52,6 @@ import kotlin.test.assertNull
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class KipStoreTest {
-    @get:Rule
-    val look = PhoneLook(false)
 
     private suspend fun TestScope.session(block: suspend (KipStore) -> Unit) {
         val scope = CoroutineScope(coroutineContext + Job())
@@ -121,29 +117,17 @@ class KipStoreTest {
         val chosen = Settings(
             mile = true, language = "de", h12 = true, city = City.Tokyo, dst = Dst.On, animation = false, weightKg = 82.5, heightCm = 181, age = 41, sex = Sex.Female, seenDay = "2026-12-27", toldDay = "2026-12-26", dayReport = false, weekMeters = 30_000.0,
             reminder = WaterReminder(true, 3, 8, 20, false), look = Look().with(Pick.Hair, 4).of(Sex.Female), theme = KeyTheme.Ready[2],
-            stage = Stage(Place.City, Weather.Snow, DayPart.Night), goal = Goal(GoalType.Time, 1800.0), seenWeek = "2026-12-21", toldWeek = "2026-12-14", turnPace = TurnPace.Fast, firstPerson = true, welcomed = true, tips = false, toured = setOf("Home", "Library"), style = AppStyle.Classic, backdrop = Backdrop.Calm, runFolded = true, otherApp = true, trail = (Trail() + (41.0 to 29.0) + (41.01 to 29.02)).led((41.0 to 29.0) to (41.01 to 29.02), listOf(41.0 to 29.0, 41.004 to 29.03, 41.01 to 29.02)), duck = 0,
+            stage = Stage(Place.City, Weather.Snow, DayPart.Night), goal = Goal(GoalType.Time, 1800.0), seenWeek = "2026-12-21", toldWeek = "2026-12-14", turnPace = TurnPace.Fast, welcomed = true, tips = false, toured = setOf("Home", "Library"), backdrop = Backdrop.Calm, runFolded = true, otherApp = true, trail = (Trail() + (41.0 to 29.0) + (41.01 to 29.02)).led((41.0 to 29.0) to (41.01 to 29.02), listOf(41.0 to 29.0, 41.004 to 29.03, 41.01 to 29.02)), duck = 0,
         )
         session { store -> store.change { chosen } }
         session { assertEquals(chosen, it.settings.first()) }
     }
 
     @Test
-    fun `the look of a phone is switched off whatever was chosen before`() {
-        val s = Settings.decode("""{"style":"Phone","firstPerson":true}""")
-        assertTrue(s.classic)
-        assertFalse(s.held)
-    }
-
-    @Test
-    fun `the first person view belongs to the phone style`() {
-        Features.phoneLook = true
-        assertEquals(AppStyle.Classic, Settings().style)
-        val s = Settings(style = AppStyle.Phone, firstPerson = true)
-        assertTrue(s.held)
-        assertFalse(s.copy(style = AppStyle.Classic).held)
-        // The choice is kept for the way back.
-        assertTrue(s.copy(style = AppStyle.Classic).copy(style = AppStyle.Phone).held)
-        assertEquals(AppStyle.Classic, Settings.decode("""{"style":"no_such"}""").style)
+    fun `settings of the look that is gone are read without it`() {
+        val s = Settings.decode("""{"mile":true,"style":"Phone","firstPerson":true,"turnPace":"Fast","runFolded":true,"backdrop":"Calm"}""")
+        assertEquals(Settings(mile = true, turnPace = TurnPace.Fast, runFolded = true, backdrop = Backdrop.Calm, welcomed = true), s)
+        assertFalse("style" in s.encode() || "firstPerson" in s.encode())
         assertEquals(Backdrop.Vivid, Settings.decode("""{"backdrop":"no_such"}""").backdrop)
     }
 
@@ -154,7 +138,7 @@ class KipStoreTest {
         val queue = PlaybackSnapshot(ListRef.Favorites, listOf(3, 5), 1, 84_000, listOf(1, 0), Repeat.One)
         session { store ->
             store.change {
-                Settings(mile = true, name = "Ada", language = "de", animation = false, weightKg = 82.5, theme = KeyTheme.Ready[2], firstPerson = true, waterGoal = 3_000,
+                Settings(mile = true, name = "Ada", language = "de", animation = false, weightKg = 82.5, theme = KeyTheme.Ready[2], waterGoal = 3_000,
                     reminder = WaterReminder(true), goal = goal, trail = trail, seenWeek = "2026-12-21", toldWeek = "2026-12-14", seenDay = "2026-12-27", toldDay = "2026-12-26", otherApp = true)
             }
             store.setHeadset(HeadsetMap(double = HeadsetAction.Forward15))

@@ -34,12 +34,12 @@ Approving this plan does not start the coding.
 | Full screen | Opens with a tap on the scene in the run screen. Buttons are hidden and appear on touch |
 | Lock | Available in full screen |
 | Character motion | Follows the real speed: stands, walks, runs. Motion is smooth |
-| Camera | Menus are seen through the character's eyes, on the phone in the right hand. The run is seen from the side. A 3D camera move joins them |
+| Camera | The run is seen from behind, from the side or in a selfie. The menus fill the screen, with the weather of the chosen place on their background |
 | Editing character and surroundings | Laid out like a camera app: a selfie for clothes, an outside shot for surroundings. The save button is the shutter at the bottom centre |
 | Player picture | Album cover. The character is seen from afar only in the run and its preview |
 | Animations | In the whole app. Can be turned off, follow the phone setting at first |
 | Calendar and goals | Runs are saved and shown day by day in the calendar. Goals can be set |
-| Home screen | Like the home screen of a phone: every section is its own app icon. No bottom bar |
+| Home screen | Cards for the run, the music and the day. Five menus at the bottom: Home, Music, Run, Calendar, More |
 | Own photos and videos | Taken with the real camera of the phone. The character is not in them. The user decides what goes into the memory and can delete it later |
 | Gallery and calendar | A photo shows its run, the calendar shows the memories of the day. Calendar by week, month and year |
 | Light | Sun, moon and shadow follow the clock |
@@ -137,18 +137,14 @@ Items marked "Proposal" are not decisions of the user and can change.
 - Proposal: The theme applies to all screens and is stored on the phone. The app background stays black.
 
 **10. Camera**
-- Every screen except the run is a first person view: the phone in the character's hand and the chosen place behind it. The hand has the skin colour of the character.
-- The phone is held in the right hand alone: the thumb along the right edge, four fingertips on the left edge. Fingers hardly cover the screen.
-- When the home screen opens during a run, the place behind the phone keeps moving at running speed. It stops during a break.
-- When a run starts the phone drops and the gaze lifts to the horizon. The camera moves out to the side, turns and stops on the running character.
-- The transition has real depth: road, trees, buildings and waves turn in the same 3D space. No cut, no circle effect.
-- Opening settings during a run plays the same way backwards. The recording goes on, "Back to run" returns.
-- Proposal: The transition takes about 2 seconds.
-- Limit: The frame of the phone in the hand makes the usable area of the menus smaller. The run screen is not affected.
+- The run screen shows the character from behind, from the side or in a selfie.
+- The other screens fill the phone. Rain, snow and light of the chosen place show on their background.
+- The app fades into the run when it starts, and back when the menus are opened during a run. The recording goes on, "Back to run" returns.
+- An earlier version showed the menus on a phone in the hand of the character, with app icons and a camera move into the run. It was removed.
 
 **11. Editing with the camera**
 - Body, clothes and accessories: front camera, a selfie. The character holds the phone with one hand, high and tilted. The whole body shows from head to shoe.
-- In the selfie the phone goes up, so both views change: on the screen the ground is seen from above, behind the phone the gaze lifts to the sky.
+- In the selfie the ground is seen from above.
 - During a run the character runs in the selfie too: legs, body and arms follow the speed, the place moves away behind. Standing and during a break it poses.
 - Switching between front and back camera turns and blurs like on phones.
 - Icons for the settings are on top of the picture, choices below as thumbnails. Sections that scroll at the bottom: Body, Clothes, Accessories, Scene, Theme, Speed.
@@ -158,7 +154,7 @@ Items marked "Proposal" are not decisions of the user and can change.
 
 **12. New run**
 - Goal: distance, time or free. Music: a list or "Add later". Look: a ready theme or editing.
-- "Start run" plays the transition. Proposal: then it counts 3, 2, 1.
+- "Start run" fades into the run. Proposal: then it counts 3, 2, 1.
 - The percentage of the goal shows during the run. Music is added or changed from the run screen.
 - Proposal: "Finish" is on the Break screen and is held for about 1 second. The run is saved and the summary opens, with a selfie of the character on top.
 - "Pause music" stops the music only. Time and distance go on.
@@ -176,9 +172,8 @@ Items marked "Proposal" are not decisions of the user and can change.
 - Proposal: When off, transitions are instant, character and scene stand still.
 
 **15. Home screen**
-- Ten apps: Run, Music, Player, Calendar, Gallery, Awards, Podcast, Water, Character, Settings.
-- An app grows out of its icon and shrinks back into it.
-- Clock, date, weather and streak are at the top. "Back to run" shows during a run.
+- Cards for the date, the weather, the streak, the week, the song and the start of a run. "Back to run" shows during a run.
+- Home, Music, Run, Calendar and More stand at the bottom. More lists all other sections.
 
 **16. Break**
 - "Break" stops time and distance but does not finish the run. A breathe in, breathe out rhythm and the time of the break are shown.
@@ -295,7 +290,7 @@ The app counts as done with these scenarios on a real phone. The roadmap says wh
 11. The theme applies to all screens and survives closing and opening the app.
 12. The first touch in full screen does not change the music, it only shows the buttons.
 13. The animation switch follows the phone setting on first start, a choice by hand survives reopening.
-14. The camera move at the start of a run and into settings does not stutter on a real phone.
+14. The fade at the start of a run and into the menus does not stutter on a real phone.
 15. A finished run shows on the right day in the calendar and survives reopening the app.
 16. Music is added to a run that started without it, the recording is not interrupted.
 17. Settings are opened and closed during a run, time and distance lose nothing.
@@ -304,7 +299,7 @@ The app counts as done with these scenarios on a real phone. The roadmap says wh
 20. Settings are opened and closed during a run, the time still matches a stopwatch.
 21. An open sheet closes with the back button of the phone.
 22. A long song name, a run above one hour and the darkest skin tone stay readable.
-23. The chosen place applies to the run, behind the menus and in the selfie, and survives reopening the app.
+23. The chosen place applies to the run, the background of the menus and the selfie, and survives reopening the app.
 24. Rain and snow change the ground in all six places.
 25. Time and distance stop during a break, the same run goes on afterwards.
 26. A photo does not enter the memory unless chosen. A deleted photo leaves the gallery and the memory.
@@ -314,4 +309,4 @@ The app counts as done with these scenarios on a real phone. The roadmap says wh
 30. The water reminder comes while the app is closed and never outside the chosen hours.
 31. A song shows in two albums; removed from one it stays in the other.
 32. Old runs stay on the same day when the time zone or daylight saving changes.
-33. During a run the place behind the home screen moves and does not stutter.
+33. During a run the character on the home screen moves and does not stutter.

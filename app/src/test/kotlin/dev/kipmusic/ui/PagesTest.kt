@@ -1,13 +1,9 @@
 package dev.kipmusic.ui
 
-import dev.kipmusic.data.AppStyle
-import dev.kipmusic.data.Features
-import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
 import dev.kipmusic.core.Trail
 import dev.kipmusic.core.Body
-import dev.kipmusic.ui.scene.EyeView
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.graphics.toPixelMap
 import dev.kipmusic.core.Sex
@@ -34,7 +30,6 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
-import dev.kipmusic.core.contrast
 import dev.kipmusic.core.DayPart
 import androidx.compose.ui.test.percentOffset
 import androidx.compose.ui.test.onRoot
@@ -136,19 +131,18 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `home screen`() {
-        phone(bare = true) { HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { screen, _ -> said += screen.name }, { said += "toggle" }) }
+        home { HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, quiet, { said += it.name }, { said += "toggle" }) }
         rule.shot("Main")
-        rule.onNodeWithText("18:40").assertIsDisplayed()
         // The recap shows what is in it.
         rule.onNodeWithText("21.7 km", substring = true).assertIsDisplayed()
         click("Weekly recap is ready")
-        click("Gallery")
-        assertEquals(listOf("WeekStory", "Gallery"), said)
+        click("New run")
+        assertEquals(listOf("WeekStory", "Setup"), said)
     }
 
     @Test
     fun `a waiting run says so on home`() {
-        phone(bare = true) { HomeScreen(5, null, HERE, now.copy(paused = true), null, PlayerUi(), { _, _ -> }, {}) }
+        home { HomeScreen(5, null, HERE, now.copy(paused = true), null, PlayerUi(), quiet, {}, {}) }
         rule.shot("MainRunPaused")
         rule.onNodeWithText("Time paused", substring = true).assertExists()
     }
@@ -168,7 +162,7 @@ class PagesTest : ScreenTestBase() {
 
     private fun songCard(title: String, artist: String) {
         val one = player.copy(song = player.song!!.copy(title = title, artist = artist))
-        phone(bare = true) { androidx.compose.runtime.CompositionLocalProvider(LocalAnimated provides true) { HomeScreen(5, null, HERE, null, null, one, { _, _ -> }, {}) } }
+        home { androidx.compose.runtime.CompositionLocalProvider(LocalAnimated provides true) { HomeScreen(5, null, HERE, null, null, one, quiet, {}, {}) } }
     }
 
     @Test
@@ -203,10 +197,8 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `home leads back to the run in progress`() {
-        phone(bare = true) { HomeScreen(5, sky, HERE, now, null, player, { screen, _ -> said += screen.name }, {}) }
+        home { HomeScreen(5, sky, HERE, now, null, player, quiet, { said += it.name }, {}) }
         rule.shot("MainRun")
-        // The run leaves the icons on the screen.
-        rule.onNodeWithText("Settings").assertIsDisplayed()
         rule.onNodeWithText("Back to run", substring = true).performClick()
         assertEquals(listOf("Run"), said)
     }
@@ -481,21 +473,6 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
-    fun `the apps of the phone are found and opened`() {
-        fun app(name: String) = PhoneApp(name, android.content.ComponentName("some.app", name))
-        val red = ImageBitmap(8, 8).also { androidx.compose.ui.graphics.Canvas(it).drawRect(0f, 0f, 8f, 8f, androidx.compose.ui.graphics.Paint().apply { color = Color.Red }) }
-        phone { AppsScreen(listOf(app("Calendar"), app("Camera"), app("Messages")), { red }, {}) { said += it.name } }
-        rule.shot("Apps")
-        label("Find an app").performTextInput("me")
-        rule.onNodeWithText("Calendar").assertDoesNotExist()
-        rule.onNodeWithText("Camera").assertIsDisplayed()
-        click("Messages")
-        assertEquals(listOf("Messages"), said)
-        label("Find an app").performTextInput("xyz")
-        rule.onNodeWithText("There is no app with this name.").assertIsDisplayed()
-    }
-
-    @Test
     fun `the map gets the line and its named points`() {
         val features = org.json.JSONObject(trailJson(Trail.of("41.0,29.0;41.2,29.2").copy(ways = listOf(listOf(41.0 to 29.0, 41.1 to 29.1, 41.2 to 29.2))))).getJSONArray("features")
         val all = (0 until features.length()).map { features.getJSONObject(it) }
@@ -518,7 +495,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the report of a day tells the calories used and needed`() {
-        val own = Settings(style = AppStyle.Phone, firstPerson = true, heightCm = 180, weightKg = 80.0, age = 30, sex = Sex.Male, waterGoal = 2_500)
+        val own = Settings(heightCm = 180, weightKg = 80.0, age = 30, sex = Sex.Male, waterGoal = 2_500)
         phone(own) { DayScreen(LocalDate.of(2026, 12, 28), listOf(runs[0]), 750, true, { said += "remind $it" }, { said += "body" }, { said += "back" }) }
         rule.shot("Day")
         // 2450 for the body and light movement, 518 for the run.
@@ -533,10 +510,10 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the measures are entered in the character editor and change its shape`() {
-        var own by mutableStateOf(Settings(style = AppStyle.Phone, firstPerson = true))
+        var own by mutableStateOf(Settings())
         rule.setContent {
             CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
-                DesignSize { PhoneFrame(null, false) { WardrobeScreen(WardrobeMode.Body, false, {}, {}) } }
+                DesignSize { AppFrame(Tab.Home, {}, null) { WardrobeScreen(WardrobeMode.Body, false, {}, {}) } }
             }
         }
         fun picture() = rule.onRoot().captureToImage().toPixelMap().buffer.copyOf()
@@ -579,12 +556,12 @@ class PagesTest : ScreenTestBase() {
     fun `the profile tells who runs and what was reached`() {
         val dir = File(testContext.filesDir, "media").apply { mkdirs() }
         File(dir, "k.jpg").outputStream().use { Bitmap.createBitmap(108, 135, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF2FA39A.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 90, it) }
-        var own by mutableStateOf(Settings(style = AppStyle.Phone, firstPerson = true, heightCm = 181, weightKg = 77.0, age = 41))
+        var own by mutableStateOf(Settings(heightCm = 181, weightKg = 77.0, age = 41))
         val collage = Media(30, 1, MediaType.Collage, "k.jpg", utc(28, 9), ZONE)
         rule.setContent {
             CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
                 DesignSize {
-                    PhoneFrame({}) { ProfileScreen(runs, listOf(collage), { own = own.copy(name = it) }, { said += "body" }, { said += "medals" }, { said += "run $it" }, { said += "collage $it" }) { said += "new" } }
+                    AppFrame(Tab.Home, {}, null) { ProfileScreen(runs, listOf(collage), { own = own.copy(name = it) }, { said += "body" }, { said += "medals" }, { said += "run $it" }, { said += "collage $it" }) { said += "new" } }
                 }
             }
         }
@@ -659,38 +636,11 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the settings offer no other look`() {
-        Features.phoneLook = false
-        phone(Settings(style = AppStyle.Phone, firstPerson = true)) { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), {}, {}) }
+        phone { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), {}, {}) }
         rule.onNodeWithText("Weather background").assertExists()
         rule.onNodeWithText("App style").assertDoesNotExist()
         rule.onNodeWithContentDescription("First person view").assertDoesNotExist()
         rule.onNodeWithContentDescription("Home screen mode").assertDoesNotExist()
-    }
-
-    @Test
-    fun `the classic style has no first person view and no home screen mode`() {
-        var own by mutableStateOf(Settings(style = AppStyle.Phone))
-        var isHome by mutableStateOf(false)
-        rule.setContent {
-            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
-                DesignSize { PhoneFrame(null) { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), { own = it(own) }, {}, isHome) } }
-            }
-        }
-        rule.onNodeWithText("Classic").performScrollTo().performClick()
-        rule.waitForIdle()
-        assertEquals(AppStyle.Classic, own.style)
-        rule.onNodeWithContentDescription("First person view").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Home screen mode").assertDoesNotExist()
-        rule.onNodeWithText("Phone").performScrollTo().performClick()
-        rule.waitForIdle()
-        assertEquals(AppStyle.Phone, own.style)
-        rule.onNodeWithContentDescription("First person view").assertExists()
-        rule.onNodeWithContentDescription("Home screen mode").assertExists()
-        // The style stays as it is while the phone has kipmusic as its home screen.
-        isHome = true
-        rule.waitForIdle()
-        rule.onNodeWithText("Classic").assertDoesNotExist()
-        rule.onNodeWithText("Cannot be changed while home screen mode is on").assertExists()
     }
 
     @Test
@@ -720,7 +670,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `home offers the report in the evening`() {
-        phone(bare = true) { HomeScreen(5, sky, HERE, null, null, player, { screen, _ -> said += screen.name }, {}, dayKcal = 2_690) }
+        home { HomeScreen(5, sky, HERE, null, null, player, quiet, { said += it.name }, {}, dayKcal = 2_690) }
         rule.shot("MainDay")
         click("Day report is ready")
         assertEquals(listOf("Day"), said)
@@ -1052,34 +1002,13 @@ class PagesTest : ScreenTestBase() {
         assertEquals(false, Settings().reviewNews(facts, LocalDate.of(2026, 12, 7)))
     }
 
-    /** The lower part of the screens was plain black in every weather. */
     @Test
-    fun `the lower part of the screen takes the colour of the weather`() {
-        phone { HomeScreen(5, sky, HERE, null, null, player, { _, _ -> }, {}) }
-        val seen = mutableSetOf<Int>()
-        for (part in listOf(DayPart.Day, DayPart.Dusk, DayPart.Night)) for (weather in Weather.entries) {
-            scene.stage = scene.stage.copy(weather = weather, part = part)
-            rule.waitForIdle()
-            val map = rule.onRoot().captureToImage().asAndroidBitmap()
-            assertEquals(0xFF000000.toInt(), map.getPixel(map.width / 2, map.height * 14 / 100), "top $part $weather")
-            val low = map.getPixel(map.width / 2, map.height * 93 / 100) and 0xFFFFFF
-            assertTrue(low != 0, "$part $weather")
-            seen += low
-            // Every text stays readable on it.
-            for (ink in listOf(Kip.Dim, Color.White)) assertTrue(contrast(low, ink.toArgb() and 0xFFFFFF) >= 4.5, "$part $weather ${low.toString(16)}")
-            assertTrue(contrast(low, Kip.Accent.toArgb() and 0xFFFFFF) >= 3.0, "accent $part $weather ${low.toString(16)}")
-            if (weather in listOf(Weather.Rain, Weather.Snow, Weather.Clear)) rule.shot("Low-$part-$weather")
-        }
-        assertTrue(seen.size >= 9, "$seen")
-    }
-
-    @Test
-    fun `an opened screen fades without a step at the home line`() {
+    fun `an opened screen fades without a step above the menus`() {
         phone { MedalsScreen(emptyList(), {}, {}) }
         val map = rule.onRoot().captureToImage().asAndroidBitmap()
         // Along the free left edge the colour changes only a little from row to row.
-        val x = map.width * 125 / 1000
-        val rows = (map.height * 60 / 100..map.height * 92 / 100).map { map.getPixel(x, it) and 0xFF }
+        val x = map.width / 100
+        val rows = (map.height * 60 / 100..map.height * 80 / 100).map { map.getPixel(x, it) and 0xFF }
         assertTrue(rows.zipWithNext().maxOf { (a, b) -> kotlin.math.abs(a - b) } <= 3, "$rows")
         assertTrue(rows.last() > 20, "$rows")
     }
@@ -1105,7 +1034,7 @@ class PagesTest : ScreenTestBase() {
         rule.waitForIdle()
         for (name in testContext.resources.getStringArray(dev.kipmusic.R.array.place_weather_time).let { listOf(it[0], it[2]) }) {
             val map = rule.onNodeWithContentDescription(name).captureToImage().asAndroidBitmap()
-            val at = map.getPixel(map.width / 2, map.height / 14)
+            val at = map.getPixel(map.width / 2, map.height / 10)
             val off = listOf(16, 8, 0).maxOf { kotlin.math.abs((at shr it and 0xFF) - (0x7CCBF6 shr it and 0xFF)) }
             assertTrue(off < 8, "$name ${at.toUInt().toString(16)}")
         }
@@ -1116,7 +1045,7 @@ class PagesTest : ScreenTestBase() {
     fun `home tells the place and the weather of the coming hours`() {
         val from = utc(28, 15) - 300
         val hours = List(30) { SkyHour(from + it * 3600L - 7200, if (it in 5..6) Weather.Rain else Weather.Cloud, 12.0 - it / 3) }
-        phone(bare = true) { HomeScreen(5, sky.copy(hours = hours), HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { screen, _ -> said += screen.name }, {}) }
+        home { HomeScreen(5, sky.copy(hours = hours), HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, quiet, { said += it.name }, {}) }
         rule.shot("MainHours")
         rule.onNodeWithText("Istanbul").assertIsDisplayed()
         rule.onNodeWithText("Rain from 18:00 to 20:00").assertIsDisplayed()
@@ -1130,8 +1059,8 @@ class PagesTest : ScreenTestBase() {
     @Test
     fun `the review is announced`() {
         val week = weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21))
-        phone(bare = true) {
-            HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { screen, _ -> said += screen.name }, { said += "toggle" })
+        home {
+            HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, quiet, { said += it.name }, { said += "toggle" })
             RecapCard(week, { said += "see" }, { said += "later" })
         }
         rule.shot("Recap-Card")
@@ -1160,7 +1089,7 @@ class PagesTest : ScreenTestBase() {
     @Test
     fun `water`() {
         val water = listOf(Water(1, utc(28, 9), ZONE, 250), Water(2, utc(28, 12), ZONE, 500), Water(3, utc(27, 12), ZONE, 1500), Water(4, utc(26, 12), ZONE, 2500))
-        phone(Settings(style = AppStyle.Phone, firstPerson = true, reminder = WaterReminder(on = true)), bleed = true) { WaterScreen(water, true, { said += "add $it"; 9 }, {}, {}, {}, {}) }
+        phone(Settings(reminder = WaterReminder(on = true))) { WaterScreen(water, true, { said += "add $it"; 9 }, {}, {}, {}, {}) }
         rule.shot("Water")
         rule.onNodeWithText("Glass", substring = true).performClick()
         rule.waitForIdle()
@@ -1209,15 +1138,6 @@ class PagesTest : ScreenTestBase() {
         rule.onNodeWithText("GPL 3.0", substring = true).assertExists()
         rule.onNodeWithText("yt-dlp").performScrollTo().performClick()
         assertEquals(listOf("https://github.com/csgn", "https://github.com/yt-dlp/yt-dlp"), opened)
-    }
-
-    @Test
-    fun `the phone in the hand is slim`() {
-        phone { Box(Modifier.fillMaxSize().testTag("inside")) }
-        val inside = rule.onNodeWithTag("inside").fetchSemanticsNode().boundsInRoot
-        val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
-        assertTrue(inside.width < all.width * .8f, "$inside $all")
-        assertEquals(all.center.x, inside.center.x, 1f)
     }
 
     @Test
@@ -1452,11 +1372,11 @@ class PagesTest : ScreenTestBase() {
     private fun surface(): Int {
         rule.waitForIdle()
         val map = rule.onRoot().captureToImage().asAndroidBitmap()
-        return (0 until map.height).first { map.getPixel(100, it).let { c -> c and 0xFF > 0x90 && c shr 16 and 0xFF < 0x40 && it > 250 } }
+        return (0 until map.height).first { map.getPixel(100, it).let { c -> c and 0xFF > 0xC0 && c shr 16 and 0xFF < 0x40 } }
     }
 
     private var drunk by mutableStateOf(listOf<Water>())
-    private fun drinking(goal: Int = 2000) = phone(Settings(style = AppStyle.Phone, firstPerson = true, waterGoal = goal), bleed = true) {
+    private fun drinking(goal: Int = 2000) = phone(Settings(waterGoal = goal)) {
         WaterScreen(drunk, false, { ml -> drunk += Water(drunk.size + 1L, utc(28, 12), ZONE, ml); drunk.size.toLong() }, {}, {}, {}, {})
     }
 
@@ -1478,7 +1398,7 @@ class PagesTest : ScreenTestBase() {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
-                LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(testContext.resources, Settings(style = AppStyle.Phone, firstPerson = true, waterGoal = 1000), today),
+                LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(testContext.resources, Settings(waterGoal = 1000), today),
             ) { DesignSize { WaterScreen(drunk, false, { ml -> drunk += Water(drunk.size + 1L, utc(28, 12), ZONE, ml); drunk.size.toLong() }, {}, {}, {}, {}) } }
         }
         fun yellow() = rule.onRoot().captureToImage().asAndroidBitmap().let { map -> (0 until map.height step 3).sumOf { y -> (0 until map.width step 3).count { map.getPixel(it, y) == 0xFFFFD23F.toInt() } } }
@@ -1507,41 +1427,6 @@ class PagesTest : ScreenTestBase() {
         rule.shot("Water-Goal")
     }
 
-    /** Colour behind the phone, left of it and just above the resting horizon's shore. */
-    private fun behind(): Int {
-        rule.waitForIdle()
-        return rule.onRoot().captureToImage().asAndroidBitmap().getPixel(3, 180)
-    }
-
-    @Test
-    fun `the phone is held high for a selfie, the view behind it rises to the sky`() {
-        phone(bare = true) { WardrobeScreen(WardrobeMode.Scene, false, {}, {}) }
-        val ahead = behind()
-        label("Flip camera").performClick()
-        val high = behind()
-        rule.shot("Selfie-High")
-        assertNotEquals(ahead, high, "the view behind the phone stayed the same")
-        click(testContext.resources.getStringArray(dev.kipmusic.R.array.modes)[WardrobeMode.Clothes.ordinal])
-        assertEquals(high, behind())
-        label("Flip camera").performClick()
-        assertEquals(ahead, behind())
-    }
-
-    @Test
-    fun `the real front camera is held high too and the view returns when it closes`() {
-        val camera = FakeCamera()
-        var open by mutableStateOf(true)
-        phone(bare = true) { if (open) CameraScreen(camera, true, false, false, null, 0, {}, { _, _ -> }, {}, {}) }
-        val high = behind()
-        camera.front = false
-        val ahead = behind()
-        assertNotEquals(ahead, high)
-        camera.front = true
-        assertEquals(high, behind())
-        open = false
-        assertEquals(ahead, behind())
-    }
-
     @Test
     fun `a choice reaches the scene at once`() {
         phone(bare = true) { WardrobeScreen(WardrobeMode.Clothes, false, {}, {}) }
@@ -1561,9 +1446,9 @@ class PagesTest : ScreenTestBase() {
             when (page) {
                 0 -> RunScreen(now, RunMode.Normal, player, "Alle Titel", commands, "Moda, Istanbul", null, PodcastNow(1, 65, true, emptyList()), 20, none)
                 1 -> RunScreen(now.copy(paused = true, breakSec = 42), RunMode.Normal, player, "Alle Titel", commands, "Moda, Istanbul", null, null, 20, none)
-                else -> PhoneFrame(null, false) {
+                else -> AppFrame(Tab.Home, {}, null) {
                     when (page) {
-                        2 -> HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, { _, _ -> }, {})
+                        2 -> HomeScreen(5, sky, HERE, null, weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21)), player, quiet, {}, {})
                         3 -> SetupScreen(Goal(GoalType.Distance, 6000.0), "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}) {}
                         4 -> SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {}, {}, {})
                         5 -> MedalsScreen(runs, {}, {})

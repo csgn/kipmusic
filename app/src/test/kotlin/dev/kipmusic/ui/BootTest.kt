@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.core.graphics.get
 import android.graphics.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -19,7 +20,6 @@ import dev.kipmusic.R
 import dev.kipmusic.shot
 import dev.kipmusic.testContext
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.get
 import org.junit.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
