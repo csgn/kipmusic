@@ -41,6 +41,7 @@ import dev.kipmusic.core.World
 import dev.kipmusic.core.nextShift
 import dev.kipmusic.data.ScreenSize
 import dev.kipmusic.data.AppStyle
+import dev.kipmusic.data.Backdrop
 import dev.kipmusic.data.Settings
 import dev.kipmusic.localeOf
 import java.time.Instant
@@ -68,6 +69,9 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
         }
         Group(stringResource(R.string.group_look)) {
             StyleRow(s.style, isHome) { v -> change { it.copy(style = v) } }
+            if (s.classic) UnitRow(
+                stringResource(R.string.backdrop), listOf(Backdrop.Vivid to stringResource(R.string.vivid), Backdrop.Calm to stringResource(R.string.calm)), s.backdrop,
+            ) { v -> change { it.copy(backdrop = v) } }
             LinkRow(stringResource(R.string.character_theme), stringResource(R.string.character_theme_sub), { onOpen(Screen.Wardrobe) })
             UnitRow(
                 stringResource(R.string.size),

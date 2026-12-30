@@ -128,7 +128,7 @@ fun Heading(text: String, modifier: Modifier = Modifier, right: @Composable () -
 
 /** Small key made of text. */
 @Composable
-fun TextKey(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Kip.Accent) =
+fun TextKey(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, color: Color = Kip.OnGround) =
     Box(modifier.heightIn(min = 44.dp).key(onClick = onClick).padding(horizontal = 8.dp), Alignment.Center) { KipText(text, 15.sp, 600, color) }
 
 @Composable
@@ -252,7 +252,7 @@ fun Bar(part: Float, modifier: Modifier = Modifier, height: Dp = 8.dp, color: Co
 
 /** An icon with a value below it. */
 @Composable
-fun Stat(icon: ImageVector, value: String, label: String, modifier: Modifier = Modifier, size: TextUnit = 24.sp, ink: Color = Color.White, tint: Color = Kip.Accent, iconSize: Dp = 26.dp) =
+fun Stat(icon: ImageVector, value: String, label: String, modifier: Modifier = Modifier, size: TextUnit = 24.sp, ink: Color = Color.White, tint: Color = Kip.OnGround, iconSize: Dp = 26.dp) =
     Column(modifier.clearAndSetSemantics { contentDescription = "$label $value" }, Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
         Glyph(icon, iconSize, tint)
         KipText(value, size, 700, ink)
@@ -337,7 +337,7 @@ val LocalRowShape = compositionLocalOf<Shape> { RoundedCornerShape(26.dp) }
 /** Settings that belong together under one heading. */
 @Composable
 fun Group(name: String, content: @Composable ColumnScope.() -> Unit) = Column(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
-    KipText(name, 16.sp, 700, Kip.Accent, modifier = Modifier.padding(start = 18.dp).semantics { heading() })
+    KipText(name, 16.sp, 700, Kip.OnGround, modifier = Modifier.padding(start = 18.dp).semantics { heading() })
     CompositionLocalProvider(LocalRowShape provides RoundedCornerShape(6.dp)) {
         Column(Modifier.clip(RoundedCornerShape(26.dp)), Arrangement.spacedBy(2.dp), content = content)
     }

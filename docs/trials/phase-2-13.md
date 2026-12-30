@@ -69,6 +69,9 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Touch the face on the first page | The profile opens with totals, records, medals and collages | |
 | Extra | Share a collage, then open the profile | The collage is there and opens in full | |
 | Extra | Install the app anew, or choose the Classic app style in settings | Five menus at the bottom, no first person view and no home screen mode in settings | |
+| Extra | Look at the first page in different weather and at different hours | The sky, the land and the menu bar follow the weather, all texts are readable | |
+| Extra | Choose Calm under "Weather background" in settings | The background turns darker at once | |
+| Extra | Leave the app open for 10 minutes in rain or snow | The motion stays smooth and the phone does not get warm | |
 | Extra | Start a run in the Classic style, go to another menu and tap "Run" | The run goes on and its screen comes back | |
 | Extra | Turn home screen mode on and look at the app style | It cannot be changed until the mode is off | |
 | Extra | Turn on "Home screen mode" in settings and accept the Android question | kipmusic opens, the home gesture always returns to it | |

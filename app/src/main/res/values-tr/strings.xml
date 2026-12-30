@@ -554,6 +554,16 @@
     <string name="ask_delete_all">Tüm veriler silinsin mi?</string>
     <string name="delete_all_text">Profil, koşular, rekorlar, madalyalar, müzik, fotoğraflar, kolajlar, podcast, su kayıtları ve ayarlar silinir. Geri alınamaz. Uygulama kapanır, izinler yeniden sorulur. Kaydedilmiş yedek dosyaları kalır.</string>
     <string name="backup_first">Önce yedek al</string>
+    <string name="backdrop">Hava arka planı</string>
+    <string name="vivid">Canlı</string>
+    <string name="calm">Sakin</string>
+    <string name="tip_clear">Güneş var. Su almayı unutma.</string>
+    <string name="tip_night">Hava açık. Reflektör tak.</string>
+    <string name="tip_cloud">Koşu için rahat bir hava.</string>
+    <string name="tip_rain">Yol ıslak. Adımına dikkat et.</string>
+    <string name="tip_storm">Koşuyu ertelemek daha güvenli.</string>
+    <string name="tip_snow">Yol kaygan olabilir.</string>
+    <string name="tip_fog">Görüş düşük. Açık renk giy.</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

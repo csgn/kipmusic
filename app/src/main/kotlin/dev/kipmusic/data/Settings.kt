@@ -24,6 +24,9 @@ enum class TurnPace(val time: Float) { Slow(1.6f), Normal(1f), Fast(.5f) }
 /** [Classic] has its menus at the bottom, [Phone] a home screen with icons. */
 enum class AppStyle { Classic, Phone }
 
+/** How strongly the classic style wears the weather. */
+enum class Backdrop { Vivid, Calm }
+
 /** Size of text and keys. [scale] multiplies the design's measure, the scene and the hand do not change. */
 enum class ScreenSize(val scale: Float) { Small(.78f), Medium(.88f), Large(1f) }
 
@@ -80,6 +83,7 @@ data class Settings(
     /** The report of the day is announced in the evening. */
     val dayReport: Boolean = true,
     val style: AppStyle = AppStyle.Classic,
+    val backdrop: Backdrop = Backdrop.Vivid,
     /** What the runner wants to be called. */
     val name: String = "",
 ) {
@@ -109,7 +113,7 @@ data class Settings(
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
         .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trail.text())
-        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("style", style.name).put("name", name)
+        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("style", style.name).put("backdrop", backdrop.name).put("name", name)
         .toString()
 
     companion object {
@@ -147,6 +151,7 @@ data class Settings(
                 TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
                 j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), Trail.of(j.optString("trail")), j.optString("seenDay"), j.optString("toldDay"), j.optBoolean("dayReport", d.dayReport),
                 AppStyle.entries.find { it.name == j.optString("style") } ?: d.style,
+                Backdrop.entries.find { it.name == j.optString("backdrop") } ?: d.backdrop,
                 j.optString("name"),
             )
         }

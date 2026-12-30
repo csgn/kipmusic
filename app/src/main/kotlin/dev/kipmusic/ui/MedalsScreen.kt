@@ -121,7 +121,7 @@ internal fun Totals(facts: List<dev.kipmusic.core.RunFacts>) {
 
 @Composable
 private fun Total(icon: ImageVector, value: String, unit: String, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-    Glyph(icon, 27.dp, Kip.Accent)
+    Glyph(icon, 27.dp, Kip.OnGround)
     KipText(value, 23.sp, 700)
     KipText(unit, 14.sp, color = Kip.Dim)
 }
@@ -209,9 +209,10 @@ internal fun MedalCell(state: MedalState, day: LocalDate?, modifier: Modifier) {
     val look = state.medal.look
     val name = stringResource(look.label)
     val under = if (day != null) fmt.day(day) else stringResource(R.string.percent, state.percent)
+    val blank = Kip.Card3
     val ink = if (state.earned) Color(0xFF10131A) else Kip.Dim
     Column(modifier.padding(top = 4.dp).clearAndSetSemantics { contentDescription = "$name, $under" }, horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(78.dp).drawBehind { medal(if (state.earned) look.color else Kip.Card3) }, Alignment.Center) {
+        Box(Modifier.size(78.dp).drawBehind { medal(if (state.earned) look.color else blank) }, Alignment.Center) {
             if (look.number != null) KipText(look.number, 21.sp, 700, ink) else look.icon?.let { Glyph(it, 32.dp, ink) }
         }
         KipText(name, 14.sp, 600, maxLines = 3, align = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))

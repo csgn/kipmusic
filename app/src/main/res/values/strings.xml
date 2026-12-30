@@ -555,6 +555,16 @@
     <string name="ask_delete_all">Delete all data?</string>
     <string name="delete_all_text">Profile, runs, records, medals, music, photos, collages, podcasts, water and settings are deleted. This cannot be undone. The app closes and asks for its permissions again. Saved backup files stay.</string>
     <string name="backup_first">Back up first</string>
+    <string name="backdrop">Weather background</string>
+    <string name="vivid">Vivid</string>
+    <string name="calm">Calm</string>
+    <string name="tip_clear">Sunny. Take water with you.</string>
+    <string name="tip_night">Clear night. Wear reflectors.</string>
+    <string name="tip_cloud">Easy weather for a run.</string>
+    <string name="tip_rain">The road is wet. Watch your step.</string>
+    <string name="tip_storm">It is safer to run later.</string>
+    <string name="tip_snow">The road may be slippery.</string>
+    <string name="tip_fog">Poor visibility. Wear bright colours.</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

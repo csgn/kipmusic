@@ -48,6 +48,10 @@ import dev.kipmusic.core.World
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.RunNow
 import dev.kipmusic.device.Sky
+import dev.kipmusic.ui.scene.AirView
+import dev.kipmusic.ui.scene.LocalAir
+import dev.kipmusic.ui.scene.barGround
+import dev.kipmusic.ui.scene.weathered
 
 private val Tab.icon: ImageVector
     get() = when (this) {
@@ -68,31 +72,35 @@ private val Tab.label: Int
         Tab.More -> R.string.more
     }
 
-/** The app on the whole screen with its menus at the bottom. Without a [tab] the screen gets their room too. With [onBack] there is a back key above it. */
+/** The app on the whole screen with its menus at the bottom. Without a [tab] the screen gets their room too. With [onBack] there is a back key above it. The page at the [front] shows the whole landscape. */
 @Composable
-fun ClassicFrame(tab: Tab?, onTab: (Tab) -> Unit, onBack: (() -> Unit)?, content: @Composable () -> Unit) = Sized {
+fun ClassicFrame(tab: Tab?, onTab: (Tab) -> Unit, onBack: (() -> Unit)?, front: Boolean = false, content: @Composable () -> Unit) = Sized {
+    val scene = LocalScene.current
+    val air = scene.air
     val keyboard = keyboard()
     val bottom = bottomBar()
     // Nobody changes the menu while writing.
     val bar = tab.takeIf { keyboard <= bottom }
-    Column(Modifier.fillMaxSize().background(Kip.Bg).padding(top = topBar()).consumeWindowInsets(WindowInsets.safeDrawing)) {
+    LightKeys(bar != null && air.barInk != Color.White)
+    AirView(scene, front, topBar())
+    Column(Modifier.fillMaxSize().padding(top = topBar()).consumeWindowInsets(WindowInsets.safeDrawing)) {
         if (onBack != null) Box(Modifier.padding(start = 6.dp, top = 6.dp)) { IconKey(KipIcons.Back, stringResource(R.string.back), onBack) }
-        Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (bar != null) 0.dp else max(keyboard, bottom))) { CompositionLocalProvider(LocalMenus provides true, content = content) }
-        if (bar != null) Row(Modifier.fillMaxWidth().background(Kip.Card).padding(bottom = bottom).height(68.dp)) {
-            for (one in Tab.entries) TabKey(one, one == bar, Modifier.weight(1f)) { onTab(one) }
+        Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (bar == null) max(keyboard, bottom) else if (front) 0.dp else 6.dp)) { CompositionLocalProvider(LocalMenus provides true, LocalAir provides air, content = content) }
+        if (bar != null) Row(Modifier.fillMaxWidth().barGround(air, front).padding(bottom = bottom).height(68.dp)) {
+            for (one in Tab.entries) TabKey(one, one == bar, air.barInk, Modifier.weight(1f)) { onTab(one) }
         }
     }
 }
 
 @Composable
-private fun TabKey(tab: Tab, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Column(
+private fun TabKey(tab: Tab, on: Boolean, ink: Color, modifier: Modifier, onClick: () -> Unit) = Column(
     modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = onClick).semantics(true) { selected = on },
     Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
 ) {
     Box(Modifier.clip(CircleShape).background(if (on) Kip.Accent else Color.Transparent).padding(horizontal = 16.dp, vertical = 3.dp)) {
-        Glyph(tab.icon, 24.dp, if (on) readableOn(Kip.Accent) else Kip.Dim)
+        Glyph(tab.icon, 24.dp, if (on) readableOn(Kip.Accent) else ink)
     }
-    KipText(stringResource(tab.label), 13.sp, if (on) 700 else 500, if (on) Color.White else Kip.Dim, fit = true)
+    KipText(stringResource(tab.label), 13.sp, if (on) 700 else 500, ink, fit = true)
 }
 
 /** Screens take each other's place with a short fade and keep where they were scrolled to. */
@@ -119,18 +127,19 @@ fun ClassicHome(
         KipText(fmt.longDay(fmt.today), 21.sp, 700, maxLines = 2, modifier = Modifier.weight(1f).semantics { heading() })
         StreakKey(streak) { onOpen(Screen.Medals) }
     }
+    SkyHead(sky) { onOpen(Screen.Time) }
     when {
         run != null -> RunBanner(run, 170.dp) { onOpen(Screen.Run) }
         recap != null -> RecapBanner(recap) { onOpen(Screen.WeekStory) }
         dayKcal != null -> DayBanner(dayKcal) { onOpen(Screen.Day) }
     }
     if (run == null) BigPill(stringResource(R.string.new_run), { onOpen(Screen.Setup) }, icon = KipIcons.Runner)
-    NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player) }, onToggle)
-    Card(gap = 14.dp) {
-        Heading(stringResource(R.string.this_week_goals)) { TextKey(stringResource(R.string.change), { onOpen(Screen.Goals) }) }
+    NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player) }, onToggle, Modifier.weathered(LocalAir.current))
+    Card(Modifier.weathered(LocalAir.current), gap = 14.dp) {
+        Heading(stringResource(R.string.this_week_goals)) { TextKey(stringResource(R.string.change), { onOpen(Screen.Goals) }, color = Kip.Accent) }
         WeekGoals(week)
     }
-    SkyCard(sky, world, true) { onOpen(Screen.Time) }
+    HoursCard(sky, world, Modifier.weathered(LocalAir.current)) { onOpen(Screen.Time) }
 }
 
 /** Everything that has no menu of its own. */

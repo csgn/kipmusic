@@ -30,6 +30,9 @@ import androidx.compose.ui.platform.testTag
 import dev.kipmusic.core.World
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import java.time.LocalDateTime
+import dev.kipmusic.core.DayPart
+import dev.kipmusic.device.SkyHour
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -268,12 +271,11 @@ internal fun SkyCard(sky: Sky?, world: World, ahead: Boolean, onOpen: () -> Unit
     val scene = LocalScene.current
     val ink = Color(scene.skyInk)
     val now = fmt.now.truncatedTo(ChronoUnit.HOURS)
-    val hours = remember(sky, world, now) { sky?.hours.orEmpty().filter { world.time(Instant.ofEpochSecond(it.at)) >= now }.take(AHEAD) }
-    fun clock(at: Long) = fmt.clock(world.time(Instant.ofEpochSecond(at)))
+    val hours = remember(sky, world, now) { sky.ahead(world, now) }
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).drawBehind {
             val vals = scene.vals
-            drawRect(if (vals == null) SolidColor(Kip.Card2) else Brush.verticalGradient(listOf(Color(vals.color("sky")), Color(vals.color("sky2")))))
+            drawRect(if (vals == null) SolidColor(Kip.PlainCard2) else Brush.verticalGradient(listOf(Color(vals.color("sky")), Color(vals.color("sky2")))))
         }.clickable(role = Role.Button, onClick = onOpen).padding(vertical = 14.dp),
         Arrangement.spacedBy(10.dp),
     ) {
@@ -281,23 +283,73 @@ internal fun SkyCard(sky: Sky?, world: World, ahead: Boolean, onOpen: () -> Unit
             Column(Modifier.weight(1f)) {
                 KipText(worldName(world, fmt.settings), 15.sp, 600, ink)
                 KipText(skyText(sky) ?: stringResource(R.string.weather_unknown), 24.sp, 700, ink, fit = true)
-                if (hours.isNotEmpty()) {
-                    val wet = hours.nextWet()
-                    KipText(
-                        if (wet == null) stringResource(R.string.dry_day) else stringResource(R.string.wet_from_to, fmt.weather(wet.weather), clock(wet.from), clock(wet.to)),
-                        14.sp, 500, ink, maxLines = 2,
-                    )
-                }
+                if (hours.isNotEmpty()) KipText(outlook(hours, world), 14.sp, 500, ink, maxLines = 2)
             }
             if (sky != null) SkyIcon(sky.weather, 54.dp)
         }
-        if (ahead && hours.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
-            for (hour in hours) Column(Modifier.widthIn(min = 52.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
-                KipText(clock(hour.at), 12.sp, 500, ink)
-                SkyIcon(hour.weather, 32.dp)
-                KipText(fmt.units.temperature(hour.tempC), 14.sp, 700, ink)
-            }
+        if (ahead && hours.isNotEmpty()) Hours(hours, world, ink)
+    }
+}
+
+private fun Sky?.ahead(world: World, now: LocalDateTime) = this?.hours.orEmpty().filter { world.time(Instant.ofEpochSecond(it.at)) >= now }.take(AHEAD)
+
+/** When it will be wet next, or that it stays dry. */
+@Composable
+private fun outlook(hours: List<SkyHour>, world: World): String {
+    val fmt = LocalFmt.current
+    fun clock(at: Long) = fmt.clock(world.time(Instant.ofEpochSecond(at)))
+    val wet = hours.nextWet() ?: return stringResource(R.string.dry_day)
+    return stringResource(R.string.wet_from_to, fmt.weather(wet.weather), clock(wet.from), clock(wet.to))
+}
+
+@Composable
+private fun Hours(hours: List<SkyHour>, world: World, ink: Color) = Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp)) {
+    val fmt = LocalFmt.current
+    for (hour in hours) Column(Modifier.widthIn(min = 52.dp).padding(horizontal = 4.dp), Arrangement.spacedBy(2.dp), Alignment.CenterHorizontally) {
+        KipText(fmt.clock(world.time(Instant.ofEpochSecond(hour.at))), 12.sp, 500, ink)
+        SkyIcon(hour.weather, 32.dp)
+        KipText(fmt.units.temperature(hour.tempC), 14.sp, 700, ink)
+    }
+}
+
+/** The weather now, written right on the sky it colours. The clouds and the sun are to its right. */
+@Composable
+internal fun SkyHead(sky: Sky?, onOpen: () -> Unit) = Column(
+    Modifier.fillMaxWidth(.62f).clip(RoundedCornerShape(26.dp)).clickable(role = Role.Button, onClick = onOpen).heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 4.dp),
+    Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+) {
+    val fmt = LocalFmt.current
+    if (sky == null) KipText(stringResource(R.string.weather_unknown).replaceFirstChar { it.titlecase() }, 19.sp, 600, maxLines = 2)
+    else {
+        KipText(fmt.units.temperature(sky.tempC), 54.sp, 700, fit = true)
+        KipText(fmt.weather(sky.weather), 20.sp, 600, fit = true)
+        KipText(stringResource(tip(sky.weather, LocalScene.current.air.part)), 15.sp, maxLines = 4)
+    }
+}
+
+private fun tip(weather: Weather, part: DayPart) = when (weather) {
+    Weather.Clear -> if (part == DayPart.Night) R.string.tip_night else R.string.tip_clear
+    Weather.Cloud -> R.string.tip_cloud
+    Weather.Rain -> R.string.tip_rain
+    Weather.Storm -> R.string.tip_storm
+    Weather.Snow -> R.string.tip_snow
+    Weather.Fog -> R.string.tip_fog
+}
+
+/** The place and its coming hours. Without a forecast there is nothing to show. */
+@Composable
+internal fun HoursCard(sky: Sky?, world: World, modifier: Modifier, onOpen: () -> Unit) {
+    val fmt = LocalFmt.current
+    val now = fmt.now.truncatedTo(ChronoUnit.HOURS)
+    val hours = remember(sky, world, now) { sky.ahead(world, now) }
+    if (hours.isNotEmpty()) Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Kip.Card2).clickable(role = Role.Button, onClick = onOpen).padding(vertical = 16.dp), Arrangement.spacedBy(10.dp),
+    ) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            KipText(worldName(world, fmt.settings), 16.sp, 700)
+            KipText(outlook(hours, world), 14.sp, color = Kip.Dim, maxLines = 2)
         }
+        Hours(hours, world, Color.White)
     }
 }
 
@@ -308,10 +360,10 @@ private fun SkyIcon(weather: Weather, size: Dp) = Box(Modifier.size(size).clip(C
 }
 
 @Composable
-internal fun NowCard(player: PlayerUi, onOpen: () -> Unit, onToggle: () -> Unit) {
+internal fun NowCard(player: PlayerUi, onOpen: () -> Unit, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val song = player.song
     val label = if (song == null) stringResource(R.string.add_music) else stringResource(R.string.open_player, song.title)
-    Row(Modifier.fillMaxWidth().height(68.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().height(68.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2), verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier.weight(1f).fillMaxHeight().clickable(onClick = onOpen).clearAndSetSemantics {
                 contentDescription = label; role = Role.Button; onClick { onOpen(); true }

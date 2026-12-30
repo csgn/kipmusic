@@ -45,6 +45,7 @@ import dev.kipmusic.core.textOn
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 /** Drawings read from disk once. */
 class SceneKit(val drawings: Drawings, val world: World) {
@@ -90,6 +91,18 @@ class SceneState {
     val part: DayPart get() = sun.phase(shownHour).let { (a, b, t) -> if (t > .5) b else a }
 
     val vals: Vals? by derivedStateOf { kit?.world?.vals(look, theme, stage.place, weather, sun, shownHour, body) }
+
+    /** The classic style wears the weather in dark, quiet tones. */
+    var calm by mutableStateOf(false)
+
+    /** Seconds the weather behind the classic screens has moved. */
+    var airTime by mutableDoubleStateOf(0.0)
+
+    val air: Air by derivedStateOf {
+        val (a, b, t) = sun.phase(shownHour)
+        // In steps too small to see, so the screens are not built anew all through a dawn.
+        airOf(weather, a, b, (t * 24).roundToInt() / 24.0, calm, (stage.weather ?: liveWeather) != null)
+    }
 
     /** Text colour readable on the sky. */
     val skyInk: Int by derivedStateOf { 0xFF000000.toInt() or textOn((vals?.color("sky") ?: 0) and 0xFFFFFF) }

@@ -88,7 +88,7 @@ class KipStoreTest {
         val chosen = Settings(
             mile = true, language = "de", h12 = true, city = City.Tokyo, dst = Dst.On, animation = false, weightKg = 82.5, heightCm = 181, age = 41, sex = Sex.Female, seenDay = "2026-12-27", toldDay = "2026-12-26", dayReport = false, weekMeters = 30_000.0,
             reminder = WaterReminder(true, 3, 8, 20, false), look = Look().with(Pick.Hair, 4).of(Sex.Female), theme = KeyTheme.Ready[2],
-            stage = Stage(Place.City, Weather.Snow, DayPart.Night), goal = Goal(GoalType.Time, 1800.0), seenWeek = "2026-12-21", toldWeek = "2026-12-14", turnPace = TurnPace.Fast, firstPerson = true, style = AppStyle.Classic, runFolded = true, otherApp = true, trail = (Trail() + (41.0 to 29.0) + (41.01 to 29.02)).led((41.0 to 29.0) to (41.01 to 29.02), listOf(41.0 to 29.0, 41.004 to 29.03, 41.01 to 29.02)), duck = 0,
+            stage = Stage(Place.City, Weather.Snow, DayPart.Night), goal = Goal(GoalType.Time, 1800.0), seenWeek = "2026-12-21", toldWeek = "2026-12-14", turnPace = TurnPace.Fast, firstPerson = true, style = AppStyle.Classic, backdrop = Backdrop.Calm, runFolded = true, otherApp = true, trail = (Trail() + (41.0 to 29.0) + (41.01 to 29.02)).led((41.0 to 29.0) to (41.01 to 29.02), listOf(41.0 to 29.0, 41.004 to 29.03, 41.01 to 29.02)), duck = 0,
         )
         session { store -> store.change { chosen } }
         session { assertEquals(chosen, it.settings.first()) }
@@ -103,6 +103,7 @@ class KipStoreTest {
         // The choice is kept for the way back.
         assertTrue(s.copy(style = AppStyle.Classic).copy(style = AppStyle.Phone).held)
         assertEquals(AppStyle.Classic, Settings.decode("""{"style":"no_such"}""").style)
+        assertEquals(Backdrop.Vivid, Settings.decode("""{"backdrop":"no_such"}""").backdrop)
     }
 
     @Test

@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 fun Slider(value: Float, label: String, state: String, onDrag: (Float?) -> Unit, onDone: (Float) -> Unit) {
     val drag by rememberUpdatedState(onDrag)
     val done by rememberUpdatedState(onDone)
+    val back = Kip.Card3
     Canvas(
         Modifier
             .fillMaxWidth()
@@ -56,7 +57,7 @@ fun Slider(value: Float, label: String, state: String, onDrag: (Float?) -> Unit,
         val x = knob + (size.width - 2 * knob) * value
         drawRoundRect(Kip.Edge, Offset(0f, top), Size(size.width, height), radius)
         val line = 1.dp.toPx()
-        drawRoundRect(Kip.Card3, Offset(line, top + line), Size(size.width - 2 * line, height - 2 * line), radius)
+        drawRoundRect(back, Offset(line, top + line), Size(size.width - 2 * line, height - 2 * line), radius)
         drawRoundRect(Kip.Accent, Offset(0f, top), Size(x, height), radius)
         drawCircle(Kip.Accent, knob, Offset(x, center.y))
     }

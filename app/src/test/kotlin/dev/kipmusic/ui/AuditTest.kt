@@ -216,7 +216,7 @@ abstract class AuditTest : ScreenTestBase() {
             for (i in cases.indices) for (language in Languages) for (size in ScreenSize.entries) for (held in if (cases[i].free) listOf(false) else listOf(true, false)) {
                 val k = this.size
                 // The bar of the menus takes the most room when everything is large.
-                if (!held && size == ScreenSize.Large && !cases[i].free) add(Round(i, language, size, true, true, Stage(), false, classic = true))
+                if (!held && size == ScreenSize.Large && !cases[i].free) add(Round(i, language, size, true, true, Stage(weather = Weather.entries[(i + Languages.indexOf(language)) % Weather.entries.size], part = DayPart.entries[(i / 3 + Languages.indexOf(language)) % DayPart.entries.size]), false, classic = true))
                 add(Round(i, language, size, k % 2 == 1, k % 3 != 0, Stage(Place.entries[k * 7 % Place.entries.size], Weather.entries[k * 5 % Weather.entries.size], DayPart.entries[k % DayPart.entries.size]), held))
             }
         }
@@ -235,7 +235,7 @@ abstract class AuditTest : ScreenTestBase() {
                     LocalConfiguration provides conf, LocalResources provides context.resources, LocalDensity provides Density(LocalDensity.current.density, conf.fontScale),
                     LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(context.resources, settings, today),
                 ) {
-                    DesignSize { if (case.free) case.show() else PhoneFrame(if (case.bare) null else ({}), case.bleed, Tab.Home, onBack = {}) { case.show() } }
+                    DesignSize { if (case.free) case.show() else PhoneFrame(if (case.bare) null else ({}), case.bleed, Tab.Home, onBack = {}, front = case.name.startsWith("ClassicHome")) { case.show() } }
                 }
             }
         }

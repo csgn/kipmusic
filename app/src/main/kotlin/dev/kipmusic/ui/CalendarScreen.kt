@@ -298,7 +298,7 @@ private fun DayRuns(runs: List<Run>, all: List<Run>, day: LocalDate, photo: Map<
         KipText(fmt.longDay(day), 17.sp, 700, modifier = Modifier.weight(1f))
         KipText(
             if (runs.sumOf { it.distanceM } >= goal) stringResource(R.string.goal_reached) else stringResource(R.string.goal_n, fmt.distanceUnit(goal)),
-            14.sp, 600, Kip.Accent,
+            14.sp, 600, Kip.OnGround,
         )
     }
     if (runs.isEmpty()) Hint(

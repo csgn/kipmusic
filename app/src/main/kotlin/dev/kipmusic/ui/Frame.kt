@@ -1,7 +1,10 @@
 package dev.kipmusic.ui
 
 import dev.kipmusic.ui.scene.weatherGround
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.view.WindowCompat
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -84,6 +87,17 @@ fun topBar(): Dp = if (LocalBelow.current != null) 0.dp else WindowInsets.status
 @Composable
 fun bottomBar(): Dp = if (LocalBelow.current != null) 0.dp else WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
 
+/** The phone's own keys turn dark while the ground under them is [bright]. */
+@Composable
+fun LightKeys(bright: Boolean) {
+    val window = LocalActivity.current?.window
+    DisposableEffect(window, bright) {
+        val bars = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        bars?.isAppearanceLightNavigationBars = bright
+        onDispose { bars?.isAppearanceLightNavigationBars = false }
+    }
+}
+
 /** How much of the app the keyboard covers from below. */
 @Composable
 internal fun keyboard(): Dp {
@@ -105,12 +119,12 @@ fun sizeScale(): Float = LocalFmt.current.settings.size.scale
 /** Pixels of the phone's screen below the opened screen. */
 private val LocalGroundBelow = staticCompositionLocalOf { 0f }
 
-/** The menus of the classic style are at the bottom. There is no home line over the screen, and its ground is plain. */
+/** The menus of the classic style are at the bottom. There is no home line over the screen, and the weather lies behind all of it. */
 val LocalMenus = staticCompositionLocalOf { false }
 
 /** Background of an opened screen. It goes on in the strip of the home line below without a step. */
 @Composable
-fun Modifier.ground(): Modifier = if (LocalMenus.current) background(Kip.Bg) else weatherGround(LocalScene.current, below = LocalGroundBelow.current)
+fun Modifier.ground(): Modifier = if (LocalMenus.current) this else weatherGround(LocalScene.current, below = LocalGroundBelow.current)
 
 /** Room left on each side of the phone in the hand, so it looks as slim as a real one. The hand moves in with it. */
 private val SIDE = 34.dp
@@ -121,15 +135,15 @@ private val FIT = (390f - 2 * (SIDE.value + 8f)) / 342f
 
 /**
  * The app on the phone held in the hand, or on the whole screen when the first person view is off. With [onHome] the home line is at the bottom.
- * The classic style has its menus there, with the open [tab], and [onBack] for screens that have no such key.
+ * The classic style has its menus there, with the open [tab], and [onBack] for screens that have no such key. Its first page is at the [front].
  */
 @Composable
 fun PhoneFrame(
-    onHome: (() -> Unit)?, bleed: Boolean = false, tab: Tab? = null, onTab: (Tab) -> Unit = {}, onBack: (() -> Unit)? = null, content: @Composable () -> Unit,
+    onHome: (() -> Unit)?, bleed: Boolean = false, tab: Tab? = null, onTab: (Tab) -> Unit = {}, onBack: (() -> Unit)? = null, front: Boolean = false, content: @Composable () -> Unit,
 ) {
     val scene = LocalScene.current
     val settings = LocalFmt.current.settings
-    if (settings.classic) return ClassicFrame(tab, onTab, onBack, content)
+    if (settings.classic) return ClassicFrame(tab, onTab, onBack, front, content)
     if (!settings.held) {
         Glass(onHome, bleed, bottomBar(), 1f, Modifier.fillMaxSize().weatherGround(scene).padding(top = topBar(), bottom = bottomBar()), content)
         return

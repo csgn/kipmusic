@@ -23,7 +23,7 @@ class ThemeTest {
     fun `colours match the design file`() {
         val ui = design("values.json").getJSONObject("interface")
         val colors = mapOf(
-            "background" to Kip.Bg, "card" to Kip.Card, "card2" to Kip.Card2, "card3" to Kip.Card3, "dim" to Kip.Dim,
+            "background" to Kip.Bg, "card" to Kip.Card, "card2" to Kip.PlainCard2, "card3" to Kip.PlainCard3, "dim" to Kip.Dim,
             "edge" to Kip.Edge, "accent" to Kip.Accent, "warm" to Kip.Warm, "yellow" to Kip.Yellow,
         )
         assertEquals(ui.keys().asSequence().toSet(), colors.keys)

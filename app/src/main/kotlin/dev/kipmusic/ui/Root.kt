@@ -65,6 +65,7 @@ import dev.kipmusic.core.Weather
 import dev.kipmusic.core.smooth
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.AppStyle
+import dev.kipmusic.data.Backdrop
 import dev.kipmusic.data.Run
 import dev.kipmusic.data.Settings
 import dev.kipmusic.device.RunService
@@ -135,6 +136,7 @@ private fun App(graph: Graph, scene: SceneState, chosen: Settings, animated: Boo
     val tools = rememberTools(graph)
     val clock = graph.clock()
     scene.animated = animated
+    scene.calm = now.backdrop == Backdrop.Calm
     CompositionLocalProvider(
         LocalContext provides words, LocalConfiguration provides words.resources.configuration, LocalResources provides words.resources,
         LocalScene provides scene, LocalAnimated provides animated, LocalFmt provides remember(words, now, clock) { Fmt(words.resources, now, clock) },
@@ -215,7 +217,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
 
     // Only the classic style has this page.
     LaunchedEffect(settings.classic) { if (!settings.classic) stack.drop(Screen.More) }
-    SceneLife(graph, stack.current.screen == Screen.Wardrobe, starting != null || turn.isRunning)
+    SceneLife(graph, stack.current.screen == Screen.Wardrobe, starting != null || turn.isRunning, settings.classic)
     LaunchedEffect(Unit) { unfinished = graph.run.unfinished() }
     LaunchedEffect(asked) {
         when (asked) {
@@ -330,7 +332,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                     PhoneFrame(
                         if (screen in Bare) null else ({ stack.open(Screen.Home) }), screen == Screen.Water,
                         stack.tab.takeIf { screen == Screen.Home || screen !in Bare }, { stack.openOnly(if (it == Tab.Run && run != null) Screen.Run else it.screen) },
-                        if (screen in NoBack) ({ stack.back() }) else null,
+                        if (screen in NoBack) ({ stack.back() }) else null, front = screen == Screen.Home,
                     ) {
                         shown { route, onOpen ->
                             if (locked && route.screen !in OverLock) LockedScreen({ stack.back() }) { tools.unlock {} }
@@ -374,7 +376,7 @@ class Starting(val list: ListRef?)
 
 /** Links the scene to the time, the weather and the speed of the run. */
 @Composable
-private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean) {
+private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean, classic: Boolean) {
     val scene = LocalScene.current
     val run by graph.run.now.collectAsStateWithLifecycle()
     val sky by graph.surroundings.sky.collectAsStateWithLifecycle()
@@ -401,7 +403,8 @@ private fun SceneLife(graph: Graph, editing: Boolean, moving: Boolean) {
     }
     val going = run?.paused == false
     val kmh = run?.kmh
-    val falls = scene.weather in Falling
+    // The classic style has its own weather behind the screens, the scene is seen only on a run.
+    val falls = scene.weather in Falling && (!classic || run != null)
     val live = going || editing || moving || falls
     LaunchedEffect(going, kmh, editing) {
         // With an unknown speed the runner does not stop but runs at a medium pace.

@@ -48,6 +48,7 @@ import dev.kipmusic.core.Repeat
 import dev.kipmusic.core.timeText
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
+import dev.kipmusic.ui.scene.LocalAir
 import dev.kipmusic.ui.scene.Part
 
 /** [empty] means there is no music at all, so the only way on is [onAdd]. */
@@ -92,7 +93,7 @@ fun PlayerScreen(
 
 @Composable
 private fun CoverHeader(ui: PlayerUi, list: String, onFavorite: () -> Unit, onLibrary: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(bottomStart = 38.dp, bottomEnd = 38.dp)).background(Kip.Card)) {
+    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(bottomStart = 38.dp, bottomEnd = 38.dp)).background(LocalAir.current?.card ?: Kip.Card)) {
         val song = ui.song
         if (song != null) SongCover(song.id, song.coverFile, Modifier.fillMaxSize())
         else Part(LocalScene.current, "app-player", 84f, Modifier.align(Alignment.Center).padding(top = 40.dp).size(180.dp).clip(RoundedCornerShape(44.dp)).background(Color(0xFF1D3B73)))

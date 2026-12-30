@@ -272,7 +272,7 @@ private fun Options(tool: Tool, scene: SceneState) {
                 Box(Modifier.size(56.dp).then(if (option.on) Modifier.border(3.dp, Kip.Accent, RoundedCornerShape(17.dp)) else Modifier), Alignment.Center) {
                     Part(scene, option.icon, ICON_BOX, Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF4A4F5B)))
                 }
-                KipText(option.name, 13.sp, 600, if (option.on) Kip.Accent else Color.White, maxLines = 2, align = TextAlign.Center, fit = true)
+                KipText(option.name, 13.sp, 600, if (option.on) Kip.OnGround else Color.White, maxLines = 2, align = TextAlign.Center, fit = true)
             }
         }
     }
@@ -321,7 +321,7 @@ private fun ModeRow(mode: WardrobeMode, onMode: (WardrobeMode) -> Unit) {
             WardrobeMode.entries.forEach { value ->
                 val on = value == mode
                 Box(Modifier.width(cell).height(44.dp).clickable(role = Role.Tab) { onMode(value) }.semantics { selected = on }, Alignment.Center) {
-                    KipText(names[value.ordinal], 14.sp, if (on) 700 else 500, if (on) Kip.Accent else Color.White)
+                    KipText(names[value.ordinal], 14.sp, if (on) 700 else 500, if (on) Kip.OnGround else Color.White)
                 }
             }
         }

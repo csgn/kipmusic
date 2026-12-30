@@ -554,6 +554,16 @@
     <string name="ask_delete_all">Alle Daten löschen?</string>
     <string name="delete_all_text">Profil, Läufe, Rekorde, Medaillen, Musik, Fotos, Collagen, Podcasts, Wasser und Einstellungen werden gelöscht. Das lässt sich nicht rückgängig machen. Die App schließt sich und fragt erneut nach Berechtigungen. Gespeicherte Sicherungen bleiben.</string>
     <string name="backup_first">Zuerst sichern</string>
+    <string name="backdrop">Wetter-Hintergrund</string>
+    <string name="vivid">Lebhaft</string>
+    <string name="calm">Ruhig</string>
+    <string name="tip_clear">Sonnig. Nimm Wasser mit.</string>
+    <string name="tip_night">Klare Nacht. Trag Reflektoren.</string>
+    <string name="tip_cloud">Angenehmes Laufwetter.</string>
+    <string name="tip_rain">Die Straße ist nass. Pass auf.</string>
+    <string name="tip_storm">Später laufen ist sicherer.</string>
+    <string name="tip_snow">Es kann glatt sein.</string>
+    <string name="tip_fog">Schlechte Sicht. Trag helle Farben.</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

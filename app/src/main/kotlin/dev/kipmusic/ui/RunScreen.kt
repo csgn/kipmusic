@@ -116,13 +116,7 @@ private fun RunView(
     val scene = LocalScene.current
     val size = sizeScale()
     // The phone's own keys lie on the ground of the place too.
-    val window = androidx.activity.compose.LocalActivity.current?.window
-    val bright = scene.floorInk == Color.Black
-    DisposableEffect(window, bright) {
-        val bars = window?.let { androidx.core.view.WindowCompat.getInsetsController(it, it.decorView) }
-        bars?.isAppearanceLightNavigationBars = bright
-        onDispose { bars?.isAppearanceLightNavigationBars = false }
-    }
+    LightKeys(scene.floorInk == Color.Black)
     // The panel below sinks out of sight, the keys of the two layouts fade into each other.
     val full by animateFloatAsState(if (mode == RunMode.Normal) 0f else 1f, if (LocalAnimated.current) tween(420, easing = FastOutSlowInEasing) else snap(), label = "full")
     val tall = maxHeight

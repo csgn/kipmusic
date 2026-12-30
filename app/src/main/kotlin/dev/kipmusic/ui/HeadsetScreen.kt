@@ -55,7 +55,7 @@ fun HeadsetScreen(map: HeadsetMap, onChange: (HeadsetMap) -> Unit, onBack: () ->
         Box(
             Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) { onChange(HeadsetMap()) },
             Alignment.CenterStart,
-        ) { KipText(stringResource(R.string.back_to_default), 17.sp, 700, Kip.Accent) }
+        ) { KipText(stringResource(R.string.back_to_default), 17.sp, 700, Kip.OnGround) }
     }
 }
 

@@ -56,6 +56,7 @@ Some headsets do not send a triple press.
 - **Water and calories:** a daily water goal, reminders and an evening report. Calories are estimates.
 - **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
 - **Two styles:** Classic has its menus in a bar at the bottom, Phone has a home screen with icons. The app starts with Classic, the other one is chosen in the settings.
+- **Weather background:** the Classic style wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
 - **Home screen mode:** use the app as the home screen of the phone. It is turned on in the settings and needs the Phone style.
 - **Languages:** English, Turkish, German and Spanish.
 
