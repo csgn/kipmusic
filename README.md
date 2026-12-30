@@ -61,7 +61,7 @@ Some headsets do not send a triple press.
 - **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
 - **Weather background:** the app wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
 - **Screen guide:** the first time a screen opens, its parts are explained one after another. One tap closes it, and the settings turn it off or start it over.
-- **Updates:** a notification and the first page tell about a new version. **Settings → Update** downloads and installs it. Android asks once whether kipmusic may install apps.
+- **Updates:** a notification and the first page tell about a new version. **Settings → Update** downloads and installs it. The download goes on outside the app with its progress in a notification and above the menus. The file is kept until it is installed and a broken download goes on where it stopped. Android asks once whether kipmusic may install apps.
 - **Languages:** English, Turkish, German and Spanish.
 
 ### Data and internet
@@ -135,6 +135,7 @@ Main libraries: Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibr
 - `RunService`: location, time and the notification during a run.
 - `EpisodeService`: playback of your own recordings. Podcasts from the internet play in `PlaybackService`.
 - `DownloadService`: keeps a list of downloads going with the screen off.
+- `UpdateService`: the same for a new version of the app.
 
 ### Tests
 

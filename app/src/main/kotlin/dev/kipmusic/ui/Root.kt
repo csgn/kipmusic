@@ -84,6 +84,7 @@ import dev.kipmusic.ui.scene.TurnView
 import dev.kipmusic.ui.scene.panelGround
 import java.time.Instant
 import java.time.LocalDateTime
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
@@ -298,8 +299,20 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
 
     LaunchedEffect(settings.updates) {
         UpdateJob.plan(context.applicationContext, settings.updates)
-        if (settings.updates) graph.updates.check()
     }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner, settings.updates) {
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            graph.updates.seen = true
+            try {
+                graph.updates.look()
+                awaitCancellation()
+            } finally {
+                graph.updates.seen = false
+            }
+        }
+    }
+    val update by graph.updates.now.collectAsStateWithLifecycle()
 
     // The screen being left stays on the phone while it drops out of view.
     val kept = remember { arrayOf(stack.framed) }
@@ -396,6 +409,8 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                         if (screen in Bare) null else ({ stack.open(Screen.Home) }), screen == Screen.Water,
                         stack.tab.takeIf { screen == Screen.Home || screen !in Bare }, { stack.openOnly(if (it == Tab.Run && run != null) Screen.Run else it.screen) },
                         if (screen in NoBack) ({ stack.back() }) else null, front = screen == Screen.Home,
+                        // Nobody updates in the middle of a run.
+                        above = if (update.underway && run == null && screen != Screen.Update) ({ UpdateStrip(update) { stack.open(Screen.Update) } }) else null,
                     ) {
                         shown { route, onOpen ->
                             if (locked && route.screen !in OverLock) LockedScreen({ stack.back() }) { tools.unlock {} }

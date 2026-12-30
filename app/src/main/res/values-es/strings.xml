@@ -671,10 +671,9 @@
     <string name="update_current">La app está al día</string>
     <string name="update_offline">No se puede llegar a GitHub</string>
     <string name="update_installed">Versión instalada %s</string>
-    <string name="update_loading">Descargando, %1$s de %2$s MB</string>
     <string name="update_installing">Instalando</string>
     <string name="update_asking">Confírmalo en la ventana que abre el móvil. Si no aparece, toca otra vez.</string>
-    <string name="update_broken">El archivo no llegó completo y no se instaló. Inténtalo de nuevo.</string>
+    <string name="update_broken">El archivo no ha llegado completo. Inténtalo de nuevo, la descarga continúa.</string>
     <string name="update_no_space">El móvil no tiene espacio suficiente.</string>
     <string name="update_refused">El móvil no instaló esta versión. Se puede descargar a mano en la página de versiones.</string>
     <string name="update_busy">Se puede instalar cuando termine la carrera o la grabación.</string>
@@ -729,6 +728,15 @@
     <string name="mobile_stream">Reproducir con datos móviles</string>
     <string name="mobile_stream_on">Las canciones sin bajar también usan datos móviles</string>
     <string name="mobile_stream_off">Las canciones sin bajar solo suenan con wifi</string>
+    <string name="update_coming">Descargando la versión %s</string>
+    <string name="update_megabytes">%1$s de %2$s MB</string>
+    <string name="update_background">La descarga continúa también fuera de la app.</string>
+    <string name="update_loaded">Versión %s descargada</string>
+    <string name="update_loaded_note">Toca para instalarla</string>
+    <string name="update_put">Instalar</string>
+    <string name="update_confirm">La instalación espera tu confirmación</string>
+    <string name="update_stopped">Se detuvo la descarga de la versión %s</string>
+    <string name="update_stopped_note">Toca para continuar</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

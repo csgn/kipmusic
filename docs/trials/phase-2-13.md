@@ -19,6 +19,9 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Add a song to the playlist on YouTube, press the refresh key of the album | Only the new song is offered | |
 | Extra | Add a podcast by its RSS address and one by its Apple Podcasts link | Name, picture and episodes appear | |
 | Extra | Stop an episode in the middle, play music, go back to the episode | It goes on where it was | |
+| Extra | Start an update, go to the home screen of the phone and turn the screen off | A notification shows the progress, then another one says that the file is downloaded | |
+| Extra | Start an update and open another page | The step stands right above the menus, a tap leads back | |
+| Extra | Refuse the installation, close the app, open it again and press "Install" | It installs without downloading again | |
 | 7, 8 | Turn the internet off, pick the weather by hand. Then wait for sunset | The scene changes | |
 | 9 | Stand, walk, run | The character follows within a few seconds | |
 | 14, 33 | Start a run, go back to the home screen while running | The picture does not stutter | |

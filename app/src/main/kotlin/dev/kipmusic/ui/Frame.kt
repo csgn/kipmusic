@@ -135,15 +135,15 @@ private val FIT = (390f - 2 * (SIDE.value + 8f)) / 342f
 
 /**
  * The app on the phone held in the hand, or on the whole screen when the first person view is off. With [onHome] the home line is at the bottom.
- * The classic style has its menus there, with the open [tab], and [onBack] for screens that have no such key. Its first page is at the [front].
+ * The classic style has its menus there, with the open [tab], and [onBack] for screens that have no such key. Its first page is at the [front], and [above] stands right over the menus.
  */
 @Composable
 fun PhoneFrame(
-    onHome: (() -> Unit)?, bleed: Boolean = false, tab: Tab? = null, onTab: (Tab) -> Unit = {}, onBack: (() -> Unit)? = null, front: Boolean = false, content: @Composable () -> Unit,
+    onHome: (() -> Unit)?, bleed: Boolean = false, tab: Tab? = null, onTab: (Tab) -> Unit = {}, onBack: (() -> Unit)? = null, front: Boolean = false, above: (@Composable () -> Unit)? = null, content: @Composable () -> Unit,
 ) {
     val scene = LocalScene.current
     val settings = LocalFmt.current.settings
-    if (settings.classic) return ClassicFrame(tab, onTab, onBack, front, content)
+    if (settings.classic) return ClassicFrame(tab, onTab, onBack, front, above, content)
     if (!settings.held) {
         Glass(onHome, bleed, bottomBar(), 1f, Modifier.fillMaxSize().weatherGround(scene).padding(top = topBar(), bottom = bottomBar()), content)
         return

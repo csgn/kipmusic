@@ -671,10 +671,9 @@
     <string name="update_current">Uygulama güncel</string>
     <string name="update_offline">GitHub’a ulaşılamadı</string>
     <string name="update_installed">Kurulu sürüm %s</string>
-    <string name="update_loading">İndiriliyor, %1$s / %2$s MB</string>
     <string name="update_installing">Kuruluyor</string>
     <string name="update_asking">Kurulum, telefonun açtığı pencerede onaylanır. Pencere gelmediyse tekrar dokun.</string>
-    <string name="update_broken">Dosya eksik indi, kurulmadı. Tekrar dene.</string>
+    <string name="update_broken">Dosyanın tamamı inmedi. Tekrar dene, indirme sürer.</string>
     <string name="update_no_space">Telefonda yeterli yer yok.</string>
     <string name="update_refused">Telefon bu sürümü kurmadı. Sürüm sayfasından elle indirilebilir.</string>
     <string name="update_busy">Koşu veya kayıt bitince kurulabilir.</string>
@@ -729,6 +728,15 @@
     <string name="mobile_stream">Mobil veriyle çal</string>
     <string name="mobile_stream_on">İndirilmemiş şarkılar mobil veriyle de çalar</string>
     <string name="mobile_stream_off">İndirilmemiş şarkılar yalnızca Wi-Fi ile çalar</string>
+    <string name="update_coming">Sürüm %s indiriliyor</string>
+    <string name="update_megabytes">%1$s / %2$s MB</string>
+    <string name="update_background">Uygulamadan çıkılsa da indirme sürer.</string>
+    <string name="update_loaded">Sürüm %s indirildi</string>
+    <string name="update_loaded_note">Kurmak için dokun</string>
+    <string name="update_put">Kur</string>
+    <string name="update_confirm">Kurulum onay bekliyor</string>
+    <string name="update_stopped">Sürüm %s indirmesi durdu</string>
+    <string name="update_stopped_note">Devam etmek için dokun</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

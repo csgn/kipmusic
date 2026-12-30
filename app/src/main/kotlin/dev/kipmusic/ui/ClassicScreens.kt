@@ -72,9 +72,9 @@ private val Tab.label: Int
         Tab.More -> R.string.more
     }
 
-/** The app on the whole screen with its menus at the bottom. Without a [tab] the screen gets their room too. With [onBack] there is a back key above it. The page at the [front] shows the whole landscape. */
+/** The app on the whole screen with its menus at the bottom. Without a [tab] the screen gets their room too. With [onBack] there is a back key above it, and [above] stands right over the menus. The page at the [front] shows the whole landscape. */
 @Composable
-fun ClassicFrame(tab: Tab?, onTab: (Tab) -> Unit, onBack: (() -> Unit)?, front: Boolean = false, content: @Composable () -> Unit) = Sized {
+fun ClassicFrame(tab: Tab?, onTab: (Tab) -> Unit, onBack: (() -> Unit)?, front: Boolean = false, above: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) = Sized {
     val scene = LocalScene.current
     val air = scene.air
     val keyboard = keyboard()
@@ -86,6 +86,7 @@ fun ClassicFrame(tab: Tab?, onTab: (Tab) -> Unit, onBack: (() -> Unit)?, front: 
     Column(Modifier.fillMaxSize().padding(top = topBar()).consumeWindowInsets(WindowInsets.safeDrawing)) {
         if (onBack != null) Box(Modifier.padding(start = 6.dp, top = 6.dp)) { IconKey(KipIcons.Back, stringResource(R.string.back), onBack) }
         Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (bar == null) max(keyboard, bottom) else if (front) 0.dp else 6.dp)) { CompositionLocalProvider(LocalMenus provides true, LocalAir provides air, content = content) }
+        if (bar != null) above?.invoke()
         if (bar != null) Row(Modifier.fillMaxWidth().tip(Tip.Menus).barGround(air, front).padding(bottom = bottom).height(68.dp)) {
             for (one in Tab.entries) TabKey(one, one == bar, air.barInk, Modifier.weight(1f)) { onTab(one) }
         }

@@ -122,7 +122,7 @@ abstract class AuditTest : ScreenTestBase() {
     }
 
     /** [bare] screens have no home line, [free] ones stand outside the phone. */
-    private class Case(val name: String, val bare: Boolean = false, val free: Boolean = false, val bleed: Boolean = false, val show: @Composable () -> Unit)
+    private class Case(val name: String, val bare: Boolean = false, val free: Boolean = false, val bleed: Boolean = false, val above: (@Composable () -> Unit)? = null, val show: @Composable () -> Unit)
 
     @Composable
     private fun Running(run: RunNow = now, mode: RunMode = RunMode.Normal, playing: PlayerUi = player, fix: String? = null, voice: PodcastNow? = null, folded: Boolean = false) =
@@ -170,8 +170,11 @@ abstract class AuditTest : ScreenTestBase() {
         Case("UpdateIdle") { UpdateScreen("0.11.0", UpdateNow(UpdateStage.Current), false, {}, {}) {} },
         Case("UpdateOffline") { UpdateScreen("0.11.0", UpdateNow(UpdateStage.Offline), false, {}, {}) {} },
         Case("UpdateBusy") { UpdateScreen("0.11.0", UpdateNow(UpdateStage.Found, next), true, {}, {}) {} },
-        *listOf(UpdateStage.Found, UpdateStage.Loading, UpdateStage.Asking, UpdateStage.Broken, UpdateStage.Refused).map { stage ->
+        *listOf(UpdateStage.Found, UpdateStage.Loading, UpdateStage.Loaded, UpdateStage.Asking, UpdateStage.Broken, UpdateStage.Refused).map { stage ->
             Case("Update$stage") { UpdateScreen("0.11.0", UpdateNow(stage, next, 23_400_000), false, {}, {}) {} }
+        }.toTypedArray(),
+        *listOf(UpdateStage.Loading, UpdateStage.Loaded, UpdateStage.Asking, UpdateStage.Installing, UpdateStage.Broken).map { stage ->
+            Case("Strip$stage", bare = true, above = { UpdateStrip(UpdateNow(stage, next, 23_400_000)) {} }) { MoreScreen {} }
         }.toTypedArray(),
         Case("More", bare = true) { MoreScreen {} },
         Case("Setup") { NewRun(Goal(GoalType.Distance, 6000.0)) },
@@ -296,7 +299,7 @@ abstract class AuditTest : ScreenTestBase() {
                     LocalConfiguration provides conf, LocalResources provides context.resources, LocalDensity provides Density(LocalDensity.current.density, conf.fontScale),
                     LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(context.resources, settings, today),
                 ) {
-                    DesignSize { if (case.free) case.show() else PhoneFrame(if (case.bare) null else ({}), case.bleed, Tab.Home, onBack = {}, front = case.name.startsWith("ClassicHome")) { case.show() } }
+                    DesignSize { if (case.free) case.show() else PhoneFrame(if (case.bare) null else ({}), case.bleed, Tab.Home, onBack = {}, front = case.name.startsWith("ClassicHome"), above = case.above) { case.show() } }
                 }
             }
         }

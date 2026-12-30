@@ -672,10 +672,9 @@
     <string name="update_current">The app is up to date</string>
     <string name="update_offline">GitHub cannot be reached</string>
     <string name="update_installed">Installed version %s</string>
-    <string name="update_loading">Downloading, %1$s of %2$s MB</string>
     <string name="update_installing">Installing</string>
     <string name="update_asking">Confirm it in the window the phone opens. Tap again if there is none.</string>
-    <string name="update_broken">The file did not arrive whole and was not installed. Try again.</string>
+    <string name="update_broken">The file has not arrived whole. Try again, the download goes on.</string>
     <string name="update_no_space">The phone does not have enough space.</string>
     <string name="update_refused">The phone did not install this version. It can be downloaded by hand on the release page.</string>
     <string name="update_busy">It can be installed once the run or the recording is over.</string>
@@ -730,6 +729,15 @@
     <string name="mobile_stream">Play over mobile data</string>
     <string name="mobile_stream_on">Songs that are not downloaded also use mobile data</string>
     <string name="mobile_stream_off">Songs that are not downloaded only play over Wi-Fi</string>
+    <string name="update_coming">Version %s is downloading</string>
+    <string name="update_megabytes">%1$s of %2$s MB</string>
+    <string name="update_background">The download goes on outside the app too.</string>
+    <string name="update_loaded">Version %s is downloaded</string>
+    <string name="update_loaded_note">Tap to install it</string>
+    <string name="update_put">Install</string>
+    <string name="update_confirm">The installation waits for your confirmation</string>
+    <string name="update_stopped">The download of version %s stopped</string>
+    <string name="update_stopped_note">Tap to go on</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

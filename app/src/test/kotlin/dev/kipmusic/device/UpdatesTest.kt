@@ -40,12 +40,21 @@ class UpdatesTest {
         """{"tag_name":"$tag","html_url":"https://github.com/csgn/kipmusic/releases/tag/$tag","assets":[{"name":"notes.txt","browser_download_url":"x","size":1},
         {"name":"kipmusic.apk","browser_download_url":"$url","size":${bytes.size},"digest":"sha256:$sum"}]}"""
 
-    private val updates by lazy {
-        Updates(
-            testContext, testContext.graph.store, "0.11.0", { busy }, ReleaseClient { answer() },
-            { _, to, onPart -> to.writeBytes(file); onPart(file.size.toLong()) }, { installed += it.readBytes() },
-        )
-    }
+    private var cutAt = 0
+    private val asked = mutableListOf<Long>()
+    private fun made(version: String = "0.11.0") = Updates(
+        testContext, testContext.graph.store, version, { busy }, ReleaseClient { answer() },
+        { _, to, onPart ->
+            // Goes on after the part that is here, as the real one does.
+            asked += to.length()
+            to.appendBytes(file.copyOfRange(to.length().toInt(), if (cutAt > 0) cutAt else file.size))
+            onPart(to.length())
+            if (cutAt > 0) throw IOException()
+        },
+        { installed += it.readBytes() },
+    ).apply { seen = true }
+    private val updates by lazy { made() }
+    private val dir = File(testContext.cacheDir, "update")
 
     private val stage get() = updates.now.value.stage
     private val notes = testContext.getSystemService(NotificationManager::class.java)
@@ -91,13 +100,127 @@ class UpdatesTest {
         assertEquals(UpdateStage.Installing, stage)
         assertTrue(installed.single().contentEquals(bytes))
         assertEquals("0.12.0", testContext.graph.store.settings.first().updating)
-        assertEquals(0, File(testContext.cacheDir, "update").list()!!.size, "the file is left behind")
+    }
+
+    @Test
+    fun `a file that arrived is not fetched again`() = runTest {
+        updates.check()
+        updates.install()
+        updates.answered(PackageInstaller.STATUS_FAILURE_ABORTED, null)
+        assertEquals(UpdateStage.Loaded, stage)
+        updates.install()
+        assertEquals(2 to 1, installed.size to asked.size)
+        // Nor after the app was closed.
+        val later = made()
+        later.check()
+        assertEquals(UpdateStage.Loaded, later.now.value.stage)
+        later.install()
+        assertEquals(3 to 1, installed.size to asked.size)
+    }
+
+    @Test
+    fun `a broken download goes on where it stopped`() = runTest {
+        updates.check()
+        cutAt = 2_000
+        updates.install()
+        assertEquals(UpdateStage.Broken, stage)
+        assertEquals(0, installed.size)
+        cutAt = 0
+        asked.clear()
+        val later = made()
+        later.check()
+        later.install()
+        assertEquals(listOf(2_000L), asked)
+        assertTrue(installed.single().contentEquals(bytes))
+    }
+
+    @Test
+    fun `the file goes once it is installed or a newer version is out`() = runTest {
+        updates.check()
+        updates.install()
+        assertEquals(1, dir.list()!!.size)
+        answer = { said("v0.13.0") }
+        val later = made()
+        later.check()
+        assertEquals(UpdateStage.Found, later.now.value.stage)
+        assertEquals(0, dir.list()!!.size, "the file of the old version is left behind")
+        later.install()
+        made("0.13.0").check()
+        assertEquals(0, dir.list()!!.size, "the installed file is left behind")
+    }
+
+    @Test
+    fun `out of sight the file waits and a notification leads to it`() = runTest {
+        updates.check()
+        updates.seen = false
+        updates.install()
+        assertEquals(UpdateStage.Loaded, stage)
+        assertEquals(0, installed.size)
+        assertEquals("Version 0.12.0 is downloaded", assertNotNull(note()).extras.getString(Notification.EXTRA_TITLE))
+        assertEquals(OPEN_UPDATE, shadowOf(note().contentIntent).savedIntent.getStringExtra(EXTRA_OPEN))
+        updates.seen = true
+        updates.install()
+        assertEquals(1 to 1, installed.size to asked.size)
+        assertNull(note(), "it still offers what is being installed")
+    }
+
+    @Test
+    fun `out of sight a broken download is told`() = runTest {
+        updates.check()
+        updates.seen = false
+        cutAt = 10
+        updates.install()
+        assertEquals("The download of version 0.12.0 stopped", assertNotNull(note()).extras.getString(Notification.EXTRA_TITLE))
+    }
+
+    @Test
+    fun `looking again does not disturb a download or hide what went wrong`() = runTest {
+        updates.check()
+        cutAt = 10
+        updates.install()
+        updates.check()
+        assertEquals(UpdateStage.Broken, stage)
+        cutAt = 0
+        // The answer arrives after the download began.
+        answer = { kotlinx.coroutines.runBlocking { updates.install() }; said() }
+        updates.check()
+        assertEquals(UpdateStage.Installing, stage)
+    }
+
+    @Test
+    fun `coming back to the app looks for a version once in a while`() = runTest {
+        var times = 0
+        var clock = 10_000_000L
+        answer = { times++; said() }
+        updates.look(clock)
+        updates.look(clock + 60_000)
+        assertEquals(1, times)
+        updates.look(clock + 2 * 3600_000)
+        assertEquals(2, times)
+        testContext.graph.store.change { it.copy(updates = false) }
+        updates.look(clock + 9 * 3600_000)
+        assertEquals(2, times)
+    }
+
+    @Test
+    fun `the progress is a notification that ends with the download`() {
+        val state = kotlinx.coroutines.flow.MutableStateFlow(UpdateNow(UpdateStage.Loading, Release("0.12.0", "f", 40_000_000, null, "p"), 10_000_000))
+        val service = org.robolectric.Robolectric.buildService(UpdateService::class.java).create()
+        service.get().source = state
+        service.startCommand(0, 1)
+        fun shown() = shadowOf(notes).getNotification(NOTE_UPDATE_LOADING)
+        dev.kipmusic.pumpUntil("no progress") { shown()?.extras?.getInt(Notification.EXTRA_PROGRESS) == 25 }
+        assertEquals("Version 0.12.0 is downloading", shown().extras.getString(Notification.EXTRA_TITLE))
+        assertEquals("10 of 40 MB", shown().extras.getString(Notification.EXTRA_TEXT))
+        assertEquals(OPEN_UPDATE, shadowOf(shown().contentIntent).savedIntent.getStringExtra(EXTRA_OPEN))
+        state.value = state.value.copy(stage = UpdateStage.Installing)
+        dev.kipmusic.pumpUntil("it goes on") { shadowOf(service.get()).isStoppedBySelf }
     }
 
     @Test
     fun `a changed or cut file is not installed`() = runTest {
         updates.check()
-        for (wrong in listOf(bytes.copyOf(4_000), bytes.clone().also { it[7] = 0 })) {
+        for (wrong in listOf(bytes.clone().also { it[7] = 0 }, bytes.copyOf(4_000))) {
             file = wrong
             updates.install()
             assertEquals(UpdateStage.Broken, stage)
@@ -125,7 +248,7 @@ class UpdatesTest {
         assertEquals(UpdateStage.Asking, stage)
         assertEquals("confirm", shadowOf(testContext as android.app.Application).nextStartedActivity.action)
         updates.answered(PackageInstaller.STATUS_FAILURE_ABORTED, null)
-        assertEquals(UpdateStage.Found, stage)
+        assertEquals(UpdateStage.Loaded, stage)
         updates.answered(PackageInstaller.STATUS_FAILURE_CONFLICT, null)
         assertEquals(UpdateStage.Refused, stage)
         updates.answered(PackageInstaller.STATUS_FAILURE_STORAGE, null)
@@ -196,5 +319,35 @@ class UpdatesTest {
         assertEquals(s, Settings.decode(s.copy(welcomed = true).encode()).copy(welcomed = false))
         assertEquals("0.12.0", s.reset().toldVersion)
         assertFalse(Settings.decode(s.encode()).updates)
+    }
+
+    @Test
+    fun `only the missing part is asked of the server`() = runBlocking {
+        val asked = mutableListOf<String?>()
+        var parts = true
+        val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
+        server.createContext("/") { call ->
+            val range = call.requestHeaders.getFirst("Range").also { asked += it }
+            val from = if (parts && range != null) range.removePrefix("bytes=").removeSuffix("-").toInt() else 0
+            call.sendResponseHeaders(if (from > 0) 206 else 200, bytes.size - from.toLong())
+            call.responseBody.use { it.write(bytes, from, bytes.size - from) }
+        }
+        server.start()
+        try {
+            val url = "http://127.0.0.1:${server.address.port}/k.apk"
+            val file = File(testContext.cacheDir, "k.part")
+            fetchFile(url, file) {}
+            assertTrue(file.readBytes().contentEquals(bytes))
+            file.writeBytes(bytes.copyOf(1_200))
+            fetchFile(url, file) {}
+            assertTrue(file.readBytes().contentEquals(bytes))
+            parts = false
+            file.writeBytes(bytes.copyOf(1_200))
+            fetchFile(url, file) {}
+            assertTrue(file.readBytes().contentEquals(bytes), "a server without parts")
+            assertEquals(listOf(null, "bytes=1200-", "bytes=1200-"), asked)
+        } finally {
+            server.stop(0)
+        }
     }
 }

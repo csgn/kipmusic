@@ -27,6 +27,7 @@ const val NOTE_WATER = 23
 const val NOTE_DAY = 24
 const val NOTE_UPDATE = 25
 const val NOTE_DOWNLOAD = 26
+const val NOTE_UPDATE_LOADING = 27
 
 /** From this hour on the report of the day is offered. */
 const val DAY_REPORT_HOUR = 20

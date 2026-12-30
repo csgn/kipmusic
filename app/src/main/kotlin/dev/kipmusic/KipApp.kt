@@ -49,7 +49,10 @@ import dev.kipmusic.device.Streams
 import dev.kipmusic.device.StreetClient
 import dev.kipmusic.device.Surroundings
 import dev.kipmusic.device.TagReader
+import dev.kipmusic.device.UpdateService
+import dev.kipmusic.device.UpdateStage
 import dev.kipmusic.device.Updates
+import dev.kipmusic.device.LoadingService
 import dev.kipmusic.device.WeatherClient
 import dev.kipmusic.device.YoutubeDownloader
 import dev.kipmusic.device.Ytdlp
@@ -194,7 +197,10 @@ class Graph(private val context: Context) {
         downloads.resume()
         scope.launch { finder.cover() }
         scope.launch {
-            downloads.items.map { it.left.isNotEmpty() }.distinctUntilChanged().collect { if (it) DownloadService.start(context) }
+            downloads.items.map { it.left.isNotEmpty() }.distinctUntilChanged().collect { if (it) LoadingService.start(context, DownloadService::class.java) }
+        }
+        scope.launch {
+            updates.now.map { it.stage == UpdateStage.Loading }.distinctUntilChanged().collect { if (it) LoadingService.start(context, UpdateService::class.java) }
         }
     }
 }

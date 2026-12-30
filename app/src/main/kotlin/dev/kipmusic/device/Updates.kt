@@ -12,6 +12,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.os.Build
+import android.os.SystemClock
 import androidx.core.content.IntentCompat
 import dev.kipmusic.R
 import dev.kipmusic.core.isNewer
@@ -20,13 +21,16 @@ import dev.kipmusic.graph
 import dev.kipmusic.localized
 import java.io.File
 import java.io.FileNotFoundException
+import java.io.FileOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
@@ -62,7 +66,10 @@ class ReleaseClient(private val get: suspend (String) -> String = { download(it)
 }
 
 enum class UpdateStage {
-    Idle, Checking, Current, Found, Loading, Installing,
+    Idle, Checking, Current, Found, Loading,
+
+    /** The file is here and can be installed. */
+    Loaded, Installing,
 
     /** The phone asks whether it may install. */
     Asking,
@@ -75,9 +82,23 @@ enum class UpdateStage {
 }
 
 /** [release] is newer than the app. [loaded] of its bytes are here. */
-data class UpdateNow(val stage: UpdateStage = UpdateStage.Idle, val release: Release? = null, val loaded: Long = 0)
+data class UpdateNow(val stage: UpdateStage = UpdateStage.Idle, val release: Release? = null, val loaded: Long = 0) {
+    val part: Float get() = if (release == null || release.bytes <= 0) 0f else (loaded.toFloat() / release.bytes).coerceIn(0f, 1f)
 
-/** Looks for a newer [version], fetches it and hands it to the phone. */
+    /** The user started it and it is not over. */
+    val underway: Boolean get() = release != null && stage in Underway
+}
+
+private val Underway = setOf(UpdateStage.Loading, UpdateStage.Loaded, UpdateStage.Installing, UpdateStage.Asking, UpdateStage.Broken, UpdateStage.NoSpace)
+private val Failed = setOf(UpdateStage.Broken, UpdateStage.NoSpace, UpdateStage.Refused)
+
+private const val LOOK_EVERY_MS = 3600_000L
+private const val TRIES = 3
+private const val TRY_AGAIN_MS = 3_000L
+
+fun megabytes(bytes: Long, locale: Locale): String = String.format(locale, "%d", (bytes + 500_000) / 1_000_000)
+
+/** Looks for a newer [version], fetches it and hands it to the phone. The file stays until it is installed, so it is fetched only once. */
 class Updates(
     private val context: Context,
     private val store: KipStore,
@@ -85,58 +106,119 @@ class Updates(
     /** The update ends the app, so a run or a recording goes first. */
     private val busy: () -> Boolean,
     internal var client: ReleaseClient = ReleaseClient(),
+    /** Adds what is missing to the file and tells how much of it is here. */
     private val fetch: suspend (String, File, (Long) -> Unit) -> Unit = ::fetchFile,
     private val hand: suspend (File) -> Unit = PhoneInstaller(context)::invoke,
 ) {
     private val state = MutableStateFlow(UpdateNow())
     val now: StateFlow<UpdateNow> = state
     private val dir = File(context.cacheDir, "update")
+    private val notes = context.getSystemService(NotificationManager::class.java)
+    private var looked: Long? = null
+
+    /** The app is on the screen. Only then can the phone ask whether it may install. */
+    var seen = false
+
+    private val Release.name get() = version.filter { it.isLetterOrDigit() || it == '.' }
+    private val Release.apk get() = File(dir, "$name.apk")
+    private val Release.part get() = File(dir, "$name.part")
+    private val Release.here get() = apk.length() == bytes
 
     suspend fun check() {
         val old = state.value
         if (old.stage.working || old.stage == UpdateStage.Asking) return
-        state.value = old.copy(stage = UpdateStage.Checking)
-        state.value = try {
+        // What was found stays readable meanwhile.
+        val start = if (old.release == null) old.copy(stage = UpdateStage.Checking) else old
+        state.value = start
+        val next = try {
             val release = client.latest()?.takeIf { isNewer(it.version, version) }
-            UpdateNow(if (release == null) UpdateStage.Current else UpdateStage.Found, release)
+            when {
+                release == null -> UpdateNow(UpdateStage.Current)
+                old.stage in Failed && release == old.release -> old
+                else -> UpdateNow(if (withContext(Dispatchers.IO) { release.here }) UpdateStage.Loaded else UpdateStage.Found, release)
+            }
         } catch (e: CancellationException) {
-            state.value = old
+            state.compareAndSet(start, old)
             throw e
         } catch (_: IOException) {
-            if (old.release != null) old.copy(stage = UpdateStage.Found) else UpdateNow(UpdateStage.Offline)
+            if (old.release == null) state.compareAndSet(start, UpdateNow(UpdateStage.Offline))
+            return
         }
+        // A download may have begun meanwhile.
+        if (state.compareAndSet(start, next)) clean(next.release)
+    }
+
+    /** Deletes every file but those of the release to [keep]. */
+    private suspend fun clean(keep: Release?) = withContext(Dispatchers.IO) {
+        dir.listFiles()?.forEach { if (keep == null || it != keep.apk && it != keep.part) it.delete() }
+    }
+
+    /** The app came to the screen at [nowMs]. A version released while it was open in the background is found too. */
+    suspend fun look(nowMs: Long = SystemClock.elapsedRealtime()) {
+        if (!store.settings.first().updates || looked?.let { nowMs - it < LOOK_EVERY_MS } == true) return
+        looked = nowMs
+        check()
     }
 
     suspend fun install() {
         val release = state.value.release ?: return
         if (state.value.stage.working || busy()) return
         fun stage(to: UpdateStage) { state.value = UpdateNow(to, release) }
-        stage(UpdateStage.Loading)
+        stage(if (release.here) UpdateStage.Installing else UpdateStage.Loading)
+        notes.cancel(NOTE_UPDATE)
         try {
-            withContext(Dispatchers.IO) {
-                dir.deleteRecursively()
-                dir.mkdirs()
+            if (!whole(release.apk, release)) {
+                stage(UpdateStage.Loading)
+                val failed = load(release)
+                if (failed != null) {
+                    stage(failed)
+                    if (!seen) note(R.string.update_stopped, release.version, R.string.update_stopped_note, OPEN_UPDATE)
+                    return
+                }
             }
-            // The phone copies the file before it installs it.
-            if (dir.usableSpace < release.bytes * 3) return stage(UpdateStage.NoSpace)
-            val file = File(dir, "kipmusic.apk")
-            fetch(release.file, file) { state.value = UpdateNow(UpdateStage.Loading, release, it) }
-            val whole = withContext(Dispatchers.IO) { file.length() == release.bytes && (release.sha256 == null || file.sum() == release.sha256) }
-            if (!whole) return stage(UpdateStage.Broken)
-            // A run may have begun meanwhile.
-            if (busy()) return stage(UpdateStage.Found)
+            // Out of sight the phone cannot ask, and a run may have begun meanwhile.
+            if (!seen || busy()) {
+                stage(UpdateStage.Loaded)
+                if (!busy()) note(R.string.update_loaded, release.version, R.string.update_loaded_note, OPEN_UPDATE)
+                return
+            }
             stage(UpdateStage.Installing)
             store.change { it.copy(updating = release.version) }
-            hand(file)
+            hand(release.apk)
         } catch (e: CancellationException) {
             stage(UpdateStage.Found)
             throw e
         } catch (_: IOException) {
             stage(UpdateStage.Broken)
-        } finally {
-            withContext(kotlinx.coroutines.NonCancellable + Dispatchers.IO) { dir.listFiles()?.forEach { it.delete() } }
         }
     }
+
+    /** Fetches what is missing. Tells what went wrong, `null` when the file is whole. */
+    private suspend fun load(release: Release): UpdateStage? {
+        val part = release.part
+        withContext(Dispatchers.IO) { dir.mkdirs() }
+        // The phone copies the file before it installs it.
+        if (dir.usableSpace + part.length() < release.bytes * 3) return UpdateStage.NoSpace
+        var tries = 0
+        while (part.length() < release.bytes) {
+            val before = part.length()
+            try {
+                fetch(release.file, part) { state.value = UpdateNow(UpdateStage.Loading, release, it) }
+                break
+            } catch (_: IOException) {
+                // Changing from Wi-Fi to mobile data cuts the connection once.
+                tries = if (part.length() > before) 1 else tries + 1
+                if (tries >= TRIES) return UpdateStage.Broken
+                delay(TRY_AGAIN_MS)
+            }
+        }
+        if (whole(part, release) && withContext(Dispatchers.IO) { part.renameTo(release.apk) }) return null
+        // Going on with a wrong file would never end well.
+        withContext(Dispatchers.IO) { if (part.length() >= release.bytes) part.delete() }
+        return UpdateStage.Broken
+    }
+
+    private suspend fun whole(file: File, release: Release) = withContext(Dispatchers.IO) { file.length() == release.bytes && (release.sha256 == null || file.sum() == release.sha256) }
 
     /** What the phone said to the handed file. With [ask] it wants to ask the user first. */
     fun answered(status: Int, ask: Intent?) {
@@ -146,7 +228,7 @@ class Updates(
                 stage = when (status) {
                     PackageInstaller.STATUS_PENDING_USER_ACTION -> UpdateStage.Asking
                     PackageInstaller.STATUS_SUCCESS -> UpdateStage.Current
-                    PackageInstaller.STATUS_FAILURE_ABORTED -> UpdateStage.Found
+                    PackageInstaller.STATUS_FAILURE_ABORTED -> UpdateStage.Loaded
                     PackageInstaller.STATUS_FAILURE_STORAGE -> UpdateStage.NoSpace
                     else -> UpdateStage.Refused
                 },
@@ -162,7 +244,7 @@ class Updates(
         val release = state.value.release ?: return
         if (state.value.stage != UpdateStage.Found || settings.toldVersion == release.version || busy()) return
         store.change { it.copy(toldVersion = release.version) }
-        note(settings.language, R.string.update_ready, release.version, R.string.update_ready_note, OPEN_UPDATE)
+        note(R.string.update_ready, release.version, R.string.update_ready_note, OPEN_UPDATE)
     }
 
     /** The new version runs for the first time. The phone closed the old one, a notification leads back. */
@@ -170,13 +252,14 @@ class Updates(
         val settings = store.settings.first()
         if (settings.updating.isEmpty()) return
         store.change { it.copy(updating = "") }
-        if (settings.updating == version) note(settings.language, R.string.update_done, version, R.string.update_done_note, null)
+        clean(null)
+        if (settings.updating == version) note(R.string.update_done, version, R.string.update_done_note, null)
     }
 
-    private fun note(language: String, title: Int, version: String, text: Int, open: String?) {
-        val words = context.localized(language)
+    private suspend fun note(title: Int, version: String, text: Int, open: String?) {
+        val words = context.localized(store.settings.first().language)
         val note = notification(words, Channel.Update, words.getString(title, version), words.getString(text), open).setAutoCancel(true)
-        context.getSystemService(NotificationManager::class.java).notify(NOTE_UPDATE, note.build())
+        notes.notify(NOTE_UPDATE, note.build())
     }
 }
 
@@ -191,17 +274,22 @@ private fun File.sum(): String {
 
 private const val TELL_EVERY = 256L * 1024
 
-private suspend fun fetchFile(url: String, to: File, onPart: (Long) -> Unit) = withContext(Dispatchers.IO) {
+/** Fetches what is missing of the file [to]. */
+internal suspend fun fetchFile(url: String, to: File, onPart: (Long) -> Unit) = withContext(Dispatchers.IO) {
     val connection = URL(url).openConnection() as HttpURLConnection
     connection.connectTimeout = 15_000
     connection.readTimeout = 30_000
+    val here = to.length()
+    if (here > 0) connection.setRequestProperty("Range", "bytes=$here-")
     val job = coroutineContext[Job]
     try {
         connection.inputStream.use { input ->
-            to.outputStream().use { output ->
+            // A server that does not know parts sends it from the beginning.
+            val goesOn = connection.responseCode == HttpURLConnection.HTTP_PARTIAL
+            FileOutputStream(to, goesOn).use { output ->
                 val part = ByteArray(1 shl 16)
-                var all = 0L
-                var told = 0L
+                var all = if (goesOn) here else 0L
+                var told = all
                 while (job?.isActive != false) {
                     val read = input.read(part)
                     if (read < 0) break

@@ -223,6 +223,25 @@ class MainActivityTest {
     }
 
     @Test
+    fun `leaving the update page keeps its step above the menus`() {
+        val sum = java.security.MessageDigest.getInstance("SHA-256").digest(ByteArray(9)).joinToString("") { "%02x".format(it) }
+        java.io.File(testContext.cacheDir, "update").apply { mkdirs() }.resolve("99.0.apk").writeBytes(ByteArray(9))
+        testContext.graph.updates.client = dev.kipmusic.device.ReleaseClient {
+            """{"tag_name":"v99.0","assets":[{"name":"k.apk","size":9,"digest":"sha256:$sum","browser_download_url":"https://github.com/csgn/kipmusic/releases/download/v99.0/k.apk"}]}"""
+        }
+        runBlocking {
+            testContext.graph.store.change { it.copy(style = AppStyle.Classic) }
+            testContext.graph.updates.check()
+        }
+        see("Version 99.0 is downloaded")
+        rule.onNodeWithText("Version 99.0 is ready").assertDoesNotExist()
+        click("Music")
+        click("Version 99.0 is downloaded")
+        see("Install")
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Version 99.0 is downloaded").fetchSemanticsNodes().size == 1 }
+    }
+
+    @Test
     fun `deleting all data leaves nothing behind`() {
         asHome()
         click("Settings")

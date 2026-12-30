@@ -671,10 +671,9 @@
     <string name="update_current">Die App ist aktuell</string>
     <string name="update_offline">GitHub ist nicht erreichbar</string>
     <string name="update_installed">Installierte Version %s</string>
-    <string name="update_loading">Wird geladen, %1$s von %2$s MB</string>
     <string name="update_installing">Wird installiert</string>
     <string name="update_asking">Bestätige es im Fenster des Handys. Tippe noch einmal, falls keines erscheint.</string>
-    <string name="update_broken">Die Datei kam nicht vollständig an und wurde nicht installiert. Versuche es noch einmal.</string>
+    <string name="update_broken">Die Datei ist nicht vollständig da. Versuche es noch einmal, das Laden geht weiter.</string>
     <string name="update_no_space">Auf dem Handy ist nicht genug Platz.</string>
     <string name="update_refused">Das Handy hat diese Version nicht installiert. Auf der Seite der Versionen lässt sie sich von Hand laden.</string>
     <string name="update_busy">Nach dem Lauf oder der Aufnahme kann sie installiert werden.</string>
@@ -729,6 +728,15 @@
     <string name="mobile_stream">Über mobile Daten abspielen</string>
     <string name="mobile_stream_on">Nicht geladene Titel nutzen auch mobile Daten</string>
     <string name="mobile_stream_off">Nicht geladene Titel spielen nur über WLAN</string>
+    <string name="update_coming">Version %s wird geladen</string>
+    <string name="update_megabytes">%1$s von %2$s MB</string>
+    <string name="update_background">Das Laden geht auch außerhalb der App weiter.</string>
+    <string name="update_loaded">Version %s ist geladen</string>
+    <string name="update_loaded_note">Zum Installieren tippen</string>
+    <string name="update_put">Installieren</string>
+    <string name="update_confirm">Die Installation wartet auf deine Bestätigung</string>
+    <string name="update_stopped">Das Laden von Version %s wurde unterbrochen</string>
+    <string name="update_stopped_note">Zum Fortsetzen tippen</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>
