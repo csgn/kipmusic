@@ -517,7 +517,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the report of a day tells the calories used and needed`() {
-        val own = Settings(firstPerson = true, heightCm = 180, weightKg = 80.0, age = 30, sex = Sex.Male, waterGoal = 2_500)
+        val own = Settings(style = AppStyle.Phone, firstPerson = true, heightCm = 180, weightKg = 80.0, age = 30, sex = Sex.Male, waterGoal = 2_500)
         phone(own) { DayScreen(LocalDate.of(2026, 12, 28), listOf(runs[0]), 750, true, { said += "remind $it" }, { said += "body" }, { said += "back" }) }
         rule.shot("Day")
         // 2450 for the body and light movement, 518 for the run.
@@ -532,7 +532,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the measures are entered in the character editor and change its shape`() {
-        var own by mutableStateOf(Settings(firstPerson = true))
+        var own by mutableStateOf(Settings(style = AppStyle.Phone, firstPerson = true))
         rule.setContent {
             CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
                 DesignSize { PhoneFrame(null, false) { WardrobeScreen(WardrobeMode.Body, false, {}, {}) } }
@@ -575,6 +575,50 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
+    fun `the profile tells who runs and what was reached`() {
+        val dir = File(testContext.filesDir, "media").apply { mkdirs() }
+        File(dir, "k.jpg").outputStream().use { Bitmap.createBitmap(108, 135, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFF2FA39A.toInt()) }.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        var own by mutableStateOf(Settings(style = AppStyle.Phone, firstPerson = true, heightCm = 181, weightKg = 77.0, age = 41))
+        val collage = Media(30, 1, MediaType.Collage, "k.jpg", utc(28, 9), ZONE)
+        rule.setContent {
+            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
+                DesignSize {
+                    PhoneFrame({}) { ProfileScreen(runs, listOf(collage), { own = own.copy(name = it) }, { said += "body" }, { said += "medals" }, { said += "run $it" }, { said += "collage $it" }) { said += "new" } }
+                }
+            }
+        }
+        rule.onNodeWithText("181 cm, 77 kg, Age 41").assertIsDisplayed().performClick()
+        label("Edit name").performClick()
+        label("Your name").performTextReplacement("  Ada ")
+        click("Save")
+        rule.waitForIdle()
+        rule.onNodeWithText("Ada").assertIsDisplayed()
+        rule.shot("Profile")
+        val long = runs.maxBy { it.distanceM }
+        rule.onNodeWithText("Longest run").performScrollTo().performClick()
+        rule.onNodeWithText("Best week").performScrollTo()
+        // Only what was earned is shown, the rest is behind the key.
+        rule.onNodeWithContentDescription("First run", substring = true).performScrollTo()
+        rule.onNodeWithContentDescription("1000 km", substring = true).assertDoesNotExist()
+        rule.onNodeWithText("All").performScrollTo().performClick()
+        rule.onNodeWithText("New collage").performScrollTo().performClick()
+        // The strip scrolls sideways, the page is brought up by hand.
+        rule.onNodeWithText("New collage").performTouchInput { swipe(center, center - Offset(0f, 900f)) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Collage, December 28").assertIsDisplayed().performClick()
+        rule.shot("ProfileEnd")
+        assertEquals(listOf("body", "run ${long.id}", "medals", "new", "collage 30"), said)
+    }
+
+    @Test
+    fun `a new profile says how it fills`() {
+        phone { ProfileScreen(emptyList(), emptyList(), {}, {}, {}, {}, {}, null) }
+        rule.shot("ProfileEmpty")
+        for (text in listOf("Your name", "Records appear after the first run.", "Shared collages are kept here.")) rule.onNodeWithText(text).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("New collage").assertDoesNotExist()
+    }
+
+    @Test
     fun `the settings are reset only after a question`() {
         phone { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), {}, {}, onReset = { said += "reset" }) }
         fun ask() { rule.onNodeWithText("Reset settings").performScrollTo().performClick(); rule.waitForIdle() }
@@ -594,7 +638,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `the classic style has no first person view and no home screen mode`() {
-        var own by mutableStateOf(Settings())
+        var own by mutableStateOf(Settings(style = AppStyle.Phone))
         var isHome by mutableStateOf(false)
         rule.setContent {
             CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
@@ -1039,7 +1083,7 @@ class PagesTest : ScreenTestBase() {
     @Test
     fun `water`() {
         val water = listOf(Water(1, utc(28, 9), ZONE, 250), Water(2, utc(28, 12), ZONE, 500), Water(3, utc(27, 12), ZONE, 1500), Water(4, utc(26, 12), ZONE, 2500))
-        phone(Settings(firstPerson = true, reminder = WaterReminder(on = true)), bleed = true) { WaterScreen(water, true, { said += "add $it"; 9 }, {}, {}, {}, {}) }
+        phone(Settings(style = AppStyle.Phone, firstPerson = true, reminder = WaterReminder(on = true)), bleed = true) { WaterScreen(water, true, { said += "add $it"; 9 }, {}, {}, {}, {}) }
         rule.shot("Water")
         rule.onNodeWithText("Glass", substring = true).performClick()
         rule.waitForIdle()
@@ -1335,7 +1379,7 @@ class PagesTest : ScreenTestBase() {
     }
 
     private var drunk by mutableStateOf(listOf<Water>())
-    private fun drinking(goal: Int = 2000) = phone(Settings(firstPerson = true, waterGoal = goal), bleed = true) {
+    private fun drinking(goal: Int = 2000) = phone(Settings(style = AppStyle.Phone, firstPerson = true, waterGoal = goal), bleed = true) {
         WaterScreen(drunk, false, { ml -> drunk += Water(drunk.size + 1L, utc(28, 12), ZONE, ml); drunk.size.toLong() }, {}, {}, {}, {})
     }
 
@@ -1357,7 +1401,7 @@ class PagesTest : ScreenTestBase() {
         rule.mainClock.autoAdvance = false
         rule.setContent {
             androidx.compose.runtime.CompositionLocalProvider(
-                LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(testContext.resources, Settings(firstPerson = true, waterGoal = 1000), today),
+                LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(testContext.resources, Settings(style = AppStyle.Phone, firstPerson = true, waterGoal = 1000), today),
             ) { DesignSize { WaterScreen(drunk, false, { ml -> drunk += Water(drunk.size + 1L, utc(28, 12), ZONE, ml); drunk.size.toLong() }, {}, {}, {}, {}) } }
         }
         fun yellow() = rule.onRoot().captureToImage().asAndroidBitmap().let { map -> (0 until map.height step 3).sumOf { y -> (0 until map.width step 3).count { map.getPixel(it, y) == 0xFFFFD23F.toInt() } } }

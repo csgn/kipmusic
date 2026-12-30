@@ -96,12 +96,13 @@ class KipStoreTest {
 
     @Test
     fun `the first person view belongs to the phone style`() {
-        val s = Settings(firstPerson = true)
+        assertEquals(AppStyle.Classic, Settings().style)
+        val s = Settings(style = AppStyle.Phone, firstPerson = true)
         assertTrue(s.held)
         assertFalse(s.copy(style = AppStyle.Classic).held)
         // The choice is kept for the way back.
         assertTrue(s.copy(style = AppStyle.Classic).copy(style = AppStyle.Phone).held)
-        assertEquals(AppStyle.Phone, Settings.decode("""{"style":"no_such"}""").style)
+        assertEquals(AppStyle.Classic, Settings.decode("""{"style":"no_such"}""").style)
     }
 
     @Test
@@ -111,7 +112,7 @@ class KipStoreTest {
         val queue = PlaybackSnapshot(ListRef.Favorites, listOf(3, 5), 1, 84_000, listOf(1, 0), Repeat.One)
         session { store ->
             store.change {
-                Settings(mile = true, language = "de", animation = false, weightKg = 82.5, theme = KeyTheme.Ready[2], firstPerson = true, waterGoal = 3_000,
+                Settings(mile = true, name = "Ada", language = "de", animation = false, weightKg = 82.5, theme = KeyTheme.Ready[2], firstPerson = true, waterGoal = 3_000,
                     reminder = WaterReminder(true), goal = goal, trail = trail, seenWeek = "2026-12-21", toldWeek = "2026-12-14", seenDay = "2026-12-27", toldDay = "2026-12-26", otherApp = true)
             }
             store.setHeadset(HeadsetMap(double = HeadsetAction.Forward15))
@@ -120,7 +121,7 @@ class KipStoreTest {
         }
         session {
             // Without the seen days the old reports would be announced again.
-            assertEquals(Settings(goal = goal, trail = trail, seenWeek = "2026-12-21", toldWeek = "2026-12-14", seenDay = "2026-12-27", toldDay = "2026-12-26", otherApp = true), it.settings.first())
+            assertEquals(Settings(name = "Ada", goal = goal, trail = trail, seenWeek = "2026-12-21", toldWeek = "2026-12-14", seenDay = "2026-12-27", toldDay = "2026-12-26", otherApp = true), it.settings.first())
             assertEquals(HeadsetMap(), it.headset.first())
             assertEquals(queue, it.snapshot.first())
         }

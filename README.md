@@ -50,11 +50,12 @@ Some headsets do not send a triple press.
 - **Music:** albums, favorites and moods built from tags. Added songs play without internet.
 - **Another app:** the music of apps such as Spotify and YT Music is controlled from the run screen. The song title is not shown.
 - **Calendar and awards:** week, month and year views, streaks, medals and a weekly recap.
+- **Profile:** your name and measures, totals, records, medals and the collages you shared. Touch the face on the first page.
 - **Memories:** photos and videos taken during a run, notes and a collage to share.
 - **Podcast:** record your voice while running.
 - **Water and calories:** a daily water goal, reminders and an evening report. Calories are estimates.
 - **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
-- **Two styles:** Classic has its menus in a bar at the bottom, Phone has a home screen with icons. Choose one in the settings.
+- **Two styles:** Classic has its menus in a bar at the bottom, Phone has a home screen with icons. The app starts with Classic, the other one is chosen in the settings.
 - **Home screen mode:** use the app as the home screen of the phone. It is turned on in the settings and needs the Phone style.
 - **Languages:** English, Turkish, German and Spanish.
 

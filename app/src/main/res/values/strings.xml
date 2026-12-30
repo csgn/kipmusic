@@ -531,6 +531,25 @@
     <string name="style_phone_text">A home screen with icons</string>
     <string name="style_fixed">Cannot be changed while home screen mode is on</string>
     <string name="more">More</string>
+    <string name="profile">Profile</string>
+    <string name="your_name">Your name</string>
+    <string name="edit_name">Edit name</string>
+    <string name="first_run_on">First run: %s</string>
+    <string name="age_n">Age %d</string>
+    <string name="records">Records</string>
+    <string name="record_longest">Longest run</string>
+    <string name="record_fastest">Fastest run</string>
+    <string name="record_time">Longest time</string>
+    <string name="record_kcal">Most calories</string>
+    <string name="record_week">Best week</string>
+    <string name="record_streak">Longest streak</string>
+    <string name="records_empty">Records appear after the first run.</string>
+    <string name="next_medal">Next medal: %1$s, %2$d%%</string>
+    <string name="collages">Collages</string>
+    <string name="collages_empty">Shared collages are kept here.</string>
+    <string name="new_collage">New collage</string>
+    <string name="delete_collage">Delete collage</string>
+    <string name="run_days">run days</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

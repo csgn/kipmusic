@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -113,7 +114,11 @@ fun ClassicHome(
     streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, week: Week, onOpen: (Screen) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null,
 ) = Page(Modifier.testTag("home"), 12.dp) {
     val fmt = LocalFmt.current
-    Title(fmt.longDay(fmt.today), size = 26.sp) { StreakKey(streak) { onOpen(Screen.Medals) } }
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+        FaceKey { onOpen(Screen.Profile) }
+        KipText(fmt.longDay(fmt.today), 21.sp, 700, maxLines = 2, modifier = Modifier.weight(1f).semantics { heading() })
+        StreakKey(streak) { onOpen(Screen.Medals) }
+    }
     when {
         run != null -> RunBanner(run, 170.dp) { onOpen(Screen.Run) }
         recap != null -> RecapBanner(recap) { onOpen(Screen.WeekStory) }
@@ -145,12 +150,13 @@ fun MoreScreen(onOpen: (Screen) -> Unit) = Page {
 }
 
 private val Others = listOf(
+    Triple(Screen.Profile, R.string.profile, KipIcons.Person),
     Triple(Screen.Player, R.string.player, KipIcons.Play),
     Triple(Screen.Gallery, R.string.gallery, KipIcons.Camera),
     Triple(Screen.Medals, R.string.awards, KipIcons.Medal),
     Triple(Screen.Podcast, R.string.podcast, KipIcons.Mic),
     Triple(Screen.Water, R.string.water, KipIcons.Glass),
-    Triple(Screen.Wardrobe, R.string.character, KipIcons.Person),
+    Triple(Screen.Wardrobe, R.string.character, KipIcons.Shirt),
     Triple(Screen.Settings, R.string.settings, KipIcons.Sliders),
     Triple(Screen.About, R.string.about, KipIcons.Info),
 )

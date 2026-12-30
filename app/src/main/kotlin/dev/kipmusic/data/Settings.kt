@@ -79,7 +79,9 @@ data class Settings(
     val toldDay: String = "",
     /** The report of the day is announced in the evening. */
     val dayReport: Boolean = true,
-    val style: AppStyle = AppStyle.Phone,
+    val style: AppStyle = AppStyle.Classic,
+    /** What the runner wants to be called. */
+    val name: String = "",
 ) {
     val classic: Boolean get() = style == AppStyle.Classic
 
@@ -88,8 +90,8 @@ data class Settings(
 
     val body: Body get() = Body(heightCm, weightKg, age, sex)
 
-    /** The first values. What belongs to the next run stays, and so does what was already seen, or it would be announced again. */
-    fun reset() = Settings(goal = goal, trail = trail, otherApp = otherApp, seenWeek = seenWeek, toldWeek = toldWeek, seenDay = seenDay, toldDay = toldDay)
+    /** The first values. The name and what belongs to the next run stay, and so does what was already seen, or it would be announced again. */
+    fun reset() = Settings(name = name, goal = goal, trail = trail, otherApp = otherApp, seenWeek = seenWeek, toldWeek = toldWeek, seenDay = seenDay, toldDay = toldDay)
 
     /** The route the next run follows. */
     val route: Trail? get() = trail.takeIf { goal.follows(it.line) }
@@ -107,7 +109,7 @@ data class Settings(
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
         .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trail.text())
-        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("style", style.name)
+        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("style", style.name).put("name", name)
         .toString()
 
     companion object {
@@ -145,6 +147,7 @@ data class Settings(
                 TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
                 j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), Trail.of(j.optString("trail")), j.optString("seenDay"), j.optString("toldDay"), j.optBoolean("dayReport", d.dayReport),
                 AppStyle.entries.find { it.name == j.optString("style") } ?: d.style,
+                j.optString("name"),
             )
         }
 

@@ -126,7 +126,7 @@ data class Play(
     val startUtc: Long,
 )
 
-enum class MediaType { Photo, Video }
+enum class MediaType { Photo, Video, Collage }
 
 @Entity(
     tableName = "media", indices = [Index("runId"), Index("file", unique = true)],

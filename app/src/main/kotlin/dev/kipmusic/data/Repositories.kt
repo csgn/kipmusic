@@ -6,9 +6,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDate
 import kotlin.coroutines.CoroutineContext
@@ -44,12 +46,27 @@ class MediaRepository(
         if (media != null) withContext(io) { fileOf(media).delete() }
     }
     val undoable: StateFlow<Long?> get() = deletes.undoable
-    val all: Flow<List<Media>> = combine(dao.all(), deletes.hidden) { all, gone -> all.filter { it.id !in gone } }
+    private val kept = combine(dao.all(), deletes.hidden) { all, gone -> all.filter { it.id !in gone } }
+
+    /** What the camera took. */
+    val all: Flow<List<Media>> = kept.map { all -> all.filter { it.type != MediaType.Collage } }
+    val collages: Flow<List<Media>> = kept.map { all -> all.filter { it.type == MediaType.Collage } }
 
     fun fileOf(media: Media) = File(dir, media.file)
 
     /** The file must be in [dir] before it is saved. Only the user adds it to a memory. */
     suspend fun add(media: Media): Long = dao.insert(media.copy(inMemory = false))
+
+    /** Keeps a shared collage. The same picture is kept only once. */
+    suspend fun addCollage(runId: Long, jpeg: ByteArray, utc: Long, zoneId: String) {
+        val name = MessageDigest.getInstance("SHA-256").digest(jpeg).joinToString("") { "%02x".format(it) } + ".jpg"
+        dao.all().first().find { it.file == name }?.let { return undoDelete(it.id) }
+        withContext(io) { dir.mkdirs(); File(dir, name).writeBytes(jpeg) }
+        dao.insert(Media(runId = runId, type = MediaType.Collage, file = name, takenUtc = utc, zoneId = zoneId))
+    }
+
+    /** Every file that has a record. */
+    suspend fun files(): Set<String> = dao.all().first().mapTo(HashSet()) { it.file }
     suspend fun setInMemory(id: Long, on: Boolean) = dao.setInMemory(id, on)
     fun delete(id: Long) = deletes.delete(id)
     fun undoDelete(id: Long) = deletes.undo(id)

@@ -530,6 +530,25 @@
     <string name="style_phone_text">Ein Startbildschirm mit Symbolen</string>
     <string name="style_fixed">Bei aktivem Startbildschirm-Modus nicht änderbar</string>
     <string name="more">Mehr</string>
+    <string name="profile">Profil</string>
+    <string name="your_name">Dein Name</string>
+    <string name="edit_name">Namen bearbeiten</string>
+    <string name="first_run_on">Erster Lauf: %s</string>
+    <string name="age_n">%d Jahre</string>
+    <string name="records">Rekorde</string>
+    <string name="record_longest">Längster Lauf</string>
+    <string name="record_fastest">Schnellster Lauf</string>
+    <string name="record_time">Längste Zeit</string>
+    <string name="record_kcal">Meiste Kalorien</string>
+    <string name="record_week">Beste Woche</string>
+    <string name="record_streak">Längste Serie</string>
+    <string name="records_empty">Rekorde erscheinen nach dem ersten Lauf.</string>
+    <string name="next_medal">Nächste Medaille: %1$s, %2$d %%</string>
+    <string name="collages">Collagen</string>
+    <string name="collages_empty">Geteilte Collagen bleiben hier.</string>
+    <string name="new_collage">Neue Collage</string>
+    <string name="delete_collage">Collage löschen</string>
+    <string name="run_days">Lauftage</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

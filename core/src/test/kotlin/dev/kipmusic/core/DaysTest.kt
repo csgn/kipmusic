@@ -94,6 +94,24 @@ class DaysTest {
     }
 
     @Test
+    fun `records are the best of the runs that count`() {
+        fun run(day: Int, meters: Double, sec: Long, kcal: Int = 100) = RunFacts(LocalDate.of(2026, 12, day), 9, meters, sec, kcal, "clear")
+        assertEquals(emptyMap(), records(emptyList()))
+        assertEquals(null, bestWeek(emptyList()))
+        val long = run(1, 12_000.0, 4_800, 800)
+        val fast = run(9, 5_000.0, 1_500)
+        val slow = run(10, 6_000.0, 5_400)
+        // A short dash is no pace to keep, and a record that never became a run is none at all.
+        val dash = run(11, 400.0, 60)
+        val none = run(12, 50.0, 5, 9_000)
+        val all = listOf(slow, none, fast, dash, long)
+        assertEquals(mapOf(Record.Longest to long, Record.Fastest to fast, Record.LongestTime to slow, Record.MostKcal to long), records(all))
+        // The first to reach it keeps it.
+        assertEquals(long, records(all + long.copy(day = LocalDate.of(2026, 12, 20)))[Record.Longest])
+        assertEquals(LocalDate.of(2026, 11, 30) to 12_000.0, bestWeek(all)?.let { it.start to it.meters })
+    }
+
+    @Test
     fun `a new medal is the difference between before and after`() {
         val runs = List(10) { RunFacts(LocalDate.of(2026, 1, 1 + 7 * it.coerceAtMost(3)), 9, 9_900.0, 100, 700, "clear") }
         val last = RunFacts(LocalDate.of(2026, 6, 1), 9, 1_100.0, 100, 70, "clear")

@@ -1,5 +1,9 @@
 package dev.kipmusic.ui
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import java.io.ByteArrayOutputStream
+import android.graphics.Bitmap
 import dev.kipmusic.device.DAY_REPORT_HOUR
 import dev.kipmusic.device.lastPlace
 import dev.kipmusic.device.places
@@ -101,6 +105,7 @@ fun Page(
     val change: ((Settings) -> Settings) -> Unit = { graph.scope.launch { graph.store.change(it) } }
     val allRuns = runs.orEmpty()
     val allMedia = media.orEmpty()
+    val collages by graph.media.collages.collectAsStateWithLifecycle(null)
     fun open(screen: Screen, id: Long = 0) = stack.open(screen, id)
     fun newRun() = if (run != null) stack.openOnly(Screen.Run) else open(Screen.Setup)
     val lastWeek = fmt.thisWeek.minusWeeks(1)
@@ -243,6 +248,10 @@ fun Page(
         Screen.Language -> LanguageScreen(change, back)
         Screen.About -> AboutScreen()
         Screen.More -> MoreScreen(::open)
+        Screen.Profile -> if (runs != null) ProfileScreen(
+            allRuns, collages.orEmpty(), { name -> change { it.copy(name = name) } }, { open(Screen.Wardrobe, WardrobeMode.Body.ordinal.toLong()) }, { open(Screen.Medals) }, { open(Screen.Memory, it) },
+            { open(Screen.Photo, it) }, allRuns.firstOrNull { it.counts }?.let { { open(Screen.Collage, it.id) } },
+        )
         Screen.Goals -> GoalsScreen(change, back)
         Screen.Backup -> {
             // The result of finished work does not show when the page is opened again.
@@ -250,8 +259,8 @@ fun Page(
             BackupScreen(tools.backup, run != null, tools.writeBackup, tools.readBackup, back)
         }
         Screen.Gallery -> GalleryScreen(allMedia, allRuns, { open(Screen.Camera) }, { open(Screen.Photo, it) }) { open(Screen.Memory, it) }
-        Screen.Photo -> Found(allMedia.find { it.id == route.id }, media != null, back) { one ->
-            val all = galleryOrder(allMedia, allRuns)
+        Screen.Photo -> Found((allMedia + collages.orEmpty()).find { it.id == route.id }, media != null && collages != null, back) { one ->
+            val all = if (one.type == MediaType.Collage) collages.orEmpty() else galleryOrder(allMedia, allRuns)
             val plays by produceState(emptyList<Play>(), one.runId) { one.runId?.let { id -> graph.runs.plays(id).collect { value = it } } }
             PhotoScreen(
                 one, all, allRuns.find { it.id == one.runId }, plays.filter { it.startUtc <= one.takenUtc }.maxByOrNull { it.startUtc },
@@ -272,7 +281,15 @@ fun Page(
             val line by produceState(emptyList<Pair<Float, Float>>(), one.id) { value = routeLine(graph.runs.points(one.id).map { it.lat to it.lon }) }
             CollageScreen(
                 one, allMedia.filter { it.runId == one.id && it.type == MediaType.Photo }, line,
-                { picture -> graph.scope.launch { tools.share(picture, "kipmusic-${one.day}") } }, back,
+                { picture ->
+                    graph.scope.launch {
+                        val jpeg = withContext(Dispatchers.Default) { ByteArrayOutputStream().also { picture.compress(Bitmap.CompressFormat.JPEG, 92, it) }.toByteArray() }
+                        // A full phone does not keep it, but it is shared all the same.
+                        runCatching { graph.media.addCollage(one.id, jpeg, utcNow(), world.zone.id) }
+                        tools.share(picture, "kipmusic-${one.day}")
+                    }
+                },
+                back,
             )
         }
         Screen.Camera -> {

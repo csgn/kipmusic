@@ -172,6 +172,8 @@ abstract class AuditTest : ScreenTestBase() {
         Case("CalendarEmpty") { CalendarScreen(emptyList(), emptyList(), {}, {}, {}, {}) },
         Case("Day") { DayScreen(LocalDate.of(2026, 12, 28), listOf(runs[0]), 750, true, {}, {}, {}) },
         Case("DayFar") { DayScreen(LocalDate.of(2026, 12, 28), listOf(far, runs[0]), 12_750, false, {}, {}, {}) },
+        Case("Profile") { ProfileScreen(runs + far, media, {}, {}, {}, {}, {}) {} },
+        Case("ProfileEmpty") { ProfileScreen(emptyList(), emptyList(), {}, {}, {}, {}, {}, null) },
         Case("Medals") { MedalsScreen(runs + far, {}, {}) },
         Case("MedalsEmpty") { MedalsScreen(emptyList(), {}, {}) },
         Case("Story", bare = true) { WeekStoryScreen(week, media[2], runs[2], listOf(plays[0] to 3, plays[1] to 1), 20_000.0, {}, {}, {}) },

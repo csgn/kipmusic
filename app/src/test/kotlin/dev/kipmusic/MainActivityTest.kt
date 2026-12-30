@@ -78,6 +78,8 @@ class MainActivityTest {
     val noService = object : ExternalResource() {
         override fun before() = shadowOf(testContext as Application)
             .declareComponentUnbindable(ComponentName(testContext, PlaybackService::class.java))
+            // Most tests are about the home screen with icons.
+            .also { runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Phone) } } }
     }
 
     @get:Rule(order = 1)
@@ -588,6 +590,14 @@ class MainActivityTest {
         assertTrue(app.width < all.width * .9f, "$app $all")
     }
 
+    @Test
+    fun `the profile opens from the first page`() {
+        label("Profile").performClick()
+        see("Records")
+        back()
+        home()
+    }
+
     private fun classic() {
         runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Classic, firstPerson = true) } }
         rule.waitUntil(8_000) { rule.onAllNodes(isTab).fetchSemanticsNodes().size == 5 }
@@ -597,6 +607,12 @@ class MainActivityTest {
     private fun tab(name: String) {
         rule.onNode(isTab and hasText(name)).performClick()
         rule.waitUntil(8_000) { rule.onAllNodes(isTab and hasText(name) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `without a choice the app has the classic style`() {
+        runBlocking { testContext.graph.store.reset() }
+        rule.waitUntil(8_000) { rule.onAllNodes(isTab).fetchSemanticsNodes().size == 5 }
     }
 
     @Test
@@ -611,7 +627,7 @@ class MainActivityTest {
             // The first page of a menu has nothing to go back to.
             rule.onNodeWithContentDescription("Back").assertDoesNotExist()
         }
-        for (name in listOf("Player", "Gallery", "Awards", "Podcast", "Water", "Settings", "About")) {
+        for (name in listOf("Profile", "Player", "Gallery", "Awards", "Podcast", "Water", "Settings", "About")) {
             click(name)
             label("Back")
             rule.onNode(isTab and hasText("More")).assertIsSelected()

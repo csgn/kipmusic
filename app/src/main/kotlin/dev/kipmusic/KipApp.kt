@@ -158,7 +158,7 @@ class Graph(private val context: Context) {
     init {
         scope.launch { importer.cleanLeftovers() }
         scope.launch { podcasts.rescue() }
-        scope.launch { media.cleanLeftovers(media.all.first().mapTo(HashSet()) { it.file }) }
+        scope.launch { media.cleanLeftovers(media.files()) }
         downloads.resume()
     }
 }

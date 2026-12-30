@@ -530,6 +530,25 @@
     <string name="style_phone_text">Una pantalla de inicio con iconos</string>
     <string name="style_fixed">No se puede cambiar con el modo pantalla de inicio activado</string>
     <string name="more">Más</string>
+    <string name="profile">Perfil</string>
+    <string name="your_name">Tu nombre</string>
+    <string name="edit_name">Editar nombre</string>
+    <string name="first_run_on">Primera carrera: %s</string>
+    <string name="age_n">%d años</string>
+    <string name="records">Récords</string>
+    <string name="record_longest">Carrera más larga</string>
+    <string name="record_fastest">Carrera más rápida</string>
+    <string name="record_time">Más tiempo</string>
+    <string name="record_kcal">Más calorías</string>
+    <string name="record_week">Mejor semana</string>
+    <string name="record_streak">Racha más larga</string>
+    <string name="records_empty">Los récords aparecen tras la primera carrera.</string>
+    <string name="next_medal">Próxima medalla: %1$s, %2$d %%</string>
+    <string name="collages">Collages</string>
+    <string name="collages_empty">Los collages compartidos se guardan aquí.</string>
+    <string name="new_collage">Nuevo collage</string>
+    <string name="delete_collage">Borrar collage</string>
+    <string name="run_days">días de carrera</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

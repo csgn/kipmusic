@@ -113,7 +113,10 @@ fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     val clock = fmt.clock(fmt.now)
                     KipText(clock, if (clock.length > 5) 46.sp else 66.sp, 700, modifier = Modifier.weight(1f, false))
-                    StreakKey(streak) { onOpen(Screen.Medals, null) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FaceKey { onOpen(Screen.Profile, null) }
+                        StreakKey(streak) { onOpen(Screen.Medals, null) }
+                    }
                 }
                 KipText(fmt.longDay(fmt.today), 17.sp, 500, maxLines = 2)
             }

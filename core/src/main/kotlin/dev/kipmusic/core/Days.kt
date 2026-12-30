@@ -150,6 +150,26 @@ public fun medals(all: List<RunFacts>): List<MedalState> {
     }
 }
 
+public enum class Record { Longest, Fastest, LongestTime, MostKcal }
+
+/** Over a shorter distance the location is not exact enough for a pace. */
+private const val PACE_M = 1_000.0
+
+/** The run that holds each record, empty before the first run. A record belongs to the first who reached it. */
+public fun records(all: List<RunFacts>): Map<Record, RunFacts> {
+    val runs = all.filter { it.counts }.sortedBy { it.day }
+    return buildMap {
+        runs.filter { it.meters > 0 }.maxByOrNull { it.meters }?.let { put(Record.Longest, it) }
+        runs.filter { it.meters >= PACE_M && it.activeSec > 0 }.maxByOrNull { it.meters / it.activeSec }?.let { put(Record.Fastest, it) }
+        runs.maxByOrNull { it.activeSec }?.let { put(Record.LongestTime, it) }
+        runs.filter { it.kcal > 0 }.maxByOrNull { it.kcal }?.let { put(Record.MostKcal, it) }
+    }
+}
+
+/** The week with the longest distance. */
+public fun bestWeek(all: List<RunFacts>): Week? =
+    all.filter { it.counts }.groupBy { weekStart(it.day, true) }.toSortedMap().map { (start, runs) -> weekOf(runs, start) }.maxByOrNull { it.meters }?.takeIf { it.meters > 0 }
+
 public fun newMedals(before: List<RunFacts>, after: List<RunFacts>): List<Medal> {
     val had = medals(before).filter { it.earned }.mapTo(HashSet()) { it.medal }
     return medals(after).filter { it.earned && it.medal !in had }.map { it.medal }

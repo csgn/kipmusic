@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -161,6 +162,7 @@ fun PhotoScreen(
     fun move(by: Int) { all.getOrNull(at + by)?.let { onMove(it.id) } }
     val swipe by rememberUpdatedState(::move)
     val video = media.type == MediaType.Video
+    val collage = media.type == MediaType.Collage
     Column(Modifier.fillMaxSize().ground()) {
         Box(
             Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card).photoEdge(RoundedCornerShape(38.dp)).pointerInput(Unit) {
@@ -168,13 +170,13 @@ fun PhotoScreen(
                 detectHorizontalDragGestures({ moved = 0f }, { if (moved < -44.dp.toPx()) swipe(1) else if (moved > 44.dp.toPx()) swipe(-1) }) { _, by -> moved += by }
             },
         ) {
-            if (video) Video(media) else MediaImage(media, Modifier.fillMaxSize())
+            if (video) Video(media) else MediaImage(media, Modifier.fillMaxSize(), if (collage) ContentScale.Fit else ContentScale.Crop)
             Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 IconKey(KipIcons.Back, stringResource(R.string.back), onBack, background = Kip.Card2)
                 Box(Modifier.heightIn(min = 34.dp).clip(CircleShape).background(Kip.Card2).padding(horizontal = 14.dp), Alignment.Center) {
                     KipText("${at + 1} / ${all.size}", 16.sp, 600)
                 }
-                IconKey(KipIcons.Trash, stringResource(if (video) R.string.delete_video else R.string.delete_photo), onDelete, background = Kip.Card2, iconSize = 22.dp)
+                IconKey(KipIcons.Trash, stringResource(if (video) R.string.delete_video else if (collage) R.string.delete_collage else R.string.delete_photo), onDelete, background = Kip.Card2, iconSize = 22.dp)
             }
             if (at > 0) IconKey(KipIcons.Back, stringResource(R.string.previous_memory), { move(-1) }, Modifier.align(Alignment.CenterStart).padding(start = 10.dp), background = Kip.Card2)
             if (at < all.lastIndex) IconKey(KipIcons.Forward, stringResource(R.string.next_memory), { move(1) }, Modifier.align(Alignment.CenterEnd).padding(end = 10.dp), background = Kip.Card2)
@@ -185,15 +187,16 @@ fun PhotoScreen(
             KipText(
                 run?.let { "${fmt.distanceUnit(it.distanceM)}, ${timeText(it.activeSec)}, ${fmt.rateUnit(it.distanceM, it.activeSec)}" } ?: stringResource(R.string.outside_run), 16.sp,
             )
-            if (run != null) {
+            // A collage is made of the run, it is not a moment of it.
+            if (run != null && !collage) {
                 Row(Modifier.heightIn(min = 26.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     Glyph(KipIcons.Note, 18.dp, Kip.Dim)
                     val name = song?.let { listOf(it.title, it.artist).filter(String::isNotEmpty).joinToString() }
                     KipText(if (name == null) stringResource(R.string.run_without_music) else stringResource(R.string.now_playing, name), 15.sp, color = Kip.Dim)
                 }
                 ToggleRow(stringResource(R.string.show_in_memory), media.inMemory, onInMemory)
-                BigPill(stringResource(R.string.open_run_memory), onMemory, background = Color.White, height = 54.dp)
             }
+            if (run != null) BigPill(stringResource(R.string.open_run_memory), onMemory, background = Color.White, height = 54.dp)
         }
     }
 }

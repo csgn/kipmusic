@@ -530,6 +530,25 @@
     <string name="style_phone_text">Simgeli bir ana ekran</string>
     <string name="style_fixed">Ana ekran modu açıkken değiştirilemez</string>
     <string name="more">Diğer</string>
+    <string name="profile">Profil</string>
+    <string name="your_name">Adın</string>
+    <string name="edit_name">Adı düzenle</string>
+    <string name="first_run_on">İlk koşu: %s</string>
+    <string name="age_n">%d yaş</string>
+    <string name="records">Rekorlar</string>
+    <string name="record_longest">En uzun koşu</string>
+    <string name="record_fastest">En hızlı koşu</string>
+    <string name="record_time">En uzun süre</string>
+    <string name="record_kcal">En çok kalori</string>
+    <string name="record_week">En iyi hafta</string>
+    <string name="record_streak">En uzun seri</string>
+    <string name="records_empty">Rekorlar ilk koşudan sonra görünür.</string>
+    <string name="next_medal">Sıradaki madalya: %1$s, %%%2$d</string>
+    <string name="collages">Kolajlar</string>
+    <string name="collages_empty">Paylaşılan kolajlar burada saklanır.</string>
+    <string name="new_collage">Yeni kolaj</string>
+    <string name="delete_collage">Kolajı sil</string>
+    <string name="run_days">koşu günü</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

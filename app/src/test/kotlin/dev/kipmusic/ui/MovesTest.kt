@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.data.AppStyle
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.key
 import org.robolectric.annotation.Config
@@ -44,7 +45,7 @@ class MovesTest : ScreenTestBase() {
     private fun moving(content: @Composable () -> Unit) {
         rule.mainClock.autoAdvance = false
         rule.setContent {
-            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(LocalResources.current, Settings(firstPerson = true), today)) { DesignSize(content) }
+            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides true, LocalFmt provides Fmt(LocalResources.current, Settings(style = AppStyle.Phone, firstPerson = true), today)) { DesignSize(content) }
         }
         rule.mainClock.advanceTimeBy(1_000)
     }
@@ -175,7 +176,7 @@ class MovesTest : ScreenTestBase() {
         var folded by mutableStateOf(false)
         var size by mutableStateOf(ScreenSize.Large)
         rule.setContent {
-            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, Settings(size = size, firstPerson = true), today)) {
+            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, Settings(style = AppStyle.Phone, size = size, firstPerson = true), today)) {
                 // The size is chosen in the settings, so the run screen always opens anew with it.
                 key(size) {RunScreen(now, RunMode.Normal, PlayerUi(a), "All songs", SaidCommands(), "Moda, Istanbul", null, null, 20, RunActions(), folded) }
             }

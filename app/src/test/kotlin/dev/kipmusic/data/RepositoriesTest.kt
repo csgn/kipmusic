@@ -62,6 +62,28 @@ class RepositoriesTest {
     }
 
     @Test
+    fun `a shared collage is kept once and stays out of the gallery`() = test {
+        val repo = MediaRepository(db.media(), folder.root, backgroundScope, 6_000, coroutineContext)
+        val id = run()
+        repo.addCollage(id, byteArrayOf(1, 2), 5, "UTC")
+        repo.addCollage(id, byteArrayOf(1, 2), 6, "UTC")
+        val kept = repo.collages.first().single()
+        assertEquals(id to MediaType.Collage, kept.runId to kept.type)
+        assertEquals(listOf<Byte>(1, 2), repo.fileOf(kept).readBytes().toList())
+        assertEquals(emptyList(), repo.all.first())
+        // Cleaning up at the start does not take it for a leftover.
+        File(repo.dir, "half.jpg").writeText("x")
+        repo.cleanLeftovers(repo.files())
+        assertEquals(listOf(kept.file), repo.dir.list()?.toList())
+        // Shared again while it waits to be deleted, it stays.
+        repo.delete(kept.id)
+        repo.addCollage(id, byteArrayOf(1, 2), 7, "UTC")
+        delay(6_100)
+        assertEquals(kept.id, repo.collages.first().single().id)
+        assertTrue(repo.fileOf(kept).exists())
+    }
+
+    @Test
     fun `deleting a run keeps its photo in the gallery`() = test {
         val runs = RunRepository(db.runs(), backgroundScope)
         val id = run()

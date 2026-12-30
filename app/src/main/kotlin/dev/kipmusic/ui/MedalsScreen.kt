@@ -76,19 +76,9 @@ import kotlin.math.sin
 fun MedalsScreen(runs: List<Run>, onStory: () -> Unit, onGoals: () -> Unit) {
     val fmt = LocalFmt.current
     val facts = runs.sortedBy { it.startUtc }.map { it.facts }
-    val meters = facts.sumOf { it.meters }
     Page(gap = 12.dp) {
         Title(stringResource(R.string.awards))
-        Column(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(10.dp)) {
-            Row(Modifier.fillMaxWidth()) {
-                Total(KipIcons.Distance, fmt.distance(meters), fmt.units.distanceName, Modifier.weight(1f))
-                Total(KipIcons.Flame, fmt.whole(facts.sumOf { it.kcal }), "kcal", Modifier.weight(1f))
-            }
-            Row(Modifier.fillMaxWidth()) {
-                Total(KipIcons.Time, stringResource(R.string.hours_n, facts.sumOf { it.activeSec } / 3600), stringResource(R.string.time_word), Modifier.weight(1f))
-                Total(KipIcons.Shoe, fmt.whole(facts.size), stringResource(R.string.runs_word), Modifier.weight(1f))
-            }
-        }
+        Totals(facts)
         StreakCard(facts.filter { it.counts }.map { it.day })
         // A week without a run has nothing to review.
         if (facts.ranIn(fmt.thisWeek.minusWeeks(1))) Row(
@@ -108,6 +98,23 @@ fun MedalsScreen(runs: List<Run>, onStory: () -> Unit, onGoals: () -> Unit) {
             Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
                 line.forEach { MedalCell(it, days[it.medal], Modifier.weight(1f)) }
             }
+        }
+    }
+}
+
+/** Everything run so far. */
+@Composable
+internal fun Totals(facts: List<dev.kipmusic.core.RunFacts>) {
+    val fmt = LocalFmt.current
+    val meters = facts.sumOf { it.meters }
+    Column(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            Total(KipIcons.Distance, fmt.distance(meters), fmt.units.distanceName, Modifier.weight(1f))
+            Total(KipIcons.Flame, fmt.whole(facts.sumOf { it.kcal }), "kcal", Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth()) {
+            Total(KipIcons.Time, stringResource(R.string.hours_n, facts.sumOf { it.activeSec } / 3600), stringResource(R.string.time_word), Modifier.weight(1f))
+            Total(KipIcons.Shoe, fmt.whole(facts.size), stringResource(R.string.runs_word), Modifier.weight(1f))
         }
     }
 }
@@ -197,7 +204,7 @@ fun medalDays(facts: List<dev.kipmusic.core.RunFacts>): Map<dev.kipmusic.core.Me
 }
 
 @Composable
-private fun MedalCell(state: MedalState, day: LocalDate?, modifier: Modifier) {
+internal fun MedalCell(state: MedalState, day: LocalDate?, modifier: Modifier) {
     val fmt = LocalFmt.current
     val look = state.medal.look
     val name = stringResource(look.label)
