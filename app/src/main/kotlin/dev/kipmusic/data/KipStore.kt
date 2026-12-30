@@ -42,6 +42,15 @@ class KipStore(private val store: DataStore<Preferences>) {
         store.edit { it[All] = edit(Settings.decode(it[All])).encode() }
     }
 
+    /** Back to the first settings, those of the headset too. */
+    suspend fun reset() {
+        store.edit {
+            it[All] = Settings.decode(it[All]).reset().encode()
+            it.remove(Double)
+            it.remove(Triple)
+        }
+    }
+
     private fun action(name: String?, options: List<HeadsetAction>) = options.find { it.name == name }
 
     private companion object {

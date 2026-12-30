@@ -54,8 +54,9 @@ fun languageName(code: String): String {
 private val LanguageNames = Settings.Languages.associateWith(::languageName)
 
 @Composable
-fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Settings) -> Unit, onOpen: (Screen) -> Unit, isHome: Boolean = false, onHome: (Boolean) -> Unit = {}) {
+fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Settings) -> Unit, onOpen: (Screen) -> Unit, isHome: Boolean = false, onHome: (Boolean) -> Unit = {}, onReset: () -> Unit = {}) {
     val s = LocalFmt.current.settings
+    var asking by remember { mutableStateOf(false) }
     Page {
         Title(stringResource(R.string.settings))
         Group(stringResource(R.string.group_run)) {
@@ -91,8 +92,18 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
         }
         Group(stringResource(R.string.group_data)) {
             LinkRow(stringResource(R.string.backup), stringResource(R.string.backup_sub), { onOpen(Screen.Backup) })
+            LinkRow(stringResource(R.string.reset_settings), stringResource(R.string.reset_settings_sub), { asking = true })
         }
     }
+    Popup(asking) { ResetSheet({ asking = false }) { asking = false; onReset() } }
+}
+
+/** A reset cannot be taken back, so it says what goes and what stays. */
+@Composable
+fun ResetSheet(onCancel: () -> Unit, onReset: () -> Unit) = Sheet(stringResource(R.string.ask_reset), onCancel) {
+    KipText(stringResource(R.string.reset_text), 17.sp, maxLines = 12)
+    BigPill(stringResource(R.string.reset_settings), onReset, Modifier.padding(top = 6.dp))
+    BigPill(stringResource(R.string.cancel), onCancel, background = Kip.Card3)
 }
 
 @Composable

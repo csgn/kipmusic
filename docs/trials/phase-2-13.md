@@ -101,6 +101,7 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | 26, 27 | Take a photo and a video while running | Music and run go on, nothing enters the memory unless chosen | |
 | 29 | Record a podcast, turn the screen off, then change the music volume | The recording is complete | |
 | 30 | Set the water reminder, close the app | It comes at the chosen hours | |
+| Extra | Change the theme and a headset key, then use "Reset settings" | It asks first, the first values are back, music and runs stay | |
 | Extra | Make a backup, delete and reinstall the app, restore | All memories open | |
 
 The numbers are the verification items of the product document.

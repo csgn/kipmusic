@@ -43,6 +43,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -570,6 +571,24 @@ class PagesTest : ScreenTestBase() {
         rule.waitForIdle()
         rule.shot("MeasuresTall")
         assertTrue(picture().zip(small).count { (a, b) -> a != b } > 20_000)
+    }
+
+    @Test
+    fun `the settings are reset only after a question`() {
+        phone { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), {}, {}, onReset = { said += "reset" }) }
+        fun ask() { rule.onNodeWithText("Reset settings").performScrollTo().performClick(); rule.waitForIdle() }
+        ask()
+        rule.onNodeWithText("Reset the settings?").assertIsDisplayed()
+        rule.shot("SettingsReset")
+        click("Cancel")
+        rule.waitForIdle()
+        rule.onNodeWithText("Reset the settings?").assertDoesNotExist()
+        assertEquals(emptyList(), said)
+        ask()
+        rule.onAllNodesWithText("Reset settings").onLast().performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("reset"), said)
+        rule.onNodeWithText("Reset the settings?").assertDoesNotExist()
     }
 
     @Test

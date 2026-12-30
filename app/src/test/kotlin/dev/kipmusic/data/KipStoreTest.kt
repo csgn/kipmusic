@@ -93,6 +93,28 @@ class KipStoreTest {
     }
 
     @Test
+    fun `a reset brings back the first settings and keeps what was made`() = runTest {
+        val trail = Trail() + (41.0 to 29.0) + (41.01 to 29.02)
+        val goal = Goal(GoalType.Distance, trail.meters)
+        val queue = PlaybackSnapshot(ListRef.Favorites, listOf(3, 5), 1, 84_000, listOf(1, 0), Repeat.One)
+        session { store ->
+            store.change {
+                Settings(mile = true, language = "de", animation = false, weightKg = 82.5, theme = KeyTheme.Ready[2], firstPerson = true, waterGoal = 3_000,
+                    reminder = WaterReminder(true), goal = goal, trail = trail, seenWeek = "2026-12-21", toldWeek = "2026-12-14", seenDay = "2026-12-27", toldDay = "2026-12-26", otherApp = true)
+            }
+            store.setHeadset(HeadsetMap(double = HeadsetAction.Forward15))
+            store.setSnapshot(queue)
+            store.reset()
+        }
+        session {
+            // Without the seen days the old reports would be announced again.
+            assertEquals(Settings(goal = goal, trail = trail, seenWeek = "2026-12-21", toldWeek = "2026-12-14", seenDay = "2026-12-27", toldDay = "2026-12-26", otherApp = true), it.settings.first())
+            assertEquals(HeadsetMap(), it.headset.first())
+            assertEquals(queue, it.snapshot.first())
+        }
+    }
+
+    @Test
     fun `a broken choice falls back to its own default only`() {
         val read = Settings.decode("""{"h12":true,"city":"Mars","waterGoal":-5,"remindFrom":20,"remindTo":9,"goalType":"Free","look":"x=9"}""")
         assertEquals(Settings(h12 = true, reminder = WaterReminder(startHour = 20), goal = Goal(GoalType.Free, null)), read)

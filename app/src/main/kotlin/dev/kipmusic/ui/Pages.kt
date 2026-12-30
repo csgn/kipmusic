@@ -219,7 +219,9 @@ fun Page(
                 { goal -> change { it.copy(waterGoal = goal) } },
             ) { if (android.os.Build.VERSION.SDK_INT >= 33) tools.requestOrSettings(Manifest.permission.POST_NOTIFICATIONS) else tools.openSettings() }
         }
-        Screen.Settings -> SettingsScreen(LocalAnimated.current, world, change, { open(it) }, isHome) { if (it) tools.askHome() else tools.leaveHome() }
+        Screen.Settings -> SettingsScreen(
+            LocalAnimated.current, world, change, { open(it) }, isHome, { if (it) tools.askHome() else tools.leaveHome() },
+        ) { graph.scope.launch { graph.store.reset(); graph.surroundings.refresh() } }
         Screen.Apps -> {
             // An app may have come or gone meanwhile.
             val apps by produceState<List<PhoneApp>?>(null, tools.seen) { value = tools.phoneApps(fmt.locale) }

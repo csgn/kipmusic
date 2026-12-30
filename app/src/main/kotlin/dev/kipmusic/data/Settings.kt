@@ -79,6 +79,9 @@ data class Settings(
 ) {
     val body: Body get() = Body(heightCm, weightKg, age, sex)
 
+    /** The first values. What belongs to the next run stays, and so does what was already seen, or it would be announced again. */
+    fun reset() = Settings(goal = goal, trail = trail, otherApp = otherApp, seenWeek = seenWeek, toldWeek = toldWeek, seenDay = seenDay, toldDay = toldDay)
+
     /** The route the next run follows. */
     val route: Trail? get() = trail.takeIf { goal.follows(it.line) }
 

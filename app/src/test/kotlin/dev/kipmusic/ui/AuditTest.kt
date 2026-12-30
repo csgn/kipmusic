@@ -175,6 +175,7 @@ abstract class AuditTest : ScreenTestBase() {
         Case("WaterEmpty", bleed = true) { WaterScreen(emptyList(), false, { 9 }, {}, {}, {}, {}) },
         Case("Settings") { SettingsScreen(true, world, {}, {}) },
         Case("SettingsHome") { SettingsScreen(true, world, {}, {}, isHome = true) },
+        Case("ResetSettings", bare = true) { ResetSheet({}) {} },
         Case("HomeApps", bare = true) { HomeScreen(5, sky, HERE, now, week, player, { _, _ -> }, {}, isHome = true) },
         Case("Apps") { AppsScreen(PhoneApps, { null }, {}) {} },
         Case("LeaveHome", bare = true) { LeaveHomeSheet({}) {} },
