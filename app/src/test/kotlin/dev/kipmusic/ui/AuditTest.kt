@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.Density
 import dev.kipmusic.core.*
 import dev.kipmusic.data.*
 import dev.kipmusic.data.Run
+import dev.kipmusic.device.UpdateNow
+import dev.kipmusic.device.UpdateStage
 import dev.kipmusic.device.*
 import dev.kipmusic.shot
 import dev.kipmusic.song
@@ -132,11 +134,19 @@ abstract class AuditTest : ScreenTestBase() {
     @Composable
     private fun Welcoming(step: Int, now: WelcomeNow = WelcomeNow()) = WelcomeScreen(step, now, {}, WelcomeActions({}, {}, {}, {}, { false }, {}, {}))
 
+    private val next = dev.kipmusic.device.Release("0.12.0", "", 64_300_000, null, "")
     private val route = (Trail() + (41.0 to 29.0) + (41.01 to 29.0) + (41.012 to 29.012)).noted(1, "Rest here for five minutes and drink water").by(dev.kipmusic.core.Return.Same)
 
     private val cases: List<Case> = listOf(
         Case("ClassicHome", bare = true) { ClassicHome(5, sky, HERE, null, week, player, week, {}, {}) },
         Case("ClassicHomeRun", bare = true) { ClassicHome(120, null, HERE, now, null, PlayerUi(), week, {}, {}) },
+        Case("ClassicHomeUpdate", bare = true) { ClassicHome(5, sky, HERE, null, null, player, week, {}, {}, update = "0.12.0") },
+        Case("UpdateIdle") { UpdateScreen("0.11.0", UpdateNow(UpdateStage.Current), false, {}, {}) {} },
+        Case("UpdateOffline") { UpdateScreen("0.11.0", UpdateNow(UpdateStage.Offline), false, {}, {}) {} },
+        Case("UpdateBusy") { UpdateScreen("0.11.0", UpdateNow(UpdateStage.Found, next), true, {}, {}) {} },
+        *listOf(UpdateStage.Found, UpdateStage.Loading, UpdateStage.Asking, UpdateStage.Broken, UpdateStage.Refused).map { stage ->
+            Case("Update$stage") { UpdateScreen("0.11.0", UpdateNow(stage, next, 23_400_000), false, {}, {}) {} }
+        }.toTypedArray(),
         Case("More", bare = true) { MoreScreen {} },
         Case("Setup") { NewRun(Goal(GoalType.Distance, 6000.0)) },
         Case("SetupTime") { NewRun(Goal(GoalType.Time, 5400.0)) },

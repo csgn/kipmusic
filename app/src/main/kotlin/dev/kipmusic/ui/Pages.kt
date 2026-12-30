@@ -120,7 +120,8 @@ fun Page(
             val recap = if (ready) weekOf(facts, lastWeek) else null
             val onSong = if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null
             val dayKcal = (settings.body.dayKcal + allRuns.filter { it.day == fmt.today }.sumOf { it.kcal }).takeIf { fmt.now.hour >= DAY_REPORT_HOUR && settings.seenDay != fmt.today.toString() }
-            if (settings.classic) ClassicHome(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal)
+            val update by graph.updates.now.collectAsStateWithLifecycle()
+            if (settings.classic) ClassicHome(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal, update.release?.version)
             else HomeScreen(
                 streak, sky, world, run, recap, heard,
                 { screen, at ->
@@ -248,6 +249,11 @@ fun Page(
         )
         Screen.Language -> LanguageScreen(change, back)
         Screen.About -> AboutScreen()
+        Screen.Update -> {
+            val now by graph.updates.now.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { graph.scope.launch { graph.updates.check() } }
+            UpdateScreen(graph.updates.version, now, run != null || graph.busy, change, { graph.scope.launch { graph.updates.check() } }) { graph.scope.launch { graph.updates.install() } }
+        }
         Screen.More -> MoreScreen(::open)
         Screen.Profile -> if (runs != null) ProfileScreen(
             allRuns, collages.orEmpty(), { name -> change { it.copy(name = name) } }, { open(Screen.Wardrobe, WardrobeMode.Body.ordinal.toLong()) }, { open(Screen.Medals) }, { open(Screen.Memory, it) },

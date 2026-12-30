@@ -70,6 +70,9 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Choose "Delete all data" in settings | The app opens again by itself with the greeting, nothing is left, permissions stay | |
 | Extra | Restore a backup | The app opens again by itself with the data of the backup | |
 | Extra | Open the app after a new installation | Hello, then the welcome, then the first page of the setup, without hurry. A tap skips it | |
+| Extra | Release a version, wait up to six hours with the app closed | A notification tells about it once, a tap opens the update page | |
+| Extra | Tap "Update now" | It downloads, Android asks for permission the first time, the app closes, a notification opens the new version with all data | |
+| Extra | Open the update page during a run | It says that the run goes first | |
 | Extra | Install the app anew | The setup opens: language, name and measures, character, settings, permissions | |
 | Extra | Allow location and notifications in the setup | Android asks once for each, a check mark takes the place of the key | |
 | Extra | Copy a YouTube link, then touch "Paste" in the setup | The song downloads and is in the library | |

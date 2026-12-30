@@ -45,6 +45,7 @@ import dev.kipmusic.device.StreetClient
 import dev.kipmusic.device.Surroundings
 import dev.kipmusic.device.TagReader
 import dev.kipmusic.device.WeatherClient
+import dev.kipmusic.device.Updates
 import dev.kipmusic.device.YoutubeDownloader
 import dev.kipmusic.device.lastPlace
 import dev.kipmusic.device.placeName
@@ -137,6 +138,10 @@ class Graph(private val context: Context) {
     val podcast = PodcastRecorder(db.podcasts(), Microphone(context), podcasts.dir, scope, nowPlaying, clockMs = SystemClock::elapsedRealtime)
     val episodes = EpisodePlayer(context, podcasts, songs, scope)
     val water = WaterRepository(db.water())
+
+    /** Something is being recorded that must not be cut off. */
+    val busy: Boolean get() = run.now.value != null || run.starting.value || podcast.now.value != null
+    val updates = Updates(context, store, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), { busy })
     val downloads = DownloadQueue(db.downloads(), YoutubeDownloader(context), context.cacheDir, scope) { got, url ->
         when (val item = importer.addDownloaded(got.file, url, got.title, got.artist, got.cover)) {
             is ImportItem.Added -> item.songId

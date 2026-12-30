@@ -6,7 +6,7 @@ import androidx.compose.runtime.saveable.listSaver
 
 enum class Screen {
     Home, Setup, Run, Summary, Library, Album, Mood, Player, Add, Headset, Calendar, Medals, WeekStory, Water, Settings, Units, Time, Language,
-    Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe, About, Collage, Trail, Day, Apps, More, Profile,
+    Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe, About, Collage, Trail, Day, Apps, More, Profile, Update,
 }
 
 /** What is seen over the lock screen of the phone. Everything else shows pictures, places or settings and waits until the phone is unlocked. */
@@ -16,7 +16,7 @@ val OverLock = setOf(Screen.Home, Screen.Run, Screen.Setup, Screen.Summary, Scre
 enum class Tab(val screen: Screen) { Home(Screen.Home), Music(Screen.Library), Run(Screen.Setup), Calendar(Screen.Calendar), More(Screen.More) }
 
 /** The home line leads out of these. Without it they need a back key above them. */
-val NoBack = setOf(Screen.Player, Screen.Gallery, Screen.Medals, Screen.Podcast, Screen.Water, Screen.Settings, Screen.About, Screen.Profile)
+val NoBack = setOf(Screen.Player, Screen.Gallery, Screen.Medals, Screen.Podcast, Screen.Water, Screen.Settings, Screen.About, Screen.Profile, Screen.Update)
 
 /** The open screen and the record it shows. [id] is 0 for a screen that needs no record. */
 data class Route(val screen: Screen, val id: Long = 0)

@@ -73,6 +73,7 @@ import dev.kipmusic.data.Run
 import dev.kipmusic.data.Settings
 import dev.kipmusic.device.DayAlarm
 import dev.kipmusic.device.RunService
+import dev.kipmusic.device.UpdateJob
 import dev.kipmusic.device.WaterAlarm
 import dev.kipmusic.localeOf
 import dev.kipmusic.ui.scene.EyeView
@@ -93,6 +94,7 @@ sealed interface Asked {
     data object Run : Asked
     data object Water : Asked
     data object Day : Asked
+    data object Update : Asked
 
     /** The home key of the phone. */
     data object Home : Asked
@@ -277,6 +279,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             Asked.Run -> if (run != null) stack.openOnly(Screen.Run)
             Asked.Water -> stack.openOnly(Screen.Water)
             Asked.Day -> stack.openOnly(Screen.Day)
+            Asked.Update -> stack.openOnly(Screen.Update)
             // A run is not left by it.
             Asked.Home -> if (run == null && starting == null) stack.open(Screen.Home)
             is Asked.Add -> { shared = asked.text; stack.open(Screen.Add) }
@@ -290,6 +293,11 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     val water by graph.water.all.collectAsStateWithLifecycle(null)
     LaunchedEffect(settings.reminder, settings.waterGoal, water) { if (water != null) WaterAlarm.schedule(context.applicationContext) }
     LaunchedEffect(settings.dayReport, settings.seenDay, settings.toldDay) { DayAlarm.schedule(context.applicationContext) }
+
+    LaunchedEffect(settings.updates) {
+        UpdateJob.plan(context.applicationContext, settings.updates)
+        if (settings.updates) graph.updates.check()
+    }
 
     // The screen being left stays on the phone while it drops out of view.
     val kept = remember { arrayOf(stack.framed) }

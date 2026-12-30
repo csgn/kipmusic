@@ -59,6 +59,7 @@ Some headsets do not send a triple press.
 - **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
 - **Weather background:** the app wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
 - **Screen guide:** the first time a screen opens, its parts are explained one after another. One tap closes it, and the settings turn it off or start it over.
+- **Updates:** a notification and the first page tell about a new version. **Settings → Update** downloads and installs it. Android asks once whether kipmusic may install apps.
 - **Languages:** English, Turkish, German and Spanish.
 
 ### Data and internet
@@ -69,6 +70,7 @@ The internet is used only for this:
 
 | Purpose | Service | What is sent |
 |---|---|---|
+| New versions of the app | GitHub | Nothing about you |
 | Weather | Open-Meteo | Location rounded to about 1 km |
 | District and city name | The address service of the phone | Location rounded to about 100 m |
 | Route map | OpenFreeMap | The map area you look at |
@@ -146,10 +148,10 @@ Location, headsets, the camera and smoothness have to be tried on a real phone. 
 ### Releases
 
 1. Raise `versionName` in `app/build.gradle.kts`.
-2. Push the change. GitHub Actions runs the tests and builds the APK on every push.
-3. Download the APK from the **Artifacts** of the run.
+2. Push the change to the default branch. GitHub Actions runs the tests and builds the APK.
+3. An APK signed with the key of the app is put on the [releases page](https://github.com/csgn/kipmusic/releases) as `v` and the version. The installed apps find it there within a few hours.
 
-Signing needs the secrets `KIP_KEYSTORE_BASE64`, `KIP_KEYSTORE_PASSWORD` and `KIP_KEY_ALIAS`. Without them the APK gets a test key and cannot be installed over an older version. See [docs/install.md](docs/install.md).
+Signing needs the secrets `KIP_KEYSTORE_BASE64`, `KIP_KEYSTORE_PASSWORD` and `KIP_KEY_ALIAS`. Without them the APK gets a test key, cannot be installed over an older version and is not released. `APP_CERT` in `.github/workflows/apk.yml` is the fingerprint of the right key. See [docs/install.md](docs/install.md).
 
 ### Licenses
 

@@ -92,6 +92,12 @@ data class Settings(
     val tips: Boolean = true,
     /** Names of the screens that were explained. */
     val toured: Set<String> = emptySet(),
+    /** New versions of the app are looked for and announced. */
+    val updates: Boolean = true,
+    /** The last version that was announced. */
+    val toldVersion: String = "",
+    /** The version being installed from within the app. */
+    val updating: String = "",
 ) {
     val classic: Boolean get() = style == AppStyle.Classic || !Features.phoneLook
 
@@ -101,7 +107,7 @@ data class Settings(
     val body: Body get() = Body(heightCm, weightKg, age, sex)
 
     /** The first values, the setup is gone through again. The name and what belongs to the next run stay, and so does what was already seen, or it would be announced again. */
-    fun reset() = Settings(name = name, goal = goal, trail = trail, otherApp = otherApp, seenWeek = seenWeek, toldWeek = toldWeek, seenDay = seenDay, toldDay = toldDay)
+    fun reset() = Settings(name = name, goal = goal, trail = trail, otherApp = otherApp, seenWeek = seenWeek, toldWeek = toldWeek, seenDay = seenDay, toldDay = toldDay, toldVersion = toldVersion, updating = updating)
 
     /** The route the next run follows. */
     val route: Trail? get() = trail.takeIf { goal.follows(it.line) }
@@ -121,6 +127,7 @@ data class Settings(
         .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trail.text())
         .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("style", style.name).put("backdrop", backdrop.name).put("name", name)
         .put("welcomed", welcomed).put("tips", tips).put("toured", toured.joinToString(","))
+        .put("updates", updates).put("toldVersion", toldVersion).put("updating", updating)
         .toString()
 
     companion object {
@@ -162,6 +169,7 @@ data class Settings(
                 j.optString("name"),
                 // Versions without a setup wrote nothing about it. Whoever used them does not need it any more.
                 flag("welcomed", j.length() > 0), flag("tips", d.tips), j.optString("toured").split(',').filterTo(LinkedHashSet()) { it.isNotEmpty() },
+                flag("updates", d.updates), j.optString("toldVersion"), j.optString("updating"),
             )
         }
 

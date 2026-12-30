@@ -44,6 +44,7 @@ class WalkTest {
     val noService = object : ExternalResource() {
         override fun before() {
             shadowOf(testContext as Application).declareComponentUnbindable(ComponentName(testContext, PlaybackService::class.java))
+            testContext.graph.updates.client = dev.kipmusic.device.ReleaseClient { throw java.io.FileNotFoundException() }
             runBlocking { testContext.graph.store.change { it.copy(welcomed = true, tips = false) } }
         }
     }

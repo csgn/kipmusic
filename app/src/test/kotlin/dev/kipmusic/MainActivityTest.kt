@@ -84,6 +84,7 @@ class MainActivityTest {
         override fun before() = shadowOf(testContext as Application)
             .declareComponentUnbindable(ComponentName(testContext, PlaybackService::class.java))
             // Most tests are about the home screen with icons.
+            .also { testContext.graph.updates.client = dev.kipmusic.device.ReleaseClient { throw java.io.FileNotFoundException() } }
             .also { runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Phone, welcomed = true, tips = false) } } }
     }
 
@@ -204,6 +205,21 @@ class MainActivityTest {
         assertTrue(!lit())
         // The phone offers its other home screens.
         assertEquals(Settings.ACTION_HOME_SETTINGS, shadowOf(testContext as Application).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `a new version is shown on the first page and leads to its page`() {
+        testContext.graph.updates.client = dev.kipmusic.device.ReleaseClient {
+            """{"tag_name":"v99.0","assets":[{"name":"k.apk","size":9,"browser_download_url":"https://github.com/csgn/kipmusic/releases/download/v99.0/k.apk"}]}"""
+        }
+        runBlocking {
+            testContext.graph.store.change { it.copy(style = AppStyle.Classic) }
+            testContext.graph.updates.check()
+        }
+        see("Version 99.0 is ready")
+        rule.onNodeWithText("Version 99.0 is ready").performClick()
+        see("Update now")
+        rule.onNodeWithText("Tell about new versions").assertExists()
     }
 
     @Test

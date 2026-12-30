@@ -102,6 +102,7 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
             ToggleRow(stringResource(R.string.home_mode), stringResource(if (isHome) R.string.home_mode_on else R.string.home_mode_off), isHome, onHome)
         }
         Group(stringResource(R.string.group_data)) {
+            LinkRow(stringResource(R.string.update), stringResource(R.string.update_tell_sub), { onOpen(Screen.Update) })
             LinkRow(stringResource(R.string.backup), stringResource(R.string.backup_sub), { onOpen(Screen.Backup) })
             LinkRow(stringResource(R.string.reset_settings), stringResource(R.string.reset_settings_sub), { asking = true })
             LinkRow(stringResource(R.string.delete_all), stringResource(R.string.delete_all_sub), { deleting = true })

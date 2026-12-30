@@ -23,16 +23,23 @@ Keep `kipmusic.jks` and the password in a safe place outside the repository. Del
 
 Without the secrets the build still works, but each APK is signed with a different test key. A new version cannot be installed over the old one.
 
+The workflow releases only an APK signed with the key whose SHA-256 fingerprint stands in `APP_CERT` in `.github/workflows/apk.yml`. An app that is already installed can only be updated with the key it was signed with. With a new key, change the fingerprint too:
+
+```bash
+keytool -list -v -keystore kipmusic.jks -alias kipmusic | grep SHA256     # write it in small letters and without colons
+```
+
 ## 2. Download the APK
 
-1. On GitHub, open **Actions → APK** and choose the latest green run.
-2. Download `kipmusic-apk` under **Artifacts**. It is a zip file, extract the APK from it.
+Open the [releases page](https://github.com/csgn/kipmusic/releases) and download the APK of the latest version.
 
 ## 3. Install it on the phone
 
 1. Open the APK on the phone.
 2. Android asks for permission to install unknown apps from the app that opened the file. Allow it.
 3. With a computer, this works too: `adb install -r app-release.apk`.
+
+Later versions come through the app: tap the notification or open **Settings → Update**. The first time, Android asks for permission to install apps from kipmusic. If the app says that the phone did not install the version, the APK was signed with another key.
 
 ## Music from another app
 

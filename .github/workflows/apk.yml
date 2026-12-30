@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write # for the release
 
 jobs:
   apk:
@@ -38,6 +38,26 @@ jobs:
           name: kipmusic-apk
           path: app/build/outputs/apk/*/*.apk
           if-no-files-found: error
+      # The app looks for its updates among the releases. A file with another key could not be installed over the app, so it is never released.
+      - name: Release
+        if: github.event_name == 'push' && github.ref_name == github.event.repository.default_branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_CERT: 80db8fc346924e76c5627ff8d9a742fcee8cedb70e179f02969c6936a3ab8650
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          if ! "$tools/apksigner" verify --print-certs "$apk" | grep -q "SHA-256 digest: $APP_CERT"; then
+            echo "::notice::Not signed with the key of the released app, no release is made."
+            exit 0
+          fi
+          version=$("$tools/aapt2" dump badging "$apk" | sed -n "s/^package:.*versionName='\([^']*\)'.*/\1/p")
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "Version $version is already released."
+            exit 0
+          fi
+          cp "$apk" "kipmusic-$version.apk"
+          gh release create "v$version" "kipmusic-$version.apk" --target "$GITHUB_SHA" --title "kipmusic $version" --notes "$(git log -1 --format=%s)"
       - name: Test report
         if: failure()
         uses: actions/upload-artifact@v7

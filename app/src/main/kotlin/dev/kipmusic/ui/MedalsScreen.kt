@@ -123,7 +123,7 @@ internal fun Totals(facts: List<dev.kipmusic.core.RunFacts>) {
 private fun Total(icon: ImageVector, value: String, unit: String, modifier: Modifier) = Row(modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
     Glyph(icon, 27.dp, Kip.OnGround)
     KipText(value, 23.sp, 700)
-    KipText(unit, 14.sp, color = Kip.Dim)
+    KipText(unit, 14.sp)
 }
 
 @Composable

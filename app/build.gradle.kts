@@ -18,8 +18,9 @@ android {
         applicationId = "dev.kipmusic"
         minSdk = 29
         targetSdk = 36
-        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toInt() ?: 1
-        versionName = "0.10.1"
+        versionName = "0.11.0"
+        // Only a higher number is installed over the last one. It follows the name, so every build of a version has the same.
+        versionCode = versionName!!.split('.').fold(0) { all, part -> all * 1000 + part.toInt() }
         // The downloader carries Python with it. Every processor type adds more than 30 MB to the APK.
         ndk { abiFilters += "arm64-v8a" }
     }

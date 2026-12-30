@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import dev.kipmusic.device.EXTRA_OPEN
 import dev.kipmusic.device.HomeMode
 import dev.kipmusic.device.OPEN_RUN
+import dev.kipmusic.device.OPEN_UPDATE
 import dev.kipmusic.device.OPEN_WATER
 import dev.kipmusic.device.RunService
 import dev.kipmusic.ui.Asked
@@ -67,6 +68,7 @@ class MainActivity : ComponentActivity() {
             OPEN_RUN -> Asked.Run
             OPEN_WATER -> Asked.Water
             OPEN_DAY -> Asked.Day
+            OPEN_UPDATE -> Asked.Update
             else -> if (intent.hasCategory(Intent.CATEGORY_HOME)) Asked.Home else null
         }
     }

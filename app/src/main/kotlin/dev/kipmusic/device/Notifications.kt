@@ -25,6 +25,7 @@ const val NOTE_RUN = 21
 const val NOTE_EPISODE = 22
 const val NOTE_WATER = 23
 const val NOTE_DAY = 24
+const val NOTE_UPDATE = 25
 
 /** From this hour on the report of the day is offered. */
 const val DAY_REPORT_HOUR = 20
@@ -34,12 +35,14 @@ enum class Channel(@StringRes val label: Int, val importance: Int) {
     Playing(R.string.podcast, NotificationManager.IMPORTANCE_LOW),
     Water(R.string.water, NotificationManager.IMPORTANCE_DEFAULT),
     Day(R.string.day_report, NotificationManager.IMPORTANCE_DEFAULT),
+    Update(R.string.update, NotificationManager.IMPORTANCE_DEFAULT),
 }
 
 const val EXTRA_OPEN = "open"
 const val OPEN_RUN = "run"
 const val OPEN_WATER = "water"
 const val OPEN_DAY = "day"
+const val OPEN_UPDATE = "update"
 
 fun notification(context: Context, channel: Channel, title: String, text: String, open: String? = null): NotificationCompat.Builder {
     context.getSystemService(NotificationManager::class.java)
@@ -140,7 +143,7 @@ object DayAlarm {
     const val REMIND = "dev.kipmusic.DAY"
 }
 
-/** Reminder time, the phone starting up or the clock changing. */
+/** Reminder time, the phone starting up, the clock changing or a new version of the app. */
 class WaterReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
@@ -150,6 +153,7 @@ class WaterReceiver : BroadcastReceiver() {
                 when (intent.action) {
                     WaterAlarm.REMIND -> WaterAlarm.remind(app)
                     DayAlarm.REMIND -> DayAlarm.remind(app)
+                    Intent.ACTION_MY_PACKAGE_REPLACED -> app.graph.updates.replaced()
                 }
                 WaterAlarm.schedule(app)
                 DayAlarm.schedule(app)
