@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import android.app.ActivityManager
 import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
@@ -144,6 +145,13 @@ class Tools(private val context: Context) {
     fun leaveHome() {
         context.graph.home.leave()
         runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
+
+    /** Everything the app holds goes, as after a new installation. The phone closes the app then. */
+    fun deleteAll() {
+        // The phone keeps this one by itself, and its home key would lead to an empty app.
+        context.graph.home.leave()
+        context.getSystemService(ActivityManager::class.java).clearApplicationUserData()
     }
 
     fun openSettings() {

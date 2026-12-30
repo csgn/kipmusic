@@ -549,6 +549,11 @@
     <string name="new_collage">Neue Collage</string>
     <string name="delete_collage">Collage löschen</string>
     <string name="run_days">Lauftage</string>
+    <string name="delete_all">Alle Daten löschen</string>
+    <string name="delete_all_sub">Die App beginnt von vorn</string>
+    <string name="ask_delete_all">Alle Daten löschen?</string>
+    <string name="delete_all_text">Profil, Läufe, Rekorde, Medaillen, Musik, Fotos, Collagen, Podcasts, Wasser und Einstellungen werden gelöscht. Das lässt sich nicht rückgängig machen. Die App schließt sich und fragt erneut nach Berechtigungen. Gespeicherte Sicherungen bleiben.</string>
+    <string name="backup_first">Zuerst sichern</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

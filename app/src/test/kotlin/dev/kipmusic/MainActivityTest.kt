@@ -1,5 +1,6 @@
 package dev.kipmusic
 
+import android.app.ActivityManager
 import dev.kipmusic.data.AppStyle
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.isSelected
@@ -199,6 +200,20 @@ class MainActivityTest {
         assertTrue(!lit())
         // The phone offers its other home screens.
         assertEquals(Settings.ACTION_HOME_SETTINGS, shadowOf(testContext as Application).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `deleting all data leaves nothing behind`() {
+        asHome()
+        click("Settings")
+        see("Delete all data")
+        rule.onNodeWithText("Delete all data").performScrollTo().performClick()
+        see("Delete all data?")
+        assertFalse(shadowOf(testContext.getSystemService(ActivityManager::class.java)).isApplicationUserDataCleared)
+        rule.onAllNodesWithText("Delete all data").onLast().performClick()
+        // The home key of the phone must not lead here afterwards.
+        rule.waitUntil(8_000) { shadowOf(testContext.getSystemService(ActivityManager::class.java)).isApplicationUserDataCleared }
+        assertFalse(testContext.graph.home.on.value)
     }
 
     @Test

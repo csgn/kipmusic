@@ -550,6 +550,11 @@
     <string name="new_collage">New collage</string>
     <string name="delete_collage">Delete collage</string>
     <string name="run_days">run days</string>
+    <string name="delete_all">Delete all data</string>
+    <string name="delete_all_sub">The app starts from the beginning</string>
+    <string name="ask_delete_all">Delete all data?</string>
+    <string name="delete_all_text">Profile, runs, records, medals, music, photos, collages, podcasts, water and settings are deleted. This cannot be undone. The app closes and asks for its permissions again. Saved backup files stay.</string>
+    <string name="backup_first">Back up first</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

@@ -619,6 +619,26 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
+    fun `all data is deleted only after a question that offers a backup`() {
+        phone { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), {}, { said += it.name }, onDeleteAll = { said += "deleted" }) }
+        fun ask() { rule.onNodeWithText("Delete all data").performScrollTo().performClick(); rule.waitForIdle() }
+        ask()
+        rule.onNodeWithText("Delete all data?").assertIsDisplayed()
+        rule.shot("SettingsDeleteAll")
+        click("Cancel")
+        rule.waitForIdle()
+        rule.onNodeWithText("Delete all data?").assertDoesNotExist()
+        ask()
+        click("Back up first")
+        rule.waitForIdle()
+        assertEquals(listOf("Backup"), said)
+        ask()
+        rule.onAllNodesWithText("Delete all data").onLast().performClick()
+        rule.waitForIdle()
+        assertEquals(listOf("Backup", "deleted"), said)
+    }
+
+    @Test
     fun `the settings are reset only after a question`() {
         phone { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), {}, {}, onReset = { said += "reset" }) }
         fun ask() { rule.onNodeWithText("Reset settings").performScrollTo().performClick(); rule.waitForIdle() }

@@ -61,7 +61,7 @@ Some headsets do not send a triple press.
 
 ### Data and internet
 
-There is no account. Runs, music and photos stay on the phone and are not backed up to the cloud. **Settings → Backup** writes everything to one ZIP file and restores it. Make a backup before you change phones or remove the app.
+There is no account. Runs, music and photos stay on the phone and are not backed up to the cloud. **Settings → Backup** writes everything to one ZIP file and restores it. **Settings → Delete all data** empties the app, as after a new installation. Make a backup before you change phones or remove the app.
 
 The internet is used only for this:
 

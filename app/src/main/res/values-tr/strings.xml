@@ -549,6 +549,11 @@
     <string name="new_collage">Yeni kolaj</string>
     <string name="delete_collage">Kolajı sil</string>
     <string name="run_days">koşu günü</string>
+    <string name="delete_all">Tüm verileri sil</string>
+    <string name="delete_all_sub">Uygulama ilk günkü hâline döner</string>
+    <string name="ask_delete_all">Tüm veriler silinsin mi?</string>
+    <string name="delete_all_text">Profil, koşular, rekorlar, madalyalar, müzik, fotoğraflar, kolajlar, podcast, su kayıtları ve ayarlar silinir. Geri alınamaz. Uygulama kapanır, izinler yeniden sorulur. Kaydedilmiş yedek dosyaları kalır.</string>
+    <string name="backup_first">Önce yedek al</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.compose.ui.graphics.Color
 import dev.kipmusic.data.TurnPace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -55,9 +56,10 @@ fun languageName(code: String): String {
 private val LanguageNames = Settings.Languages.associateWith(::languageName)
 
 @Composable
-fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Settings) -> Unit, onOpen: (Screen) -> Unit, isHome: Boolean = false, onHome: (Boolean) -> Unit = {}, onReset: () -> Unit = {}) {
+fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Settings) -> Unit, onOpen: (Screen) -> Unit, isHome: Boolean = false, onHome: (Boolean) -> Unit = {}, onReset: () -> Unit = {}, onDeleteAll: () -> Unit = {}) {
     val s = LocalFmt.current.settings
     var asking by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf(false) }
     Page {
         Title(stringResource(R.string.settings))
         Group(stringResource(R.string.group_run)) {
@@ -96,9 +98,11 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
         Group(stringResource(R.string.group_data)) {
             LinkRow(stringResource(R.string.backup), stringResource(R.string.backup_sub), { onOpen(Screen.Backup) })
             LinkRow(stringResource(R.string.reset_settings), stringResource(R.string.reset_settings_sub), { asking = true })
+            LinkRow(stringResource(R.string.delete_all), stringResource(R.string.delete_all_sub), { deleting = true })
         }
     }
     Popup(asking) { ResetSheet({ asking = false }) { asking = false; onReset() } }
+    Popup(deleting) { DeleteAllSheet({ deleting = false }, { deleting = false; onOpen(Screen.Backup) }) { deleting = false; onDeleteAll() } }
 }
 
 /** While kipmusic [isHome] of the phone the style stays as it is. */
@@ -120,6 +124,15 @@ private fun StyleRow(style: AppStyle, isHome: Boolean, onChoose: (AppStyle) -> U
 fun ResetSheet(onCancel: () -> Unit, onReset: () -> Unit) = Sheet(stringResource(R.string.ask_reset), onCancel) {
     KipText(stringResource(R.string.reset_text), 17.sp, maxLines = 12)
     BigPill(stringResource(R.string.reset_settings), onReset, Modifier.padding(top = 6.dp))
+    BigPill(stringResource(R.string.cancel), onCancel, background = Kip.Card3)
+}
+
+/** Nothing stays of what the app holds, so a backup is offered first. */
+@Composable
+fun DeleteAllSheet(onCancel: () -> Unit, onBackup: () -> Unit, onDelete: () -> Unit) = Sheet(stringResource(R.string.ask_delete_all), onCancel) {
+    KipText(stringResource(R.string.delete_all_text), 17.sp, maxLines = 16)
+    BigPill(stringResource(R.string.backup_first), onBackup, Modifier.padding(top = 6.dp), background = Color.White)
+    BigPill(stringResource(R.string.delete_all), onDelete, background = Kip.Warm)
     BigPill(stringResource(R.string.cancel), onCancel, background = Kip.Card3)
 }
 

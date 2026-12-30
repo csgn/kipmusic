@@ -229,7 +229,8 @@ fun Page(
         }
         Screen.Settings -> SettingsScreen(
             LocalAnimated.current, world, change, { open(it) }, isHome, { if (it) tools.askHome() else tools.leaveHome() },
-        ) { graph.scope.launch { graph.store.reset(); graph.surroundings.refresh() } }
+            { graph.scope.launch { graph.store.reset(); graph.surroundings.refresh() } }, tools::deleteAll,
+        )
         Screen.Apps -> {
             // An app may have come or gone meanwhile.
             val apps by produceState<List<PhoneApp>?>(null, tools.seen) { value = tools.phoneApps(fmt.locale) }

@@ -549,6 +549,11 @@
     <string name="new_collage">Nuevo collage</string>
     <string name="delete_collage">Borrar collage</string>
     <string name="run_days">días de carrera</string>
+    <string name="delete_all">Borrar todos los datos</string>
+    <string name="delete_all_sub">La app empieza desde cero</string>
+    <string name="ask_delete_all">¿Borrar todos los datos?</string>
+    <string name="delete_all_text">Se borran perfil, carreras, récords, medallas, música, fotos, collages, podcast, agua y ajustes. No se puede deshacer. La app se cierra y vuelve a pedir los permisos. Las copias de seguridad guardadas se conservan.</string>
+    <string name="backup_first">Hacer copia antes</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

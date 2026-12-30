@@ -182,6 +182,7 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Settings") { SettingsScreen(true, world, {}, {}) },
         Case("SettingsClassic") { CompositionLocalProvider(LocalFmt provides Fmt(LocalResources.current, LocalFmt.current.settings.copy(style = AppStyle.Classic), today)) { SettingsScreen(true, world, {}, {}) } },
         Case("SettingsHome") { SettingsScreen(true, world, {}, {}, isHome = true) },
+        Case("DeleteAll", bare = true) { DeleteAllSheet({}, {}) {} },
         Case("ResetSettings", bare = true) { ResetSheet({}) {} },
         Case("HomeApps", bare = true) { HomeScreen(5, sky, HERE, now, week, player, { _, _ -> }, {}, isHome = true) },
         Case("Apps") { AppsScreen(PhoneApps, { null }, {}) {} },
