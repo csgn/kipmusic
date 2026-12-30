@@ -1,0 +1,24 @@
+material {
+    name : Contact,
+    shadingModel : unlit,
+    blending : transparent,
+    depthWrite : false,
+    parameters : [ { type : float4[2], name : feet } ],
+    variables : [ spot ],
+    variantFilter : [ fog, vsm, ssr, stereo, skinning, shadowReceiver ]
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) { material.spot = getPosition(); }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float dark = 0.0;
+        for (int i = 0; i < 2; i++) {
+            vec4 f = materialParams.feet[i];
+            vec2 d = (variable_spot.xz - f.xy) / vec2(0.17, 0.32);
+            dark += f.w * exp(-2.2 * dot(d, d));
+        }
+        material.baseColor = vec4(0.0, 0.0, 0.0, clamp(dark, 0.0, 0.45));
+    }
+}

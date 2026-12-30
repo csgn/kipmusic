@@ -1,0 +1,20 @@
+material {
+    name : Ground,
+    shadingModel : unlit,
+    shadowMultiplier : true,
+    blending : transparent,
+    depthWrite : false,
+    parameters : [ { type : float, name : strength }, { type : float3, name : middle } ],
+    variables : [ spot ],
+    variantFilter : [ fog, vsm, ssr, stereo, skinning ]
+}
+vertex {
+    void materialVertex(inout MaterialVertexInputs material) { material.spot = getPosition(); }
+}
+fragment {
+    void material(inout MaterialInputs material) {
+        prepareMaterial(material);
+        float far = length(variable_spot.xz - materialParams.middle.xy) / materialParams.middle.z;
+        material.baseColor = vec4(0.0, 0.0, 0.0, materialParams.strength * (1.0 - smoothstep(0.45, 1.0, far)));
+    }
+}
