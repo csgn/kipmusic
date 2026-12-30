@@ -67,6 +67,9 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Install the new version over the installed one | Music, moods and settings are kept | |
 | Extra | Touch the face on the first page | The profile opens with totals, records, medals and collages | |
 | Extra | Share a collage, then open the profile | The collage is there and opens in full | |
+| Extra | Choose "Delete all data" in settings | The app opens again by itself with the greeting, nothing is left, permissions stay | |
+| Extra | Restore a backup | The app opens again by itself with the data of the backup | |
+| Extra | Open the app after a new installation | Hello, then the welcome, then the first page of the setup, without hurry. A tap skips it | |
 | Extra | Install the app anew | The setup opens: language, name and measures, character, settings, permissions | |
 | Extra | Allow location and notifications in the setup | Android asks once for each, a check mark takes the place of the key | |
 | Extra | Copy a YouTube link, then touch "Paste" in the setup | The song downloads and is in the library | |
@@ -106,7 +109,7 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | 29 | Record a podcast, turn the screen off, then change the music volume | The recording is complete | |
 | 30 | Set the water reminder, close the app | It comes at the chosen hours | |
 | Extra | Change the theme and a headset key, then use "Reset settings" | It asks first, the first values are back, music and runs stay | |
-| Extra | Make a backup, use "Delete all data", open the app again, restore the backup | It asks first and closes, the app starts empty, the backup brings everything back | |
+| Extra | Make a backup, use "Delete all data", restore the backup | It asks first, the app opens again empty, the backup brings everything back | |
 | Extra | Make a backup, delete and reinstall the app, restore | All memories open | |
 
 The numbers are the verification items of the product document.

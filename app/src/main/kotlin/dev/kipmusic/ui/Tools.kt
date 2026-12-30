@@ -1,6 +1,5 @@
 package dev.kipmusic.ui
 
-import android.app.ActivityManager
 import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
@@ -9,6 +8,8 @@ import android.content.ComponentName
 import android.app.Activity
 import android.app.KeyguardManager
 import androidx.compose.ui.res.stringResource
+import dev.kipmusic.KipApp
+import dev.kipmusic.RestartActivity
 import dev.kipmusic.graph
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kipmusic.device.PlayerUi
@@ -147,11 +148,13 @@ class Tools(private val context: Context) {
         runCatching { context.startActivity(Intent(Settings.ACTION_HOME_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
-    /** Everything the app holds goes, as after a new installation. The phone closes the app then. */
+    /** Everything the app holds goes and it opens again from the beginning. The phone's own way would only close it. */
     fun deleteAll() {
         // The phone keeps this one by itself, and its home key would lead to an empty app.
         context.graph.home.leave()
-        context.getSystemService(ActivityManager::class.java).clearApplicationUserData()
+        (context as KipApp).backup.askWipe()
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+        RestartActivity.start(context)
     }
 
     fun openSettings() {
@@ -242,7 +245,7 @@ private suspend fun read(context: Context, uri: Uri, tools: Tools) {
     tools.backup = BackupState.Reading
     try {
         withContext(Dispatchers.IO) {
-            checkNotNull(context.contentResolver.openInputStream(uri)).use { (context as dev.kipmusic.KipApp).backup.prepareRestore(it) }
+            checkNotNull(context.contentResolver.openInputStream(uri)).use { (context as KipApp).backup.prepareRestore(it) }
         }
     } catch (e: CancellationException) {
         throw e
@@ -250,9 +253,7 @@ private suspend fun read(context: Context, uri: Uri, tools: Tools) {
         tools.backup = BackupState.Broken
         return
     }
-    val start = checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)).component
-    context.startActivity(Intent.makeRestartActivityTask(start))
-    Runtime.getRuntime().exit(0)
+    RestartActivity.start(context)
 }
 
 private val KnownMusicApps = listOf("com.spotify.music", "com.google.android.apps.youtube.music")

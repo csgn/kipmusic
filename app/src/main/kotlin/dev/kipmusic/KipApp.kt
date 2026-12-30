@@ -66,6 +66,9 @@ class KipApp : Application(), SingletonImageLoader.Factory {
 
     override fun onCreate() {
         super.onCreate()
+        // While the app is opened anew the old one may still hold its files.
+        if (getProcessName().orEmpty().endsWith(RestartActivity.PROCESS)) return
+        backup.applyWipe()
         // A prepared backup is put in place before the database and the settings are opened.
         backup.applyRestore()
     }

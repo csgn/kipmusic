@@ -552,7 +552,7 @@
     <string name="delete_all">Tüm verileri sil</string>
     <string name="delete_all_sub">Uygulama ilk günkü hâline döner</string>
     <string name="ask_delete_all">Tüm veriler silinsin mi?</string>
-    <string name="delete_all_text">Profil, koşular, rekorlar, madalyalar, müzik, fotoğraflar, kolajlar, podcast, su kayıtları ve ayarlar silinir. Geri alınamaz. Uygulama kapanır, izinler yeniden sorulur. Kaydedilmiş yedek dosyaları kalır.</string>
+    <string name="delete_all_text">Profil, koşular, rekorlar, madalyalar, müzik, fotoğraflar, kolajlar, podcast, su kayıtları ve ayarlar silinir. Geri alınamaz. Uygulama yeniden açılır, verilen izinler kalır. Kaydedilmiş yedek dosyaları kalır.</string>
     <string name="backup_first">Önce yedek al</string>
     <string name="backdrop">Hava arka planı</string>
     <string name="vivid">Canlı</string>
@@ -566,6 +566,8 @@
     <string name="tip_fog">Görüş düşük. Açık renk giy.</string>
     <string name="welcome_title">kipmusic’e hoş geldin</string>
     <string name="welcome_text">Dört kısa durak, sonra koşu.</string>
+    <string name="welcome_sub">Müzik, yol ve tempo tek ekranda.</string>
+    <string name="hello">Merhaba!</string>
     <string name="welcome_start">Başla</string>
     <string name="stop_n">Durak %1$d / 4</string>
     <string name="skip">Atla</string>

@@ -213,11 +213,15 @@ class MainActivityTest {
         see("Delete all data")
         rule.onNodeWithText("Delete all data").performScrollTo().performClick()
         see("Delete all data?")
-        assertFalse(shadowOf(testContext.getSystemService(ActivityManager::class.java)).isApplicationUserDataCleared)
+        shadowOf(testContext as Application).clearNextStartedActivities()
         rule.onAllNodesWithText("Delete all data").onLast().performClick()
         // The home key of the phone must not lead here afterwards.
-        rule.waitUntil(8_000) { shadowOf(testContext.getSystemService(ActivityManager::class.java)).isApplicationUserDataCleared }
-        assertFalse(testContext.graph.home.on.value)
+        rule.waitUntil(8_000) { !testContext.graph.home.on.value }
+        rule.waitForIdle()
+        // The app opens again by itself and finds nothing of its own.
+        val next = generateSequence { shadowOf(testContext as Application).nextStartedActivity }.last()
+        assertEquals(RestartActivity::class.java.name, next.component!!.className)
+        assertTrue((testContext as KipApp).backup.applyWipe())
     }
 
     @Test

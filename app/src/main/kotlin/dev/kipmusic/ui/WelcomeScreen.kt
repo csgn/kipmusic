@@ -1,13 +1,23 @@
 package dev.kipmusic.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -30,6 +40,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -69,9 +80,9 @@ import dev.kipmusic.localeOf
 import dev.kipmusic.ui.scene.Air
 import dev.kipmusic.ui.scene.Landscape
 import dev.kipmusic.ui.scene.LocalAir
-
 import dev.kipmusic.ui.scene.RunnerView
 import dev.kipmusic.ui.scene.airOf
+import kotlinx.coroutines.delay
 
 /** What the phone has given the app so far. [empty] is `true` while there is neither a run nor a song. */
 data class WelcomeNow(
@@ -108,6 +119,9 @@ fun WelcomeScreen(step: Int, now: WelcomeNow, onStep: (Int) -> Unit, does: Welco
     val s = LocalFmt.current.settings
     val animated = LocalAnimated.current
     var name by rememberSaveable { mutableStateOf(s.name) }
+    // The greeting comes once and only before the first page. A turned screen does not start it again.
+    var beat by rememberSaveable { mutableIntStateOf(if (animated && step == 0) 0 else BEATS.size) }
+    var arriving by remember { mutableStateOf(beat < BEATS.size) }
     // The character is changed in the scene first and written down at each turn of the road.
     fun save() {
         val (look, body) = scene.look to scene.body
@@ -116,8 +130,12 @@ fun WelcomeScreen(step: Int, now: WelcomeNow, onStep: (Int) -> Unit, does: Welco
     }
     val keep by rememberUpdatedState(::save)
     LifecycleResumeEffect(Unit) { onPauseOrDispose { keep() } }
-    fun go(to: Int) { save(); onStep(to) }
+    fun go(to: Int) { save(); arriving = false; onStep(to) }
     BackHandler(step > 0) { go(step - 1) }
+
+    val booted = LocalBooted.current
+    LaunchedEffect(booted) { if (booted) while (beat < BEATS.size) { delay(BEATS[beat]); beat = (beat + 1).coerceAtMost(BEATS.size) } }
+    val greeting = beat < BEATS.size
 
     val calm = s.backdrop == Backdrop.Calm
     val road by animateFloatAsState(step.toFloat(), if (animated) tween(900) else snap(), label = "road")
@@ -127,8 +145,9 @@ fun WelcomeScreen(step: Int, now: WelcomeNow, onStep: (Int) -> Unit, does: Welco
     val typing = keyboard > bottom
     LightKeys(false)
     // There are words where the sun and the moon stand, on the first and the last page only a title.
-    val light by animateFloatAsState(if (step in 1..STOPS) .08f else .3f, if (animated) tween(900) else snap(), label = "light")
+    val light by animateFloatAsState(if (step in 1..STOPS) .08f else if (greeting) 1f else .3f, if (animated) tween(900) else snap(), label = "light")
     Landscape({ skyOf(road, calm) }, true, topBar()) { light }
+    if (greeting) return@Sized Greeting(beat) { beat = BEATS.size }
     CompositionLocalProvider(LocalMenus provides true, LocalAir provides air) {
         Column(Modifier.fillMaxSize().then(if (step == 0) Modifier.testTag("welcome") else Modifier).padding(top = topBar(), bottom = max(keyboard, bottom))) {
             Row(Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 10.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
@@ -141,7 +160,7 @@ fun WelcomeScreen(step: Int, now: WelcomeNow, onStep: (Int) -> Unit, does: Welco
                 LaunchedEffect(Unit) { seen.animateTo(1f, tween(260)) }
                 Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = seen.value }) {
                     when (step) {
-                        0 -> Hello(now, does)
+                        0 -> Hello(now, does, arriving)
                         1 -> Meet(name) { name = it.take(NAME_MAX) }
                         2 -> Character()
                         3 -> Quick(does.change)
@@ -153,7 +172,7 @@ fun WelcomeScreen(step: Int, now: WelcomeNow, onStep: (Int) -> Unit, does: Welco
             // Nobody moves on while writing.
             if (!typing) Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp)) {
                 when (step) {
-                    0 -> BigPill(stringResource(R.string.welcome_start), { go(1) }, height = 62.dp)
+                    0 -> BigPill(stringResource(R.string.welcome_start), { go(1) }, Modifier.arrive(4, arriving), height = 62.dp)
                     WELCOME_END -> {
                         BigPill(stringResource(if (now.empty) R.string.first_run_start else R.string.new_run), { does.finish(true) }, height = 62.dp, icon = KipIcons.Runner)
                         BigPill(stringResource(R.string.to_first_page), { does.finish(false) }, background = Kip.Card2, height = 54.dp)
@@ -162,6 +181,52 @@ fun WelcomeScreen(step: Int, now: WelcomeNow, onStep: (Int) -> Unit, does: Welco
                 }
             }
         }
+    }
+}
+
+/** How long the night sky, the hello and the name of the app stand alone. */
+private val BEATS = longArrayOf(700, 2_400, 3_200)
+
+/** Before anything is asked: the note runs through the night, says hello and tells where one is. A touch leads on. */
+@Composable
+fun Greeting(beat: Int, onSkip: () -> Unit) {
+    val animated = LocalAnimated.current
+    val step = remember { Animatable(0f) }
+    val way = remember { Animatable(if (animated) 0f else .5f) }
+    LaunchedEffect(animated) { if (animated) step.animateTo(1f, infiniteRepeatable(tween(480, easing = LinearEasing))) }
+    LaunchedEffect(animated) { if (animated) way.animateTo(1f, tween(BEATS.sum().toInt(), easing = LinearEasing)) }
+    BoxWithConstraints(Modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, onClickLabel = stringResource(R.string.go_on), onClick = onSkip)) {
+        // From right to left, the way the runner faces, over the near hill.
+        RunningNote({ step.value }, { 1f }, Modifier.align(Alignment.BottomStart).padding(bottom = 36.dp).size(170.dp).graphicsLayer {
+            val wide = constraints.maxWidth
+            translationX = wide - (wide + size.width) * way.value
+        })
+        AnimatedContent(
+            beat,
+            Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = topBar() + 190.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            transitionSpec = { (fadeIn(tween(700, 250)) + slideInVertically(tween(900, 250)) { it / 4 }) togetherWith fadeOut(tween(300)) using SizeTransform(clip = false) },
+            label = "greeting",
+        ) {
+            when (it) {
+                0 -> Box(Modifier.fillMaxWidth().height(1.dp))
+                1 -> KipText(stringResource(R.string.hello), 68.sp, 700, maxLines = 2)
+                else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    KipText(stringResource(R.string.welcome_title), 46.sp, 700, maxLines = 4)
+                    KipText(stringResource(R.string.welcome_sub), 20.sp, 500, maxLines = 4)
+                }
+            }
+        }
+    }
+}
+
+/** The parts of the first page come one after another. */
+@Composable
+private fun Modifier.arrive(order: Int, on: Boolean): Modifier {
+    val here = remember { Animatable(if (on) 0f else 1f) }
+    LaunchedEffect(on) { if (on) { delay(order * 130L); here.animateTo(1f, tween(500)) } else here.snapTo(1f) }
+    return graphicsLayer {
+        alpha = here.value
+        translationY = (1 - here.value) * 24.dp.toPx()
     }
 }
 
@@ -214,11 +279,11 @@ private fun Head(title: String, text: String?) = Column(Modifier.padding(horizon
 private fun Picture(modifier: Modifier) = RunnerView(LocalScene.current, modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp)))
 
 @Composable
-private fun Hello(now: WelcomeNow, does: WelcomeActions) = Stop(stringResource(R.string.welcome_title), stringResource(R.string.welcome_text)) {
+private fun Hello(now: WelcomeNow, does: WelcomeActions, arriving: Boolean) = Stop(stringResource(R.string.welcome_title), stringResource(R.string.welcome_text)) {
     val s = LocalFmt.current.settings
-    Picture(Modifier.height(300.dp))
+    Picture(Modifier.arrive(1, arriving).height(300.dp))
     // Two in a line, so the names keep their size.
-    Column(Modifier.padding(top = 6.dp), Arrangement.spacedBy(6.dp)) {
+    Column(Modifier.arrive(2, arriving).padding(top = 6.dp), Arrangement.spacedBy(6.dp)) {
         KipText(stringResource(R.string.language), 16.sp, 700, modifier = Modifier.padding(start = 4.dp))
         val chosen = s.language.ifEmpty { localeOf("").language }
         for (line in Settings.Languages.chunked(2)) Segments(line.map { it to languageName(it) }, chosen, { one -> does.change { it.copy(language = one) } }, Modifier.fillMaxWidth())
@@ -226,7 +291,9 @@ private fun Hello(now: WelcomeNow, does: WelcomeActions) = Stop(stringResource(R
     // A backup would replace what is there.
     if (now.empty) {
         val reading = now.backup == BackupState.Reading
-        LinkRow(stringResource(if (reading) R.string.reading_backup else R.string.restore_backup), "", { if (!reading) does.restore() })
+        Box(Modifier.arrive(3, arriving)) {
+            LinkRow(stringResource(if (reading) R.string.reading_backup else R.string.restore_backup), "", { if (!reading) does.restore() })
+        }
         if (now.backup == BackupState.Broken) Said(stringResource(R.string.backup_broken))
     }
 }

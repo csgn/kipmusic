@@ -122,6 +122,14 @@ abstract class AuditTest : ScreenTestBase() {
         SetupScreen(goal, "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, trail = trail) {}
 
     @Composable
+    private fun Landscaped(content: @Composable () -> Unit) = Sized {
+        androidx.compose.foundation.layout.Box {
+            dev.kipmusic.ui.scene.Landscape({ dev.kipmusic.ui.scene.airOf(Weather.Clear, DayPart.Night, DayPart.Night, 0.0, false) }, true, topBar()) { 1f }
+            content()
+        }
+    }
+
+    @Composable
     private fun Welcoming(step: Int, now: WelcomeNow = WelcomeNow()) = WelcomeScreen(step, now, {}, WelcomeActions({}, {}, {}, {}, { false }, {}, {}))
 
     private val route = (Trail() + (41.0 to 29.0) + (41.01 to 29.0) + (41.012 to 29.012)).noted(1, "Rest here for five minutes and drink water").by(dev.kipmusic.core.Return.Same)
@@ -198,6 +206,8 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Collage") { CollageScreen(runs[0], media.filter { it.type == MediaType.Photo }, routeLine(listOf(41.0 to 29.0, 41.01 to 29.0, 41.01 to 29.01)), {}, {}) },
         Case("Camera", bare = true) { CameraScreen(Still(false), true, true, true, media[0], 2, {}, { _, _ -> }, {}, {}) },
         Case("CameraClosed", bare = true) { CameraScreen(Still(true), false, false, false, null, 0, {}, { _, _ -> }, {}, {}) },
+        Case("Greeting1", free = true) { Landscaped { Greeting(1) {} } },
+        Case("Greeting2", free = true) { Landscaped { Greeting(2) {} } },
         Case("Welcome0", free = true) { Welcoming(0, WelcomeNow(backup = BackupState.Broken)) },
         Case("Welcome1", free = true) { Welcoming(1) },
         Case("Welcome2", free = true) { Welcoming(2) },

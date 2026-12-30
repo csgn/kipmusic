@@ -30,7 +30,7 @@ A new version installs over the old one and keeps your data, as long as both APK
 
 ### Your first run
 
-At the first start four short stops ask for your name and measures, dress your character, offer a few settings and ask for the permissions. Every stop can be skipped and everything can be changed later. The setup opens again after **Settings → Reset settings** and **Delete all data**; updating the app does not open it.
+The app opens with a short greeting, a tap skips it. Then four short stops ask for your name and measures, dress your character, offer a few settings and ask for the permissions. Every stop can be skipped and everything can be changed later. The setup opens again after **Settings → Reset settings** and **Delete all data**; updating the app does not open it.
 
 1. Add files from the phone or a YouTube link under **Music → Add music**. You can also run without music.
 2. Open **Run** and choose a goal: distance, a route drawn on the map, time or free. A route starts where you are. Tap to add checkpoints, drag them, leave a note on them, and choose one way, out and back or a loop.

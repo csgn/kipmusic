@@ -202,6 +202,22 @@ class RepositoriesTest {
     }
 
     @Test
+    fun `asked to delete everything the next launch finds an empty phone`() = test {
+        val phone = data("phone")
+        val zip = File(folder.root, "backup.zip")
+        Backup(data("old")).write(zip.outputStream())
+        Backup(phone).prepareRestore(zip.inputStream())
+        assertFalse(Backup(phone).applyWipe())
+        File(phone, "lib").mkdirs()
+        Backup(phone).askWipe()
+        // Nothing goes while the files are still open.
+        assertEquals("phone", File(phone, "databases/$DB_NAME").readText())
+        assertTrue(Backup(phone).applyWipe())
+        assertEquals(listOf("lib"), phone.list()!!.toList())
+        assertFalse(Backup(phone).applyWipe() || Backup(phone).applyRestore())
+    }
+
+    @Test
     fun `a broken backup leaves existing data alone`() = test {
         val phone = data("phone")
         val zip = File(folder.root, "backup.zip")

@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.onRoot
 import dev.kipmusic.core.Dye
 import dev.kipmusic.core.Look
 import dev.kipmusic.core.Pick
@@ -30,17 +34,17 @@ class WelcomeTest : ScreenTestBase() {
     private var now by mutableStateOf(WelcomeNow())
     private val said = mutableListOf<String>()
 
-    private fun open(at: Int = 0) {
+    private fun open(at: Int = 0, animated: Boolean = false) {
         step = at
         rule.setContent {
-            Dressed(own) {
+            Dressed(own) { CompositionLocalProvider(LocalAnimated provides animated) {
                 WelcomeScreen(
                     step, now, { step = it },
                     WelcomeActions(
                         { own = it(own) }, { said += "locate" }, { said += "notify" }, { said += "pick" }, { said += "link"; false }, { said += "restore" }, { said += "finish $it" },
                     ),
                 )
-            }
+            } }
         }
         rule.waitForIdle()
     }
@@ -70,6 +74,36 @@ class WelcomeTest : ScreenTestBase() {
         click("Start the first run")
         click("Go to the first page")
         assertEquals(listOf("finish true", "finish false"), said)
+    }
+
+    private fun seen(text: String) = rule.onAllNodes(androidx.compose.ui.test.hasText(text)).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun `the app says hello before it asks for anything`() {
+        rule.mainClock.autoAdvance = false
+        open(animated = true)
+        rule.mainClock.advanceTimeBy(300)
+        assertEquals(false, seen("Hello!") || seen("Start"))
+        rule.mainClock.advanceTimeBy(2_000)
+        rule.shot("Hello1")
+        assertEquals(true to false, seen("Hello!") to seen("Welcome to kipmusic"))
+        rule.mainClock.advanceTimeBy(1_500)
+        rule.shot("Hello2")
+        assertEquals(true to false, seen("Welcome to kipmusic") to seen("Start"))
+        rule.mainClock.advanceTimeBy(4_000)
+        rule.shot("Hello3")
+        assertTrue(seen("Start") && seen("English"))
+    }
+
+    @Test
+    fun `whoever does not want to wait touches the screen`() {
+        rule.mainClock.autoAdvance = false
+        open(animated = true)
+        rule.mainClock.advanceTimeBy(300)
+        rule.onRoot().performTouchInput { click(center) }
+        rule.mainClock.advanceTimeBy(1_000)
+        assertTrue(seen("Start"))
+        assertEquals(0, step)
     }
 
     @Test

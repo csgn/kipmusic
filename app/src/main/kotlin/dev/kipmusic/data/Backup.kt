@@ -18,6 +18,7 @@ import java.util.zip.Deflater
 class Backup(private val dataDir: File) {
     private val staging = File(dataDir, "restore")
     private val ready = File(dataDir, "restore.ready")
+    private val wipe = File(dataDir, "wipe")
 
     /** Every file that is written. The database log must be emptied beforehand. */
     suspend fun write(out: OutputStream) = withContext(Dispatchers.IO) {
@@ -75,6 +76,18 @@ class Backup(private val dataDir: File) {
         }
         ready.delete()
         staging.deleteRecursively()
+        return true
+    }
+
+    /** Everything goes at the next launch. */
+    fun askWipe() { wipe.createNewFile() }
+
+    /** Deletes everything if it was asked for. Called while the app starts, before any file is opened. The mark goes last, so an interrupted one is finished at the next launch. */
+    fun applyWipe(): Boolean {
+        if (!wipe.exists()) return false
+        // "lib" belongs to the phone and leads to the program itself.
+        dataDir.listFiles().orEmpty().filter { it != wipe && it.name != "lib" }.forEach { it.deleteRecursively() }
+        wipe.delete()
         return true
     }
 

@@ -552,7 +552,7 @@
     <string name="delete_all">Alle Daten löschen</string>
     <string name="delete_all_sub">Die App beginnt von vorn</string>
     <string name="ask_delete_all">Alle Daten löschen?</string>
-    <string name="delete_all_text">Profil, Läufe, Rekorde, Medaillen, Musik, Fotos, Collagen, Podcasts, Wasser und Einstellungen werden gelöscht. Das lässt sich nicht rückgängig machen. Die App schließt sich und fragt erneut nach Berechtigungen. Gespeicherte Sicherungen bleiben.</string>
+    <string name="delete_all_text">Profil, Läufe, Rekorde, Medaillen, Musik, Fotos, Collagen, Podcasts, Wasser und Einstellungen werden gelöscht. Das lässt sich nicht rückgängig machen. Die App öffnet sich von selbst neu, Berechtigungen bleiben. Gespeicherte Sicherungen bleiben.</string>
     <string name="backup_first">Zuerst sichern</string>
     <string name="backdrop">Wetter-Hintergrund</string>
     <string name="vivid">Lebhaft</string>
@@ -565,7 +565,9 @@
     <string name="tip_snow">Es kann glatt sein.</string>
     <string name="tip_fog">Schlechte Sicht. Trag helle Farben.</string>
     <string name="welcome_title">Willkommen bei kipmusic</string>
-    <string name="welcome_text">Vier kurze Stopps, dann wird gelaufen.</string>
+    <string name="welcome_text">Vier kurze Stopps, dann geht es los.</string>
+    <string name="welcome_sub">Musik, Strecke und Tempo auf einem Bildschirm.</string>
+    <string name="hello">Hallo!</string>
     <string name="welcome_start">Los</string>
     <string name="stop_n">Stopp %1$d von 4</string>
     <string name="skip">Überspringen</string>

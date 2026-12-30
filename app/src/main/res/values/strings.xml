@@ -553,7 +553,7 @@
     <string name="delete_all">Delete all data</string>
     <string name="delete_all_sub">The app starts from the beginning</string>
     <string name="ask_delete_all">Delete all data?</string>
-    <string name="delete_all_text">Profile, runs, records, medals, music, photos, collages, podcasts, water and settings are deleted. This cannot be undone. The app closes and asks for its permissions again. Saved backup files stay.</string>
+    <string name="delete_all_text">Profile, runs, records, medals, music, photos, collages, podcasts, water and settings are deleted. This cannot be undone. The app opens again by itself, permissions stay as they are. Saved backup files stay.</string>
     <string name="backup_first">Back up first</string>
     <string name="backdrop">Weather background</string>
     <string name="vivid">Vivid</string>
@@ -567,6 +567,8 @@
     <string name="tip_fog">Poor visibility. Wear bright colours.</string>
     <string name="welcome_title">Welcome to kipmusic</string>
     <string name="welcome_text">Four short stops, then you run.</string>
+    <string name="welcome_sub">Music, distance and pace on one screen.</string>
+    <string name="hello">Hello!</string>
     <string name="welcome_start">Start</string>
     <string name="stop_n">Stop %1$d of 4</string>
     <string name="skip">Skip</string>
