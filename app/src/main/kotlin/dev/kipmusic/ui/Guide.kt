@@ -90,6 +90,7 @@ enum class Tip(val screen: Screen, @StringRes val title: Int, @StringRes val tex
     Drink(Screen.Water, R.string.tip_drink, R.string.tip_drink_text),
     Remind(Screen.Water, R.string.tip_remind, R.string.tip_remind_text),
     Map(Screen.Trail, R.string.tip_map, R.string.tip_map_text),
+    Hills(Screen.Progress, R.string.tip_hills, R.string.tip_hills_text),
     Collage(Screen.Summary, R.string.tip_collage, R.string.tip_collage_text),
     Memory(Screen.Summary, R.string.tip_memory, R.string.tip_memory_text),
     Who(Screen.Profile, R.string.tip_who, R.string.tip_who_text),

@@ -58,6 +58,7 @@ Some headsets do not send a triple press.
 - **Songs that are not here yet:** a mark stands at a song without a file, a tap downloads it. If that fails, the list says why. Only downloaded songs play, so music never needs a connection during a run.
 - **Another app:** the music of apps such as Spotify and YT Music is controlled from the run screen. The song title is not shown.
 - **Calendar and awards:** week, month and year views, streaks, medals and a weekly recap.
+- **Progress:** the weeks as hills with your runner on them, how many kilometres more you run than at the beginning, and how the pace changed. For 4 weeks, 12 weeks or a year.
 - **Profile:** your name and measures, totals, records, medals and the collages you shared. Touch the face on the first page.
 - **Memories:** photos and videos taken during a run, notes and a collage to share.
 - **Podcast:** record your voice while running, or download and listen to podcasts from an RSS address, an Apple Podcasts link or a YouTube playlist. An episode goes on where you left it.

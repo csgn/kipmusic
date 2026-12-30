@@ -785,6 +785,31 @@
     <string name="move">Mover</string>
     <string name="move_hint">Las canciones movidas salen de sus otros álbumes.</string>
     <plurals name="songs_deleted"><item quantity="one">%d canción eliminada</item><item quantity="other">%d canciones eliminadas</item></plurals>
+    <string name="progress">Progreso</string>
+    <string name="weeks_4">4 semanas</string>
+    <string name="weeks_12">12 semanas</string>
+    <string name="one_year">1 año</string>
+    <string name="progress_empty">No hay carreras en este tiempo. Aquí cada carrera forma una colina.</string>
+    <string name="against_weeks">Las últimas semanas comparadas con las primeras.</string>
+    <string name="against_months">Los últimos meses comparados con los primeros.</string>
+    <string name="distance_same">La distancia sigue igual</string>
+    <string name="more_per_week">%s más por semana</string>
+    <string name="more_per_month">%s más por mes</string>
+    <string name="less_per_week">%s menos por semana</string>
+    <string name="less_per_month">%s menos por mes</string>
+    <string name="total">Total</string>
+    <string name="this_week">Esta semana</string>
+    <string name="this_month">Este mes</string>
+    <string name="highest_hill">Colina más alta</string>
+    <string name="average_pace">Ritmo medio</string>
+    <string name="pace_faster">%s más rápido</string>
+    <string name="pace_slower">%s más lento</string>
+    <string name="pace_same">El ritmo sigue igual</string>
+    <string name="pace_up">Los puntos más altos son más rápidos.</string>
+    <string name="tip_hills">Colinas de las semanas</string>
+    <string name="tip_hills_text">Una semana con muchos kilómetros es una colina alta. Toca una para ver sus números.</string>
+    <string name="seconds_n">%d s</string>
+    <string name="per_distance">Por %s.</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

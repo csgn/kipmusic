@@ -25,6 +25,8 @@ import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.HeadsetMap
 import dev.kipmusic.data.Sound
 import dev.kipmusic.core.ListRef
+import dev.kipmusic.core.Reach
+import dev.kipmusic.core.progressOf
 import dev.kipmusic.core.routeLine
 import dev.kipmusic.core.streak
 import dev.kipmusic.core.weekOf
@@ -122,11 +124,12 @@ fun Page(
             val (heard, keys) = heard(graph, settings)
             val offer = playOffer(graph, tools, heard, music)
             val streak = streak(days, fmt.today, settings.maxRest)
+            val progress = remember(facts, fmt.today) { progressOf(facts, fmt.today, Reach.Weeks12, !settings.sundayFirst).takeIf { it.count > 0 } }
             val recap = if (ready) weekOf(facts, lastWeek) else null
             val onSong = if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null
             val dayKcal = (settings.body.dayKcal + allRuns.filter { it.day == fmt.today }.sumOf { it.kcal }).takeIf { fmt.now.hour >= DAY_REPORT_HOUR && settings.seenDay != fmt.today.toString() }
             val update by graph.updates.now.collectAsStateWithLifecycle()
-            if (settings.classic) ClassicHome(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal, update.release?.version?.takeIf { !update.underway }, offer)
+            if (settings.classic) ClassicHome(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal, update.release?.version?.takeIf { !update.underway }, offer, progress)
             else HomeScreen(
                 streak, sky, world, run, recap, heard,
                 { screen, at ->
@@ -243,6 +246,7 @@ fun Page(
             HeadsetScreen(map, { graph.scope.launch { graph.store.setHeadset(it) } }, back)
         }
         Screen.Calendar -> CalendarScreen(allRuns, allMedia, ::newRun, { open(Screen.Memory, it) }, { open(Screen.Goals) }) { open(Screen.Day, it.toEpochDay()) }
+        Screen.Progress -> if (runs != null) ProgressScreen(remember(runs) { allRuns.map { it.facts } }, back)
         Screen.Day -> {
             // Without a day it is the report of today.
             val day = if (route.id == 0L) fmt.today else java.time.LocalDate.ofEpochDay(route.id)

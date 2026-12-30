@@ -739,6 +739,10 @@ class MainActivityTest {
             label("Back").performClick()
             see("Podcast")
         }
+        click("Progress")
+        see("No runs in this time. Every run makes a hill here.")
+        label("Back").performClick()
+        see("Podcast")
         back()
         home()
     }

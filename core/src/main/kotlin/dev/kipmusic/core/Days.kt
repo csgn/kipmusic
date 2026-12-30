@@ -153,7 +153,7 @@ public fun medals(all: List<RunFacts>): List<MedalState> {
 public enum class Record { Longest, Fastest, LongestTime, MostKcal }
 
 /** Over a shorter distance the location is not exact enough for a pace. */
-private const val PACE_M = 1_000.0
+internal const val PACE_M = 1_000.0
 
 /** The run that holds each record, empty before the first run. A record belongs to the first who reached it. */
 public fun records(all: List<RunFacts>): Map<Record, RunFacts> {

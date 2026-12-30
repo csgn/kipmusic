@@ -87,6 +87,7 @@ abstract class AuditTest : ScreenTestBase() {
     )
 
     private val runs = listOf(run(1, 28, 7200.0), run(2, 26, 6400.0, 18, "road"), run(3, 24, 10_200.0, 7, "forest"), run(4, 22, 5100.0), run(5, 20, 8000.0, 21, "city"), run(8, 28, 9000.0, month = 11))
+    private val hills = List(12) { runs[0].facts.copy(day = LocalDate.of(2026, 12, 28).minusWeeks(it.toLong()), meters = 18_400.0 - 1_100 * it, activeSec = 6_000L - 330 * it) }.filterIndexed { i, _ -> i != 6 }
     private val far = run(9, 28, 142_300.0, place = "desert").copy(weather = "storm")
     private val media by lazy {
         val dir = File(testContext.filesDir, "media").apply { mkdirs() }
@@ -180,6 +181,10 @@ abstract class AuditTest : ScreenTestBase() {
         Case("ClassicHome", bare = true) { ClassicHome(5, sky, HERE, null, week, player, week, {}, {}) },
         Case("ClassicHomeRun", bare = true) { ClassicHome(120, null, HERE, now, null, PlayerUi(), week, {}, {}) },
         Case("ClassicHomeUpdate", bare = true) { ClassicHome(5, sky, HERE, null, null, player, week, {}, {}, update = "0.12.0") },
+        Case("ClassicHomeProgress", bare = true) { ClassicHome(5, sky, HERE, null, null, player, week, {}, {}, progress = progressOf(hills, LocalDate.of(2026, 12, 28), Reach.Weeks12)) },
+        Case("Progress") { ProgressScreen(hills) {} },
+        Case("ProgressFar") { ProgressScreen(listOf(far.facts, far.facts.copy(day = LocalDate.of(2026, 10, 8), meters = 9_900.0))) {} },
+        Case("ProgressEmpty") { ProgressScreen(emptyList()) {} },
         Case("UpdateIdle") { UpdateScreen("0.11.0", UpdateNow(UpdateStage.Current), false, {}, {}) {} },
         Case("UpdateOffline") { UpdateScreen("0.11.0", UpdateNow(UpdateStage.Offline), false, {}, {}) {} },
         Case("UpdateBusy") { UpdateScreen("0.11.0", UpdateNow(UpdateStage.Found, next), true, {}, {}) {} },

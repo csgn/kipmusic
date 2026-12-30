@@ -126,6 +126,6 @@ class GuideTest : ScreenTestBase() {
 
     @Test
     fun `every guided screen has its parts`() {
-        assertEquals(setOf(Screen.Home, Screen.Setup, Screen.Run, Screen.Library, Screen.Player, Screen.Calendar, Screen.More, Screen.Wardrobe, Screen.Water, Screen.Trail, Screen.Summary, Screen.Profile, Screen.Gallery, Screen.Podcast), Tip.entries.map { it.screen }.toSet())
+        assertEquals(setOf(Screen.Home, Screen.Setup, Screen.Run, Screen.Library, Screen.Player, Screen.Calendar, Screen.More, Screen.Wardrobe, Screen.Water, Screen.Trail, Screen.Summary, Screen.Profile, Screen.Gallery, Screen.Podcast, Screen.Progress), Tip.entries.map { it.screen }.toSet())
     }
 }

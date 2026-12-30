@@ -14,6 +14,7 @@ enum class Screen {
     Link,
     OtherApp,
     Sound,
+    Progress,
 }
 
 const val SHARED = -1L
@@ -46,7 +47,7 @@ class BackStack(open: List<Route> = emptyList()) {
     /** The menu that led to the open screen. */
     val tab: Tab
         get() = when (above.firstOrNull()?.screen) {
-            null, Screen.Home -> Tab.Home
+            null, Screen.Home, Screen.Progress -> Tab.Home
             Screen.Library, Screen.Album, Screen.Mood, Screen.Player, Screen.Add, Screen.Found, Screen.Link, Screen.OtherApp -> Tab.Music
             Screen.Setup, Screen.Run, Screen.Summary, Screen.Trail -> Tab.Run
             Screen.Calendar, Screen.Day, Screen.Memory, Screen.WeekStory -> Tab.Calendar

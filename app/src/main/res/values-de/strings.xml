@@ -785,6 +785,31 @@
     <string name="move">Verschieben</string>
     <string name="move_hint">Verschobene Titel verlassen ihre anderen Alben.</string>
     <plurals name="songs_deleted"><item quantity="one">%d Titel gelöscht</item><item quantity="other">%d Titel gelöscht</item></plurals>
+    <string name="progress">Fortschritt</string>
+    <string name="weeks_4">4 Wochen</string>
+    <string name="weeks_12">12 Wochen</string>
+    <string name="one_year">1 Jahr</string>
+    <string name="progress_empty">Keine Läufe in dieser Zeit. Hier wird jeder Lauf zu einem Hügel.</string>
+    <string name="against_weeks">Die letzten Wochen verglichen mit den ersten.</string>
+    <string name="against_months">Die letzten Monate verglichen mit den ersten.</string>
+    <string name="distance_same">Die Distanz blieb gleich</string>
+    <string name="more_per_week">%s mehr pro Woche</string>
+    <string name="more_per_month">%s mehr pro Monat</string>
+    <string name="less_per_week">%s weniger pro Woche</string>
+    <string name="less_per_month">%s weniger pro Monat</string>
+    <string name="total">Gesamt</string>
+    <string name="this_week">Diese Woche</string>
+    <string name="this_month">Dieser Monat</string>
+    <string name="highest_hill">Höchster Hügel</string>
+    <string name="average_pace">Durchschnittstempo</string>
+    <string name="pace_faster">%s schneller</string>
+    <string name="pace_slower">%s langsamer</string>
+    <string name="pace_same">Das Tempo blieb gleich</string>
+    <string name="pace_up">Höhere Punkte sind schneller.</string>
+    <string name="tip_hills">Hügel der Wochen</string>
+    <string name="tip_hills_text">Eine Woche mit vielen Kilometern ist ein hoher Hügel. Ein Tippen zeigt ihre Zahlen.</string>
+    <string name="seconds_n">%d Sek.</string>
+    <string name="per_distance">Pro %s.</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

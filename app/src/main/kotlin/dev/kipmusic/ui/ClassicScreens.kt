@@ -49,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
+import dev.kipmusic.core.Progress
 import dev.kipmusic.core.Week
 import dev.kipmusic.core.World
 import dev.kipmusic.device.PlayerUi
@@ -147,7 +148,7 @@ private fun BackRow(onBack: () -> Unit) = Box(Modifier.padding(start = 6.dp, top
 /** The first page of the classic style: what is going on now and how the week goes. */
 @Composable
 fun ClassicHome(
-    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, week: Week, onOpen: (Screen) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, update: String? = null, offer: PlayOffer? = null,
+    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, week: Week, onOpen: (Screen) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, update: String? = null, offer: PlayOffer? = null, progress: Progress? = null,
 ) = Page(Modifier.testTag("home"), 12.dp) {
     val fmt = LocalFmt.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -169,6 +170,7 @@ fun ClassicHome(
         Heading(stringResource(R.string.this_week_goals)) { TextKey(stringResource(R.string.change), { onOpen(Screen.Goals) }, color = Kip.Accent) }
         WeekGoals(week)
     }
+    if (progress != null) ProgressCard(progress, Modifier.weathered(LocalAir.current)) { onOpen(Screen.Progress) }
     HoursCard(sky, world, Modifier.weathered(LocalAir.current)) { onOpen(Screen.Time) }
 }
 
@@ -190,6 +192,7 @@ fun MoreScreen(onOpen: (Screen) -> Unit) = Page {
 
 private val Others = listOf(
     Triple(Screen.Profile, R.string.profile, KipIcons.Person),
+    Triple(Screen.Progress, R.string.progress, KipIcons.Hills),
     Triple(Screen.Player, R.string.player, KipIcons.Play),
     Triple(Screen.Gallery, R.string.gallery, KipIcons.Camera),
     Triple(Screen.Medals, R.string.awards, KipIcons.Medal),

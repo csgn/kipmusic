@@ -785,6 +785,31 @@
     <string name="move">Taşı</string>
     <string name="move_hint">Taşınan şarkılar öbür albümlerinden çıkar.</string>
     <plurals name="songs_deleted"><item quantity="one">%d şarkı silindi</item><item quantity="other">%d şarkı silindi</item></plurals>
+    <string name="progress">Gelişim</string>
+    <string name="weeks_4">4 hafta</string>
+    <string name="weeks_12">12 hafta</string>
+    <string name="one_year">1 yıl</string>
+    <string name="progress_empty">Bu sürede koşu yok. Burada her koşu bir tepe olur.</string>
+    <string name="against_weeks">Son haftalar ilk haftalarla karşılaştırılır.</string>
+    <string name="against_months">Son aylar ilk aylarla karşılaştırılır.</string>
+    <string name="distance_same">Mesafe aynı kaldı</string>
+    <string name="more_per_week">Haftada %s daha fazla</string>
+    <string name="more_per_month">Ayda %s daha fazla</string>
+    <string name="less_per_week">Haftada %s daha az</string>
+    <string name="less_per_month">Ayda %s daha az</string>
+    <string name="total">Toplam</string>
+    <string name="this_week">Bu hafta</string>
+    <string name="this_month">Bu ay</string>
+    <string name="highest_hill">En yüksek tepe</string>
+    <string name="average_pace">Ortalama tempo</string>
+    <string name="pace_faster">%s daha hızlı</string>
+    <string name="pace_slower">%s daha yavaş</string>
+    <string name="pace_same">Tempo aynı kaldı</string>
+    <string name="pace_up">Yukarıdaki noktalar daha hızlı.</string>
+    <string name="tip_hills">Haftaların tepeleri</string>
+    <string name="tip_hills_text">Çok koşulan hafta yüksek bir tepe olur. Bir tepeye dokununca o haftanın sayıları görünür.</string>
+    <string name="seconds_n">%d sn</string>
+    <string name="per_distance">Her %s için.</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

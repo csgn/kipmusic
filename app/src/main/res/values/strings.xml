@@ -786,6 +786,31 @@
     <string name="move">Move</string>
     <string name="move_hint">Moved songs leave their other albums.</string>
     <plurals name="songs_deleted"><item quantity="one">%d song deleted</item><item quantity="other">%d songs deleted</item></plurals>
+    <string name="progress">Progress</string>
+    <string name="weeks_4">4 weeks</string>
+    <string name="weeks_12">12 weeks</string>
+    <string name="one_year">1 year</string>
+    <string name="progress_empty">No runs in this time. Every run makes a hill here.</string>
+    <string name="against_weeks">The last weeks compared with the first ones.</string>
+    <string name="against_months">The last months compared with the first ones.</string>
+    <string name="distance_same">The distance stayed the same</string>
+    <string name="more_per_week">%s more per week</string>
+    <string name="more_per_month">%s more per month</string>
+    <string name="less_per_week">%s less per week</string>
+    <string name="less_per_month">%s less per month</string>
+    <string name="total">Total</string>
+    <string name="this_week">This week</string>
+    <string name="this_month">This month</string>
+    <string name="highest_hill">Highest hill</string>
+    <string name="average_pace">Average pace</string>
+    <string name="pace_faster">%s faster</string>
+    <string name="pace_slower">%s slower</string>
+    <string name="pace_same">The pace stayed the same</string>
+    <string name="pace_up">Higher points are faster.</string>
+    <string name="tip_hills">Hills of the weeks</string>
+    <string name="tip_hills_text">A week with many kilometres is a high hill. Touch one to see its numbers.</string>
+    <string name="seconds_n">%d sec</string>
+    <string name="per_distance">Per %s.</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>
