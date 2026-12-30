@@ -1,6 +1,7 @@
 package dev.kipmusic.ui
 
 import dev.kipmusic.data.AppStyle
+import dev.kipmusic.data.Features
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
@@ -654,6 +655,16 @@ class PagesTest : ScreenTestBase() {
         rule.waitForIdle()
         assertEquals(listOf("reset"), said)
         rule.onNodeWithText("Reset the settings?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the settings offer no other look`() {
+        Features.phoneLook = false
+        phone(Settings(style = AppStyle.Phone, firstPerson = true)) { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), {}, {}) }
+        rule.onNodeWithText("Weather background").assertExists()
+        rule.onNodeWithText("App style").assertDoesNotExist()
+        rule.onNodeWithContentDescription("First person view").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Home screen mode").assertDoesNotExist()
     }
 
     @Test

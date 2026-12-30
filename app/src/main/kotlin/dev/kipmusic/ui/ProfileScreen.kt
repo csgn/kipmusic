@@ -44,7 +44,7 @@ import dev.kipmusic.ui.scene.SelfieView
 import kotlin.math.roundToInt
 
 /** Longer names do not fit beside the picture. */
-private const val NAME_MAX = 30
+internal const val NAME_MAX = 30
 
 /** The runner: who it is, what was reached and the collages made of it. [onNewCollage] is `null` without a run to make one of. */
 @Composable
@@ -112,14 +112,14 @@ fun ProfileScreen(
 
 /** The face of the character in a circle. */
 @Composable
-private fun Face(modifier: Modifier) = Box(modifier.clip(CircleShape).background(Kip.Card3)) { SelfieView(LocalScene.current, 1.6f, -104f, -128f, 342f, Modifier.fillMaxSize()) }
+internal fun Face(modifier: Modifier) = Box(modifier.clip(CircleShape).background(Kip.Card3)) { SelfieView(LocalScene.current, 1.6f, -104f, -128f, 342f, Modifier.fillMaxSize()) }
 
 /** Leads to the profile. */
 @Composable
-fun FaceKey(onOpen: () -> Unit) = Box(Modifier.size(44.dp).key(stringResource(R.string.profile), onClick = onOpen)) { Face(Modifier.fillMaxSize()) }
+fun FaceKey(onOpen: () -> Unit) = Box(Modifier.tip(Tip.Face).size(44.dp).key(stringResource(R.string.profile), onClick = onOpen)) { Face(Modifier.fillMaxSize()) }
 
 @Composable
-private fun Who(since: String?, onName: () -> Unit, onBody: () -> Unit) = Card {
+private fun Who(since: String?, onName: () -> Unit, onBody: () -> Unit) = Card(Modifier.tip(Tip.Who)) {
     val fmt = LocalFmt.current
     val s = fmt.settings
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {

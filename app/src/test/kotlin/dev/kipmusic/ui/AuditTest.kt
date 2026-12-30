@@ -1,6 +1,6 @@
 package dev.kipmusic.ui
 
-import dev.kipmusic.data.AppStyle
+import dev.kipmusic.data.Features
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -121,12 +121,12 @@ abstract class AuditTest : ScreenTestBase() {
     private fun NewRun(goal: Goal, trail: List<Pair<Double, Double>> = emptyList()) =
         SetupScreen(goal, "14°C", music, ListRef.All, KeyTheme.Ready.first(), {}, {}, {}, trail = trail) {}
 
+    @Composable
+    private fun Welcoming(step: Int, now: WelcomeNow = WelcomeNow()) = WelcomeScreen(step, now, {}, WelcomeActions({}, {}, {}, {}, { false }, {}, {}))
+
     private val route = (Trail() + (41.0 to 29.0) + (41.01 to 29.0) + (41.012 to 29.012)).noted(1, "Rest here for five minutes and drink water").by(dev.kipmusic.core.Return.Same)
 
     private val cases: List<Case> = listOf(
-        Case("Home", bare = true) { HomeScreen(5, sky, HERE, null, week, player, { _, _ -> }, {}) },
-        Case("HomeRun", bare = true) { HomeScreen(0, null, HERE, now, null, PlayerUi(), { _, _ -> }, {}) },
-        Case("HomeDay", bare = true) { HomeScreen(120, sky, HERE, null, null, PlayerUi(long, ListRef.All, false), { _, _ -> }, {}, dayKcal = 2_690) },
         Case("ClassicHome", bare = true) { ClassicHome(5, sky, HERE, null, week, player, week, {}, {}) },
         Case("ClassicHomeRun", bare = true) { ClassicHome(120, null, HERE, now, null, PlayerUi(), week, {}, {}) },
         Case("More", bare = true) { MoreScreen {} },
@@ -180,14 +180,8 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Water", bleed = true) { WaterScreen(water, true, { 9 }, {}, {}, {}, {}) },
         Case("WaterEmpty", bleed = true) { WaterScreen(emptyList(), false, { 9 }, {}, {}, {}, {}) },
         Case("Settings") { SettingsScreen(true, world, {}, {}) },
-        Case("SettingsClassic") { CompositionLocalProvider(LocalFmt provides Fmt(LocalResources.current, LocalFmt.current.settings.copy(style = AppStyle.Classic), today)) { SettingsScreen(true, world, {}, {}) } },
-        Case("SettingsHome") { SettingsScreen(true, world, {}, {}, isHome = true) },
         Case("DeleteAll", bare = true) { DeleteAllSheet({}, {}) {} },
         Case("ResetSettings", bare = true) { ResetSheet({}) {} },
-        Case("HomeApps", bare = true) { HomeScreen(5, sky, HERE, now, week, player, { _, _ -> }, {}, isHome = true) },
-        Case("Apps") { AppsScreen(PhoneApps, { null }, {}) {} },
-        Case("LeaveHome", bare = true) { LeaveHomeSheet({}) {} },
-        Case("Locked") { LockedScreen({}) {} },
         Case("Units") { UnitsScreen({}, {}) },
         Case("Time") { TimeScreen(world, Instant.ofEpochSecond(utc(28, 18)), false, {}, {}, {}) },
         Case("Language") { LanguageScreen({}, {}) },
@@ -204,22 +198,32 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Collage") { CollageScreen(runs[0], media.filter { it.type == MediaType.Photo }, routeLine(listOf(41.0 to 29.0, 41.01 to 29.0, 41.01 to 29.01)), {}, {}) },
         Case("Camera", bare = true) { CameraScreen(Still(false), true, true, true, media[0], 2, {}, { _, _ -> }, {}, {}) },
         Case("CameraClosed", bare = true) { CameraScreen(Still(true), false, false, false, null, 0, {}, { _, _ -> }, {}, {}) },
-    ) + WardrobeMode.entries.map { Case("Wardrobe$it", bare = true) { WardrobeScreen(it, true, {}, {}) } }
+        Case("Welcome0", free = true) { Welcoming(0, WelcomeNow(backup = BackupState.Broken)) },
+        Case("Welcome1", free = true) { Welcoming(1) },
+        Case("Welcome2", free = true) { Welcoming(2) },
+        Case("Welcome3", free = true) { Welcoming(3) },
+        Case("Welcome4", free = true) { Welcoming(4) },
+        Case("Welcome4Given", free = true) { Welcoming(4, WelcomeNow(true, true, 12, true, empty = false)) },
+        Case("Welcome5", free = true) { Welcoming(5) },
+        Case("Welcome5Again", free = true) { Welcoming(5, WelcomeNow(true, true, 1_240, empty = false)) },
+    ) + Tip.entries.chunked(4).mapIndexed { i, tips ->
+        Case("Tips$i") { Page { tips.forEachIndexed { at, tip -> GuideCard(tip, at, 5, {}, {}) {} } } }
+    } + WardrobeMode.entries.map { Case("Wardrobe$it", bare = true) { WardrobeScreen(it, true, {}, {}) } }
 
-    private data class Round(val case: Int, val language: String, val size: ScreenSize, val large: Boolean, val metric: Boolean, val stage: Stage, val held: Boolean, val classic: Boolean = false)
+    private data class Round(val case: Int, val language: String, val size: ScreenSize, val large: Boolean, val metric: Boolean, val stage: Stage)
 
     private val found = sortedMapOf<String, Pair<Round, Int>>()
     private var rounds = 0
 
     protected fun audit(shape: String) {
         val list = buildList {
-            for (i in cases.indices) for (language in Languages) for (size in ScreenSize.entries) for (held in if (cases[i].free) listOf(false) else listOf(true, false)) {
+            for (i in cases.indices) for (language in Languages) for (size in ScreenSize.entries) {
                 val k = this.size
                 // The bar of the menus takes the most room when everything is large.
-                if (!held && size == ScreenSize.Large && !cases[i].free) add(Round(i, language, size, true, true, Stage(weather = Weather.entries[(i + Languages.indexOf(language)) % Weather.entries.size], part = DayPart.entries[(i / 3 + Languages.indexOf(language)) % DayPart.entries.size]), false, classic = true))
-                add(Round(i, language, size, k % 2 == 1, k % 3 != 0, Stage(Place.entries[k * 7 % Place.entries.size], Weather.entries[k * 5 % Weather.entries.size], DayPart.entries[k % DayPart.entries.size]), held))
+                add(Round(i, language, size, size == ScreenSize.Large || k % 2 == 1, k % 3 != 0, Stage(Place.entries[k * 7 % Place.entries.size], Weather.entries[(k * 5 + i) % Weather.entries.size], DayPart.entries[(k + i / 3) % DayPart.entries.size])))
             }
         }
+        Features.phoneLook = false
         var round by mutableStateOf(list[0])
         scene.speed = 10.6
         scene.motion.snap(10.6)
@@ -229,7 +233,7 @@ abstract class AuditTest : ScreenTestBase() {
             key(at) {
                 val conf = Configuration(LocalConfiguration.current).apply { setLocale(Locale.forLanguageTag(at.language)); fontScale = if (at.large) 1.3f else 1f }
                 val context: Context = base.createConfigurationContext(conf)
-                val settings = Settings(language = at.language, mile = !at.metric, speed = !at.metric, fahrenheit = !at.metric, pound = !at.metric, ounce = !at.metric, h12 = !at.metric, size = at.size, firstPerson = at.held, style = if (at.classic) AppStyle.Classic else AppStyle.Phone)
+                val settings = Settings(language = at.language, mile = !at.metric, speed = !at.metric, fahrenheit = !at.metric, pound = !at.metric, ounce = !at.metric, h12 = !at.metric, size = at.size, name = "Ada Lovelace")
                 val case = cases[at.case]
                 CompositionLocalProvider(
                     LocalConfiguration provides conf, LocalResources provides context.resources, LocalDensity provides Density(LocalDensity.current.density, conf.fontScale),
@@ -244,11 +248,11 @@ abstract class AuditTest : ScreenTestBase() {
             rule.waitForIdle()
             look(r)
             if (scrolled()) look(r)
-            if (r.size == ScreenSize.Large && r.language != "de" && shape != "tablet") rule.shot("Audit-$shape-${cases[r.case].name}-${r.language}${if (r.held) "-held" else if (r.classic) "-classic" else ""}")
+            if (r.size == ScreenSize.Large && r.language != "de" && shape != "tablet") rule.shot("Audit-$shape-${cases[r.case].name}-${r.language}")
             rounds++
         }
         File("build/audit").mkdirs()
-        File("build/audit/$shape.txt").writeText("$rounds rounds\n" + found.entries.joinToString("\n") { (k, v) -> "$k | x${v.second} ${v.first.language} ${v.first.size} large=${v.first.large} held=${v.first.held} ${v.first.stage}" })
+        File("build/audit/$shape.txt").writeText("$rounds rounds\n" + found.entries.joinToString("\n") { (k, v) -> "$k | x${v.second} ${v.first.language} ${v.first.size} large=${v.first.large} ${v.first.stage}" })
         assertTrue(found.isEmpty(), found.entries.take(12).joinToString("\n") { (k, v) -> "$k, ${v.first}" })
     }
 

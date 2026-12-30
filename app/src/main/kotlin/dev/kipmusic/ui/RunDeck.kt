@@ -128,7 +128,7 @@ fun RunDeck(
         }
         val small = part > .5f
         if (fold?.free != false) Box(
-            Modifier.align(Alignment.TopCenter).size(140.dp, 44.dp).key(stringResource(if (small) R.string.unfold_panel else R.string.fold_panel)) { does.fold(!small) },
+            Modifier.align(Alignment.TopCenter).tip(Tip.RunFold).size(140.dp, 44.dp).key(stringResource(if (small) R.string.unfold_panel else R.string.fold_panel)) { does.fold(!small) },
             Alignment.Center,
         ) { Box(Modifier.size(40.dp, 5.dp).clip(CircleShape).background(LocalScene.current.floorInk.copy(alpha = .6f))) }
     }
@@ -154,7 +154,7 @@ private fun LargeNumbers(run: RunNow, onPause: () -> Unit) {
                 KipText(fmt.units.distanceName, 24.sp, 700, ink, modifier = Modifier.alignByBaseline())
             }
             if (run.paused) KipText(stringResource(R.string.time_paused), 17.sp, 700, ink)
-            else Pill(stringResource(R.string.pause_run), onPause, Modifier.widthIn(max = 156.dp).heightIn(min = 52.dp), Kip.Accent, KipIcons.Hand, size = 16.sp)
+            else Pill(stringResource(R.string.pause_run), onPause, Modifier.tip(Tip.RunPause).widthIn(max = 156.dp).heightIn(min = 52.dp), Kip.Accent, KipIcons.Hand, size = 16.sp)
         }
         val percent = run.percent
         Box(Modifier.padding(end = 4.dp, bottom = 10.dp)) { if (percent != null) Bar(percent / 100f, color = floorTint(), back = ink.copy(alpha = .28f)) else Box(Modifier.height(8.dp)) }
@@ -193,7 +193,7 @@ private fun SmallNumbers(run: RunNow, onPause: () -> Unit) {
             RunNumbers(run, ink, floorTint(), 25)
             val text = stringResource(if (run.paused) R.string.time_paused else R.string.pause_run)
             if (run.paused) KipText(text, 16.sp, 600, ink, maxLines = 2, align = TextAlign.Center, modifier = Modifier.width(82.dp))
-            else Box(Modifier.size(82.dp, 60.dp).key(shape = Kip.KeyShape, background = Kip.Accent, onClick = onPause).padding(horizontal = 8.dp), Alignment.Center) {
+            else Box(Modifier.tip(Tip.RunPause).size(82.dp, 60.dp).key(shape = Kip.KeyShape, background = Kip.Accent, onClick = onPause).padding(horizontal = 8.dp), Alignment.Center) {
                 KipText(text, 15.sp, 700, readableOn(Kip.Accent), maxLines = 2, align = TextAlign.Center, fit = true)
             }
         }

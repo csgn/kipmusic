@@ -1,6 +1,5 @@
 package dev.kipmusic
 
-import dev.kipmusic.data.AppStyle
 import android.Manifest
 import android.app.Application
 import android.content.ComponentName
@@ -43,7 +42,10 @@ import org.robolectric.annotation.GraphicsMode
 class WalkTest {
     @get:Rule(order = 0)
     val noService = object : ExternalResource() {
-        override fun before() = shadowOf(testContext as Application).declareComponentUnbindable(ComponentName(testContext, PlaybackService::class.java))
+        override fun before() {
+            shadowOf(testContext as Application).declareComponentUnbindable(ComponentName(testContext, PlaybackService::class.java))
+            runBlocking { testContext.graph.store.change { it.copy(welcomed = true, tips = false) } }
+        }
     }
 
     @get:Rule(order = 1)
@@ -77,7 +79,9 @@ class WalkTest {
     private fun walk(seed: Long, steps: Int = 170) {
         val random = Random(seed)
         // Half of the walks have the phone in the hand, and a third the menus at the bottom.
-        runBlocking { testContext.graph.store.change { it.copy(firstPerson = seed % 2 == 0L, style = if (seed % 3 == 0L) AppStyle.Classic else AppStyle.Phone) } }
+        runBlocking { testContext.graph.store.change { it.copy(tips = seed % 2 == 0L) } }
+        // One walk in three begins with the setup.
+        if (seed % 3 == 0L) runBlocking { testContext.graph.store.reset() }
         val log = mutableListOf<String>()
         val pressed = HashMap<String, Int>()
         try {
@@ -93,7 +97,7 @@ class WalkTest {
                 val root = rule.onAllNodes(isRoot()).let { it[it.fetchSemanticsNodes().lastIndex] }
                 val dice = random.nextInt(20)
                 when {
-                    dice == 0 && rule.onAllNodesWithTag("home").fetchSemanticsNodes().isEmpty() -> { log += "$step back"; rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }
+                    dice == 0 && listOf("home", "welcome").all { rule.onAllNodesWithTag(it).fetchSemanticsNodes().isEmpty() } -> { log += "$step back"; rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }
                     dice == 1 -> { log += "$step recreate"; rule.activityRule.scenario.recreate() }
                     dice in 2..4 -> {
                         val up = random.nextBoolean()

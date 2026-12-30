@@ -96,7 +96,7 @@ fun WaterScreen(
             Title(stringResource(R.string.water)) {
                 val r = fmt.settings.reminder
                 Pill(
-                    if (r.on) counted(R.plurals.every_n_hours, r.everyHours) else stringResource(R.string.reminder_off), { reminder = true },
+                    if (r.on) counted(R.plurals.every_n_hours, r.everyHours) else stringResource(R.string.reminder_off), { reminder = true }, Modifier.tip(Tip.Remind),
                     background = Kip.Card2, icon = KipIcons.Bell, size = 15.sp, weight = 600,
                 )
             }
@@ -113,7 +113,7 @@ fun WaterScreen(
             }
             val undo = added
             Popup(undo) { id -> UndoBar(stringResource(R.string.water_added), { added = null; onDelete(id) }, Modifier.padding(bottom = 8.dp)) }
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth().tip(Tip.Drink), Arrangement.spacedBy(8.dp)) {
                 for ((icon, name, ml) in listOf(
                     Triple(KipIcons.Glass, R.string.glass, 200), Triple(KipIcons.Mug, R.string.mug, 300), Triple(KipIcons.Bottle, R.string.bottle, 500),
                 )) Column(

@@ -44,6 +44,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performTouchInput
 import androidx.core.view.WindowCompat
@@ -74,13 +75,16 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [36], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class MainActivityTest {
+    @get:Rule(order = -1)
+    val look = PhoneLook()
+
     /** Robolectric does not start the service by itself. The connection is tested in PlayerClientTest. */
     @get:Rule(order = 0)
     val noService = object : ExternalResource() {
         override fun before() = shadowOf(testContext as Application)
             .declareComponentUnbindable(ComponentName(testContext, PlaybackService::class.java))
             // Most tests are about the home screen with icons.
-            .also { runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Phone) } } }
+            .also { runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Phone, welcomed = true, tips = false) } } }
     }
 
     @get:Rule(order = 1)
@@ -399,6 +403,8 @@ class MainActivityTest {
     @Test
     fun `changing the language changes every text`() {
         app("Settings")
+        see("Language")
+        rule.onNodeWithText("Language").performScrollTo()
         click("Language")
         click("Deutsch")
         see("Sprache")
@@ -626,8 +632,50 @@ class MainActivityTest {
 
     @Test
     fun `without a choice the app has the classic style`() {
-        runBlocking { testContext.graph.store.reset() }
+        runBlocking { testContext.graph.store.change { dev.kipmusic.data.Settings(welcomed = true, tips = false) } }
         rule.waitUntil(8_000) { rule.onAllNodes(isTab).fetchSemanticsNodes().size == 5 }
+    }
+
+    @Test
+    fun `after a reset the setup leads to the first run`() {
+        runBlocking { testContext.graph.store.reset() }
+        see("Welcome to kipmusic")
+        // The screen of a run asked for meanwhile waits behind it.
+        click("Start")
+        see("About you")
+        back()
+        see("Welcome to kipmusic")
+        click("Start")
+        label("Your name").performTextInput("Ada")
+        click("Continue")
+        see("Choose your character")
+        rule.activityRule.scenario.recreate()
+        see("Choose your character")
+        repeat(3) { click("Skip") }
+        see("You are ready, Ada")
+        click("Start the first run")
+        see("Start run")
+        assertEquals("Ada", runBlocking { testContext.graph.store.settings.first() }.name)
+        // The new screen explains itself.
+        see("Goal")
+        repeat(2) { click("Next") }
+        click("Done")
+        settle("the guide forgot") { "Setup" in runBlocking { testContext.graph.store.settings.first() }.toured }
+        rule.onNodeWithText("Done").assertDoesNotExist()
+        back()
+        see("Profile")
+        click("Turn off all")
+        settle("the guide goes on") { !runBlocking { testContext.graph.store.settings.first() }.tips }
+    }
+
+    @Test
+    fun `the setup can end on the first page`() {
+        runBlocking { testContext.graph.store.reset() }
+        click("Start")
+        repeat(4) { click("Skip") }
+        click("Go to the first page")
+        home()
+        assertTrue(runBlocking { testContext.graph.store.settings.first() }.welcomed)
     }
 
     @Test

@@ -90,11 +90,11 @@ fun SetupScreen(
             Title(stringResource(R.string.new_run), size = 32.sp) {
                 WeatherKey(weather, 52.dp, CircleShape, onScene)
             }
-            GoalCard(goal, trail, onGoal, onTrail)
+            Box(Modifier.tip(Tip.Goal)) { GoalCard(goal, trail, onGoal, onTrail) }
             ChoiceRow(
                 stringResource(R.string.music),
                 when (ref) { null -> stringResource(R.string.start_without_music); ListRef.Other -> stringResource(R.string.other_app); else -> listName(music, ref) },
-                { choosing = true },
+                { choosing = true }, Modifier.tip(Tip.RunMusic),
             ) { Glyph(KipIcons.Note, 26.dp, Kip.Accent) }
             val ready = KeyTheme.Ready.indexOf(theme)
             ChoiceRow(
@@ -108,7 +108,7 @@ fun SetupScreen(
             KipText(stringResource(R.string.no_distance), 15.sp, 600, Kip.Error, 2, Modifier.weight(1f))
             Pill(stringResource(R.string.turn_on), onLocate, background = Color.White, size = 16.sp)
         }
-        BigPill(stringResource(R.string.start_run), { onStart(ref) }, Modifier.padding(vertical = 4.dp), height = 66.dp)
+        BigPill(stringResource(R.string.start_run), { onStart(ref) }, Modifier.padding(vertical = 4.dp).tip(Tip.Start), height = 66.dp)
     }
     Popup(choosing) { Sheet(stringResource(R.string.music), { choosing = false }) {
         MusicCards(music, ref, stringResource(R.string.add_later), stringResource(R.string.start_without_music), other != null) {
@@ -123,8 +123,8 @@ fun SetupScreen(
 
 /** One line for a choice that is already made. A touch opens the others. */
 @Composable
-private fun ChoiceRow(name: String, value: String, onOpen: () -> Unit, sign: @Composable () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 66.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2).clickable(role = Role.Button, onClick = onOpen).semantics(true) {}
+private fun ChoiceRow(name: String, value: String, onOpen: () -> Unit, modifier: Modifier = Modifier, sign: @Composable () -> Unit) = Row(
+    modifier.fillMaxWidth().heightIn(min = 66.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2).clickable(role = Role.Button, onClick = onOpen).semantics(true) {}
         .padding(start = 16.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
     Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
 ) {
@@ -282,7 +282,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(picture).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
                 SelfieView(LocalScene.current, 1.12f, -30f, -52f, 342f, Modifier.fillMaxSize())
-                Pill(stringResource(R.string.collage_make), onCollage, Modifier.align(Alignment.BottomEnd).padding(12.dp).heightIn(min = 48.dp), Kip.Accent, KipIcons.Share, size = 16.sp)
+                Pill(stringResource(R.string.collage_make), onCollage, Modifier.align(Alignment.BottomEnd).padding(12.dp).tip(Tip.Collage).heightIn(min = 48.dp), Kip.Accent, KipIcons.Share, size = 16.sp)
             }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(13.dp)) {
                 Column {
@@ -297,7 +297,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp), Arrangement.spacedBy(10.dp)) {
             BigPill(stringResource(R.string.go_home), onHome, height = 64.dp)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BigPill(stringResource(R.string.open_memory), onMemory, Modifier.weight(1f), Kip.Card2, 56.dp)
+                BigPill(stringResource(R.string.open_memory), onMemory, Modifier.weight(1f).tip(Tip.Memory), Kip.Card2, 56.dp)
                 BigPill(stringResource(R.string.new_run), onNew, Modifier.weight(1f), Kip.Card2, 56.dp)
             }
         }

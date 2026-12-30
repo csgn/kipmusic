@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import dev.kipmusic.data.Features
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,9 +36,14 @@ class HomeMode(private val context: Context) {
         )
     private val held get() = roles.isRoleHeld(RoleManager.ROLE_HOME)
 
+    init {
+        // An earlier version may have left kipmusic as the home screen. The phone goes back to another one.
+        if (!Features.phoneLook && open) leave()
+    }
+
     /** The question of the phone whether kipmusic may be its home screen, `null` when the phone does not know such a choice. */
     fun ask(): Intent? {
-        if (!roles.isRoleAvailable(RoleManager.ROLE_HOME)) return null
+        if (!Features.phoneLook || !roles.isRoleAvailable(RoleManager.ROLE_HOME)) return null
         // The phone only offers apps that have a home screen.
         open = true
         asking = true

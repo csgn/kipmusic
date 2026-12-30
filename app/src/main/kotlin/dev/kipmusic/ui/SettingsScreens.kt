@@ -42,6 +42,7 @@ import dev.kipmusic.core.nextShift
 import dev.kipmusic.data.ScreenSize
 import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Backdrop
+import dev.kipmusic.data.Features
 import dev.kipmusic.data.Settings
 import dev.kipmusic.localeOf
 import java.time.Instant
@@ -68,7 +69,7 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
             LinkRow(stringResource(R.string.headset_keys), stringResource(R.string.headset_keys_sub), { onOpen(Screen.Headset) })
         }
         Group(stringResource(R.string.group_look)) {
-            StyleRow(s.style, isHome) { v -> change { it.copy(style = v) } }
+            if (Features.phoneLook) StyleRow(s.style, isHome) { v -> change { it.copy(style = v) } }
             if (s.classic) UnitRow(
                 stringResource(R.string.backdrop), listOf(Backdrop.Vivid to stringResource(R.string.vivid), Backdrop.Calm to stringResource(R.string.calm)), s.backdrop,
             ) { v -> change { it.copy(backdrop = v) } }
@@ -81,6 +82,7 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
             if (!s.classic) ToggleRow(stringResource(R.string.first_person), stringResource(if (s.firstPerson) R.string.first_person_on else R.string.first_person_off), s.firstPerson) { on ->
                 change { it.copy(firstPerson = on) }
             }
+            TipsRow(s, change)
             ToggleRow(stringResource(R.string.animations), stringResource(if (animated) R.string.on else R.string.off), animated) { on -> change { it.copy(animation = on) } }
             // Without animations there is no turn to set.
             if (animated) UnitRow(
@@ -156,7 +158,7 @@ fun ToggleRow(name: String, text: String, on: Boolean, onChange: (Boolean) -> Un
 }
 
 @Composable
-private fun <T> UnitRow(name: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) = if (options.size > 2) Column(
+internal fun <T> UnitRow(name: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) = if (options.size > 2) Column(
     Modifier.fillMaxWidth().clip(LocalRowShape.current).background(Kip.Card2).padding(start = 18.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), Arrangement.spacedBy(8.dp),
 ) {
     // Three choices leave no room for the name beside them.

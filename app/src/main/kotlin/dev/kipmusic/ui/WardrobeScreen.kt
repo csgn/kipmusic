@@ -177,10 +177,10 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
                     if (mode == WardrobeMode.Scene && tool > 0) KipText(stringResource(R.string.automatic_note), 13.sp, color = Kip.Dim, maxLines = 2, align = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp))
                 }
             }
-            ModeRow(mode) { mode = it }
+            Box(Modifier.tip(Tip.Modes)) { ModeRow(mode) { mode = it } }
             Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 22.dp, bottom = 16.dp, top = 2.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                 Box(Modifier.width(110.dp)) { TextKey(stringResource(R.string.cancel), onCancel, color = Color.White) }
-                Shutter(stringResource(R.string.save_look), Color.White, onClick = ::save)
+                Box(Modifier.tip(Tip.Save)) { Shutter(stringResource(R.string.save_look), Color.White, onClick = ::save) }
                 Box(Modifier.width(102.dp), Alignment.CenterEnd) {
                     if (mode < WardrobeMode.Theme) IconKey(
                         KipIcons.Flip, stringResource(R.string.flip_camera), { mode = if (mode == WardrobeMode.Scene) WardrobeMode.Face else WardrobeMode.Scene }, Modifier.size(52.dp), background = Kip.Card2,
@@ -190,6 +190,64 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
         }
     }
 }
+
+/** The part of the wardrobe that dresses the runner, for a page with keys of its own. [between] stands under the picture. */
+@Composable
+internal fun DressingRoom(mode: WardrobeMode, modifier: Modifier, between: @Composable () -> Unit) {
+    val scene = LocalScene.current
+    var tool by rememberSaveable(mode) { mutableIntStateOf(0) }
+    val tools = toolsOf(mode, scene)
+    val now = tools[tool.coerceIn(tools.indices)]
+    HeldHigh(true)
+    Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(30.dp)).background(Kip.Card)) {
+            val tall = maxHeight / maxWidth * 342f
+            val near = if (mode == WardrobeMode.Face) 1.9f else (tall / 250f).coerceIn(.7f, 1.5f)
+            SelfieView(scene, near, 171f - 185.8f * near, tall / 2 - (if (mode == WardrobeMode.Face) 125f else 162f) * near, 342f, Modifier.fillMaxSize())
+        }
+        between()
+        ToolRow(tools, tool, scene, 0.dp) { tool = it }
+        Column(Modifier.fillMaxWidth().height(100.dp + with(LocalDensity.current) { 56.sp.toDp() }), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+            KipText(now.title(), 16.sp, 600)
+            if (now.options.isNotEmpty()) Options(now, scene)
+            if (now.paint != null && !now.dim) Colors(now.paint)
+        }
+    }
+}
+
+/** Another whole outfit. The skin and the sex stay, they are not a matter of taste. */
+internal fun surprise(look: Look, random: kotlin.random.Random = kotlin.random.Random): Look {
+    fun change(part: Int) = random.nextInt(100) < part
+    var next = look
+    fun wear(pick: Pick, chance: Int) {
+        val some = pick.options.filter { it != 0 && !(pick == Pick.Phone && it == 2) || pick !in Bare }
+        next = next.with(pick, if (change(chance)) some.random(random) else if (pick == Pick.Phone) 2 else 0)
+    }
+    do {
+        next = look
+        wear(Pick.Hair, 96)
+        next = next.with(Pick.Beard, if (look[Pick.Sex] == 1 && change(40)) listOf(1, 2, 3).random(random) else 0)
+        for (pick in listOf(Pick.Top, Pick.Bottom, Pick.Shoe, Pick.Sock)) next = next.with(pick, pick.options.random(random))
+        next = next.with(Pick.Pattern, if (next.allows(Pick.Pattern)) Pick.Pattern.options.random(random) else Pick.Pattern.default)
+        wear(Pick.Glove, 12)
+        wear(Pick.Head, 60)
+        wear(Pick.Phone, 75)
+        next = next.with(Pick.Wire, 0)
+        wear(Pick.Glass, 35)
+        wear(Pick.Bag, 25)
+        next = next.with(Pick.Jewel, if (change(35)) 1 shl random.nextInt(4) else 0)
+        for (dye in Dye.entries) when (dye) {
+            Dye.Skin -> Unit
+            Dye.Hair -> next = next.with(dye, HairColors.random(random))
+            Dye.Jewel -> next = next.with(dye, Metal.random(random))
+            else -> next = next.with(dye, Cloth.random(random))
+        }
+    } while (next == look)
+    return next
+}
+
+/** Parts that can be left off. */
+private val Bare = setOf(Pick.Hair, Pick.Glove, Pick.Head, Pick.Phone, Pick.Glass, Pick.Bag)
 
 @Composable
 private fun Tool.title(): String = if (options.isNotEmpty() || paint == null) name
@@ -245,8 +303,8 @@ private fun View(mode: WardrobeMode, scene: SceneState) {
 private fun String.isPicture() = startsWith("i-place-") || startsWith("i-time-") && this != "i-time-auto"
 
 @Composable
-private fun ToolRow(tools: List<Tool>, chosen: Int, scene: SceneState, onChoose: (Int) -> Unit) = Row(
-    Modifier.fillMaxWidth().padding(top = 12.dp).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
+private fun ToolRow(tools: List<Tool>, chosen: Int, scene: SceneState, above: androidx.compose.ui.unit.Dp = 12.dp, onChoose: (Int) -> Unit) = Row(
+    Modifier.fillMaxWidth().padding(top = above).tip(Tip.Parts).horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
 ) {
     tools.forEachIndexed { i, tool ->
         Box(

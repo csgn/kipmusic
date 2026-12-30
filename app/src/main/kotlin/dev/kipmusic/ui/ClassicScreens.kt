@@ -86,7 +86,7 @@ fun ClassicFrame(tab: Tab?, onTab: (Tab) -> Unit, onBack: (() -> Unit)?, front: 
     Column(Modifier.fillMaxSize().padding(top = topBar()).consumeWindowInsets(WindowInsets.safeDrawing)) {
         if (onBack != null) Box(Modifier.padding(start = 6.dp, top = 6.dp)) { IconKey(KipIcons.Back, stringResource(R.string.back), onBack) }
         Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (bar == null) max(keyboard, bottom) else if (front) 0.dp else 6.dp)) { CompositionLocalProvider(LocalMenus provides true, LocalAir provides air, content = content) }
-        if (bar != null) Row(Modifier.fillMaxWidth().barGround(air, front).padding(bottom = bottom).height(68.dp)) {
+        if (bar != null) Row(Modifier.fillMaxWidth().tip(Tip.Menus).barGround(air, front).padding(bottom = bottom).height(68.dp)) {
             for (one in Tab.entries) TabKey(one, one == bar, air.barInk, Modifier.weight(1f)) { onTab(one) }
         }
     }
@@ -133,9 +133,9 @@ fun ClassicHome(
         recap != null -> RecapBanner(recap) { onOpen(Screen.WeekStory) }
         dayKcal != null -> DayBanner(dayKcal) { onOpen(Screen.Day) }
     }
-    if (run == null) BigPill(stringResource(R.string.new_run), { onOpen(Screen.Setup) }, icon = KipIcons.Runner)
-    NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player) }, onToggle, Modifier.weathered(LocalAir.current))
-    Card(Modifier.weathered(LocalAir.current), gap = 14.dp) {
+    if (run == null) BigPill(stringResource(R.string.new_run), { onOpen(Screen.Setup) }, Modifier.tip(Tip.NewRun), icon = KipIcons.Runner)
+    NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player) }, onToggle, Modifier.tip(Tip.Now).weathered(LocalAir.current))
+    Card(Modifier.tip(Tip.WeekGoal).weathered(LocalAir.current), gap = 14.dp) {
         Heading(stringResource(R.string.this_week_goals)) { TextKey(stringResource(R.string.change), { onOpen(Screen.Goals) }, color = Kip.Accent) }
         WeekGoals(week)
     }
@@ -146,7 +146,7 @@ fun ClassicHome(
 @Composable
 fun MoreScreen(onOpen: (Screen) -> Unit) = Page {
     Title(stringResource(R.string.more))
-    Column(Modifier.clip(RoundedCornerShape(26.dp)), Arrangement.spacedBy(2.dp)) {
+    Column(Modifier.tip(Tip.Others).clip(RoundedCornerShape(26.dp)), Arrangement.spacedBy(2.dp)) {
         for ((screen, name, icon) in Others) Row(
             Modifier.fillMaxWidth().heightIn(min = 60.dp).background(Kip.Card2).clickable(role = Role.Button) { onOpen(screen) }.padding(horizontal = 18.dp),
             Arrangement.spacedBy(16.dp), Alignment.CenterVertically,

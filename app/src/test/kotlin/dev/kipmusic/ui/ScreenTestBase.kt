@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import dev.kipmusic.PHONE
+import dev.kipmusic.PhoneLook
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.core.Sun
@@ -38,7 +39,10 @@ internal val Kit by lazy { SceneKit.load(testContext) }
 @Config(sdk = [36], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 abstract class ScreenTestBase {
-    @get:Rule
+    @get:Rule(order = 0)
+    val look = PhoneLook()
+
+    @get:Rule(order = 1)
     val rule = createComposeRule()
 
     protected val a = song("a", "Morning Frost", id = 1)
@@ -62,6 +66,12 @@ abstract class ScreenTestBase {
             LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, settings, today),
         ) { DesignSize(content) }
     }
+
+    /** Shows the whole screen in the classic look with settings that change. */
+    @Composable
+    protected fun Dressed(settings: Settings, content: @Composable () -> Unit) = CompositionLocalProvider(
+        LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, settings, today),
+    ) { DesignSize(content) }
 
     protected fun click(text: String) = rule.onNodeWithText(text).performClick()
 }

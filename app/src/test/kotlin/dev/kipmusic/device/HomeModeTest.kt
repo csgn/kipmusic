@@ -3,7 +3,10 @@ package dev.kipmusic.device
 import android.app.KeyguardManager
 import android.app.role.RoleManager
 import android.content.Intent
+import dev.kipmusic.PhoneLook
+import dev.kipmusic.data.Features
 import dev.kipmusic.testContext
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -19,6 +22,9 @@ import kotlin.test.assertTrue
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class HomeModeTest {
+    @get:Rule
+    val look = PhoneLook()
+
     private val roles: ShadowRoleManager = shadowOf(testContext.getSystemService(RoleManager::class.java))
     private val guard = shadowOf(testContext.getSystemService(KeyguardManager::class.java))
     private val homes get() = testContext.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), 0).count { it.activityInfo.packageName == testContext.packageName }
@@ -84,5 +90,16 @@ class HomeModeTest {
         guard.setIsDeviceLocked(false)
         on.refresh()
         assertFalse(on.locked.value)
+    }
+
+    @Test
+    fun `with the look of a phone switched off kipmusic leaves the home screen by itself`() {
+        turnOn()
+        Features.phoneLook = false
+        val home = HomeMode(testContext)
+        assertFalse(home.on.value)
+        assertEquals(0, homes)
+        assertNull(home.ask())
+        assertEquals(0, homes)
     }
 }

@@ -3,7 +3,7 @@
 Music, distance, time and pace on one screen while you run. A personal running and music app for Android.
 
 <p>
-  <img src="docs/images/home.jpg" width="19%" alt="Home screen with the weather, the current song and the app icons">
+  <img src="docs/images/home.jpg" width="19%" alt="First page with the weather, the current song and the goals of the week">
   <img src="docs/images/run.jpg" width="19%" alt="Run screen with the running character, distance, pace and music keys">
   <img src="docs/images/player.jpg" width="19%" alt="Player with the song, the progress bar and the keys">
   <img src="docs/images/calendar.jpg" width="19%" alt="Calendar with the runs of the month">
@@ -30,6 +30,8 @@ A new version installs over the old one and keeps your data, as long as both APK
 
 ### Your first run
 
+At the first start four short stops ask for your name and measures, dress your character, offer a few settings and ask for the permissions. Every stop can be skipped and everything can be changed later. The setup opens again after **Settings → Reset settings** and **Delete all data**; updating the app does not open it.
+
 1. Add files from the phone or a YouTube link under **Music → Add music**. You can also run without music.
 2. Open **Run** and choose a goal: distance, a route drawn on the map, time or free. A route starts where you are. Tap to add checkpoints, drag them, leave a note on them, and choose one way, out and back or a loop.
 3. Press **Start run**. The run starts after a countdown of three seconds. The phone can already go into your pocket.
@@ -55,9 +57,8 @@ Some headsets do not send a triple press.
 - **Podcast:** record your voice while running.
 - **Water and calories:** a daily water goal, reminders and an evening report. Calories are estimates.
 - **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
-- **Two styles:** Classic has its menus in a bar at the bottom, Phone has a home screen with icons. The app starts with Classic, the other one is chosen in the settings.
-- **Weather background:** the Classic style wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
-- **Home screen mode:** use the app as the home screen of the phone. It is turned on in the settings and needs the Phone style.
+- **Weather background:** the app wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
+- **Screen guide:** the first time a screen opens, its parts are explained one after another. One tap closes it, and the settings turn it off or start it over.
 - **Languages:** English, Turkish, German and Spanish.
 
 ### Data and internet
@@ -118,7 +119,7 @@ Use the release build to try the app on a phone. The debug build is noticeably s
 | `design/` | Approved design, color and motion values |
 | `docs/` | Installation, product document, plans, checklists for real phones |
 
-`app/...` stands for `app/src/main/kotlin/dev/kipmusic`. Shared objects are created in the `Graph` class in `KipApp.kt`.
+`app/...` stands for `app/src/main/kotlin/dev/kipmusic`. Shared objects are created in the `Graph` class in `KipApp.kt`. The phone look, the first person view and the home screen mode are switched off in `data/Features.kt`; their code and tests are kept.
 
 Main libraries: Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibre and youtubedl-android. Their versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 

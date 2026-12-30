@@ -84,7 +84,7 @@ fun GalleryScreen(media: List<Media>, runs: List<Run>, onShoot: () -> Unit, onOp
                         KipText("${counted(R.plurals.n_memories, media.size)}, ${counted(R.plurals.n_runs, from)}", 15.sp, color = Kip.Dim)
                     }
                 }
-                Pill(stringResource(R.string.capture), onShoot, Modifier.heightIn(min = 46.dp), Kip.Accent, KipIcons.Camera)
+                Pill(stringResource(R.string.capture), onShoot, Modifier.tip(Tip.Shoot).heightIn(min = 46.dp), Kip.Accent, KipIcons.Camera)
             }
         }
         item {

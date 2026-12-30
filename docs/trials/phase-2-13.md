@@ -34,7 +34,6 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Look at the top left of the run screen | No weather icon; district and city are shown, without internet only the city | |
 | Extra | Set the transition speed to Slow, Normal, Fast | The time from phone to run and back changes | |
 | Extra | Look at the weather card on the home screen | Place, current weather, 24 hours and rain hours are shown | |
-| Extra | Turn first person view off in settings | Hand and phone go away, the app fills the screen, the run fades in | |
 | Extra | Open About and tap a tool | Usage, developer and tools are shown, the page opens in the browser | |
 | Extra | Open "Make collage" after a run, change photo, text and colour, share it | The shared picture matches the preview and opens in the chosen app | |
 | Extra | Turn on the route line in the collage | The line of the run appears without a map | |
@@ -68,19 +67,16 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Install the new version over the installed one | Music, moods and settings are kept | |
 | Extra | Touch the face on the first page | The profile opens with totals, records, medals and collages | |
 | Extra | Share a collage, then open the profile | The collage is there and opens in full | |
-| Extra | Install the app anew, or choose the Classic app style in settings | Five menus at the bottom, no first person view and no home screen mode in settings | |
+| Extra | Install the app anew | The setup opens: language, name and measures, character, settings, permissions | |
+| Extra | Allow location and notifications in the setup | Android asks once for each, a check mark takes the place of the key | |
+| Extra | Copy a YouTube link, then touch "Paste" in the setup | The song downloads and is in the library | |
+| Extra | Update an app that had the home screen mode on | The phone goes back to its own home screen or asks for one | |
+| Extra | Open each menu for the first time | Its parts are explained one after another, a tap closes the guide and it does not come back | |
+| Extra | Look at the app | Five menus at the bottom, no app style, first person view or home screen mode in settings | |
 | Extra | Look at the first page in different weather and at different hours | The sky, the land and the menu bar follow the weather, all texts are readable | |
 | Extra | Choose Calm under "Weather background" in settings | The background turns darker at once | |
 | Extra | Leave the app open for 10 minutes in rain or snow | The motion stays smooth and the phone does not get warm | |
-| Extra | Start a run in the Classic style, go to another menu and tap "Run" | The run goes on and its screen comes back | |
-| Extra | Turn home screen mode on and look at the app style | It cannot be changed until the mode is off | |
-| Extra | Turn on "Home screen mode" in settings and accept the Android question | kipmusic opens, the home gesture always returns to it | |
-| Extra | Do not touch the phone for 2 minutes in home screen mode | The screen dims but stays on, and brightens on touch | |
-| Extra | Turn the screen off and on in home screen mode | kipmusic shows while locked | |
-| Extra | Open Gallery while locked | It says "Phone is locked"; photos appear after unlocking | |
-| Extra | Open "Apps" in home screen mode and search for an app | The app is found and opens | |
-| Extra | Press back in home screen mode, pick "Turn the mode off" | The phone's home screen choice opens, kipmusic becomes a normal app again | |
-| Extra | Tap a notification in home screen mode | Only one kipmusic is open, on the right page | |
+| Extra | Start a run, go to another menu and tap "Run" | The run goes on and its screen comes back | |
 | Extra | Start a run without music, add a song with "Add music", play it from the songs, press back | The run screen comes back | |
 | Extra | Go to the home screen while running, press back | The run screen comes back | |
 | Extra | Look at the home screen while running | The character runs live on the card, distance and time go on | |

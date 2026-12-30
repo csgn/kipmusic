@@ -90,7 +90,7 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
                     listOf(
                         LibraryTab.Songs to stringResource(R.string.songs), LibraryTab.Albums to stringResource(R.string.albums),
                         LibraryTab.Moods to stringResource(R.string.moods),
-                    ), tab, { tab = it }, Modifier.padding(horizontal = 12.dp),
+                    ), tab, { tab = it }, Modifier.padding(horizontal = 12.dp).tip(Tip.Kinds),
                 )
                 Box(Modifier.weight(1f)) {
                     when (tab) {
@@ -101,7 +101,7 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
                 }
             }
             Popup(undoable) { id -> UndoBar(stringResource(R.string.song_deleted), { does.undo(id) }) }
-            player.song?.let { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) }
+            player.song?.let { Box(Modifier.tip(Tip.Mini)) { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) } }
         }
         val song = songs?.find { it.id == menu }
         Popup(song.takeIf { !sheet }) { SongSheet(it, music!!, does, { sheet = true }) { menu = null } }
@@ -121,7 +121,7 @@ private fun Header(count: Int?, onAdd: () -> Unit) {
             KipText(stringResource(R.string.music), 34.sp, 700, modifier = Modifier.semantics { heading() })
             if (count != null && count > 0) KipText(counted(R.plurals.songs_on_phone, count), 15.sp, color = Kip.Dim, maxLines = 3)
         }
-        Pill(stringResource(R.string.add_music), onAdd, Modifier.heightIn(min = 46.dp), Kip.Accent, KipIcons.Plus, size = 16.sp)
+        Pill(stringResource(R.string.add_music), onAdd, Modifier.tip(Tip.AddMusic).heightIn(min = 46.dp), Kip.Accent, KipIcons.Plus, size = 16.sp)
     }
 }
 

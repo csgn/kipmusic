@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import dev.kipmusic.R
+import dev.kipmusic.core.Weather
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.timeText
 import dev.kipmusic.device.PlayerCommands
@@ -139,7 +140,7 @@ private fun RunView(
         // The scenery fades into the panel at any height of it, there is no edge between them.
         Box(Modifier.fillMaxSize().panelGround(scene, ground, full))
         Box(Modifier.fillMaxWidth().height(lerp(stage, tall, full))) {
-            Popup(mode == RunMode.Normal) {
+            Popup(mode == RunMode.Normal, over = false) {
                 Box(Modifier.popped(0f)) { Sized { RunOverlay(run, player, listName, place, fix, voice, duck, does, top / size, touch, podcast, { recording = it }, ending || mapped, onMap) } }
             }
         }
@@ -170,8 +171,9 @@ private fun RunOverlay(
     val mode by rememberUpdatedState(does.mode)
     val leaving = LocalOpening.current.leaving
     // Left alone, the run fills the screen. A break or an open panel waits for an answer.
-    LaunchedEffect(touch, run.paused, panel, ending, leaving) {
-        if (run.paused || panel || ending || leaving) return@LaunchedEffect
+    val told = LocalGuide.current.open
+    LaunchedEffect(touch, run.paused, panel, ending, leaving, told) {
+        if (run.paused || panel || ending || leaving || told) return@LaunchedEffect
         delay(IDLE_MS)
         mode(RunMode.Full)
     }
@@ -185,8 +187,10 @@ private fun RunOverlay(
                 Glyph(KipIcons.Note, 20.dp, ink)
                 KipText(if (song == null && listName.isEmpty()) stringResource(R.string.no_list) else listName, 17.sp, 600, ink)
             }
-            SideKey(KipIcons.Menu, stringResource(R.string.home_screen), 52.dp, does.menu)
-            SideKey(KipIcons.Lock, stringResource(R.string.lock_screen), 52.dp, { does.mode(RunMode.Locked) })
+            Row(Modifier.tip(Tip.RunTop), Arrangement.spacedBy(8.dp)) {
+                SideKey(KipIcons.Menu, stringResource(R.string.home_screen), 52.dp, does.menu)
+                SideKey(KipIcons.Lock, stringResource(R.string.lock_screen), 52.dp, { does.mode(RunMode.Locked) })
+            }
         }
         SongTitle(song?.title ?: stringResource(R.string.no_music), 40.sp, ink, modifier = Modifier.padding(top = 4.dp).semantics { heading() })
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.SpaceBetween) {
@@ -197,7 +201,11 @@ private fun RunOverlay(
     val side = top + 152.dp
     Column(Modifier.padding(start = 14.dp).offset(y = side), Arrangement.spacedBy(8.dp)) {
         // The keys on the right need their own room.
-        if (place.isNotEmpty()) Row(Modifier.padding(start = 4.dp, end = 72.dp).heightIn(min = 32.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        if (place.isNotEmpty()) Row(
+            // White words are lost in the fog without a veil under them.
+            Modifier.padding(start = 4.dp, end = 72.dp).then(if (LocalScene.current.weather == Weather.Fog && ink == Color.White) Modifier.clip(CircleShape).background(Color.Black.copy(alpha = .35f)).padding(horizontal = 8.dp) else Modifier)
+                .heightIn(min = 32.dp),
+            Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             Glyph(KipIcons.Distance, 20.dp, ink)
             KipText(place, 16.sp, 600, ink)
         }
@@ -212,7 +220,7 @@ private fun RunOverlay(
         }
         if (run.paused) Breathing(run.breakSec)
     }
-    Column(Modifier.align(Alignment.TopEnd).offset(y = side).padding(end = 14.dp), Arrangement.spacedBy(8.dp), Alignment.End) {
+    Column(Modifier.align(Alignment.TopEnd).offset(y = side).padding(end = 14.dp).tip(Tip.RunSide), Arrangement.spacedBy(8.dp), Alignment.End) {
         SideKey(KipIcons.Full, full, 44.dp, { does.mode(RunMode.Full) })
         if (onMap != null) SideKey(KipIcons.Map, stringResource(R.string.open_map), 44.dp, onMap)
         SideKey(KipIcons.Camera, stringResource(R.string.photo_or_video), 44.dp, does.camera)

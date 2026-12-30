@@ -200,16 +200,24 @@ private val Drops = Random(7).let { r -> List(72) { Drop(r.nextFloat(), r.nextFl
 fun AirView(state: SceneState, front: Boolean, clear: Dp) {
     AirClock(state)
     val seen = if (front) 1f else .22f
+    Landscape({ state.air }, front, clear)
+    Box(Modifier.fillMaxSize().graphicsLayer().drawBehind { moving(state, seen, clear.toPx()) })
+}
+
+/** The sky and the land without what moves in it. [light] fades the sun and the moon where texts lie on them. The drawing reads [now], so a changing sky does not build the screen anew. */
+@Composable
+fun Landscape(now: () -> Air, front: Boolean, clear: Dp, light: () -> Float = { 1f }) {
     Box(
         Modifier.fillMaxSize().graphicsLayer().drawWithCache {
             val u = size.width / 390f
-            val air = state.air
+            val air = now()
+            val seen = (if (front) 1f else .22f) * light()
             val sky = Brush.verticalGradient(0f to air.top, .42f to air.mid, 1f to air.low)
             val far = if (front) air.far else air.behind(air.far)
             val near = if (front) air.near else air.behind(air.near)
             val sun = Offset(306 * u, clear.toPx() + 136 * u)
             // Small texts of the other pages scroll over the sun, so it is only a hint there.
-            val power = (if (front) 1f else .08f) * if (air.calm) .6f else 1f
+            val power = (if (front) 1f else .08f) * light() * if (air.calm) .6f else 1f
             val shine = Brush.radialGradient(listOf(air.glow.copy(alpha = .4f * power * air.sun), air.glow.copy(alpha = 0f)), sun, 210 * u)
             onDrawBehind {
                 drawRect(sky)
@@ -229,7 +237,6 @@ fun AirView(state: SceneState, front: Boolean, clear: Dp) {
             }
         },
     )
-    Box(Modifier.fillMaxSize().graphicsLayer().drawBehind { moving(state, seen, clear.toPx()) })
 }
 
 private inline fun DrawScope.shape(u: Float, x: Float, y: Float, k: Float, draw: DrawScope.() -> Unit) = translate(x, y) { scale(u * k, u * k, Offset.Zero) { draw() } }

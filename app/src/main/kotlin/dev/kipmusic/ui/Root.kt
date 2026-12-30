@@ -1,11 +1,11 @@
 package dev.kipmusic.ui
 
-import dev.kipmusic.device.DayAlarm
-import dev.kipmusic.ui.scene.PANEL_FADE
-import dev.kipmusic.ui.scene.panelGround
+import android.Manifest
 import android.app.Activity
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
+import android.os.Build
 import android.provider.Settings.Global
 import android.view.ContextThemeWrapper
 import androidx.activity.compose.BackHandler
@@ -27,6 +27,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -64,20 +65,26 @@ import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Weather
 import dev.kipmusic.core.smooth
 import dev.kipmusic.core.timeText
+import dev.kipmusic.core.youtubeLink
 import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Backdrop
+import dev.kipmusic.data.DownloadState
 import dev.kipmusic.data.Run
 import dev.kipmusic.data.Settings
+import dev.kipmusic.device.DayAlarm
 import dev.kipmusic.device.RunService
 import dev.kipmusic.device.WaterAlarm
 import dev.kipmusic.localeOf
 import dev.kipmusic.ui.scene.EyeView
+import dev.kipmusic.ui.scene.PANEL_FADE
 import dev.kipmusic.ui.scene.SceneClock
 import dev.kipmusic.ui.scene.SceneState
 import dev.kipmusic.ui.scene.TurnView
+import dev.kipmusic.ui.scene.panelGround
 import java.time.Instant
 import java.time.LocalDateTime
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -140,7 +147,52 @@ private fun App(graph: Graph, scene: SceneState, chosen: Settings, animated: Boo
     CompositionLocalProvider(
         LocalContext provides words, LocalConfiguration provides words.resources.configuration, LocalResources provides words.resources,
         LocalScene provides scene, LocalAnimated provides animated, LocalFmt provides remember(words, now, clock) { Fmt(words.resources, now, clock) },
-    ) { DesignSize { Stage(graph, now, tools, asked, onAsked) } }
+    ) {
+        // Someone who resets the settings in the middle of a run is not asked before it is over.
+        val setup = remember(now.welcomed) { !now.welcomed && graph.run.now.value == null }
+        var first by rememberSaveable { mutableStateOf(false) }
+        DesignSize {
+            if (setup) Welcome(graph, now, tools) { first = it }
+            else Stage(graph, now, tools, asked, first, onAsked)
+        }
+    }
+}
+
+/** Notifications have to be asked for since this version of Android. */
+private const val ASKS_NOTES = 33
+
+@Composable
+private fun Welcome(graph: Graph, settings: Settings, tools: Tools, onFinish: (run: Boolean) -> Unit) {
+    val context = LocalContext.current
+    val scene = LocalScene.current
+    var step by rememberSaveable { mutableIntStateOf(0) }
+    val music by graph.songs.music.collectAsStateWithLifecycle(null)
+    val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())
+    val runs by graph.runs.runs.collectAsStateWithLifecycle(null)
+    SceneLife(graph, editing = true, moving = false, classic = true)
+    // The runner sets off on the first page and stands still for the choices.
+    LaunchedEffect(step) { scene.speed = if (step == 0) 9.0 else 0.0 }
+    fun change(to: (Settings) -> Settings) { graph.scope.launch { graph.store.change(to) } }
+    WelcomeScreen(
+        step,
+        WelcomeNow(
+            tools.located, tools.canNotify, music?.songs?.size ?: 0, downloads.any { it.status == DownloadState.Queued || it.status == DownloadState.Running }, tools.backup,
+            runs?.isEmpty() == true && music?.songs?.isEmpty() == true,
+        ),
+        { step = it },
+        WelcomeActions(
+            change = ::change,
+            locate = { tools.requestOrSettings(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION) { graph.scope.launch { graph.surroundings.refresh() } } },
+            notify = { if (Build.VERSION.SDK_INT >= ASKS_NOTES) tools.requestOrSettings("android.permission.POST_NOTIFICATIONS") else tools.openSettings() },
+            pick = { tools.pickSongs() },
+            link = {
+                val copied = context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+                copied?.let(::youtubeLink)?.also { graph.downloads.add(it) } != null
+            },
+            restore = { tools.readBackup() },
+            finish = { run -> onFinish(run); change { it.copy(welcomed = true) } },
+        ),
+    )
 }
 
 /** Local time, changing once a minute. */
@@ -179,10 +231,10 @@ private val Bare = setOf(Screen.Home, Screen.Camera, Screen.WeekStory, Screen.Wa
 
 /** The eye view with the phone in hand, or the side camera with the run. The transition between them is seamless. */
 @Composable
-private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?, onAsked: () -> Unit) {
+private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?, toRun: Boolean, onAsked: () -> Unit) {
     val scene = LocalScene.current
     val context = LocalContext.current
-    val stack = rememberSaveable(saver = BackStack.Saver) { BackStack() }
+    val stack = rememberSaveable(saver = BackStack.Saver) { BackStack(listOfNotNull(Route(Screen.Setup).takeIf { toRun })) }
     val run by graph.run.now.collectAsStateWithLifecycle()
     val (player, commands) = heard(graph, settings)
     val named by graph.surroundings.name.collectAsStateWithLifecycle()
@@ -283,7 +335,8 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    val guide = remember { Guide() }
+    CompositionLocalProvider(LocalGuide provides guide) { Box(Modifier.fillMaxSize().background(Color.Black)) {
         // The turn moves only the drawing, the screen is rebuilt only at its start and end.
         val start by remember { derivedStateOf { turn.value <= 0f } }
         val end by remember { derivedStateOf { turn.value >= 1f } }
@@ -349,8 +402,14 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                 if (!start && held) ground()
             }
         }
+        val screen = stack.current.screen
+        // The guide waits for a screen that has come to rest and can be used.
+        val rests = LocalBooted.current && starting == null && !arriving && !locked && unfinished == null && if (outside) end && mode == RunMode.Normal else start
+        GuideLayer(guide, screen, settings.tips && screen.name !in settings.toured && rests) { all ->
+            graph.scope.launch { graph.store.change { if (all) it.copy(tips = false) else it.copy(toured = it.toured + screen.name) } }
+        }
         NoticeText(does, end && shownRun != null)
-    }
+    } }
 }
 
 /** The app goes away from the eye and fades, as if the camera pulled back. [turn] is the whole transition. */
@@ -469,7 +528,7 @@ private fun BoxScope.NoticeText(jobs: RunJobs, running: Boolean) {
         jobs.notice = null
     }
     val place = if (running) Modifier.align(Alignment.BottomCenter).padding(bottom = bottomBar() + 384.dp * sizeScale()) else Modifier.align(Alignment.TopCenter).padding(top = topBar() + 28.dp)
-    Popup(jobs.notice) { notice -> Sized {
+    Popup(jobs.notice, over = false) { notice -> Sized {
         Box(place.popped(if (running) 60f else -60f).padding(horizontal = 20.dp).clip(CircleShape).background(Color.Black).padding(horizontal = 18.dp, vertical = 10.dp)) {
             KipText(stringResource(notice.text), 16.sp, 600, maxLines = 2, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
         }

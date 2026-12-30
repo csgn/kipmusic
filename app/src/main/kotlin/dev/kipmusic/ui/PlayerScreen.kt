@@ -83,6 +83,7 @@ fun PlayerScreen(
                 Modifier
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
                     .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                    .tip(Tip.Headset)
                     .fillMaxWidth()
                     .heightIn(min = 54.dp),
                 Color.White, size = 19.sp,
@@ -156,7 +157,7 @@ private fun Position(ui: PlayerUi, onSeek: (Long) -> Unit) {
 
 @Composable
 private fun Keys(ui: PlayerUi, commands: PlayerCommands) {
-    Row(Modifier.fillMaxWidth().padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = 4.dp).tip(Tip.MusicKeys), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         val shuffle = stringResource(if (ui.shuffle) R.string.on else R.string.off)
         IconKey(
             KipIcons.Shuffle, stringResource(R.string.shuffle), { commands.setShuffle(!ui.shuffle) },

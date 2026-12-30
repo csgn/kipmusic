@@ -63,7 +63,7 @@ fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, o
                 KipText(stringResource(R.string.podcast), 34.sp, 700, modifier = Modifier.semantics { heading() })
                 if (episodes.isNotEmpty()) KipText(counted(R.plurals.episodes_time, episodes.size, fmt.duration(episodes.sumOf { it.durationSec })), 15.sp, color = Kip.Dim)
             }
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth().tip(Tip.Shows).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
                 shows.forEach { show ->
                     val on = only == show.id
                     Column(

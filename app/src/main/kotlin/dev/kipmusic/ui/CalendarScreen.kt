@@ -74,7 +74,7 @@ fun CalendarScreen(runs: List<Run>, media: List<Media>, onNew: () -> Unit, onRun
         Title(stringResource(R.string.calendar)) { Pill(stringResource(R.string.new_run), onNew, background = Kip.Accent, icon = KipIcons.Plus, size = 16.sp) }
         Segments(
             listOf(CalendarView.Week to stringResource(R.string.view_week), CalendarView.Month to stringResource(R.string.view_month), CalendarView.Year to stringResource(R.string.view_year)),
-            view, { view = it },
+            view, { view = it }, Modifier.tip(Tip.Views),
         )
         when (view) {
             CalendarView.Week -> WeekView(runs, day, ::pick, onGoals)
@@ -82,7 +82,7 @@ fun CalendarScreen(runs: List<Run>, media: List<Media>, onNew: () -> Unit, onRun
             CalendarView.Year -> YearView(runs, byDay, day) { chosen = it.toEpochDay(); view = CalendarView.Month }
         }
         if (view != CalendarView.Year) DayRuns(byDay[day].orEmpty(), runs, day, photo, onRun)
-        if (view != CalendarView.Year) LinkRow(stringResource(R.string.day_report), stringResource(R.string.day_report_sub), { onDay(day) })
+        if (view != CalendarView.Year) Box(Modifier.tip(Tip.DayReport)) { LinkRow(stringResource(R.string.day_report), stringResource(R.string.day_report_sub), { onDay(day) }) }
     }
 }
 

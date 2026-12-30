@@ -86,15 +86,21 @@ data class Settings(
     val backdrop: Backdrop = Backdrop.Vivid,
     /** What the runner wants to be called. */
     val name: String = "",
+    /** The setup was gone through. */
+    val welcomed: Boolean = false,
+    /** Each screen is explained when it opens for the first time. */
+    val tips: Boolean = true,
+    /** Names of the screens that were explained. */
+    val toured: Set<String> = emptySet(),
 ) {
-    val classic: Boolean get() = style == AppStyle.Classic
+    val classic: Boolean get() = style == AppStyle.Classic || !Features.phoneLook
 
     /** The phone is seen in the hand. */
     val held: Boolean get() = firstPerson && !classic
 
     val body: Body get() = Body(heightCm, weightKg, age, sex)
 
-    /** The first values. The name and what belongs to the next run stay, and so does what was already seen, or it would be announced again. */
+    /** The first values, the setup is gone through again. The name and what belongs to the next run stay, and so does what was already seen, or it would be announced again. */
     fun reset() = Settings(name = name, goal = goal, trail = trail, otherApp = otherApp, seenWeek = seenWeek, toldWeek = toldWeek, seenDay = seenDay, toldDay = toldDay)
 
     /** The route the next run follows. */
@@ -114,6 +120,7 @@ data class Settings(
         .put("goalType", goal.type.name).put("goalValue", goal.value)
         .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trail.text())
         .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("style", style.name).put("backdrop", backdrop.name).put("name", name)
+        .put("welcomed", welcomed).put("tips", tips).put("toured", toured.joinToString(","))
         .toString()
 
     companion object {
@@ -153,6 +160,8 @@ data class Settings(
                 AppStyle.entries.find { it.name == j.optString("style") } ?: d.style,
                 Backdrop.entries.find { it.name == j.optString("backdrop") } ?: d.backdrop,
                 j.optString("name"),
+                // Versions without a setup wrote nothing about it. Whoever used them does not need it any more.
+                flag("welcomed", j.length() > 0), flag("tips", d.tips), j.optString("toured").split(',').filterTo(LinkedHashSet()) { it.isNotEmpty() },
             )
         }
 
