@@ -779,6 +779,8 @@
     <string name="tip_sound_text">Ajusta aquí graves y agudos. Cada etiqueta puede sonar distinta.</string>
     <string name="tip_swipe">Desliza y toca</string>
     <string name="tip_swipe_text">Desliza a la izquierda para la siguiente canción, a la derecha para la anterior. Dos toques la empiezan de nuevo, tirar hacia abajo cierra el reproductor.</string>
+    <string name="only_album">Eliminar solo el álbum</string>
+    <plurals name="album_and_songs"><item quantity="one">Eliminar el álbum y %d canción</item><item quantity="other">Eliminar el álbum y %d canciones</item></plurals>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

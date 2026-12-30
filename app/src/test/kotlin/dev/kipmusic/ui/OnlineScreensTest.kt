@@ -32,7 +32,7 @@ class OnlineScreensTest : ScreenTestBase() {
     private val list = FoundList("https://www.youtube.com/playlist?list=PL0123456789abc", "Long runs", "Sea Collective", entries = songs.map { Found(it.sourceUrl!!, it.title, "Sea", 200) })
     private val does = LibraryActions(
         download = { all -> said += "download ${all.map { it.title }}" }, stopDownloads = { said += "stop" }, dropFile = { said += "drop $it" }, refresh = { said += "refresh ${it.name}" },
-        deleteList = { said += "delete ${it.name}" },
+        deleteList = { list, songs -> said += "delete ${list.name} $songs" },
     )
 
     private fun found(now: Finding) = phone {
@@ -74,6 +74,22 @@ class OnlineScreensTest : ScreenTestBase() {
         rule.onNodeWithText("There is no connection to the internet.").assertIsDisplayed()
         click("Try again")
         assertEquals(listOf("again"), said)
+    }
+
+    @Test
+    fun `an album is deleted with its songs or without`() {
+        // The last song is in another album too.
+        val lists = Lists(albums = listOf(Album(1, "Long runs", 0xFF7A59), Album(2, "Other", 0)), albumSongs = songs.mapIndexed { i, it -> AlbumSong(1, it.id, i) } + AlbumSong(2, 3, 0))
+        phone { ListScreen(ListRef.Album(1), Music(songs, lists), PlayerUi(), commands, does) { said += "back" } }
+        rule.onNodeWithContentDescription("Delete album").performClick()
+        rule.shot("AlbumDelete")
+        rule.onNodeWithContentDescription("Cancel").performClick()
+        rule.onNodeWithText("Delete only the album").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Delete album").performClick()
+        // The app closes the page after either one.
+        click("Delete the album and 2 songs")
+        click("Delete only the album")
+        assertEquals(listOf("delete Album:1 true", "back", "delete Album:1 false", "back"), said)
     }
 
     @Test
@@ -122,7 +138,7 @@ class OnlineScreensTest : ScreenTestBase() {
         rule.onNodeWithContentDescription("Look for new ones").performClick()
         rule.onNodeWithContentDescription("Delete podcast").performClick()
         click("Press again to delete")
-        assertEquals(listOf("download [Night Shift]", "drop 2", "refresh Feed:5", "delete Feed:5", "back"), said)
+        assertEquals(listOf("download [Night Shift]", "drop 2", "refresh Feed:5", "delete Feed:5 true", "back"), said)
     }
 
     @Test

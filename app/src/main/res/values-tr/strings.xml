@@ -779,6 +779,8 @@
     <string name="tip_sound_text">Bas ve tiz buradan ayarlanır. Her etiket ayrı ses alabilir.</string>
     <string name="tip_swipe">Kaydır ve dokun</string>
     <string name="tip_swipe_text">Sola çekince sonraki, sağa çekince önceki şarkı çalar. İki dokunuş şarkıyı baştan başlatır, aşağı çekince çalar kapanır.</string>
+    <string name="only_album">Yalnız albümü sil</string>
+    <plurals name="album_and_songs"><item quantity="one">Albümü ve %d şarkıyı sil</item><item quantity="other">Albümü ve %d şarkıyı sil</item></plurals>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

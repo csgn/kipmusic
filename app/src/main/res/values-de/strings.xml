@@ -779,6 +779,8 @@
     <string name="tip_sound_text">Hier Bass und Höhen einstellen. Jeder Tag kann eigen klingen.</string>
     <string name="tip_swipe">Wischen und tippen</string>
     <string name="tip_swipe_text">Nach links wischen spielt den nächsten Titel, nach rechts den vorigen. Zweimal tippen startet von vorn, nach unten ziehen schließt den Player.</string>
+    <string name="only_album">Nur das Album löschen</string>
+    <plurals name="album_and_songs"><item quantity="one">Album und %d Titel löschen</item><item quantity="other">Album und %d Titel löschen</item></plurals>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

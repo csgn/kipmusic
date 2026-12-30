@@ -780,6 +780,8 @@
     <string name="tip_sound_text">Set bass and treble here. Each tag can have its own sound.</string>
     <string name="tip_swipe">Swipe and touch</string>
     <string name="tip_swipe_text">Swipe left for the next song, right for the one before. Two touches start the song over, a pull down closes the player.</string>
+    <string name="only_album">Delete only the album</string>
+    <plurals name="album_and_songs"><item quantity="one">Delete the album and %d song</item><item quantity="other">Delete the album and %d songs</item></plurals>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

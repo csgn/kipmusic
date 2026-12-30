@@ -123,7 +123,7 @@ fun FeedScreen(id: Long, music: Music, player: PlayerUi, commands: PlayerCommand
                     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
                         IconKey(KipIcons.Back, stringResource(R.string.back), onBack, background = Kip.Card2)
                         Row(Modifier.weight(1f), Arrangement.spacedBy(8.dp, Alignment.End)) {
-                            if (sure) Pill(stringResource(R.string.confirm_delete), { does.deleteList(ref); onBack() }, background = Kip.Error, size = 16.sp)
+                            if (sure) Pill(stringResource(R.string.confirm_delete), { does.deleteList(ref, true); onBack() }, background = Kip.Error, size = 16.sp)
                             else {
                                 IconKey(KipIcons.Repeat, stringResource(R.string.check_new), { does.refresh(ref) }, background = Kip.Card2, iconSize = 22.dp)
                                 IconKey(KipIcons.Trash, stringResource(R.string.delete_podcast), { sure = true }, background = Kip.Card2, iconSize = 22.dp)

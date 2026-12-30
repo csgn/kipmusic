@@ -72,7 +72,13 @@ class SongRepository(
         if (on) lists.insert(AlbumSong(albumId, songId, lists.nextPosition(albumId)))
         else lists.removeFromAlbum(albumId, songId)
 
-    suspend fun deleteAlbum(id: Long) = lists.deleteAlbum(id)
+    /** The songs stay in the library, or those that are in no other album go too. */
+    suspend fun deleteAlbum(id: Long, withSongs: Boolean = false) {
+        val songs = if (withSongs) music.first().onlyIn(id) else emptyList()
+        lists.deleteAlbum(id)
+        songs.forEach { dao.delete(it.id) }
+        withContext(io) { songs.forEach(::deleteFiles) }
+    }
 
     suspend fun addMood(name: String, color: Int, tagIds: Set<Long>): Long {
         require(tagIds.isNotEmpty()) { "A mood needs at least one tag" }
@@ -236,6 +242,12 @@ data class Music(val songs: List<Song> = emptyList(), val lists: Lists = Lists()
 
     fun tagsOf(songId: Long): Set<Long> = tagsOfSong[songId].orEmpty()
     fun tagsOfMood(moodId: Long): Set<Long> = lists.moodTags.filter { it.moodId == moodId }.mapTo(HashSet()) { it.tagId }
+    /** The songs that no other album has. */
+    fun onlyIn(album: Long): List<Song> {
+        val others = lists.albumSongs.filter { it.albumId != album }.mapTo(HashSet()) { it.songId }
+        return songsIn(ListRef.Album(album)).filter { it.id !in others }
+    }
+
     fun albumsOf(songId: Long): Set<Long> = lists.albumSongs.filter { it.songId == songId }.mapTo(HashSet()) { it.albumId }
 
     /** Name of the album or mood. `null` for built-in lists and deleted ones. */

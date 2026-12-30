@@ -159,6 +159,25 @@ class SongRepositoryTest {
         assertEquals(0, lists.albumSongs.size + lists.songTags.size)
     }
 
+    @Test
+    fun `an album is deleted alone or with the songs that are in no other album`() = scope.runTest {
+        val file = audio("a.mp3").apply { writeText("x") }
+        val (a, b, c) = listOf("a.mp3", "b.mp3", "c.mp3").map { repo.add(song(it)) }
+        val x = repo.addAlbum("Winter", 0)
+        val y = repo.addAlbum("Spring", 0)
+        listOf(a, b).forEach { repo.setInAlbum(it, x, true) }
+        repo.setInAlbum(b, y, true)
+        assertEquals(listOf(a), repo.music.first().onlyIn(x).map { it.id })
+        repo.deleteAlbum(y)
+        assertEquals(listOf(a, b, c), repo.songs.first().map { it.id })
+        val z = repo.addAlbum("Summer", 0)
+        repo.setInAlbum(b, z, true)
+        repo.deleteAlbum(x, withSongs = true)
+        assertEquals(listOf(b, c), repo.songs.first().map { it.id })
+        assertFalse(file.exists())
+        assertEquals(listOf(z), repo.music.first().lists.albums.map { it.id })
+    }
+
     private val tune = Found("https://youtu.be/dQw4w9WgXcQ", "Slow Hill", "Sea Collective", 200)
     private val talk = Found("https://example.com/1.mp3", "First steps", "Runner", 1_800, published = 1_000)
 

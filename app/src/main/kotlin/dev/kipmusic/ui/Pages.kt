@@ -436,7 +436,7 @@ private fun libraryActions(graph: Graph, stack: BackStack): LibraryActions {
         { song, name -> go { songs.setTag(song, songs.addTag(name), true) } }, { song, album, on -> go { songs.setInAlbum(song, album, on) } },
         { name, color, song -> go { val album = songs.addAlbum(name, color); if (song != null) songs.setInAlbum(song, album, true) } },
         { name, color, tags -> go { songs.addMood(name, color, tags) } },
-        { ref -> go { if (ref is ListRef.Album) songs.deleteAlbum(ref.id) else if (ref is ListRef.Mood) songs.deleteMood(ref.id) else if (ref is ListRef.Feed) songs.unfollow(ref.id) } },
+        { ref, all -> go { if (ref is ListRef.Album) songs.deleteAlbum(ref.id, all) else if (ref is ListRef.Mood) songs.deleteMood(ref.id) else if (ref is ListRef.Feed) songs.unfollow(ref.id) } },
         graph.downloads::addAll, graph.downloads::stopWaiting, { go { songs.dropFile(it) } },
         { ref ->
             if (ref is ListRef.Feed) graph.finder.refresh(ref.id, asked = true)

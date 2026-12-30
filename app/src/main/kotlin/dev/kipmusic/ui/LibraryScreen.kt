@@ -66,7 +66,8 @@ class LibraryActions(
     /** If opened from a song's options, that song joins the album too. */
     val newAlbum: (name: String, color: Int, song: Long?) -> Unit = { _, _, _ -> },
     val newMood: (name: String, color: Int, tags: Set<Long>) -> Unit = { _, _, _ -> },
-    val deleteList: (ListRef) -> Unit = {},
+    /** With `true` the songs of the album go too. */
+    val deleteList: (ListRef, Boolean) -> Unit = { _, _ -> },
     val download: (List<Song>) -> Unit = {}, val stopDownloads: () -> Unit = {},
     /** The song stays and can be downloaded again. */
     val dropFile: (Long) -> Unit = {},
@@ -377,6 +378,12 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
     var sure by remember { mutableStateOf(false) }
     val back = rgb(color)
     val ink = readableOn(back)
+    // The songs that would be in no album afterwards.
+    val own = if (ref is ListRef.Album) music.onlyIn(ref.id) else emptyList()
+    fun delete(withSongs: Boolean) {
+        does.deleteList(ref, withSongs)
+        onBack()
+    }
     Column(Modifier.fillMaxSize().ground()) {
         Column(
             Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = 34.dp, bottomEnd = 34.dp)).background(back).padding(12.dp), Arrangement.spacedBy(8.dp),
@@ -384,7 +391,8 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
                 IconKey(KipIcons.Back, stringResource(R.string.back), onBack, background = Color.Black)
                 val label = stringResource(if (ref is ListRef.Mood) R.string.delete_mood else R.string.delete_album)
-                if (sure) Pill(stringResource(R.string.confirm_delete), { does.deleteList(ref); onBack() }, background = Kip.Error, size = 16.sp)
+                if (sure && own.isNotEmpty()) IconKey(KipIcons.Close, stringResource(R.string.cancel), { sure = false }, background = Color.Black, iconSize = 22.dp)
+                else if (sure) Pill(stringResource(R.string.confirm_delete), { delete(false) }, background = Kip.Error, size = 16.sp)
                 else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (ref is ListRef.Album && music.lists.albums.find { it.id == ref.id }?.sourceUrl != null) IconKey(KipIcons.Repeat, stringResource(R.string.check_new), { does.refresh(ref) }, background = Color.Black, iconSize = 22.dp)
                     IconKey(KipIcons.Trash, label, { sure = true }, background = Color.Black, iconSize = 22.dp)
@@ -401,7 +409,11 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
                 )
             }
         }
-        DownloadAll(songs, does.download, does.stopDownloads, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp))
+        val below = Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp)
+        if (sure && own.isNotEmpty()) Column(below, Arrangement.spacedBy(8.dp)) {
+            Pill(counted(R.plurals.album_and_songs, own.size), { delete(true) }, Modifier.fillMaxWidth().heightIn(min = 50.dp), Kip.Error, KipIcons.Trash, size = 16.sp)
+            Pill(stringResource(R.string.only_album), { delete(false) }, Modifier.fillMaxWidth().heightIn(min = 50.dp), Kip.Card2, size = 16.sp)
+        } else DownloadAll(songs, does.download, does.stopDownloads, below)
         if (songs.isEmpty()) Hint(stringResource(R.string.list_empty), Modifier.padding(16.dp).weight(1f))
         else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
             items(songs, key = { it.id }) { song -> SongRow(song, music, song.id == player.song?.id, { commands.play(ref, song.id) }, null) }
