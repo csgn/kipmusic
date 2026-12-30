@@ -64,6 +64,12 @@ class ServicesTest {
         throw AssertionError(what)
     }
 
+    /** A picture still being drawn would break in the middle of a later test. */
+    private fun close(service: ServiceController<RunService>) {
+        service.destroy()
+        until("still works") { service.get().ended }
+    }
+
     private fun startRun(): ServiceController<RunService> {
         var started = false
         graph.scope.launch {
@@ -98,7 +104,7 @@ class ServicesTest {
         until("did not finish") { id != null }
         ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS)
         until("the service did not close") { shadowOf(service.get()).isStoppedBySelf }
-        service.destroy()
+        close(service)
     }
 
     @Test
@@ -108,7 +114,7 @@ class ServicesTest {
         repeat(12) { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); Thread.sleep(5); ShadowLooper.idleMainLooper() }
         until("time did not move") { graph.run.now.value!!.activeSec >= 5 }
         assertEquals(0.0, graph.run.now.value!!.meters)
-        service.destroy()
+        close(service)
     }
 
     @Test
@@ -120,7 +126,7 @@ class ServicesTest {
         graph.run.starting.value = false
         ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS)
         until("the service did not close") { shadowOf(service.get()).isStoppedBySelf }
-        service.destroy()
+        close(service)
     }
 
     private fun note() = notes.getNotification(NOTE_RUN)
@@ -155,7 +161,7 @@ class ServicesTest {
         press(service, "Resume run")
         assertTrue(!graph.run.now.value!!.paused)
         until("no pause key again") { keys() == listOf("Pause run") }
-        service.destroy()
+        close(service)
     }
 
     @Test
@@ -182,7 +188,7 @@ class ServicesTest {
         until("no music keys") { ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS); keys() == listOf("Pause run", "Previous song", "Pause music", "Next song") }
         press(service, "Pause music")
         until("the music did not stop") { keys() == listOf("Pause run", "Previous song", "Play music", "Next song") }
-        service.destroy()
+        close(service)
     }
 
     @Test
@@ -190,7 +196,7 @@ class ServicesTest {
         val service = Robolectric.buildService(RunService::class.java, Intent()).create()
         service.get().onStartCommand(Intent(RunKey.Pause.name), 0, 1)
         assertTrue(shadowOf(service.get()).isStoppedBySelf)
-        service.destroy()
+        close(service)
     }
 
     private fun remindEvery(hours: Int) = runBlocking { graph.store.change { it.copy(reminder = WaterReminder(on = true, everyHours = hours)) } }
@@ -264,7 +270,7 @@ class ServicesTest {
             DayAlarm.schedule(testContext, at(20), zone)
         }
         assertEquals(millis(at(20, 15)), alarms.peekNextScheduledAlarm()?.triggerAtMs)
-        service.destroy()
+        close(service)
     }
 
     @Test

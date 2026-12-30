@@ -26,16 +26,31 @@ class PendingDeletes(
     /** The last delete that can be undone. Stays when the screen changes. */
     val undoable: StateFlow<Long?> = last.asStateFlow()
 
-    fun delete(id: Long) {
-        if (id in jobs.value) return
+    /** The records of the last delete. */
+    private var group = emptyList<Long>()
+    val together: Int get() = group.size
+
+    fun delete(id: Long) = delete(listOf(id))
+
+    fun delete(ids: List<Long>) {
+        val fresh = ids.filter { it !in jobs.value }
+        if (fresh.isEmpty()) return
+        group = fresh
+        fresh.forEach(::start)
+        last.value = fresh.last()
+    }
+
+    private fun start(id: Long) {
         val job = scope.launch {
             delay(undoMs)
             remove(id)
             forget(id)
         }
         jobs.update { it + (id to job) }
-        last.value = id
     }
+
+    /** Undoes all that was deleted together with [id]. */
+    fun undoAll(id: Long) = (if (id in group) group else listOf(id)).forEach(::undo)
 
     fun undo(id: Long) {
         jobs.value[id]?.cancel()

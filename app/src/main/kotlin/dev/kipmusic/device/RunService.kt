@@ -44,6 +44,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -139,6 +141,9 @@ fun runNote(
 /** Stays open during a run and gets the location with the screen off. Without the permission only time is measured. */
 class RunService : Service() {
     private val scope = MainScope()
+
+    /** Nothing of the closed service works on, the picture being drawn included. */
+    internal val ended get() = scope.coroutineContext.job.isCompleted
     private lateinit var graph: Graph
     private var ticking: Job? = null
     private var listening = false
@@ -226,7 +231,7 @@ class RunService : Service() {
         drawing?.cancel()
         drawing = scope.launch {
             val kit = graph.scenes.await()
-            art.value = withContext(Dispatchers.Default) { NoteArt.draw(kit, settings, weather, world.sun(at), hour) }
+            art.value = withContext(Dispatchers.Default) { NoteArt.draw(kit, settings, weather, world.sun(at), hour) { ensureActive() } }
         }
     }
 

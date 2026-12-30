@@ -55,13 +55,15 @@ class NoteArt private constructor(private val scenery: Bitmap, val steps: List<B
         private const val STEP_W = 130
         private const val STEP_H = 195
 
-        fun draw(kit: SceneKit, settings: Settings, live: Weather, sun: Sun, hour: Double): NoteArt {
+        /** [check] runs before every picture and stops the work by throwing. */
+        fun draw(kit: SceneKit, settings: Settings, live: Weather, sun: Sun, hour: Double, check: () -> Unit = {}): NoteArt {
             val stage = settings.stage
             val weather = stage.weather ?: live
             val shown = stage.part?.let(sun::hourOf) ?: hour
             fun vals(weather: Weather) = kit.world.vals(settings.look, settings.theme, stage.place, weather, sun, shown, settings.body)
             val runner = vals(Weather.Clear)
             fun step(speed: Double, at: Int): Bitmap {
+                check()
                 val motion = Motion()
                 motion.snap(speed)
                 // One whole cycle of the two legs is one second long here.

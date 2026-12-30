@@ -72,8 +72,9 @@ interface SongDao {
     @Query("UPDATE song SET coverFile = :cover WHERE id = :id")
     suspend fun setCover(id: Long, cover: String)
 
-    @Query("UPDATE song SET favorite = :on WHERE id = :id")
-    suspend fun setFavorite(id: Long, on: Boolean)
+    /** At most 500 songs at once. */
+    @Query("UPDATE song SET favorite = :on WHERE id IN (:ids)")
+    suspend fun setFavorite(ids: List<Long>, on: Boolean)
 
     @Query("DELETE FROM song WHERE id = :id")
     suspend fun delete(id: Long)
@@ -112,10 +113,7 @@ interface ListDao {
     suspend fun insert(mood: Mood): Long
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(link: SongTag)
-
-    @Insert(onConflict = OnConflictStrategy.IGNORE)
-    suspend fun insert(link: AlbumSong)
+    suspend fun insertTags(links: List<SongTag>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertAll(links: List<AlbumSong>)
@@ -126,11 +124,14 @@ interface ListDao {
     @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM album_song WHERE albumId = :albumId")
     suspend fun nextPosition(albumId: Long): Int
 
-    @Query("DELETE FROM song_tag WHERE songId = :songId AND tagId = :tagId")
-    suspend fun removeTag(songId: Long, tagId: Long)
+    @Query("DELETE FROM song_tag WHERE songId IN (:songs) AND tagId = :tagId")
+    suspend fun removeTag(songs: List<Long>, tagId: Long)
 
-    @Query("DELETE FROM album_song WHERE albumId = :albumId AND songId = :songId")
-    suspend fun removeFromAlbum(albumId: Long, songId: Long)
+    @Query("DELETE FROM album_song WHERE albumId = :albumId AND songId IN (:songs)")
+    suspend fun removeFromAlbum(albumId: Long, songs: List<Long>)
+
+    @Query("DELETE FROM album_song WHERE albumId != :albumId AND songId IN (:songs)")
+    suspend fun removeFromOthers(albumId: Long, songs: List<Long>)
 
     @Query("DELETE FROM album WHERE id = :id")
     suspend fun deleteAlbum(id: Long)

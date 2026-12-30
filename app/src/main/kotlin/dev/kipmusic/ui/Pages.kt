@@ -180,7 +180,7 @@ fun Page(
         }
         Screen.Library -> {
             val undoable by graph.songs.undoable.collectAsStateWithLifecycle()
-            LibraryScreen(music, undoable, player, graph.player, libraryActions(graph, stack))
+            LibraryScreen(music, undoable, player, graph.player, libraryActions(graph, stack), graph.songs.undoCount)
         }
         Screen.Album, Screen.Mood -> {
             val ref = if (route.screen == Screen.Album) ListRef.Album(route.id) else ListRef.Mood(route.id)
@@ -432,9 +432,9 @@ private fun libraryActions(graph: Graph, stack: BackStack): LibraryActions {
                 else -> Unit
             }
         },
-        songs::delete, songs::undoDelete, { id, on -> go { songs.setFavorite(id, on) } }, { song, tag, on -> go { songs.setTag(song, tag, on) } },
-        { song, name -> go { songs.setTag(song, songs.addTag(name), true) } }, { song, album, on -> go { songs.setInAlbum(song, album, on) } },
-        { name, color, song -> go { val album = songs.addAlbum(name, color); if (song != null) songs.setInAlbum(song, album, true) } },
+        { songs.delete(it) }, songs::undoDelete, { id, on -> go { songs.setFavorite(id, on) } }, { song, tag, on -> go { songs.setTag(song, tag, on) } },
+        { all, name -> go { songs.setTag(all, songs.addTag(name), true) } }, { all, album, on -> go { songs.setInAlbum(all, album, on) } }, { all, album -> go { songs.moveTo(all, album) } },
+        { name, color, all, move -> go { songs.addAlbum(name, color).let { if (move) songs.moveTo(all, it) else songs.setInAlbum(all, it, true) } } },
         { name, color, tags -> go { songs.addMood(name, color, tags) } },
         { ref, all -> go { if (ref is ListRef.Album) songs.deleteAlbum(ref.id, all) else if (ref is ListRef.Mood) songs.deleteMood(ref.id) else if (ref is ListRef.Feed) songs.unfollow(ref.id) } },
         graph.downloads::addAll, graph.downloads::stopWaiting, { go { songs.dropFile(it) } },

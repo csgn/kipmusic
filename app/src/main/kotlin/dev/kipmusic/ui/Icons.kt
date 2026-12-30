@@ -22,6 +22,7 @@ object KipIcons {
     )
     val Heart = icon(HEART)
     val HeartFull = icon(HEART, filled = true, stroked = true)
+    val Tag = icon("M4 4.5h7.5L20 13l-7 7-8.5-8.5zM8 8.5h.01")
     val Plus = icon("M12 5v14M5 12h14")
     val Save = icon("M12 3.5v12M7 11l5 5 5-5M5 20h14")
     val Cloud = icon("M7 18.5a4.3 4.3 0 0 1-.6-8.6 5.8 5.8 0 0 1 11.2 1.2 3.8 3.8 0 0 1-.3 7.4z")

@@ -1,5 +1,15 @@
 package dev.kipmusic.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -60,11 +70,13 @@ import dev.kipmusic.device.PlayerUi
 /** What can be done in the library. */
 class LibraryActions(
     val add: () -> Unit = {}, val openPlayer: () -> Unit = {}, val openList: (ListRef) -> Unit = {},
-    val delete: (Long) -> Unit = {}, val undo: (Long) -> Unit = {}, val favorite: (Long, Boolean) -> Unit = { _, _ -> },
-    val setTag: (song: Long, tag: Long, on: Boolean) -> Unit = { _, _, _ -> }, val newTag: (song: Long, name: String) -> Unit = { _, _ -> },
-    val setAlbum: (song: Long, album: Long, on: Boolean) -> Unit = { _, _, _ -> },
-    /** If opened from a song's options, that song joins the album too. */
-    val newAlbum: (name: String, color: Int, song: Long?) -> Unit = { _, _, _ -> },
+    val delete: (List<Long>) -> Unit = {}, val undo: (Long) -> Unit = {}, val favorite: (List<Long>, Boolean) -> Unit = { _, _ -> },
+    val setTag: (songs: List<Long>, tag: Long, on: Boolean) -> Unit = { _, _, _ -> }, val newTag: (songs: List<Long>, name: String) -> Unit = { _, _ -> },
+    val setAlbum: (songs: List<Long>, album: Long, on: Boolean) -> Unit = { _, _, _ -> },
+    /** The songs are in no other album afterwards. */
+    val moveTo: (songs: List<Long>, album: Long) -> Unit = { _, _ -> },
+    /** The songs it was opened for join the album, with [move] they leave the others. */
+    val newAlbum: (name: String, color: Int, songs: List<Long>, move: Boolean) -> Unit = { _, _, _, _ -> },
     val newMood: (name: String, color: Int, tags: Set<Long>) -> Unit = { _, _, _ -> },
     /** With `true` the songs of the album go too. */
     val deleteList: (ListRef, Boolean) -> Unit = { _, _ -> },
@@ -79,17 +91,41 @@ enum class LibraryTab { Songs, Albums, Moods }
 
 private const val FAVORITES = -1L
 
+/** A filter whose last song was deleted removes itself. */
+private fun Music.filterOf(filter: Long?) = filter?.takeIf { if (it == FAVORITES) songs.any { song -> song.favorite } else lists.songTags.any { tag -> tag.tagId == it } }
+
+private fun Music.shown(filter: Long?) = when (filter) { null -> songs; FAVORITES -> songsIn(ListRef.Favorites); else -> songsWithAny(setOf(filter)) }
+
 /** Songs, albums and moods. [music] is `null` until loaded. [undoable] is the last delete that can be undone. */
 @Composable
-fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: PlayerCommands, does: LibraryActions) {
+fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: PlayerCommands, does: LibraryActions, undoCount: Int = 1) {
     var tab by rememberSaveable { mutableStateOf(LibraryTab.Songs) }
     var menu by rememberSaveable { mutableStateOf<Long?>(null) }
     var sheet by rememberSaveable { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf<Long?>(null) }
+    var picked by rememberSaveable(stateSaver = listSaver({ it.toList() }, { it.toSet() })) { mutableStateOf(emptySet<Long>()) }
+    var many by rememberSaveable { mutableStateOf<Many?>(null) }
+    var move by rememberSaveable { mutableStateOf(false) }
     val songs = music?.songs
+    val chosen = songs.orEmpty().filter { it.id in picked }
+    fun leave() {
+        picked = emptySet()
+        many = null
+        move = false
+    }
+    BackHandler(chosen.isNotEmpty(), ::leave)
 
     Box(Modifier.fillMaxSize().ground()) {
         Column(Modifier.fillMaxSize()) {
-            Header(songs?.size, songs?.count { it.missing } ?: 0, does.add)
+            // What is under the finger that chose the first song does not move.
+            Box {
+                Box(Modifier.graphicsLayer { alpha = if (chosen.isEmpty()) 1f else 0f }.leaving(chosen.isNotEmpty())) { Header(songs?.size, songs?.count { it.missing } ?: 0, does.add) }
+                if (chosen.isNotEmpty()) {
+                    val ids = music!!.shown(music.filterOf(filter)).map { it.id }
+                    val all = picked.containsAll(ids)
+                    PickHeader(chosen, all, { picked = if (all) picked - ids.toSet() else picked + ids }, Modifier.matchParentSize(), ::leave)
+                }
+            }
             if (music != null && songs!!.isEmpty()) KipText(
                 stringResource(R.string.library_empty), 17.sp, color = Kip.Dim, maxLines = 6, modifier = Modifier.weight(1f).padding(16.dp),
             )
@@ -98,23 +134,25 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
                     listOf(
                         LibraryTab.Songs to stringResource(R.string.songs), LibraryTab.Albums to stringResource(R.string.albums),
                         LibraryTab.Moods to stringResource(R.string.moods),
-                    ), tab, { tab = it }, Modifier.padding(horizontal = 12.dp).tip(Tip.Kinds),
+                    ), tab, { tab = it; leave() }, Modifier.padding(horizontal = 12.dp).tip(Tip.Kinds),
                 )
                 Box(Modifier.weight(1f)) {
                     when (tab) {
-                        LibraryTab.Songs -> Songs(music, player, commands, does) { menu = it }
+                        LibraryTab.Songs -> Songs(music, player, commands, does, filter, { filter = it }, chosen.mapTo(HashSet()) { it.id }, { picked = it }) { menu = it }
                         LibraryTab.Albums -> Albums(music, does.openList) { sheet = true }
                         LibraryTab.Moods -> Moods(music, does.openList) { sheet = true }
                     }
                 }
             }
-            Popup(undoable) { id -> UndoBar(stringResource(R.string.song_deleted), { does.undo(id) }) }
+            if (chosen.isNotEmpty()) PickBar(chosen, does, { many = it }, ::leave)
+            Popup(undoable?.let { it to undoCount }) { (id, count) -> UndoBar(if (count > 1) counted(R.plurals.songs_deleted, count) else stringResource(R.string.song_deleted), { does.undo(id) }) }
             // Over the menus the player stands on every page.
             if (!LocalMenus.current) player.song?.let { Box(Modifier.tip(Tip.Mini)) { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) } }
         }
         val song = songs?.find { it.id == menu }
         Popup(song.takeIf { !sheet }) { SongSheet(it, music!!, does, { sheet = true }) { menu = null } }
-        Popup(sheet && tab != LibraryTab.Moods) { AlbumSheet({ sheet = false }) { name, color -> does.newAlbum(name, color, menu) } }
+        Popup(many.takeIf { !sheet && chosen.isNotEmpty() }) { ManySheet(it, chosen, music!!, does, move, { move = it }, { sheet = true }) { many = null } }
+        Popup(sheet && tab != LibraryTab.Moods) { AlbumSheet({ sheet = false }) { name, color -> does.newAlbum(name, color, menu?.let(::listOf) ?: chosen.map { it.id }, menu == null && move) } }
         Popup(music.takeIf { sheet && tab == LibraryTab.Moods }) { MoodSheet(it, { sheet = false }, does.newMood) }
     }
 }
@@ -134,41 +172,132 @@ private fun Header(count: Int?, missing: Int, onAdd: () -> Unit) {
     }
 }
 
+/** What is changed for many songs at once. */
+internal enum class Many { Albums, Tags }
+
 @Composable
-private fun Songs(music: Music, player: PlayerUi, commands: PlayerCommands, does: LibraryActions, onMenu: (Long) -> Unit) {
-    var filter by rememberSaveable { mutableStateOf<Long?>(null) }
+internal fun PickHeader(chosen: List<Song>, all: Boolean, onAll: () -> Unit, modifier: Modifier, onClose: () -> Unit) = Row(modifier.padding(start = 8.dp, end = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+    IconKey(KipIcons.Close, stringResource(R.string.cancel), onClose)
+    Column(Modifier.weight(1f)) {
+        KipText(counted(R.plurals.n_selected, chosen.size), 24.sp, 700, modifier = Modifier.semantics { heading(); liveRegion = LiveRegionMode.Polite })
+        KipText(songsText(chosen), 15.sp, color = Kip.Dim)
+    }
+    Pill(stringResource(if (all) R.string.select_none else R.string.select_all), onAll, background = Kip.Card2, size = 15.sp)
+}
+
+/** What can be done with the chosen songs. */
+@Composable
+internal fun PickBar(chosen: List<Song>, does: LibraryActions, onMany: (Many) -> Unit, onDone: () -> Unit) {
+    val ids = chosen.map { it.id }
+    val missing = chosen.filter { it.missing }
+    val all = chosen.all { it.favorite }
+    Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(Kip.Card3).padding(4.dp)) {
+        PickKey(KipIcons.Playlist, stringResource(R.string.albums)) { onMany(Many.Albums) }
+        PickKey(KipIcons.Tag, stringResource(R.string.tags)) { onMany(Many.Tags) }
+        PickKey(if (all) KipIcons.HeartFull else KipIcons.Heart, stringResource(R.string.favorites), on = all) { does.favorite(ids, !all) }
+        if (missing.isNotEmpty()) PickKey(KipIcons.Save, stringResource(R.string.download)) { does.download(missing); onDone() }
+        PickKey(KipIcons.Trash, stringResource(R.string.delete), Kip.Error) { does.delete(ids); onDone() }
+    }
+}
+
+@Composable
+private fun RowScope.PickKey(icon: ImageVector, text: String, color: Color = Color.White, on: Boolean = false, onClick: () -> Unit) = Column(
+    Modifier.weight(1f).heightIn(min = 58.dp).clip(RoundedCornerShape(22.dp)).clickable(role = Role.Button, onClick = onClick)
+        .clearAndSetSemantics { contentDescription = text; role = Role.Button; selected = on; onClick { onClick(); true } }.padding(horizontal = 2.dp, vertical = 6.dp),
+    Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+) {
+    Glyph(icon, 24.dp, color)
+    KipText(text, 13.sp, 600, color, fit = true)
+}
+
+/** Albums or tags of the [chosen] songs. One that only some have says how many. */
+@Composable
+internal fun ManySheet(what: Many, chosen: List<Song>, music: Music, does: LibraryActions, move: Boolean, onMove: (Boolean) -> Unit, onNewAlbum: () -> Unit, onClose: () -> Unit) {
+    val ids = chosen.map { it.id }
+    @Composable
+    fun Part(name: String, has: Int, onClick: (Boolean) -> Unit) = Chip(if (has in 1..<ids.size) "$name $has/${ids.size}" else name, has == ids.size, background = Kip.Card3) { onClick(has < ids.size) }
+    var name by rememberSaveable { mutableStateOf("") }
+    fun addTag() {
+        if (name.isNotBlank()) does.newTag(ids, name)
+        name = ""
+    }
+    Sheet(stringResource(if (what == Many.Albums) R.string.albums else R.string.tags), onClose) {
+        KipText(counted(R.plurals.n_selected, ids.size), 15.sp, color = Kip.Dim)
+        if (what == Many.Albums) {
+            Segments(listOf(false to stringResource(R.string.add), true to stringResource(R.string.move)), move, onMove, background = Kip.Card3)
+            if (move) Hint(stringResource(R.string.move_hint))
+            val inAlbums = ids.flatMap { music.albumsOf(it) }.groupingBy { it }.eachCount()
+            Chips {
+                music.lists.albums.forEach { album -> Part(album.name, inAlbums[album.id] ?: 0) { on -> if (move) does.moveTo(ids, album.id) else does.setAlbum(ids, album.id, on) } }
+                NewAlbumChip(onNewAlbum)
+            }
+        } else {
+            val tagged = ids.flatMap { music.tagsOf(it) }.groupingBy { it }.eachCount()
+            if (music.lists.tags.isNotEmpty()) Chips { music.lists.tags.forEach { tag -> Part(tag.name, tagged[tag.id] ?: 0) { on -> does.setTag(ids, tag.id, on) } } }
+            NewTag(name, { name = it }, ::addTag)
+        }
+        BigPill(stringResource(R.string.done), { addTag(); onClose() })
+    }
+}
+
+@Composable
+private fun NewAlbumChip(onClick: () -> Unit) = Row(
+    Modifier.heightIn(min = 44.dp).clip(CircleShape).dashed(22.dp).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 14.dp),
+    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    Glyph(KipIcons.Plus, 18.dp)
+    KipText(stringResource(R.string.new_album), 16.sp, 600)
+}
+
+@Composable
+private fun NewTag(name: String, onName: (String) -> Unit, onAdd: () -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+    val hint = stringResource(R.string.new_tag)
+    Field(name, { onName(it.take(24)) }, hint, Modifier.weight(1f), hint, onDone = onAdd)
+    Pill(stringResource(R.string.add), onAdd, Modifier.heightIn(min = 52.dp), if (name.isBlank()) Kip.Off else Color.White, size = 16.sp)
+}
+
+@Composable
+private fun Songs(music: Music, player: PlayerUi, commands: PlayerCommands, does: LibraryActions, filter: Long?, onFilter: (Long?) -> Unit, picked: Set<Long>, onPick: (Set<Long>) -> Unit, onMenu: (Long) -> Unit) {
     val used = music.lists.songTags.mapTo(HashSet()) { it.tagId }
     val tags = music.lists.tags.filter { it.id in used }
     val anyFavorite = music.songs.any { it.favorite }
-    // A filter whose last song was deleted removes itself.
-    val now = filter?.takeIf { (it == FAVORITES && anyFavorite) || it in used }
-    val shown = when (now) { null -> music.songs; FAVORITES -> music.songsIn(ListRef.Favorites); else -> music.songsWithAny(setOf(now)) }
+    val now = music.filterOf(filter)
+    val shown = music.shown(now)
     Column {
         if (tags.isNotEmpty() || anyFavorite) Row(
             Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp),
         ) {
-            Chip(stringResource(R.string.all), now == null) { filter = null }
-            if (anyFavorite) Chip(stringResource(R.string.favorites), now == FAVORITES) { filter = FAVORITES }
-            tags.forEach { tag -> Chip(tag.name, now == tag.id) { filter = tag.id } }
+            Chip(stringResource(R.string.all), now == null) { onFilter(null) }
+            if (anyFavorite) Chip(stringResource(R.string.favorites), now == FAVORITES) { onFilter(FAVORITES) }
+            tags.forEach { tag -> Chip(tag.name, now == tag.id) { onFilter(tag.id) } }
         } else Box(Modifier.height(8.dp))
-        DownloadAll(shown, does.download, does.stopDownloads, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+        // While songs are chosen it only keeps its room.
+        Box(Modifier.graphicsLayer { alpha = if (picked.isEmpty()) 1f else .35f }.leaving(picked.isNotEmpty())) {
+            DownloadAll(shown, does.download, does.stopDownloads, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
+        }
         val list = if (now == FAVORITES) ListRef.Favorites else ListRef.All
         LazyColumn(contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 8.dp)) {
-            items(shown, key = { it.id }) { song -> SongRow(song, music, song.id == player.song?.id, { commands.play(list, song.id) }) { onMenu(song.id) } }
+            items(shown, key = { it.id }) { song ->
+                val on = song.id in picked
+                fun turn() = onPick(if (on) picked - song.id else picked + song.id)
+                SongRow(song, music, song.id == player.song?.id, { if (picked.isEmpty()) commands.play(list, song.id) else turn() }, { onMenu(song.id) }, on.takeIf { picked.isNotEmpty() }, ::turn)
+            }
         }
     }
 }
 
-/** Without [onMenu] the options key is not drawn. */
+/** Without [onMenu] the options key is not drawn. While songs are being chosen [picked] tells whether this one is, a mark takes the place of that key. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SongRow(song: Song, music: Music, current: Boolean, onPlay: () -> Unit, onMenu: (() -> Unit)?) {
+fun SongRow(song: Song, music: Music, current: Boolean, onPlay: () -> Unit, onMenu: (() -> Unit)?, picked: Boolean? = null, onHold: (() -> Unit)? = null) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 60.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(if (current) Kip.Card2 else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onPlay)
+            .background(if (picked ?: current) Kip.Card2 else Color.Transparent)
+            .combinedClickable(role = if (picked == null) Role.Button else Role.Checkbox, onLongClickLabel = onHold?.let { stringResource(R.string.select) }, onLongClick = onHold, onClick = onPlay)
+            .semantics { if (picked != null) selected = picked }
             .padding(start = 6.dp, end = if (onMenu == null) 14.dp else 0.dp),
         Arrangement.spacedBy(12.dp),
         Alignment.CenterVertically,
@@ -178,7 +307,11 @@ fun SongRow(song: Song, music: Music, current: Boolean, onPlay: () -> Unit, onMe
         Names(song, Modifier.weight(1f), listOf(song.artist, tags).filter { it.isNotEmpty() }.joinToString(". "))
         MissingMark(song)
         if (song.durationSec > 0) KipText(timeText(song.durationSec), 14.sp)
-        if (onMenu != null) IconKey(KipIcons.More, stringResource(R.string.options_for, song.title), onMenu, iconSize = 24.dp)
+        if (picked != null) Box(Modifier.size(44.dp), Alignment.Center) {
+            Box(Modifier.size(26.dp).clip(CircleShape).background(if (picked) Kip.Accent else Color.Transparent).border(2.dp, if (picked) Kip.Accent else Kip.Dim, CircleShape), Alignment.Center) {
+                if (picked) Glyph(KipIcons.Check, 18.dp, readableOn(Kip.Accent))
+            }
+        } else if (onMenu != null) IconKey(KipIcons.More, stringResource(R.string.options_for, song.title), onMenu, iconSize = 24.dp)
     }
 }
 
@@ -266,7 +399,7 @@ internal fun Chips(content: @Composable FlowRowScope.() -> Unit) =
 private fun SongSheet(song: Song, music: Music, does: LibraryActions, onNewAlbum: () -> Unit, onClose: () -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
     fun addTag() {
-        if (name.isNotBlank()) does.newTag(song.id, name)
+        if (name.isNotBlank()) does.newTag(listOf(song.id), name)
         name = ""
     }
     Sheet("", onClose) {
@@ -280,32 +413,22 @@ private fun SongSheet(song: Song, music: Music, does: LibraryActions, onNewAlbum
         Heading(stringResource(R.string.albums))
         val inAlbums = music.albumsOf(song.id)
         Chips {
-            music.lists.albums.forEach { album -> Chip(album.name, album.id in inAlbums, background = Kip.Card3) { does.setAlbum(song.id, album.id, album.id !in inAlbums) } }
-            Row(
-                Modifier.heightIn(min = 44.dp).clip(CircleShape).dashed(22.dp).clickable(role = Role.Button, onClick = onNewAlbum).padding(horizontal = 14.dp),
-                Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
-            ) {
-                Glyph(KipIcons.Plus, 18.dp)
-                KipText(stringResource(R.string.new_album), 16.sp, 600)
-            }
+            music.lists.albums.forEach { album -> Chip(album.name, album.id in inAlbums, background = Kip.Card3) { does.setAlbum(listOf(song.id), album.id, album.id !in inAlbums) } }
+            NewAlbumChip(onNewAlbum)
         }
         Heading(stringResource(R.string.tags))
         val own = music.tagsOf(song.id)
         if (music.lists.tags.isNotEmpty()) Chips {
-            music.lists.tags.forEach { tag -> Chip(tag.name, tag.id in own, background = Kip.Card3) { does.setTag(song.id, tag.id, tag.id !in own) } }
+            music.lists.tags.forEach { tag -> Chip(tag.name, tag.id in own, background = Kip.Card3) { does.setTag(listOf(song.id), tag.id, tag.id !in own) } }
         }
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-            val hint = stringResource(R.string.new_tag)
-            Field(name, { name = it.take(24) }, hint, Modifier.weight(1f), hint, onDone = ::addTag)
-            Pill(stringResource(R.string.add), ::addTag, Modifier.heightIn(min = 52.dp), if (name.isBlank()) Kip.Off else Color.White, size = 16.sp)
-        }
+        NewTag(name, { name = it }, ::addTag)
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
             MenuRow(
                 stringResource(if (song.favorite) R.string.remove_favorite else R.string.add_favorite),
                 if (song.favorite) KipIcons.HeartFull else KipIcons.Heart, Color.White, Modifier.weight(1f),
-            ) { does.favorite(song.id, !song.favorite) }
+            ) { does.favorite(listOf(song.id), !song.favorite) }
             MenuRow(stringResource(R.string.delete_song), KipIcons.Trash, Kip.Error, Modifier.weight(1f)) {
-                does.delete(song.id)
+                does.delete(listOf(song.id))
                 onClose()
             }
         }

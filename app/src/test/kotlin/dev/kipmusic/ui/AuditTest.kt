@@ -1,5 +1,8 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.data.SongTag
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -218,6 +221,17 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Summary") { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {}, {}) {} },
         Case("SummaryFar") { SummaryScreen(far, runs + far, emptyList(), {}, {}, {}, {}) {} },
         Case("Library") { LibraryScreen(music, null, player, commands, LibraryActions()) },
+        Case("LibraryPick") {
+            Column(Modifier.fillMaxSize()) {
+                PickHeader(waiting, true, {}, Modifier.fillMaxWidth()) {}
+                Column(Modifier.weight(1f)) { songs.take(3).forEachIndexed { i, it -> SongRow(it, music, i == 1, {}, {}, i != 1) {} } }
+                PickBar(waiting, LibraryActions(), {}) {}
+            }
+        },
+        *Many.entries.map { what ->
+            val some = Lists(listOf(Tag(1, "Tempo"), Tag(2, "Long run")), listOf(SongTag(1, 1)), listOf(Album(1, long.title, 0xFF7A59), Album(2, "Coast road", 0x6E97FF)), listOf(AlbumSong(2, 1, 0)))
+            Case("LibraryMany$what") { ManySheet(what, songs, Music(songs, some), LibraryActions(), true, {}, {}) {} }
+        }.toTypedArray(),
         Case("LibraryLong") { LibraryScreen(Music(listOf(long), Lists()), 3, PlayerUi(long, ListRef.All, false), commands, LibraryActions()) },
         Case("LibraryEmpty") { LibraryScreen(Music(emptyList(), Lists()), null, PlayerUi(), commands, LibraryActions()) },
         Case("Player") { PlayerScreen(player, "All songs", commands, {}, {}, "Normal", {}, false) {} },

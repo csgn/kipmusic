@@ -625,7 +625,7 @@
     <string name="tip_add">Add music</string>
     <string name="tip_add_text">Adds a playlist, a song, a podcast or files from the phone.</string>
     <string name="tip_kinds">Three views</string>
-    <string name="tip_kinds_text">All songs, albums and moods made of tags.</string>
+    <string name="tip_kinds_text">All songs, albums and moods made of tags. Hold a song to select several.</string>
     <string name="tip_mini">Player</string>
     <string name="tip_mini_text">The song playing stays here on every page. Touch it to open it.</string>
     <string name="tip_keys">Music keys</string>
@@ -782,6 +782,10 @@
     <string name="tip_swipe_text">Swipe left for the next song, right for the one before. Two touches start the song over, a pull down closes the player.</string>
     <string name="only_album">Delete only the album</string>
     <plurals name="album_and_songs"><item quantity="one">Delete the album and %d song</item><item quantity="other">Delete the album and %d songs</item></plurals>
+    <string name="select">Select</string>
+    <string name="move">Move</string>
+    <string name="move_hint">Moved songs leave their other albums.</string>
+    <plurals name="songs_deleted"><item quantity="one">%d song deleted</item><item quantity="other">%d songs deleted</item></plurals>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

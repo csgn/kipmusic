@@ -63,14 +63,27 @@ class SongRepository(
     suspend fun addTag(name: String): Long =
         lists.tagByName(name.trim())?.id ?: lists.insert(Tag(name = name.trim()))
 
-    suspend fun setTag(songId: Long, tagId: Long, on: Boolean) =
-        if (on) lists.insert(SongTag(songId, tagId)) else lists.removeTag(songId, tagId)
+    suspend fun setTag(songId: Long, tagId: Long, on: Boolean) = setTag(listOf(songId), tagId, on)
+
+    suspend fun setTag(songs: List<Long>, tagId: Long, on: Boolean) =
+        if (on) lists.insertTags(songs.map { SongTag(it, tagId) }) else songs.chunked(500).forEach { lists.removeTag(it, tagId) }
 
     suspend fun addAlbum(name: String, color: Int): Long = lists.insert(Album(name = name.trim(), color = color))
 
-    suspend fun setInAlbum(songId: Long, albumId: Long, on: Boolean) =
-        if (on) lists.insert(AlbumSong(albumId, songId, lists.nextPosition(albumId)))
-        else lists.removeFromAlbum(albumId, songId)
+    suspend fun setInAlbum(songId: Long, albumId: Long, on: Boolean) = setInAlbum(listOf(songId), albumId, on)
+
+    /** Songs already in it keep their place, the others follow in the order given. */
+    suspend fun setInAlbum(songs: List<Long>, albumId: Long, on: Boolean) {
+        if (!on) return songs.chunked(500).forEach { lists.removeFromAlbum(albumId, it) }
+        val from = lists.nextPosition(albumId)
+        lists.insertAll(songs.mapIndexed { i, id -> AlbumSong(albumId, id, from + i) })
+    }
+
+    /** The songs leave every other album. */
+    suspend fun moveTo(songs: List<Long>, albumId: Long) {
+        setInAlbum(songs, albumId, true)
+        songs.chunked(500).forEach { lists.removeFromOthers(albumId, it) }
+    }
 
     /** The songs stay in the library, or those that are in no other album go too. */
     suspend fun deleteAlbum(id: Long, withSongs: Boolean = false) {
@@ -190,11 +203,20 @@ class SongRepository(
         withContext(io) { fileOf(song).delete() }
     }
 
-    suspend fun setFavorite(id: Long, on: Boolean) = dao.setFavorite(id, on)
+    suspend fun setFavorite(id: Long, on: Boolean) = setFavorite(listOf(id), on)
 
-    fun delete(id: Long) = deletes.delete(id)
+    suspend fun setFavorite(ids: List<Long>, on: Boolean) = ids.chunked(500).forEach { dao.setFavorite(it, on) }
 
-    fun undoDelete(id: Long) = deletes.undo(id)
+    fun delete(id: Long) = delete(listOf(id))
+
+    /** They come back together. */
+    fun delete(ids: List<Long>) = deletes.delete(ids)
+
+    /** How many songs [undoable] brings back. */
+    val undoCount: Int get() = deletes.together
+
+    /** Brings back everything that was deleted with [id]. */
+    fun undoDelete(id: Long) = deletes.undoAll(id)
 
     fun deleteFiles(song: Song) {
         if (!song.missing) fileOf(song).delete()

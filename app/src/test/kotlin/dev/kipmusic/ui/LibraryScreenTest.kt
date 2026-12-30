@@ -2,6 +2,8 @@ package dev.kipmusic.ui
 
 import dev.kipmusic.ui.scene.SceneState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -37,6 +40,8 @@ import kotlin.test.assertTrue
 class LibraryScreenTest : ScreenTestBase() {
     private val commands = SaidCommands()
     private var lists = Lists()
+    private var back: OnBackPressedDispatcher? = null
+    private var undoCount by mutableStateOf(1)
     private var undoable by mutableStateOf<Long?>(null)
     private val events = mutableListOf<String>()
     private val songs = listOf(
@@ -47,15 +52,18 @@ class LibraryScreenTest : ScreenTestBase() {
 
     private fun show(songs: List<Song>?, playing: Song? = null) = rule.setContent {
         CompositionLocalProvider(LocalScene provides SceneState()) {
+            back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
             LibraryScreen(
                 songs?.let { Music(it, lists) }, undoable, PlayerUi(song = playing, playing = playing != null), commands,
                 LibraryActions(
                     add = { events += "add" }, openPlayer = { events += "player" }, openList = { events += "open ${it.name}" },
-                    delete = { events += "delete $it"; undoable = it }, undo = { events += "undo $it"; undoable = null },
-                    favorite = { id, on -> events += "favorite $id $on" }, setTag = { song, tag, on -> events += "tag $song $tag $on" },
-                    newTag = { song, name -> events += "newtag $song $name" }, setAlbum = { song, album, on -> events += "album $song $album $on" },
-                    newAlbum = { name, _, song -> events += "newalbum $name $song" }, newMood = { name, _, tags -> events += "newmood $name $tags" },
+                    delete = { events += "delete ${it.joinToString()}"; undoCount = it.size; undoable = it.last() }, undo = { events += "undo $it"; undoable = null },
+                    favorite = { ids, on -> events += "favorite ${ids.joinToString()} $on" }, setTag = { ids, tag, on -> events += "tag ${ids.joinToString()} $tag $on" },
+                    newTag = { ids, name -> events += "newtag ${ids.joinToString()} $name" }, setAlbum = { ids, album, on -> events += "album ${ids.joinToString()} $album $on" },
+                    moveTo = { ids, album -> events += "move ${ids.joinToString()} to $album" },
+                    newAlbum = { name, _, ids, move -> events += "newalbum $name $ids $move" }, download = { all -> events += "download ${all.map { it.id }}" }, newMood = { name, _, tags -> events += "newmood $name $tags" },
                 ),
+                undoCount,
             )
         }
     }
@@ -169,8 +177,112 @@ class LibraryScreenTest : ScreenTestBase() {
         click("Create")
         rule.onNodeWithContentDescription("Name").performTextInput("Night")
         click("Create")
-        assertEquals("newalbum Night null", events.last())
+        assertEquals("newalbum Night [] false", events.last())
         assertEquals(2, events.size)
+    }
+
+    private fun hold(title: String) {
+        rule.onNodeWithText(title).performTouchInput { longClick() }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `songs are chosen by holding one and touching others`() {
+        lists = full
+        show(songs)
+        hold("Long Road")
+        rule.onNodeWithText("1 selected").assertIsDisplayed()
+        click("Last Mile")
+        click("Morning Frost")
+        rule.onNodeWithText("3 selected").assertIsDisplayed()
+        rule.shot("LibrarySelect")
+        // Nothing plays and no options stand in the way.
+        assertEquals(emptyList(), commands.said)
+        rule.onNodeWithContentDescription("Options: Long Road").assertDoesNotExist()
+        listOf("Last Mile", "Morning Frost", "Long Road").forEach(::click)
+        rule.onNodeWithText("Music").assertIsDisplayed()
+        click("Long Road")
+        assertEquals(listOf("play All 2"), commands.said)
+    }
+
+    @Test
+    fun `all songs of a tag are chosen at once`() {
+        lists = full
+        show(songs)
+        click("Tempo")
+        hold("Last Mile")
+        click("Select all")
+        rule.onNodeWithText("2 selected").assertIsDisplayed()
+        click("Select none")
+        rule.onNodeWithText("Music").assertIsDisplayed()
+        hold("Last Mile")
+        rule.onNodeWithContentDescription("Cancel").performClick()
+        rule.onNodeWithText("Music").assertIsDisplayed()
+        hold("Last Mile")
+        rule.runOnUiThread { back!!.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Music").assertIsDisplayed()
+    }
+
+    @Test
+    fun `chosen songs are deleted and brought back together`() {
+        show(songs)
+        hold("Long Road")
+        click("Last Mile")
+        rule.onNodeWithContentDescription("Delete").performClick()
+        // In the order of the page.
+        assertEquals(listOf("delete 2, 3"), events)
+        rule.onNodeWithText("Music").assertIsDisplayed()
+        rule.onNodeWithText("2 songs deleted").assertIsDisplayed()
+        click("Undo")
+        assertEquals("undo 3", events.last())
+    }
+
+    @Test
+    fun `chosen songs join an album or move to it`() {
+        lists = full
+        show(songs)
+        hold("Morning Frost")
+        click("Last Mile")
+        rule.onNodeWithContentDescription("Albums").performClick()
+        rule.shot("LibraryManyAlbums")
+        // One of the two is there already.
+        rule.onNodeWithText("Coast road 1/2").assertIsNotSelected().performClick()
+        assertEquals("album 1, 3 1 true", events.last())
+        click("Move")
+        click("Sunday long run 1/2")
+        assertEquals("move 1, 3 to 2", events.last())
+        rule.onAllNodesWithText("New album").onLast().performClick()
+        rule.onNodeWithContentDescription("Name").performTextInput("Night")
+        click("Create")
+        assertEquals("newalbum Night [1, 3] true", events.last())
+    }
+
+    @Test
+    fun `chosen songs get tags and become favourites`() {
+        lists = full
+        show(songs)
+        hold("Morning Frost")
+        click("Last Mile")
+        rule.onNodeWithContentDescription("Tags").performClick()
+        rule.shot("LibraryManyTags")
+        rule.onAllNodesWithText("Tempo").onLast().assertIsSelected().performClick()
+        assertEquals("tag 1, 3 1 false", events.last())
+        rule.onNodeWithContentDescription("New tag").performTextInput("Hill")
+        click("Done")
+        assertEquals("newtag 1, 3 Hill", events.last())
+        rule.onNodeWithContentDescription("Favourites").performClick()
+        assertEquals("favorite 1, 3 true", events.last())
+        rule.onNodeWithContentDescription("Download").assertDoesNotExist()
+    }
+
+    @Test
+    fun `only the chosen songs without a file are downloaded`() {
+        show(listOf(a) + songs.drop(1).map { if (it.id in 2..3) it.copy(file = "online:${it.id}", sourceUrl = "https://youtu.be/${it.id}") else it })
+        hold("Morning Frost")
+        click("Long Road")
+        rule.onNodeWithContentDescription("Download").performClick()
+        assertEquals("download [2]", events.last())
     }
 
     @Test

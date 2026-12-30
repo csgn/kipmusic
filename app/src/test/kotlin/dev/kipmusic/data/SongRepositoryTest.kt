@@ -178,6 +178,39 @@ class SongRepositoryTest {
         assertEquals(listOf(z), repo.music.first().lists.albums.map { it.id })
     }
 
+    @Test
+    fun `many songs are changed at once`() = scope.runTest {
+        val (a, b, c) = listOf("a", "b", "c").map { repo.add(song(it)) }
+        val tag = repo.addTag("Tempo")
+        repo.setTag(listOf(a, c), tag, true)
+        repo.setTag(listOf(c, b), tag, false)
+        assertEquals(listOf(a), repo.music.first().lists.songTags.map { it.songId })
+        repo.setFavorite(listOf(a, b), true)
+        assertEquals(listOf(a, b), repo.list(ListRef.Favorites).map { it.id })
+        val (x, y) = listOf("Winter", "Spring").map { repo.addAlbum(it, 0) }
+        repo.setInAlbum(b, x, true)
+        repo.setInAlbum(listOf(c, b, a), x, true)
+        assertEquals(listOf(b, c, a), repo.list(ListRef.Album(x)).map { it.id })
+        repo.setInAlbum(a, y, true)
+        repo.moveTo(listOf(a, b), y)
+        assertEquals(listOf(c) to listOf(a, b), repo.list(ListRef.Album(x)).map { it.id } to repo.list(ListRef.Album(y)).map { it.id })
+    }
+
+    @Test
+    fun `songs deleted together come back together`() = scope.runTest {
+        val (a, b, c) = listOf("a", "b", "c").map { repo.add(song(it)) }
+        repo.delete(c)
+        repo.delete(listOf(a, b))
+        assertEquals(b to 2, repo.undoable.value to repo.undoCount)
+        assertEquals(emptyList(), repo.songs.first())
+        repo.undoDelete(b)
+        assertEquals(listOf(a, b), repo.songs.first().map { it.id })
+        repo.delete(a)
+        assertEquals(1, repo.undoCount)
+        advanceTimeBy(6_100)
+        assertEquals(listOf(b), repo.songs.first().map { it.id })
+    }
+
     private val tune = Found("https://youtu.be/dQw4w9WgXcQ", "Slow Hill", "Sea Collective", 200)
     private val talk = Found("https://example.com/1.mp3", "First steps", "Runner", 1_800, published = 1_000)
 

@@ -624,7 +624,7 @@
     <string name="tip_add">Müzik ekle</string>
     <string name="tip_add_text">Çalma listesi, şarkı, podcast veya telefondaki dosyalar eklenir.</string>
     <string name="tip_kinds">Üç görünüm</string>
-    <string name="tip_kinds_text">Bütün şarkılar, albümler ve etiketlerden oluşan kipler.</string>
+    <string name="tip_kinds_text">Bütün şarkılar, albümler ve etiketlerden oluşan kipler. Bir şarkıya basılı tutunca birden fazlası seçilir.</string>
     <string name="tip_mini">Çalar</string>
     <string name="tip_mini_text">Çalan şarkı her sayfada burada kalır. Dokununca büyür.</string>
     <string name="tip_keys">Müzik tuşları</string>
@@ -781,6 +781,10 @@
     <string name="tip_swipe_text">Sola çekince sonraki, sağa çekince önceki şarkı çalar. İki dokunuş şarkıyı baştan başlatır, aşağı çekince çalar kapanır.</string>
     <string name="only_album">Yalnız albümü sil</string>
     <plurals name="album_and_songs"><item quantity="one">Albümü ve %d şarkıyı sil</item><item quantity="other">Albümü ve %d şarkıyı sil</item></plurals>
+    <string name="select">Seç</string>
+    <string name="move">Taşı</string>
+    <string name="move_hint">Taşınan şarkılar öbür albümlerinden çıkar.</string>
+    <plurals name="songs_deleted"><item quantity="one">%d şarkı silindi</item><item quantity="other">%d şarkı silindi</item></plurals>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>
