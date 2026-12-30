@@ -113,33 +113,6 @@ fun playlistOf(json: String, url: String): FoundList = try {
     throw DownloadFailed(DownloadError.Outdated, e)
 }
 
-/** An address the sound can be played from. It works until [until], milliseconds. */
-data class SoundUrl(val url: String, val headers: Map<String, String>, val until: Long)
-
-/** Asks for the address of the sound of a video. Blocks for a few seconds. */
-fun Ytdlp.soundUrl(url: String): SoundUrl = soundUrlOf(
-    run {
-        it.execute(
-            YoutubeDLRequest(url).addOption("-J").addOption("--no-playlist").addOption("--no-warnings").addOption("--socket-timeout", "15")
-                // The player reads one plain file, not a list of pieces.
-                .addOption("-f", "bestaudio[ext=m4a][protocol=https]/bestaudio[protocol=https]/best[protocol=https]"),
-        ).out
-    },
-)
-
-private const val HOUR_MS = 3_600_000L
-
-fun soundUrlOf(json: String, now: Long = System.currentTimeMillis()): SoundUrl = try {
-    val said = JSONObject(json.substring(json.indexOf('{').coerceAtLeast(0)))
-    val url = said.getString("url")
-    val headers = said.optJSONObject("http_headers")
-    val ends = Regex("[?&]expire=(\\d+)").find(url)?.groupValues?.get(1)?.toLongOrNull()?.times(1000)
-    // A song begun shortly before the end is still read to its own end.
-    SoundUrl(url, headers?.keys()?.asSequence()?.associateWith(headers::getString).orEmpty(), (ends ?: (now + 2 * HOUR_MS)) - HOUR_MS)
-} catch (e: JSONException) {
-    throw DownloadFailed(DownloadError.Outdated, e)
-}
-
 private fun JSONObject.text(key: String) = if (isNull(key)) null else optString(key).trim().takeIf { it.isNotEmpty() }
 
 /** Downloads only the sound. */

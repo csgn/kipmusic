@@ -401,7 +401,7 @@
     <string name="about_what">Ne işe yarar?</string>
     <string name="about_what_text">Koşarken müzik, süre, mesafe ve tempo tek uygulamada. Tuşlar koşarken basılacak kadar büyük, müzik internetsiz de çalar.</string>
     <string name="about_how">Nasıl kullanılır?</string>
-    <string name="about_how_music">Müzik uygulamasından telefondaki dosyalar, YouTube linkleri ve listeleri eklenir. Şarkılar indirilir veya internetten çalar.</string>
+    <string name="about_how_music">Müzik uygulamasından telefondaki dosyalar, YouTube linkleri ve listeleri eklenir. Şarkılar telefona iner.</string>
     <string name="about_how_run">Hedef ve müzik seçilir, koşu üç saniye sonra başlar. Ekrana bir süre dokunulmazsa tam ekran açılır.</string>
     <string name="about_how_headset">Çift ve üç basışın görevi Ayarlar içinden değiştirilir.</string>
     <string name="about_how_water">İçilen su eklenir, günlük hedefe doğru su yükselir. Hatırlatma açılabilir.</string>
@@ -694,8 +694,6 @@
     <string name="select_all">Hepsini seç</string>
     <string name="select_none">Seçimi kaldır</string>
     <plurals name="download_n"><item quantity="one">%d şarkıyı indir</item><item quantity="other">%d şarkıyı indir</item></plurals>
-    <string name="add_stream">İndirmeden ekle</string>
-    <string name="add_stream_text">Yalnızca internet varken çalar, yer kaplamaz.</string>
     <string name="add_podcast">Podcast ekle</string>
     <string name="my_recordings">Kayıtlarım</string>
     <string name="listened">Dinlediklerim</string>
@@ -709,18 +707,8 @@
     <string name="checking_new">Yenilere bakılıyor</string>
     <string name="download_one">İndir: %s</string>
     <string name="drop_one">İndirileni sil: %s</string>
-    <string name="drop_file">İndirileni sil</string>
-    <string name="plays_online">İnternetten çalar</string>
     <plurals name="downloads_left"><item quantity="one">İniyor, %d kaldı</item><item quantity="other">İniyor, %d kaldı</item></plurals>
     <string name="stop">Durdur</string>
-    <plurals name="songs_part_online"><item quantity="one">%1$d şarkı, %2$d tanesi internetten</item><item quantity="other">%1$d şarkı, %2$d tanesi internetten</item></plurals>
-    <string name="stream_loading">İnternetten açılıyor</string>
-    <string name="stream_offline">İnternet yok. İndirilmemiş şarkılar atlanıyor.</string>
-    <string name="stream_mobile">Mobil veriyle çalma kapalı. İndirilmemiş şarkılar atlanıyor. Ayarlardan açılır.</string>
-    <string name="stream_refused">YouTube bu şarkıyı açmadı. Sıradakine geçildi.</string>
-    <string name="mobile_stream">Mobil veriyle çal</string>
-    <string name="mobile_stream_on">İndirilmemiş şarkılar mobil veriyle de çalar</string>
-    <string name="mobile_stream_off">İndirilmemiş şarkılar yalnızca Wi-Fi ile çalar</string>
     <string name="update_coming">Sürüm %s indiriliyor</string>
     <string name="update_megabytes">%1$s / %2$s MB</string>
     <string name="update_background">Uygulamadan çıkılsa da indirme sürer.</string>
@@ -735,7 +723,7 @@
     <string name="from_phone">Telefondan</string>
     <string name="from_app">Başka uygulamadan</string>
     <string name="playlist">Çalma listesi</string>
-    <string name="playlist_text">YouTube veya YT Music listesinin linki. İndirilir ya da internetten çalar.</string>
+    <string name="playlist_text">YouTube veya YT Music listesinin linki. Şarkılar telefona iner.</string>
     <string name="one_song">Tek şarkı</string>
     <string name="one_song_text">YouTube linki. Şarkı telefona iner.</string>
     <string name="add_feed_text">RSS, Apple Podcasts linki veya YouTube listesi.</string>
@@ -763,17 +751,32 @@
     <string name="list_private">Gizli listeler açılmaz. “Liste dışı” olanlar açılır.</string>
     <string name="no_song_link">Bu bir YouTube şarkısının linki değil.</string>
     <plurals name="n_selected"><item quantity="one">%d tanesi seçili</item><item quantity="other">%d tanesi seçili</item></plurals>
-    <string name="add_how">Nasıl eklensin?</string>
-    <string name="to_phone">Telefona indir</string>
-    <string name="to_phone_text">İnternetsiz de çalar. Koşu için önerilir.</string>
     <string name="start_music">Müziği başlat</string>
     <plurals name="n_shuffled"><item quantity="one">%d şarkı, karışık çalar</item><item quantity="other">%d şarkı, karışık çalar</item></plurals>
-    <string name="stuck_mobile">Mobil veriyle çalma kapalı</string>
-    <string name="stuck_mobile_text">Bu şarkı indirilmemiş. Telefon şu an mobil veride ve mobil veriyle çalma kapalı.</string>
-    <string name="stuck_offline">Bağlantı yok</string>
-    <string name="stuck_offline_text">Bu şarkı indirilmemiş ve internete ulaşılamıyor.</string>
-    <string name="stuck_refused">YouTube şarkıyı açmadı</string>
-    <string name="stuck_refused_text">YouTube bu şarkıyı açmadı. Biraz sonra yeniden dene ya da şarkıyı indir.</string>
+    <string name="not_here">İndirilmemiş</string>
+    <plurals name="songs_part_missing"><item quantity="one">%1$d şarkı, %2$d tanesi inmemiş</item><item quantity="other">%1$d şarkı, %2$d tanesi inmemiş</item></plurals>
+    <string name="sound">Ses</string>
+    <string name="sound_now">Ses: %s</string>
+    <string name="sound_text">Basın, tizin ve aradakilerin gücü</string>
+    <string name="sound_heard">Çalan şarkı “%1$s” etiketinin ayarıyla çalıyor: %2$s</string>
+    <string name="sound_by_tag">Etikete göre</string>
+    <string name="sound_for_tag">“%s” etiketinin sesi</string>
+    <string name="sound_no_tags">Müzik listesinde şarkıya etiket verilince, o etikete ayrı ses ayarı burada seçilir.</string>
+    <string name="mix_normal">Normal</string>
+    <string name="mix_voice">Vokal</string>
+    <string name="mix_energy">Enerji</string>
+    <string name="mix_general">Genel ayar</string>
+    <string name="mix_draft">İsimsiz</string>
+    <string name="save_mix">Bu ayarı kaydet</string>
+    <string name="delete_mix">%s ayarını sil</string>
+    <string name="band_bass">Bas</string>
+    <string name="band_low">Alt</string>
+    <string name="band_mid">Orta</string>
+    <string name="band_high">Üst</string>
+    <string name="band_treble">Tiz</string>
+    <string name="sound_sub">Bas, tiz ve etikete göre ses</string>
+    <string name="tip_sound">Ses</string>
+    <string name="tip_sound_text">Bas ve tiz buradan ayarlanır. Her etiket ayrı ses alabilir.</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

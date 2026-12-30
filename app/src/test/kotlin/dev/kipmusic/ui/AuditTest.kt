@@ -34,6 +34,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import dev.kipmusic.core.*
 import dev.kipmusic.core.ListRef
+import dev.kipmusic.data.Tag
+import dev.kipmusic.data.Sound
+import dev.kipmusic.data.Preset
+import dev.kipmusic.data.OwnMix
 import dev.kipmusic.data.*
 import dev.kipmusic.data.Album
 import dev.kipmusic.data.AlbumSong
@@ -216,11 +220,11 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Library") { LibraryScreen(music, null, player, commands, LibraryActions()) },
         Case("LibraryLong") { LibraryScreen(Music(listOf(long), Lists()), 3, PlayerUi(long, ListRef.All, false), commands, LibraryActions()) },
         Case("LibraryEmpty") { LibraryScreen(Music(emptyList(), Lists()), null, PlayerUi(), commands, LibraryActions()) },
-        Case("Player") { PlayerScreen(player, "All songs", commands, {}, {}, false) {} },
-        Case("PlayerLong") { PlayerScreen(PlayerUi(long, ListRef.All, false, 3_700_000, 7_322_000), "All songs", commands, {}, {}, false) {} },
-        Case("PlayerMobile") { PlayerScreen(player.copy(playing = false, trouble = dev.kipmusic.device.Offline.Mobile), "All songs", commands, {}, {}, false) {} },
-        Case("PlayerRefused") { PlayerScreen(player.copy(playing = false, trouble = dev.kipmusic.device.Offline.Refused), "All songs", commands, {}, {}, false) {} },
-        Case("PlayerEmpty") { PlayerScreen(PlayerUi(), "All songs", commands, {}, {}, true) {} },
+        Case("Player") { PlayerScreen(player, "All songs", commands, {}, {}, "Normal", {}, false) {} },
+        Case("PlayerLong") { PlayerScreen(PlayerUi(long, ListRef.All, false, 3_700_000, 7_322_000), "All songs", commands, {}, {}, "Normal", {}, false) {} },
+        Case("PlayerEmpty") { PlayerScreen(PlayerUi(), "All songs", commands, {}, {}, "Normal", {}, true) {} },
+        Case("Sound") { SoundScreen(Sound(Preset.Energy.name, own = listOf(OwnMix(1, "Race day in the mountains", Preset.Bass.gains))).forTag(2, "own:1"), listOf(Tag(1, "hills"), Tag(2, "slow")), Tag(2, "slow"), {}, {}) },
+        Case("SoundDraft") { SoundScreen(Sound(Sound.DRAFT, listOf(-10, -4, 0, 6, 10)), emptyList(), null, {}, {}) },
         Case("Headset") { HeadsetScreen(HeadsetMap(), {}, {}) },
         Case("Add") {
             AddScreen(
@@ -233,15 +237,15 @@ abstract class AuditTest : ScreenTestBase() {
         Case("LinkShared") { LinkScreen(LinkKind.Song, "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL0123456789abc", { null }, {}, {}) {} },
         Case("LinkWrong") { LinkScreen(LinkKind.Song, "text", { null }, {}, {}) {} },
         Case("OtherApp") { OtherAppScreen(true, OtherMusic(listOf("a" to "Spotify", "b" to "YouTube Music", "c" to "Apple Music")) {}, {}) {} },
-        Case("Found") { FoundScreen(Finding.Ready(online), {}, { _, _, _ -> }, {}, {}) },
-        Case("FoundMore") { FoundScreen(Finding.Ready(online.copy(entries = emptyList()), 1), {}, { _, _, _ -> }, {}, {}) },
-        Case("FoundPodcast") { FoundScreen(Finding.Ready(online.copy(url = "https://example.com/feed")), {}, { _, _, _ -> }, {}, {}) },
-        Case("FoundLooking") { FoundScreen(Finding.Looking("u"), {}, { _, _, _ -> }, {}, {}) },
-        Case("FoundFailed") { FoundScreen(Finding.Failed("u", DownloadError.Gone), {}, { _, _, _ -> }, {}, {}) },
+        Case("Found") { FoundScreen(Finding.Ready(online), {}, { _, _ -> }, {}, {}) },
+        Case("FoundMore") { FoundScreen(Finding.Ready(online.copy(entries = emptyList()), 1), {}, { _, _ -> }, {}, {}) },
+        Case("FoundPodcast") { FoundScreen(Finding.Ready(online.copy(url = "https://example.com/feed")), {}, { _, _ -> }, {}, {}) },
+        Case("FoundLooking") { FoundScreen(Finding.Looking("u"), {}, { _, _ -> }, {}, {}) },
+        Case("FoundFailed") { FoundScreen(Finding.Failed("u", DownloadError.Gone), {}, { _, _ -> }, {}, {}) },
         Case("AlbumOnline") { Loading { ListScreen(ListRef.Album(1), casts, player, commands, LibraryActions()) {} } },
         Case("LibraryOnline") { Loading { LibraryScreen(casts, null, player, commands, LibraryActions()) } },
         Case("Feed") { Loading { FeedScreen(5, casts, player, commands, false, LibraryActions()) {} } },
-        Case("PlayerFeed") { PlayerScreen(PlayerUi(casts.episodes[0], ListRef.Feed(5), true, 60_000, 3_000_000, loading = true), "Run talk", commands, {}, {}, false) {} },
+        Case("PlayerFeed") { PlayerScreen(PlayerUi(casts.episodes[0], ListRef.Feed(5), true, 60_000, 3_000_000), "Run talk", commands, {}, {}, "Normal", {}, false) {} },
         Case("PodcastFeeds") { PodcastScreen(emptyList(), emptyList(), emptyList(), { _, _ -> }, casts) {} },
         Case("Calendar") { CalendarScreen(runs, media, {}, {}, {}, {}) },
         Case("CalendarEmpty") { CalendarScreen(emptyList(), emptyList(), {}, {}, {}, {}) },

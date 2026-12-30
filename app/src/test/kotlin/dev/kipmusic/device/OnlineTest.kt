@@ -10,7 +10,7 @@ import dev.kipmusic.data.Fetched
 import dev.kipmusic.data.Found
 import dev.kipmusic.data.FoundList
 import dev.kipmusic.data.SongRepository
-import dev.kipmusic.data.online
+import dev.kipmusic.data.missing
 import dev.kipmusic.memoryDatabase
 import dev.kipmusic.testContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -101,76 +101,6 @@ class OnlineTest {
         assertEquals(DownloadError.Outdated, assertFailsWith<DownloadFailed> { playlistOf("null", "u") }.reason)
     }
 
-    @Test
-    fun `the address of a sound works until shortly before it runs out`() {
-        val sound = soundUrlOf("""{"url":"https://r1.googlevideo.com/videoplayback?expire=20000&id=1","http_headers":{"User-Agent":"x"}}""", now = 0)
-        assertEquals(SoundUrl("https://r1.googlevideo.com/videoplayback?expire=20000&id=1", mapOf("User-Agent" to "x"), 20_000_000 - 3_600_000), sound)
-        assertEquals(DownloadError.Outdated, assertFailsWith<DownloadFailed> { soundUrlOf("{}") }.reason)
-    }
-
-    private var net = Net.Free
-    private var mobile = false
-    private val asked = mutableListOf<String>()
-    private val streams = Streams(testContext, { net }, { mobile }) { url ->
-        asked += url
-        if ("ccccccccccc" in url) throw DownloadFailed(DownloadError.Gone)
-        SoundUrl("https://sound/${asked.size}", mapOf("a" to "b"), Long.MAX_VALUE)
-    }
-
-    private fun open(url: String) = streams.resolve(DataSpec(Uri.parse(url)))
-
-    @Test
-    fun `a video is asked for once, a podcast and a file not at all`() {
-        assertEquals("https://sound/1", open("https://youtu.be/aaaaaaaaaaa").uri.toString())
-        assertEquals("b", open("https://youtu.be/aaaaaaaaaaa").httpRequestHeaders["a"])
-        assertEquals("https://example.com/1.mp3", open("https://example.com/1.mp3").uri.toString())
-        net = Net.None
-        assertEquals("file:///a", open("file:///a").uri.toString())
-        assertEquals(1, asked.size)
-    }
-
-    @Test
-    fun `without a connection or over mobile data nothing is loaded`() {
-        fun why(url: String = "https://youtu.be/aaaaaaaaaaa") = assertFailsWith<NoStream> { open(url) }.why
-        net = Net.None
-        assertEquals(Offline.NoNetwork, why())
-        net = Net.Metered
-        assertEquals(Offline.Mobile, why("https://example.com/1.mp3"))
-        mobile = true
-        assertEquals("https://sound/1", open("https://youtu.be/aaaaaaaaaaa").uri.toString())
-        assertEquals(Offline.Refused, why("https://youtu.be/ccccccccccc"))
-        assertEquals(Offline.Refused, IOException(NoStream(Offline.Refused)).offline)
-        assertNull(IOException().offline)
-    }
-
-    @Test
-    fun `the server sees the app the address was made for`() {
-        val seen = mutableListOf<String?>()
-        val server = com.sun.net.httpserver.HttpServer.create(java.net.InetSocketAddress("127.0.0.1", 0), 0)
-        server.createContext("/") { call ->
-            seen += call.requestHeaders.getFirst("User-Agent")
-            if (call.requestURI.path == "/no") call.sendResponseHeaders(403, -1) else call.sendResponseHeaders(200, 1)
-            call.responseBody.use { if (call.requestURI.path != "/no") it.write(1) }
-        }
-        server.start()
-        try {
-            val at = "http://127.0.0.1:${server.address.port}"
-            val own = Streams(testContext, { Net.Free }, { false }) { SoundUrl(if ("aaaaaaaaaaa" in it) "$at/yes" else "$at/no", mapOf("User-Agent" to "the asker"), Long.MAX_VALUE) }
-            fun read(url: String) = own.source().createDataSource().run { try { open(DataSpec(Uri.parse(url))) } finally { close() } }
-            read("https://youtu.be/aaaaaaaaaaa")
-            read("$at/yes")
-            assertEquals(listOf<String?>("the asker", "kipmusic"), seen)
-            // An address the server turns down is told like a video that does not open.
-            assertEquals(Offline.Refused, assertFailsWith<IOException> { read("https://youtu.be/bbbbbbbbbbb") }.offline)
-        } finally {
-            server.stop(0)
-        }
-        assertEquals(Offline.NoNetwork, assertFailsWith<IOException> { own(1) }.offline)
-    }
-
-    /** Nobody listens at this port any more. */
-    private fun own(port: Int) = Streams(testContext, { Net.Free }, { false }) { error("") }.source().createDataSource().open(DataSpec(Uri.parse("http://127.0.0.1:$port/a")))
-
     private val a = Found("https://youtu.be/aaaaaaaaaaa", "A")
     private val b = Found("https://youtu.be/bbbbbbbbbbb", "B")
     private var given = FoundList("https://list", "Long runs", entries = listOf(a, b))
@@ -186,16 +116,16 @@ class OnlineTest {
     fun `a playlist becomes an album and only what is chosen is downloaded`() = scope.runTest {
         finder.look("https://list")
         val ready = assertIs<Finding.Ready>(finder.now.value)
-        val album = finder.addAlbum(ready, listOf(b), 7, download = true)
+        val album = finder.addAlbum(ready, listOf(b), 7)
         assertEquals(listOf(b.url), fetched)
         // Looking again offers only what the album does not hold.
         given = given.copy(entries = listOf(a, b))
         finder.look("https://list", album)
         val more = assertIs<Finding.Ready>(finder.now.value)
         assertEquals(listOf(a), more.list.entries)
-        assertEquals(album, finder.addAlbum(more, more.list.entries, 0, download = false))
+        assertEquals(album, finder.addAlbum(more, more.list.entries, 0))
         assertEquals(listOf("B", "A"), songs.list(ListRef.Album(album)).map { it.title })
-        assertEquals(1, fetched.size)
+        assertEquals(listOf(b.url, a.url), fetched)
         finder.forget()
         assertEquals(Finding.Nothing, finder.now.value)
     }
@@ -224,6 +154,6 @@ class OnlineTest {
         finder.refresh(id, asked = true)
         assertEquals(3, songs.list(ListRef.Feed(id)).size)
         assertEquals(emptySet(), finder.refreshing.first())
-        assertTrue(songs.list(ListRef.Feed(id)).all { it.online })
+        assertTrue(songs.list(ListRef.Feed(id)).all { it.missing })
     }
 }

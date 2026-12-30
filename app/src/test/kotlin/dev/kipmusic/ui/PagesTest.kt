@@ -698,7 +698,7 @@ class PagesTest : ScreenTestBase() {
         phone { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), {}, { said += it.name }) }
         rule.waitForIdle()
         rule.shot("SettingsGroups")
-        val order = listOf("Run and headset", "Goals", "Headphone buttons", "Appearance", "Character and theme", "Size", "Language and region", "Language", "Units", "Data", "Backup")
+        val order = listOf("Run and headset", "Goals", "Headphone buttons", "Sound", "Appearance", "Character and theme", "Size", "Language and region", "Language", "Units", "Data", "Backup")
         // Scrolling moves the page, so each is compared with the one right after it.
         order.zipWithNext().forEach { (a, b) ->
             rule.onNodeWithText(b).performScrollTo()

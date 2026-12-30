@@ -30,8 +30,6 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
-import dev.kipmusic.data.Song
-import dev.kipmusic.data.online
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.UpdateNow
@@ -47,9 +45,6 @@ class PlayOffer(val title: String, val text: String, val act: () -> Unit) {
 @Composable
 fun startOffer(songs: Int, onStart: () -> Unit): PlayOffer? =
     if (songs == 0) null else PlayOffer(stringResource(R.string.start_music), counted(R.plurals.n_shuffled, songs), onStart)
-
-/** A shuffled list begins anywhere, at best with a song that needs no internet. */
-fun firstSong(songs: List<Song>): Long? = songs.filter { !it.online }.ifEmpty { songs }.randomOrNull()?.id
 
 /** The player and the step of an [update] on every page, right over the menus. Both share one card. */
 @Composable
@@ -89,7 +84,7 @@ fun AboveMenus(player: PlayerUi, offer: PlayOffer?, update: UpdateNow?, commands
                 if (song != null) SongCover(song.id, song.coverFile, cover) else Part(LocalScene.current, "app-player", 84f, cover)
                 Column(Modifier.weight(1f)) {
                     SongTitle(song?.title ?: offer!!.title, 17.sp)
-                    val under = player.under() ?: offer!!.text
+                    val under = song?.artist ?: offer!!.text
                     if (under.isNotEmpty()) KipText(under, 14.sp, color = Kip.Dim)
                 }
                 if (song == null) Box(Modifier.size(48.dp).clip(CircleShape).background(Color.White), Alignment.Center) { Glyph(KipIcons.Play, 22.dp, Color.Black) }

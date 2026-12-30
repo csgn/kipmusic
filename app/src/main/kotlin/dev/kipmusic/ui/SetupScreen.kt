@@ -54,6 +54,7 @@ import dev.kipmusic.data.Breather
 import dev.kipmusic.core.follows
 import dev.kipmusic.core.trailMeters
 import dev.kipmusic.data.Music
+import dev.kipmusic.data.missing
 import dev.kipmusic.data.Run
 import dev.kipmusic.ui.scene.SelfieView
 import kotlin.math.roundToInt
@@ -224,7 +225,7 @@ private fun OtherRow(other: OtherMusic) = Column(
 @Composable
 fun MusicCards(music: Music, chosen: ListRef?, noneTitle: String, noneText: String, other: Boolean = false, onChoose: (ListRef?) -> Unit) {
     val lists = music.lists.moods.map { ListRef.Mood(it.id) } + ListRef.All + ListRef.Favorites + music.lists.albums.map { ListRef.Album(it.id) } + music.lists.feeds.map { ListRef.Feed(it.id) }
-    val cards = lists.map { it to music.songsIn(it).size }.filter { it.second > 0 }
+    val cards = lists.map { it to music.songsIn(it).count { song -> !song.missing } }.filter { it.second > 0 }
         .map { (ref, count) -> Triple(ref as ListRef?, listName(music, ref), counted(if (ref is ListRef.Feed) R.plurals.n_episodes else R.plurals.n_songs, count)) } +
         listOfNotNull(Triple(ListRef.Other, stringResource(R.string.other_app), stringResource(R.string.other_app_which)).takeIf { other }, Triple(null, noneTitle, noneText))
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -29,7 +29,7 @@ import dev.kipmusic.data.RunRepository
 import dev.kipmusic.data.Settings
 import dev.kipmusic.data.SongRepository
 import dev.kipmusic.data.WaterRepository
-import dev.kipmusic.data.online
+import dev.kipmusic.data.missing
 import dev.kipmusic.data.utcNow
 import dev.kipmusic.device.AnyDownloader
 import dev.kipmusic.device.DownloadService
@@ -45,8 +45,6 @@ import dev.kipmusic.device.PlayerClient
 import dev.kipmusic.device.PodcastRecorder
 import dev.kipmusic.device.Reason
 import dev.kipmusic.device.RunRecorder
-import dev.kipmusic.device.Streams
-import dev.kipmusic.device.Trouble
 import dev.kipmusic.device.StreetClient
 import dev.kipmusic.device.Surroundings
 import dev.kipmusic.device.TagReader
@@ -60,8 +58,6 @@ import dev.kipmusic.device.Ytdlp
 import dev.kipmusic.device.lastPlace
 import dev.kipmusic.device.left
 import dev.kipmusic.device.listAt
-import dev.kipmusic.device.soundUrl
-import dev.kipmusic.device.net
 import dev.kipmusic.device.placeName
 import dev.kipmusic.ui.scene.SceneKit
 import java.io.File
@@ -137,9 +133,7 @@ class Graph(private val context: Context) {
     )
     val songs = SongRepository(db.songs(), db.lists(), context.filesDir, scope, db.feeds())
     val importer = Importer(context, songs, TagReader(context), scope)
-    /** Why the music stopped for want of the internet, until it plays again. */
-    val trouble = MutableStateFlow<Trouble?>(null)
-    val player = PlayerClient(context, songs, scope, trouble)
+    val player = PlayerClient(context, songs, scope, { downloads.addAll(listOf(it)) })
     val other = OtherPlayer(context, scope) { nowPlaying.value.playing }
 
     /** The drawings are read once, a rebuilt screen does not wait for them. */
@@ -156,8 +150,7 @@ class Graph(private val context: Context) {
     val podcasts = PodcastRepository(db.podcasts(), context.filesDir, scope)
     val podcast = PodcastRecorder(db.podcasts(), Microphone(context), podcasts.dir, scope, nowPlaying, clockMs = SystemClock::elapsedRealtime)
     private val ytdlp = Ytdlp(context)
-    val streams = Streams(context, context::net, { runBlocking { store.settings.first().mobileData } }, ytdlp::soundUrl)
-    val episodes = EpisodePlayer(context, podcasts, songs, scope, streams)
+    val episodes = EpisodePlayer(context, podcasts, songs, scope)
     val water = WaterRepository(db.water())
 
     /** Something is being recorded that must not be cut off. */
@@ -166,7 +159,7 @@ class Graph(private val context: Context) {
     val downloads = DownloadQueue(db.downloads(), AnyDownloader(YoutubeDownloader(ytdlp)), context.cacheDir, scope) { got, wanted ->
         val song = wanted.songId?.let { songs.byIds(listOf(it))[it] } ?: songs.byUrl(wanted.url)
         val item = when {
-            song?.online == true -> importer.fill(song, got.file, got.cover)
+            song?.missing == true -> importer.fill(song, got.file, got.cover)
             // It was deleted while it was downloading.
             wanted.songId != null -> ImportItem.Exists(wanted.title, wanted.songId)
             else -> importer.addDownloaded(got.file, wanted.url, got.title, got.artist, got.cover)
@@ -190,7 +183,7 @@ class Graph(private val context: Context) {
     /** The part of the saved queue that is still in the library. */
     suspend fun usableSnapshot(): PlaybackSnapshot? {
         val saved = store.snapshot.first() ?: return null
-        return saved.keepOnly(songs.songs.first().mapTo(HashSet()) { it.id })
+        return saved.keepOnly(songs.songs.first().filter { !it.missing }.mapTo(HashSet()) { it.id })
     }
 
     init {

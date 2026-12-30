@@ -50,13 +50,14 @@ Some headsets do not send a triple press.
 ### More features
 
 - **Music:** albums, favorites and moods built from tags. The player stands above the menus on every page, and one tap on the first page plays all songs shuffled if nothing was played yet.
-- **Playlists:** paste the link of a YouTube or YouTube Music playlist, or share it with kipmusic to open it at once, and choose the songs. They become an album, downloaded or played over the internet. The album can look for songs that were added to the playlist later.
-- **Playing over the internet:** a cloud marks a song that is not on the phone. Without a connection it is skipped and the downloaded ones play. Mobile data is off until you turn it on in the settings. Download the songs before a run.
+- **Playlists:** paste the link of a YouTube or YouTube Music playlist, or share it with kipmusic to open it at once, and choose the songs. They become an album and are downloaded one after another, also with the screen off. The album can look for songs that were added to the playlist later.
+- **Mixer:** five bands from bass to treble, ready mixes and your own under a name. A tag can have its own mix, it is used while a song with that tag plays. The key is under the player.
+- **Songs that are not here yet:** a mark stands at a song without a file, a tap downloads it. If that fails, the list says why. Only downloaded songs play, so music never needs a connection during a run.
 - **Another app:** the music of apps such as Spotify and YT Music is controlled from the run screen. The song title is not shown.
 - **Calendar and awards:** week, month and year views, streaks, medals and a weekly recap.
 - **Profile:** your name and measures, totals, records, medals and the collages you shared. Touch the face on the first page.
 - **Memories:** photos and videos taken during a run, notes and a collage to share.
-- **Podcast:** record your voice while running, or listen to podcasts from an RSS address, an Apple Podcasts link or a YouTube playlist. An episode goes on where you left it.
+- **Podcast:** record your voice while running, or download and listen to podcasts from an RSS address, an Apple Podcasts link or a YouTube playlist. An episode goes on where you left it.
 - **Water and calories:** a daily water goal, reminders and an evening report. Calories are estimates.
 - **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
 - **Weather background:** the app wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
@@ -80,7 +81,7 @@ The internet is used only for this:
 | YouTube link or playlist | YouTube | The requested list and videos |
 | Podcast | The host of the podcast, Apple for an Apple Podcasts link | The requested podcast and episodes |
 
-Downloading from YouTube without permission is against its terms. You are responsible for how you use it. Private playlists do not open, unlisted ones do. Downloading and playing can break when YouTube changes. Music that was already downloaded keeps playing.
+Downloading from YouTube without permission is against its terms. You are responsible for how you use it. Private playlists do not open, unlisted ones do. Downloading can break when YouTube changes. Music that was already downloaded keeps playing.
 
 ### Troubleshooting
 
@@ -89,7 +90,7 @@ Downloading from YouTube without permission is against its terms. You are respon
 | The distance does not increase | Turn on location and allow it for the app. The warning on the run screen opens the right setting |
 | No notification appears | Allow notifications for kipmusic in the settings of the phone |
 | The weather is unknown | Turn on the internet and location, or choose the weather on the character screen |
-| A song with a cloud is skipped | Download it, or turn on the internet. **Settings → Play over mobile data** allows it outside of Wi-Fi |
+| A song does not play and has a download mark | Tap it to download it. If it fails, the reason stands above the list |
 | A short run does not count for the streak | A run needs at least 100 meters or 5 minutes |
 
 ## For developers
@@ -133,7 +134,7 @@ Main libraries: Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibr
 
 - `PlaybackService`: music. The interface talks to it only through `PlayerClient`.
 - `RunService`: location, time and the notification during a run.
-- `EpisodeService`: playback of your own recordings. Podcasts from the internet play in `PlaybackService`.
+- `EpisodeService`: playback of your own recordings. Downloaded podcasts play in `PlaybackService`.
 - `DownloadService`: keeps a list of downloads going with the screen off.
 - `UpdateService`: the same for a new version of the app.
 

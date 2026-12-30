@@ -34,23 +34,13 @@ fun buildPlayer(builder: ExoPlayer.Builder): ExoPlayer {
                 player.setShuffleOrder(CurrentFirst(currentFirst(player.mediaItemCount, player.currentMediaItemIndex)))
             }
         }
-
-        /** The Wi-Fi is only kept awake for a song that comes over it. */
-        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) =
-            player.setWakeMode(if (mediaItem?.localConfiguration?.uri?.scheme?.startsWith("http") == true) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
     })
     return player
 }
 
-/**
- * Skips a song that cannot be opened or decoded. Stops when the whole queue in a row is broken.
- * Without the internet only songs of the phone are worth a try. [onStuck] hears why the music stopped for want of it.
- */
-class SkipBroken(private val player: Player, private val onStuck: (Offline) -> Unit = {}) : Player.Listener {
+/** Skips a song that cannot be opened or decoded. Stops when the whole queue in a row is broken. */
+class SkipBroken(private val player: Player) : Player.Listener {
     private var inARow = 0
-
-    /** The song the skipping began at. */
-    private var first = 0
 
     /** Counting starts over at every change except its own skip. */
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -58,35 +48,9 @@ class SkipBroken(private val player: Player, private val onStuck: (Offline) -> U
     }
 
     override fun onPlayerError(error: PlaybackException) {
-        // Nobody wants to hear it now. The next press on play tries again.
-        val offline = error.offline
-        if (offline != null && !player.playWhenReady) return
         if (player.currentPosition > PLAYED_MS) inARow = 0
-        when (offline) {
-            null -> skip()
-            Offline.Refused -> {
-                if (inARow == 0) first = player.currentMediaItemIndex
-                // Each try takes seconds, a long list would keep the runner waiting.
-                if (inARow + 1 < REFUSED_IN_A_ROW && player.hasNextMediaItem()) skip() else {
-                    if (inARow > 0) player.seekTo(first, C.TIME_UNSET)
-                    stuck(offline)
-                }
-            }
-            else -> nextOnPhone()?.let { player.seekTo(it, C.TIME_UNSET); player.prepare() } ?: stuck(offline)
-        }
+        skip()
     }
-
-    private fun stuck(why: Offline) {
-        inARow = 0
-        player.pause()
-        onStuck(why)
-    }
-
-    private fun nextOnPhone(): Int? = generateSequence(next(player.currentMediaItemIndex), ::next)
-        .firstOrNull { player.getMediaItemAt(it).localConfiguration?.uri?.scheme?.startsWith("http") != true }
-
-    private fun next(index: Int): Int? =
-        player.currentTimeline.getNextWindowIndex(index, Player.REPEAT_MODE_OFF, player.shuffleModeEnabled).takeIf { it != C.INDEX_UNSET }
 
     /** onTracksChanged is not called for two songs of the same type in a row, so every state is checked. */
     override fun onEvents(player: Player, events: Player.Events) {
@@ -115,7 +79,6 @@ class SkipBroken(private val player: Player, private val onStuck: (Offline) -> U
     private companion object {
         /** A song that has played this long is not considered broken from the start. */
         const val PLAYED_MS = 3_000L
-        const val REFUSED_IN_A_ROW = 3
     }
 }
 

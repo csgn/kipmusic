@@ -46,7 +46,7 @@ import dev.kipmusic.device.Finding
 
 /** What a link holds. The songs wanted are chosen here, a podcast is taken as a whole. */
 @Composable
-fun FoundScreen(now: Finding, onAgain: () -> Unit, onSongs: (Finding.Ready, List<Found>, download: Boolean) -> Unit, onPodcast: (FoundList) -> Unit, onBack: () -> Unit, podcast: Boolean = false) {
+fun FoundScreen(now: Finding, onAgain: () -> Unit, onSongs: (Finding.Ready, List<Found>) -> Unit, onPodcast: (FoundList) -> Unit, onBack: () -> Unit, podcast: Boolean = false) {
     when (now) {
         is Finding.Ready -> Ready(now, onSongs, onPodcast, onBack, podcast)
         is Finding.Failed -> Told(stringResource(R.string.list_failed), stringResource(reasonText(now.reason)), onBack, onAgain)
@@ -69,7 +69,7 @@ private fun Told(title: String, text: String, onBack: () -> Unit, onAgain: (() -
 }
 
 @Composable
-private fun Ready(now: Finding.Ready, onSongs: (Finding.Ready, List<Found>, Boolean) -> Unit, onPodcast: (FoundList) -> Unit, onBack: () -> Unit, podcast: Boolean) {
+private fun Ready(now: Finding.Ready, onSongs: (Finding.Ready, List<Found>) -> Unit, onPodcast: (FoundList) -> Unit, onBack: () -> Unit, podcast: Boolean) {
     val list = now.list
     val video = playlistLink(list.url) != null
     // A playlist can hold songs or talks, only the user knows.
@@ -112,26 +112,7 @@ private fun Ready(now: Finding.Ready, onSongs: (Finding.Ready, List<Found>, Bool
         }
         if (list.entries.isNotEmpty()) Column(Modifier.padding(horizontal = 14.dp).padding(top = 8.dp, bottom = 10.dp), Arrangement.spacedBy(8.dp)) {
             if (asPodcast) BigPill(stringResource(R.string.add_podcast), { onPodcast(list) }, icon = KipIcons.Plus)
-            else {
-                val any = chosen.isNotEmpty()
-                Heading(stringResource(R.string.add_how))
-                WayKey(KipIcons.Save, stringResource(R.string.to_phone), stringResource(R.string.to_phone_text), if (any) Kip.Accent else Kip.Off) { if (any) onSongs(now, chosen, true) }
-                WayKey(KipIcons.Cloud, stringResource(R.string.add_stream), stringResource(R.string.add_stream_text), Kip.Card2) { if (any) onSongs(now, chosen, false) }
-            }
+            else BigPill(counted(R.plurals.download_n, chosen.size), { if (chosen.isNotEmpty()) onSongs(now, chosen) }, background = if (chosen.isEmpty()) Kip.Off else Kip.Accent, icon = KipIcons.Save)
         }
-    }
-}
-
-/** A big key that says what comes of it. */
-@Composable
-private fun WayKey(icon: ImageVector, title: String, text: String, background: Color, onClick: () -> Unit) = Row(
-    Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(RoundedCornerShape(26.dp)).background(background).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp, vertical = 9.dp),
-    Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
-) {
-    val ink = readableOn(background)
-    Glyph(icon, 26.dp, ink)
-    Column(Modifier.weight(1f)) {
-        KipText(title, 18.sp, 700, ink)
-        KipText(text, 14.sp, 500, ink, maxLines = 2)
     }
 }

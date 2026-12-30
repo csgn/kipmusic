@@ -42,6 +42,12 @@ class KipStore(private val store: DataStore<Preferences>) {
         store.edit { it[All] = edit(Settings.decode(it[All])).encode() }
     }
 
+    val sound: Flow<Sound> = store.data.map { Sound.decode(it[Mix]) }.distinctUntilChanged()
+
+    suspend fun changeSound(edit: (Sound) -> Sound) {
+        store.edit { it[Mix] = edit(Sound.decode(it[Mix])).encode() }
+    }
+
     /** Back to the first settings, those of the headset too. */
     suspend fun reset() {
         store.edit {
@@ -57,6 +63,7 @@ class KipStore(private val store: DataStore<Preferences>) {
         val Double = stringPreferencesKey("headsetDouble")
         val Triple = stringPreferencesKey("headsetTriple")
         val All = stringPreferencesKey("settings")
+        val Mix = stringPreferencesKey("sound")
         val Snapshot = stringPreferencesKey("snapshot")
     }
 }

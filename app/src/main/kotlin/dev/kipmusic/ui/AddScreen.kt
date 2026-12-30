@@ -141,16 +141,7 @@ private fun DownloadRow(item: Download, onRetry: () -> Unit, onRemove: () -> Uni
         DownloadState.Queued -> stringResource(R.string.waiting)
         DownloadState.Running -> stringResource(R.string.downloading, item.progress)
         DownloadState.Done -> stringResource(R.string.ready)
-        DownloadState.Failed -> stringResource(
-            when (DownloadError.entries.find { it.name == item.error }) {
-                DownloadError.BadLink -> R.string.error_link
-                DownloadError.Gone -> R.string.error_removed
-                DownloadError.Outdated -> R.string.error_outdated
-                DownloadError.NoSpace -> R.string.no_space
-                DownloadError.NotAudio -> R.string.not_audio
-                DownloadError.Connection, null -> R.string.error_connection
-            },
-        )
+        DownloadState.Failed -> stringResource(item.reason)
     }
     val name = item.title.ifEmpty { item.url.removePrefix("https://") }
     Column(Modifier.fillMaxWidth().heightIn(min = 56.dp), Arrangement.spacedBy(6.dp, Alignment.CenterVertically)) {
@@ -165,3 +156,14 @@ private fun DownloadRow(item: Download, onRetry: () -> Unit, onRemove: () -> Uni
         if (item.status == DownloadState.Running) Bar(item.progress / 100f)
     }
 }
+
+/** Why it did not arrive. */
+internal val Download.reason: Int
+    get() = when (DownloadError.entries.find { it.name == error }) {
+        DownloadError.BadLink -> R.string.error_link
+        DownloadError.Gone -> R.string.error_removed
+        DownloadError.Outdated -> R.string.error_outdated
+        DownloadError.NoSpace -> R.string.no_space
+        DownloadError.NotAudio -> R.string.not_audio
+        DownloadError.Connection, null -> R.string.error_connection
+    }

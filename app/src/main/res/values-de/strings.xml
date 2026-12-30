@@ -401,7 +401,7 @@
     <string name="about_what">Wofür ist es?</string>
     <string name="about_what_text">Musik, Zeit, Distanz und Tempo beim Laufen in einer App. Die Tasten sind groß genug für unterwegs, und Musik läuft auch ohne Internet.</string>
     <string name="about_how">Wie benutze ich es?</string>
-    <string name="about_how_music">Unter Musik Dateien vom Telefon, YouTube-Links und Playlists hinzufügen. Titel werden geladen oder spielen über das Internet.</string>
+    <string name="about_how_music">Unter Musik lassen sich Dateien vom Handy, YouTube-Links und Playlists hinzufügen. Die Titel werden auf das Handy geladen.</string>
     <string name="about_how_run">Ziel und Musik wählen, der Lauf startet drei Sekunden später. Ohne Berührung wechselt er nach einer Weile ins Vollbild.</string>
     <string name="about_how_headset">Was zweimal und dreimal Drücken bewirkt, wird in den Einstellungen geändert.</string>
     <string name="about_how_water">Getrunkenes eintragen, das Wasser steigt bis zum Tagesziel. Eine Erinnerung lässt sich einschalten.</string>
@@ -694,8 +694,6 @@
     <string name="select_all">Alle auswählen</string>
     <string name="select_none">Auswahl aufheben</string>
     <plurals name="download_n"><item quantity="one">%d Titel laden</item><item quantity="other">%d Titel laden</item></plurals>
-    <string name="add_stream">Ohne Laden hinzufügen</string>
-    <string name="add_stream_text">Spielt nur mit Internet, braucht keinen Platz.</string>
     <string name="add_podcast">Podcast hinzufügen</string>
     <string name="my_recordings">Meine Aufnahmen</string>
     <string name="listened">Zum Hören</string>
@@ -709,18 +707,8 @@
     <string name="checking_new">Neues wird gesucht</string>
     <string name="download_one">Laden: %s</string>
     <string name="drop_one">Download löschen: %s</string>
-    <string name="drop_file">Download löschen</string>
-    <string name="plays_online">Spielt über das Internet</string>
     <plurals name="downloads_left"><item quantity="one">Lädt, noch %d</item><item quantity="other">Lädt, noch %d</item></plurals>
     <string name="stop">Stoppen</string>
-    <plurals name="songs_part_online"><item quantity="one">%1$d Titel, %2$d über das Internet</item><item quantity="other">%1$d Titel, %2$d über das Internet</item></plurals>
-    <string name="stream_loading">Wird über das Internet geöffnet</string>
-    <string name="stream_offline">Kein Internet. Nicht geladene Titel werden übersprungen.</string>
-    <string name="stream_mobile">Abspielen über mobile Daten ist aus. Nicht geladene Titel werden übersprungen. In den Einstellungen lässt es sich einschalten.</string>
-    <string name="stream_refused">YouTube hat diesen Titel nicht geöffnet. Der nächste spielt.</string>
-    <string name="mobile_stream">Über mobile Daten abspielen</string>
-    <string name="mobile_stream_on">Nicht geladene Titel nutzen auch mobile Daten</string>
-    <string name="mobile_stream_off">Nicht geladene Titel spielen nur über WLAN</string>
     <string name="update_coming">Version %s wird geladen</string>
     <string name="update_megabytes">%1$s von %2$s MB</string>
     <string name="update_background">Das Laden geht auch außerhalb der App weiter.</string>
@@ -735,7 +723,7 @@
     <string name="from_phone">Von diesem Handy</string>
     <string name="from_app">Aus einer anderen App</string>
     <string name="playlist">Playlist</string>
-    <string name="playlist_text">Link von YouTube oder YT Music. Wird geladen oder über das Internet gespielt.</string>
+    <string name="playlist_text">Link von YouTube oder YT Music. Die Titel werden auf das Handy geladen.</string>
     <string name="one_song">Ein Titel</string>
     <string name="one_song_text">Ein YouTube-Link. Der Titel wird auf das Handy geladen.</string>
     <string name="add_feed_text">RSS, Link von Apple Podcasts oder YouTube-Playlist.</string>
@@ -763,17 +751,32 @@
     <string name="list_private">Private Playlists öffnen sich nicht. „Nicht gelistete“ schon.</string>
     <string name="no_song_link">Das ist kein Link zu einem Titel auf YouTube.</string>
     <plurals name="n_selected"><item quantity="one">%d gewählt</item><item quantity="other">%d gewählt</item></plurals>
-    <string name="add_how">Wie hinzufügen?</string>
-    <string name="to_phone">Auf das Handy laden</string>
-    <string name="to_phone_text">Spielt auch ohne Internet. Ideal zum Laufen.</string>
     <string name="start_music">Musik starten</string>
     <plurals name="n_shuffled"><item quantity="one">%d Titel, gemischt</item><item quantity="other">%d Titel, gemischt</item></plurals>
-    <string name="stuck_mobile">Mobile Daten sind aus</string>
-    <string name="stuck_mobile_text">Dieser Titel ist nicht geladen. Das Handy nutzt mobile Daten, und Abspielen darüber ist aus.</string>
-    <string name="stuck_offline">Keine Verbindung</string>
-    <string name="stuck_offline_text">Dieser Titel ist nicht geladen, und das Internet ist nicht erreichbar.</string>
-    <string name="stuck_refused">YouTube hat den Titel nicht geöffnet</string>
-    <string name="stuck_refused_text">YouTube hat diesen Titel nicht geöffnet. Später erneut versuchen oder den Titel laden.</string>
+    <string name="not_here">Nicht geladen</string>
+    <plurals name="songs_part_missing"><item quantity="one">%1$d Titel, %2$d nicht geladen</item><item quantity="other">%1$d Titel, %2$d nicht geladen</item></plurals>
+    <string name="sound">Klang</string>
+    <string name="sound_now">Klang: %s</string>
+    <string name="sound_text">Wie stark Bass, Höhen und alles dazwischen sind</string>
+    <string name="sound_heard">Der laufende Titel hat den Tag „%1$s“ und klingt so: %2$s</string>
+    <string name="sound_by_tag">Nach Tag</string>
+    <string name="sound_for_tag">Klang von „%s“</string>
+    <string name="sound_no_tags">Hat ein Titel in der Musikliste einen Tag, bekommt der Tag hier seine eigene Einstellung.</string>
+    <string name="mix_normal">Normal</string>
+    <string name="mix_voice">Stimme</string>
+    <string name="mix_energy">Energie</string>
+    <string name="mix_general">Wie alle anderen</string>
+    <string name="mix_draft">Ohne Namen</string>
+    <string name="save_mix">Einstellung speichern</string>
+    <string name="delete_mix">%s löschen</string>
+    <string name="band_bass">Bass</string>
+    <string name="band_low">Tief</string>
+    <string name="band_mid">Mitte</string>
+    <string name="band_high">Hoch</string>
+    <string name="band_treble">Höhen</string>
+    <string name="sound_sub">Bass, Höhen und Klang je Tag</string>
+    <string name="tip_sound">Klang</string>
+    <string name="tip_sound_text">Hier Bass und Höhen einstellen. Jeder Tag kann eigen klingen.</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

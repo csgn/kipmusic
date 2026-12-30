@@ -80,6 +80,8 @@ object KipIcons {
     val Shirt = icon("M9 4L3.5 7l2 4.5L8 10.5V20h8v-9.5l2.5 1 2-4.5L15 4a3 3 0 0 1-6 0z")
     val House = icon("M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z")
     val Calendar = icon("M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4")
+    val Headset = icon("M4 15.5V12a8 8 0 0 1 16 0v3.5M4 14h3.5v6.5H6a2 2 0 0 1-2-2zM20 14h-3.5v6.5H18a2 2 0 0 0 2-2z")
+    val Mixer = icon("M6 4v5M6 14v6M12 4v9M12 18v2M18 4v2M18 11v9M4 11.5h4M10 15.5h4M16 8.5h4")
     val Sliders = icon("M4 7.5h9M17 7.5h3M15 5.5v4M4 16.5h3M11 16.5h9M9 14.5v4")
     val Info = icon("M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8h.01")
     val Wind = icon("M3 9h11a3 3 0 1 0-3-3M3 13.5h15a3 3 0 1 1-3 3M3 18h7")

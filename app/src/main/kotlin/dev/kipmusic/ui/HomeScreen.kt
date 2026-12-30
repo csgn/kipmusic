@@ -376,7 +376,7 @@ internal fun NowCard(player: PlayerUi, onOpen: () -> Unit, onToggle: () -> Unit,
             Column(Modifier.weight(1f)) {
                 SongTitle(song?.title ?: offer?.title ?: stringResource(R.string.no_music), 16.sp)
                 // Not every file names its artist. An empty line would push the title up.
-                (player.under() ?: offer?.text ?: stringResource(R.string.add_music)).let { if (it.isNotEmpty()) KipText(it, 13.sp, color = Kip.Dim) }
+                (song?.artist ?: offer?.text ?: stringResource(R.string.add_music)).let { if (it.isNotEmpty()) KipText(it, 13.sp, color = Kip.Dim) }
             }
             // The whole card starts the music, the sign only shows it.
             if (song == null && offer != null) Box(Modifier.padding(horizontal = 10.dp).size(46.dp).clip(CircleShape).background(Kip.Accent), Alignment.Center) { Glyph(KipIcons.Play, 22.dp, readableOn(Kip.Accent)) }

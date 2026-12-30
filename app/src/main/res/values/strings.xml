@@ -402,7 +402,7 @@
     <string name="about_what">What is it for?</string>
     <string name="about_what_text">Music, time, distance and pace in one app while running. The keys are big enough to hit on the move, and music plays without internet.</string>
     <string name="about_how">How do I use it?</string>
-    <string name="about_how_music">In Music, add files from the phone, YouTube links and playlists. Songs are downloaded or play over the internet.</string>
+    <string name="about_how_music">In Music, add files from the phone, YouTube links and playlists. Songs are downloaded to the phone.</string>
     <string name="about_how_run">Pick a goal and music, the run starts three seconds later. Without a touch for a while, it goes full screen.</string>
     <string name="about_how_headset">Change what a double and a triple press do in Settings.</string>
     <string name="about_how_water">Add what you drink and the water rises towards the daily goal. A reminder can be turned on.</string>
@@ -695,8 +695,6 @@
     <string name="select_all">Select all</string>
     <string name="select_none">Select none</string>
     <plurals name="download_n"><item quantity="one">Download %d song</item><item quantity="other">Download %d songs</item></plurals>
-    <string name="add_stream">Add without downloading</string>
-    <string name="add_stream_text">Plays only with internet, takes no space.</string>
     <string name="add_podcast">Add podcast</string>
     <string name="my_recordings">My recordings</string>
     <string name="listened">Listening</string>
@@ -710,18 +708,8 @@
     <string name="checking_new">Looking for new ones</string>
     <string name="download_one">Download: %s</string>
     <string name="drop_one">Delete the download: %s</string>
-    <string name="drop_file">Delete the download</string>
-    <string name="plays_online">Plays over the internet</string>
     <plurals name="downloads_left"><item quantity="one">Downloading, %d left</item><item quantity="other">Downloading, %d left</item></plurals>
     <string name="stop">Stop</string>
-    <plurals name="songs_part_online"><item quantity="one">%1$d song, %2$d over the internet</item><item quantity="other">%1$d songs, %2$d over the internet</item></plurals>
-    <string name="stream_loading">Opening over the internet</string>
-    <string name="stream_offline">No internet. Songs that are not downloaded are skipped.</string>
-    <string name="stream_mobile">Playing over mobile data is off. Songs that are not downloaded are skipped. It can be turned on in the settings.</string>
-    <string name="stream_refused">YouTube did not open this song. The next one plays.</string>
-    <string name="mobile_stream">Play over mobile data</string>
-    <string name="mobile_stream_on">Songs that are not downloaded also use mobile data</string>
-    <string name="mobile_stream_off">Songs that are not downloaded only play over Wi-Fi</string>
     <string name="update_coming">Version %s is downloading</string>
     <string name="update_megabytes">%1$s of %2$s MB</string>
     <string name="update_background">The download goes on outside the app too.</string>
@@ -736,7 +724,7 @@
     <string name="from_phone">From this phone</string>
     <string name="from_app">From another app</string>
     <string name="playlist">Playlist</string>
-    <string name="playlist_text">A link of YouTube or YT Music. Downloaded, or played over the internet.</string>
+    <string name="playlist_text">A link of YouTube or YT Music. The songs are downloaded to the phone.</string>
     <string name="one_song">One song</string>
     <string name="one_song_text">A YouTube link. The song is downloaded to the phone.</string>
     <string name="add_feed_text">RSS, an Apple Podcasts link or a YouTube playlist.</string>
@@ -764,17 +752,32 @@
     <string name="list_private">Private playlists do not open. “Unlisted” ones do.</string>
     <string name="no_song_link">This is not a link of a song on YouTube.</string>
     <plurals name="n_selected"><item quantity="one">%d selected</item><item quantity="other">%d selected</item></plurals>
-    <string name="add_how">How should they be added?</string>
-    <string name="to_phone">Download to the phone</string>
-    <string name="to_phone_text">Plays without internet too. Best for runs.</string>
     <string name="start_music">Start music</string>
     <plurals name="n_shuffled"><item quantity="one">%d song, shuffled</item><item quantity="other">%d songs, shuffled</item></plurals>
-    <string name="stuck_mobile">Playing over mobile data is off</string>
-    <string name="stuck_mobile_text">This song is not downloaded. The phone is on mobile data, and playing over mobile data is off.</string>
-    <string name="stuck_offline">No connection</string>
-    <string name="stuck_offline_text">This song is not downloaded, and the internet cannot be reached.</string>
-    <string name="stuck_refused">YouTube did not open the song</string>
-    <string name="stuck_refused_text">YouTube did not open this song. Try again in a while, or download it.</string>
+    <string name="not_here">Not downloaded</string>
+    <plurals name="songs_part_missing"><item quantity="one">%1$d song, %2$d not downloaded</item><item quantity="other">%1$d songs, %2$d not downloaded</item></plurals>
+    <string name="sound">Sound</string>
+    <string name="sound_now">Sound: %s</string>
+    <string name="sound_text">How strong the bass, the treble and all between are</string>
+    <string name="sound_heard">The song that plays has the tag “%1$s” and sounds like this: %2$s</string>
+    <string name="sound_by_tag">By tag</string>
+    <string name="sound_for_tag">Sound of “%s”</string>
+    <string name="sound_no_tags">Give a song a tag in the music list, then the tag can get its own mix here.</string>
+    <string name="mix_normal">Normal</string>
+    <string name="mix_voice">Voice</string>
+    <string name="mix_energy">Energy</string>
+    <string name="mix_general">Same as the rest</string>
+    <string name="mix_draft">No name yet</string>
+    <string name="save_mix">Save this mix</string>
+    <string name="delete_mix">Delete %s</string>
+    <string name="band_bass">Bass</string>
+    <string name="band_low">Low</string>
+    <string name="band_mid">Mid</string>
+    <string name="band_high">High</string>
+    <string name="band_treble">Treble</string>
+    <string name="sound_sub">Bass, treble and a sound for each tag</string>
+    <string name="tip_sound">Sound</string>
+    <string name="tip_sound_text">Set bass and treble here. Each tag can have its own sound.</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

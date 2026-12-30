@@ -11,8 +11,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Settings
-import dev.kipmusic.data.online
-import dev.kipmusic.device.Offline
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.Release
 import dev.kipmusic.device.UpdateNow
@@ -20,7 +18,6 @@ import dev.kipmusic.device.UpdateStage
 import dev.kipmusic.shot
 import dev.kipmusic.song
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Test
 
@@ -60,35 +57,6 @@ class PlayStripTest : ScreenTestBase() {
     }
 
     @Test
-    fun `a song that cannot play says so on every page`() {
-        show(playing.copy(playing = false, trouble = Offline.Mobile))
-        rule.onNodeWithContentDescription("Open player: Morning Frost").assertIsDisplayed()
-        rule.shot("PlayStripMobile")
-    }
-
-    @Test
-    fun `pulled up it opens the player, a short pull lets it back`() {
-        show(playing)
-        val song = rule.onNodeWithContentDescription("Open player: Morning Frost")
-        val before = song.getUnclippedBoundsInRoot().top
-        song.performTouchInput { down(center); repeat(6) { moveBy(Offset(0f, -6f), 40) }; advanceEventTime(300); up() }
-        rule.waitForIdle()
-        assertEquals(emptyList(), said)
-        assertEquals(before, song.getUnclippedBoundsInRoot().top)
-        song.performTouchInput { down(center); repeat(8) { moveBy(Offset(0f, -30f), 40) }; advanceEventTime(300); up() }
-        rule.waitForIdle()
-        assertEquals(listOf("open"), said)
-        // It can begin on a key as well, which is not pressed by it.
-        rule.onNodeWithContentDescription("Pause music").performTouchInput { down(center); repeat(5) { moveBy(Offset(0f, -25f), 8) }; up() }
-        rule.waitForIdle()
-        assertEquals(listOf("open", "open"), said)
-        song.performTouchInput { down(center); repeat(8) { moveBy(Offset(0f, 30f), 20) }; up() }
-        rule.waitForIdle()
-        assertEquals(listOf("open", "open"), said)
-        assertEquals(emptyList(), commands.said)
-    }
-
-    @Test
     fun `before the first song the music can be started`() {
         show(PlayerUi(), start)
         rule.onNodeWithContentDescription("Next song").assertDoesNotExist()
@@ -101,14 +69,6 @@ class PlayStripTest : ScreenTestBase() {
         show(PlayerUi(), update = loading)
         rule.onNodeWithText("Version 0.13.0 is downloading").assertIsDisplayed()
         assertEquals(0, rule.onAllNodesWithText("Start music").fetchSemanticsNodes().size)
-    }
-
-    @Test
-    fun `the first song prefers what is on the phone`() {
-        val songs = listOf(song("a", "A").copy(id = 1, file = "online:a"), song("b", "B").copy(id = 2), song("c", "C").copy(id = 3, file = "online:c"))
-        assertEquals(setOf(2L), (1..20).mapNotNull { firstSong(songs) }.toSet())
-        assertEquals(setOf(1L, 3L), (1..60).mapNotNull { firstSong(songs.filter { it.online }) }.toSet())
-        assertNull(firstSong(emptyList()))
     }
 
     @Test

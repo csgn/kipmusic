@@ -67,9 +67,7 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
         Group(stringResource(R.string.group_run)) {
             LinkRow(stringResource(R.string.goals), stringResource(R.string.goals_sub), { onOpen(Screen.Goals) })
             LinkRow(stringResource(R.string.headset_keys), stringResource(R.string.headset_keys_sub), { onOpen(Screen.Headset) })
-        }
-        Group(stringResource(R.string.music)) {
-            ToggleRow(stringResource(R.string.mobile_stream), stringResource(if (s.mobileData) R.string.mobile_stream_on else R.string.mobile_stream_off), s.mobileData) { on -> change { it.copy(mobileData = on) } }
+            LinkRow(stringResource(R.string.sound), stringResource(R.string.sound_sub), { onOpen(Screen.Sound) })
         }
         Group(stringResource(R.string.group_look)) {
             if (Features.phoneLook) StyleRow(s.style, isHome) { v -> change { it.copy(style = v) } }

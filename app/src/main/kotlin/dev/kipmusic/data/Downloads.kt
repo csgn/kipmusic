@@ -42,10 +42,10 @@ class DownloadQueue(
         work()
     }
 
-    /** Fetches the files of songs that play over the internet. What waits already is not added again. */
+    /** Fetches the files of songs that have none. What waits already is not added again. */
     fun addAll(songs: List<Song>) = scope.launch {
         val busy = dao.busySongs().toSet()
-        val wanted = songs.filter { it.online && it.sourceUrl != null && it.id !in busy }
+        val wanted = songs.filter { it.missing && it.sourceUrl != null && it.id !in busy }
         wanted.map { it.id }.chunked(500).forEach { dao.forget(it) }
         dao.insertAll(wanted.map { Download(url = it.sourceUrl!!, title = it.title, songId = it.id) })
         work()

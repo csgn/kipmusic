@@ -23,6 +23,7 @@ import dev.kipmusic.R
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.HeadsetMap
+import dev.kipmusic.data.Sound
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.routeLine
 import dev.kipmusic.core.streak
@@ -185,10 +186,16 @@ fun Page(
             val ref = if (route.screen == Screen.Album) ListRef.Album(route.id) else ListRef.Mood(route.id)
             Found(music?.takeIf { it.nameOf(ref) != null }, music != null, back) { ListScreen(ref, it, player, graph.player, libraryActions(graph, stack), back) }
         }
-        Screen.Player -> PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { player.list.let { if (it is ListRef.Feed) open(Screen.Feed, it.id) else open(Screen.Library) } }, { open(Screen.Headset) }, music?.songs.isNullOrEmpty(), { stack.back() }, {
-            // The player asks for the setting as soon as it loads.
-            graph.scope.launch { graph.store.change { it.copy(mobileData = true) }; graph.player.toggle() }
-        }) { open(Screen.Add) }
+        Screen.Player -> {
+            val sound by graph.store.sound.collectAsStateWithLifecycle(Sound())
+            val heard = player.song?.let { sound.tagOf(music?.tagsOf(it.id).orEmpty()) }
+            PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { player.list.let { if (it is ListRef.Feed) open(Screen.Feed, it.id) else open(Screen.Library) } }, { open(Screen.Headset) }, sound.nameOf(heard?.let { sound.byTag[it] } ?: sound.chosen), { open(Screen.Sound) }, music?.songs.isNullOrEmpty(), { stack.back() }) { open(Screen.Add) }
+        }
+        Screen.Sound -> {
+            val sound by graph.store.sound.collectAsStateWithLifecycle(Sound())
+            val heard = player.song?.let { sound.tagOf(music?.tagsOf(it.id).orEmpty()) }
+            SoundScreen(sound, music?.lists?.tags.orEmpty(), music?.lists?.tags?.find { it.id == heard }, { graph.scope.launch { graph.store.changeSound(it) } }, back)
+        }
         Screen.Add -> {
             val items by graph.importer.items.collectAsStateWithLifecycle()
             val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())
@@ -214,10 +221,10 @@ fun Page(
             // Leaving at once keeps a second touch from adding it twice.
             FoundScreen(
                 finding, { (finding as? Finding.Failed)?.let { graph.finder.look(it.url, it.album) } },
-                { ready, chosen, download ->
+                { ready, chosen ->
                     graph.finder.forget()
                     back()
-                    graph.scope.launch { val album = graph.finder.addAlbum(ready, chosen, color, download); if (ready.album == null) stack.open(Screen.Album, album) }
+                    graph.scope.launch { val album = graph.finder.addAlbum(ready, chosen, color); if (ready.album == null) stack.open(Screen.Album, album) }
                 },
                 { list ->
                     graph.finder.forget()

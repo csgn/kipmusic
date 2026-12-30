@@ -1,8 +1,11 @@
 package dev.kipmusic.device
 
+import dev.kipmusic.core.ListRef.Album
 import dev.kipmusic.core.ListRef.All
 import dev.kipmusic.core.ListRef.Favorites
 import dev.kipmusic.core.Repeat
+import dev.kipmusic.data.Found
+import dev.kipmusic.data.FoundList
 import dev.kipmusic.data.Song
 import dev.kipmusic.graph
 import dev.kipmusic.pump
@@ -30,6 +33,7 @@ class PlayerClientTest {
     private val service get() = running.get()
     private lateinit var client: PlayerClient
     private lateinit var songs: List<Song>
+    private val asked = mutableListOf<String>()
     private val ui get() = client.ui.value
 
     @Before
@@ -41,7 +45,7 @@ class PlayerClientTest {
         }
         running.create()
         pumpUntil("restore") { service.restored.isCompleted }
-        client = PlayerClient(testContext, graph.songs, graph.scope) { service.session.token }
+        client = PlayerClient(testContext, graph.songs, graph.scope, { asked += it.title }) { service.session.token }
     }
 
     @After
@@ -62,6 +66,22 @@ class PlayerClientTest {
         client.connect()
         assertNull(ui.song)
         assertFalse(ui.playing)
+    }
+
+    @Test
+    fun `a song that is not here is fetched and what plays goes on`() {
+        client.connect()
+        val list = pump { graph.songs.addList(FoundList("https://list", "Long runs", entries = emptyList()), listOf(Found("https://youtu.be/aaaaaaaaaaa", "far")), 0) }
+        pump { graph.songs.setInAlbum(songs[1].id, list, true) }
+        val all = pump { graph.songs.list(Album(list)) }
+        play(songs[0])
+        client.play(Album(list), all[0].id)
+        pumpUntil("asking") { asked == listOf("far") }
+        assertEquals(songs[0].id, ui.song?.id)
+        // The rest of the list plays without it.
+        client.play(Album(list), songs[1].id)
+        pumpUntil("the other one") { ui.song?.id == songs[1].id && ui.playing }
+        pumpUntil("a queue without it") { service.player.mediaItemCount == 1 }
     }
 
     @Test
@@ -130,7 +150,11 @@ class PlayerClientTest {
         client.connect()
         play(songs[0])
         val start = ui.positionMs
-        pumpUntil("progress") { ui.positionMs > start }
+        try {
+            pumpUntil("progress") { ui.positionMs > start }
+        } catch (e: IllegalStateException) {
+            throw AssertionError("state ${service.player.playbackState}, at ${service.player.currentPosition}, shown $ui", service.player.playerError ?: e)
+        }
         client.release()
         val frozen = ui
         var steps = 300

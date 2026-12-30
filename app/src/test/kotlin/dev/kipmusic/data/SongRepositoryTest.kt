@@ -166,7 +166,7 @@ class SongRepositoryTest {
     fun `a song of a playlist is there before it is downloaded`() = scope.runTest {
         val album = repo.addList(FoundList("https://list", "Long runs", entries = listOf(tune)), listOf(tune), 7)
         val song = repo.list(ListRef.Album(album)).single()
-        assertTrue(song.online)
+        assertTrue(song.missing)
         assertEquals("Slow Hill" to tune.url, song.title to song.sourceUrl)
         assertEquals("https://list", repo.music.first().lists.albums.single().sourceUrl)
         // The same list again only adds what is new.
@@ -180,7 +180,7 @@ class SongRepositoryTest {
         val id = repo.add(song("a.mp3").copy(sourceUrl = tune.url, source = SOURCE_YOUTUBE))
         val album = repo.addList(FoundList("l", "Long runs", entries = listOf(tune)), listOf(tune), 7)
         assertEquals(listOf(id), repo.list(ListRef.Album(album)).map { it.id })
-        assertFalse(repo.list(ListRef.All).single().online)
+        assertFalse(repo.list(ListRef.All).single().missing)
     }
 
     @Test
@@ -189,7 +189,7 @@ class SongRepositoryTest {
         val id = repo.add(song("hash").copy(sourceUrl = tune.url, source = SOURCE_YOUTUBE))
         repo.dropFile(id)
         assertFalse(file.exists())
-        assertTrue(repo.list(ListRef.All).single().online)
+        assertTrue(repo.list(ListRef.All).single().missing)
         // A song without an address would be lost.
         val own = repo.add(song("own"))
         audio("own").writeText("sound")

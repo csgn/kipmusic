@@ -7,6 +7,7 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import androidx.annotation.OptIn
 import androidx.core.app.ServiceCompat
+import androidx.core.net.toUri
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -20,6 +21,7 @@ import dev.kipmusic.data.Episode
 import dev.kipmusic.data.EpisodeMusic
 import dev.kipmusic.data.PodcastRepository
 import dev.kipmusic.data.Song
+import dev.kipmusic.data.missing
 import dev.kipmusic.data.SongRepository
 import dev.kipmusic.graph
 import kotlinx.coroutines.CoroutineScope
@@ -46,7 +48,6 @@ fun List<EpisodeMusic>.at(ms: Long): Pair<EpisodeMusic, Long>? =
 @OptIn(UnstableApi::class)
 class EpisodePlayer(
     private val context: Context, private val podcasts: PodcastRepository, private val songs: SongRepository, private val scope: CoroutineScope,
-    private val streams: Streams,
 ) {
     private val state = MutableStateFlow<EpisodeUi?>(null)
     val now: StateFlow<EpisodeUi?> = state.asStateFlow()
@@ -76,7 +77,7 @@ class EpisodePlayer(
         })
         voice.prepare()
         this.voice = voice
-        back = ExoPlayer.Builder(context).setMediaSourceFactory(streams.factory()).build()
+        back = ExoPlayer.Builder(context).build()
         state.value = EpisodeUi(episode.id, durationMs = episode.durationSec * 1000, volume = episode.musicVolume, title = episode.title)
         follow()
     }
@@ -116,14 +117,14 @@ class EpisodePlayer(
         val ui = state.value ?: return
         val ms = voice.currentPosition.coerceIn(0, ui.durationMs)
         val piece = pieces.at(ms)?.takeIf { it.first.songId in library }
-        val song = piece?.first?.songId?.let(library::get)
+        val song = piece?.first?.songId?.let(library::get)?.takeIf { !it.missing }
         back.volume = ui.volume / 100f
         if (song == null) {
             back.pause()
         } else {
             if (loaded != song.id) {
                 loaded = song.id
-                back.setMediaItem(MediaItem.fromUri(songs.uriOf(song)), piece.second)
+                back.setMediaItem(MediaItem.fromUri(songs.fileOf(song).toUri()), piece.second)
                 back.prepare()
             } else if (abs(back.currentPosition - piece.second) > DRIFT_MS) {
                 back.seekTo(0, piece.second)

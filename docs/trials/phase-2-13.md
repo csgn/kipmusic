@@ -12,10 +12,9 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | No | Trial | Expected | Result |
 |---|---|---|---|
 | 2 | Send a link from YouTube with "Share", let it download, play it in airplane mode | The song plays | |
-| Extra | Share a YouTube Music playlist with the app, choose songs, press "Download to the phone" | The playlist opens without another tap. An album of that name appears, the songs download one after another with the screen off | |
-| Extra | Add a playlist with "Add without downloading", play it on Wi-Fi | Each song starts after a few seconds, the next one without a gap | |
-| Extra | Turn the internet off during such an album with some songs downloaded | The current song plays on for a while, then only downloaded ones play and a message says why | |
-| Extra | Leave Wi-Fi with "Play over mobile data" off, then on | Off: a message and only downloaded songs. On: all songs play | |
+| Extra | Share a YouTube Music playlist with the app, choose songs, press "Download … songs" | The playlist opens without another tap. An album of that name appears, the songs download one after another with the screen off | |
+| Extra | Play the first song of such an album while the others still download | The others join the queue as they arrive |  |
+| Extra | Tap a song with a download mark | It downloads, a second tap plays it | |
 | Extra | Add a song to the playlist on YouTube, press the refresh key of the album | Only the new song is offered | |
 | Extra | Add a podcast by its RSS address and one by its Apple Podcasts link | Name, picture and episodes appear | |
 | Extra | Stop an episode in the middle, play music, go back to the episode | It goes on where it was | |
@@ -123,6 +122,8 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | 26, 27 | Take a photo and a video while running | Music and run go on, nothing enters the memory unless chosen | |
 | 29 | Record a podcast, turn the screen off, then change the music volume | The recording is complete | |
 | 30 | Set the water reminder, close the app | It comes at the chosen hours | |
+| Extra | Play a song, open "Sound" under the player and move the bass up and down | The bass changes within a second, nothing clicks or crackles | |
+| Extra | Choose a mix for a tag, play a song with it and one without | The sound changes with the song | |
 | Extra | Change the theme and a headset key, then use "Reset settings" | It asks first, the first values are back, music and runs stay | |
 | Extra | Make a backup, use "Delete all data", restore the backup | It asks first, the app opens again empty, the backup brings everything back | |
 | Extra | Make a backup, delete and reinstall the app, restore | All memories open | |

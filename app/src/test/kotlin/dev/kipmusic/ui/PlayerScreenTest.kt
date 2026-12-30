@@ -19,7 +19,6 @@ import androidx.compose.ui.test.swipeRight
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.data.Song
-import dev.kipmusic.device.Offline
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.shot
 import org.junit.Test
@@ -31,13 +30,14 @@ class PlayerScreenTest : ScreenTestBase() {
     private val commands = SaidCommands()
     private val events = mutableListOf<String>()
     private var empty = false
+    private var mix = "Bass"
     private var ui by mutableStateOf(PlayerUi())
 
     private fun ui(song: Song) = PlayerUi(song, ListRef.All, true, 84_000, song.durationSec * 1000)
 
     private fun show(first: PlayerUi = ui(a)) {
         ui = first
-        design { PlayerScreen(ui, "All songs", commands, { events += "library" }, { events += "headset" }, empty, { events += "down" }, { events += "mobile" }) { events += "add" } }
+        design { PlayerScreen(ui, "All songs", commands, { events += "library" }, { events += "headset" }, mix, { events += "sound" }, empty, { events += "down" }) { events += "add" } }
     }
 
     private fun key(label: String) = rule.onNodeWithContentDescription(label)
@@ -48,6 +48,17 @@ class PlayerScreenTest : ScreenTestBase() {
         rule.onNodeWithText("1:24").assertIsDisplayed()
         rule.onNodeWithText("3:37").assertIsDisplayed()
         rule.shot("Player")
+    }
+
+    @Test
+    fun `the keys below stay equal with a long name of a mix`() {
+        mix = "Race day in the mountains"
+        show()
+        val long = rule.onNodeWithText("Sound: $mix").getUnclippedBoundsInRoot()
+        val short = rule.onNodeWithText("Headset").getUnclippedBoundsInRoot()
+        assertEquals(long.top, short.top)
+        assertEquals(long.bottom, short.bottom)
+        rule.shot("PlayerLongMix")
     }
 
     @Test
@@ -74,18 +85,6 @@ class PlayerScreenTest : ScreenTestBase() {
         rule.onNodeWithText("Morning Frost").performTouchInput { down(center); repeat(5) { moveBy(Offset(0f, 25f), 8) }; up() }
         rule.waitForIdle()
         assertEquals(listOf("down"), events)
-    }
-
-    @Test
-    fun `it says why nothing plays and offers the way on`() {
-        show(ui(a).copy(playing = false, positionMs = 0, trouble = Offline.Mobile))
-        rule.shot("PlayerMobile")
-        rule.onNodeWithText("Playing over mobile data is off").assertIsDisplayed()
-        rule.onNodeWithText("Play over mobile data").performClick()
-        assertEquals(listOf("mobile"), events)
-        ui = ui.copy(trouble = Offline.Refused)
-        rule.onNodeWithText("Try again").performClick()
-        assertEquals(listOf("toggle"), commands.said)
     }
 
     @Test
@@ -139,8 +138,9 @@ class PlayerScreenTest : ScreenTestBase() {
         listOf("Pause music", "Next song", "Previous song", "Shuffle", "Add to favourites").forEach { key(it).performClick() }
         assertEquals(listOf("toggle", "next", "previous", "shuffle true", "favorite"), commands.said)
         key("Open library, playing from: All songs").performClick()
-        click("Headphone buttons")
-        assertEquals(listOf("library", "headset"), events)
+        click("Headset")
+        click("Sound: Bass")
+        assertEquals(listOf("library", "headset", "sound"), events)
     }
 
     @Test
@@ -164,6 +164,6 @@ class PlayerScreenTest : ScreenTestBase() {
     @Config(qualifiers = "en-rUS-w844dp-h390dp-land-xhdpi")
     fun `the lowest key is reachable in landscape`() {
         show()
-        rule.onNodeWithText("Headphone buttons").performScrollTo().assertIsDisplayed()
+        rule.onNodeWithText("Headset").performScrollTo().assertIsDisplayed()
     }
 }

@@ -27,8 +27,8 @@ const val SOURCE_PODCAST = "podcast"
 /** Stands before the address where a song without a file has its digest. */
 const val ONLINE = "online:"
 
-/** Nothing was downloaded yet, it plays over the internet. */
-val Song.online: Boolean get() = file.startsWith(ONLINE)
+/** Its file is not on the phone, so it cannot play yet. */
+val Song.missing: Boolean get() = file.startsWith(ONLINE)
 
 /** One entry of a playlist or a podcast on the internet. [published] is UTC, seconds. */
 data class Found(val url: String, val title: String, val artist: String = "", val durationSec: Long = 0, val published: Long? = null)

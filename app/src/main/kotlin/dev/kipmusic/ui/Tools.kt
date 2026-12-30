@@ -14,6 +14,7 @@ import dev.kipmusic.RestartActivity
 import dev.kipmusic.graph
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kipmusic.data.Music
+import dev.kipmusic.data.missing
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.shareIntent
@@ -276,12 +277,11 @@ fun heard(graph: Graph, settings: dev.kipmusic.data.Settings): Pair<PlayerUi, Pl
 fun playOffer(graph: Graph, tools: Tools, heard: PlayerUi, music: Music?): PlayOffer? {
     if (heard.song != null) return null
     if (heard.list == ListRef.Other) return PlayOffer(stringResource(R.string.other_app), stringResource(R.string.open_music_app)) { tools.openMusic(graph.other.now.value.app) }
-    val songs = music?.songs.orEmpty()
+    val songs = music?.songs.orEmpty().filter { !it.missing }
     return startOffer(songs.size) {
-        firstSong(songs)?.let {
-            graph.player.setShuffle(true)
-            graph.player.play(ListRef.All, it)
-        }
+        // A shuffled list begins anywhere.
+        graph.player.setShuffle(true)
+        graph.player.play(ListRef.All, songs.random().id)
     }
 }
 
@@ -319,7 +319,7 @@ class RunJobs(private val graph: Graph, private val context: Context, private va
         if (list is ListRef.Feed && now.list == list && now.song != null) return if (now.playing) Unit else graph.player.toggle()
         val music = graph.songs.music.first()
         val heard = music.lists.feedItems.filter { it.heard }.mapTo(HashSet()) { it.songId }
-        music.songsIn(list).let { all -> all.firstOrNull { it.id !in heard } ?: all.firstOrNull() }?.let { graph.player.play(list, it.id) }
+        music.songsIn(list).filter { !it.missing }.let { all -> all.firstOrNull { it.id !in heard } ?: all.firstOrNull() }?.let { graph.player.play(list, it.id) }
     }
 
     fun carryOn(run: Run) = graph.scope.launch {

@@ -13,6 +13,7 @@ enum class Screen {
     /** Asks for a link. The id is the [LinkKind], or [SHARED] for a song from another app. */
     Link,
     OtherApp,
+    Sound,
 }
 
 const val SHARED = -1L

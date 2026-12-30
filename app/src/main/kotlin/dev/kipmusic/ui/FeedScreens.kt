@@ -43,35 +43,41 @@ import dev.kipmusic.data.DownloadState
 import dev.kipmusic.data.FeedItem
 import dev.kipmusic.data.Music
 import dev.kipmusic.data.Song
-import dev.kipmusic.data.online
+import dev.kipmusic.data.missing
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.left
 
-/** Downloads that wait or run, by the song they are for. */
+/** Downloads that wait, run or failed, by the song they are for. */
 val LocalLoading = staticCompositionLocalOf<Map<Long, Download>> { emptyMap() }
 
-fun List<Download>.bySong(): Map<Long, Download> = left.mapNotNull { one -> one.songId?.let { it to one } }.toMap()
+fun List<Download>.bySong(): Map<Long, Download> = filter { it.status != DownloadState.Done }.mapNotNull { one -> one.songId?.let { it to one } }.toMap()
 
-/** Says that a song has no file here. While it downloads it says how far that is. */
+/** Says that a song is not on the phone yet and how far its download is. */
 @Composable
-fun OnlineMark(song: Song) {
-    if (!song.online) return
+fun MissingMark(song: Song) {
+    if (!song.missing) return
     val loading = LocalLoading.current[song.id]
     if (loading?.status == DownloadState.Running) return KipText("${loading.progress}%", 14.sp, 700)
-    val text = stringResource(if (loading == null) R.string.plays_online else R.string.waiting)
-    Glyph(if (loading == null) KipIcons.Cloud else KipIcons.Time, 20.dp, Kip.Dim, Modifier.semantics { contentDescription = text })
+    val text = stringResource(when (loading?.status) { null -> R.string.not_here; DownloadState.Failed -> loading.reason; else -> R.string.waiting })
+    Glyph(
+        when (loading?.status) { null -> KipIcons.Save; DownloadState.Failed -> KipIcons.Close; else -> KipIcons.Time }, 20.dp,
+        if (loading?.status == DownloadState.Failed) Kip.Error else Kip.Dim, Modifier.semantics { contentDescription = text },
+    )
 }
 
-/** Offers to download what is not here of a list, or tells how many are left. */
+/** Offers to download what is not here of a list, or tells how many are left. Says why the last try failed. */
 @Composable
 fun DownloadAll(songs: List<Song>, onDownload: (List<Song>) -> Unit, onStop: () -> Unit, modifier: Modifier = Modifier) {
     val loading = LocalLoading.current
-    val online = songs.filter { it.online }
-    val waiting = online.count { it.id in loading }
-    if (online.isEmpty()) return
-    if (waiting == 0) Pill(counted(R.plurals.download_n, online.size), { onDownload(online) }, modifier.fillMaxWidth().heightIn(min = 50.dp), Kip.Card2, KipIcons.Save, size = 16.sp)
-    else Row(modifier.fillMaxWidth().heightIn(min = 50.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+    val missing = songs.filter { it.missing }
+    if (missing.isEmpty()) return
+    val here = missing.mapNotNull { loading[it.id] }
+    val waiting = here.count { it.status != DownloadState.Failed }
+    if (waiting == 0) Column(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
+        here.firstOrNull()?.let { KipText(stringResource(it.reason), 15.sp, 600, Kip.OnGround, maxLines = 3, modifier = Modifier.padding(horizontal = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+        Pill(counted(R.plurals.download_n, missing.size), { onDownload(missing) }, Modifier.fillMaxWidth().heightIn(min = 50.dp), Kip.Card2, KipIcons.Save, size = 16.sp)
+    } else Row(modifier.fillMaxWidth().heightIn(min = 50.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         KipText(counted(R.plurals.downloads_left, waiting), 16.sp, 600, Kip.OnGround, modifier = Modifier.weight(1f).padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
         if (waiting > 1) TextKey(stringResource(R.string.stop), onStop)
     }
@@ -149,7 +155,7 @@ private fun EpisodeLine(song: Song, place: FeedItem?, playing: Boolean, onPlay: 
             .clickable(role = Role.Button, onClick = onPlay).padding(start = 8.dp, top = 6.dp, bottom = 6.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
-        Glyph(if (playing) KipIcons.Pause else KipIcons.Play, 20.dp, if (playing) Kip.Accent else Color.White)
+        Glyph(if (playing) KipIcons.Pause else KipIcons.Play, 20.dp, if (playing) Kip.Accent else if (song.missing) Kip.Off else Color.White)
         Column(Modifier.weight(1f).padding(start = 4.dp), Arrangement.spacedBy(3.dp)) {
             KipText(song.title, 17.sp, 600, if (place?.heard == true && stopped == 0L) Kip.Dim else Color.White, maxLines = 2)
             val length = when {
@@ -159,11 +165,12 @@ private fun EpisodeLine(song: Song, place: FeedItem?, playing: Boolean, onPlay: 
                 else -> ""
             }
             KipText(listOf(place?.published?.let(fmt::dayAt).orEmpty(), length).filter { it.isNotEmpty() }.joinToString(), 14.sp, color = Kip.Dim, maxLines = 2)
+            if (song.missing && loading?.status == DownloadState.Failed) KipText(stringResource(loading.reason), 14.sp, color = Kip.Error, maxLines = 3)
             if (stopped > 0 && song.durationSec > 0) Bar((stopped / 1000f / song.durationSec).coerceIn(0f, 1f), Modifier.fillMaxWidth(), 5.dp)
         }
         when {
-            !song.online -> IconKey(KipIcons.Trash, stringResource(R.string.drop_one, song.title), onDrop, tint = Kip.Dim, iconSize = 20.dp)
-            loading != null -> Row(Modifier.size(48.dp), Arrangement.Center, Alignment.CenterVertically) { OnlineMark(song) }
+            !song.missing -> IconKey(KipIcons.Trash, stringResource(R.string.drop_one, song.title), onDrop, tint = Kip.Dim, iconSize = 20.dp)
+            loading != null && loading.status != DownloadState.Failed -> Row(Modifier.size(48.dp), Arrangement.Center, Alignment.CenterVertically) { MissingMark(song) }
             else -> IconKey(KipIcons.Save, stringResource(R.string.download_one, song.title), onDownload, iconSize = 22.dp)
         }
     }

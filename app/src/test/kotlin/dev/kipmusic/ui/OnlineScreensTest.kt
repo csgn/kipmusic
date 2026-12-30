@@ -36,7 +36,7 @@ class OnlineScreensTest : ScreenTestBase() {
     )
 
     private fun found(now: Finding) = phone {
-        FoundScreen(now, { said += "again" }, { _, chosen, download -> said += "${if (download) "download" else "add"} ${chosen.map { it.title }}" }, { said += "follow ${it.title}" }, { said += "back" })
+        FoundScreen(now, { said += "again" }, { _, chosen -> said += "add ${chosen.map { it.title }}" }, { said += "follow ${it.title}" }, { said += "back" })
     }
 
     @Test
@@ -45,12 +45,12 @@ class OnlineScreensTest : ScreenTestBase() {
         rule.onNodeWithText("Slow Hill").performClick()
         rule.onNodeWithText("3 songs, 2 selected", substring = true).assertIsDisplayed()
         rule.shot("Found")
-        click("Download to the phone")
+        click("Download 2 songs")
         click("Select all")
-        click("Add without downloading")
+        click("Download 3 songs")
         click("Select none")
-        click("Download to the phone")
-        assertEquals(listOf("download [Night Shift, Long Road]", "add [Night Shift, Slow Hill, Long Road]"), said)
+        click("Download 0 songs")
+        assertEquals(listOf("add [Night Shift, Long Road]", "add [Night Shift, Slow Hill, Long Road]"), said)
     }
 
     @Test
@@ -63,7 +63,7 @@ class OnlineScreensTest : ScreenTestBase() {
 
     @Test
     fun `a playlist asked for as a podcast opens as one`() {
-        phone { FoundScreen(Finding.Ready(list), {}, { _, _, _ -> }, { said += "follow ${it.title}" }, {}, podcast = true) }
+        phone { FoundScreen(Finding.Ready(list), {}, { _, _ -> }, { said += "follow ${it.title}" }, {}, podcast = true) }
         click("Add podcast")
         assertEquals(listOf("follow Long runs"), said)
     }
@@ -92,7 +92,14 @@ class OnlineScreensTest : ScreenTestBase() {
         rule.onNodeWithText("Downloading, 3 left").assertIsDisplayed()
         rule.shot("ListLoading")
         click("Stop")
-        assertEquals(listOf("refresh Album:1", "download [Night Shift, Slow Hill, Long Road]", "stop"), said)
+        shown.value = listOf(Download(1, "u", DownloadState.Failed, error = DownloadError.Gone.name, songId = 1))
+        rule.onNodeWithText("Not downloaded. The video is private or gone.").assertIsDisplayed()
+        rule.shot("ListFailed")
+        click("Download 3 songs")
+        val all = "download [Night Shift, Slow Hill, Long Road]"
+        assertEquals(listOf("refresh Album:1", all, "stop", all), said)
+        // Nothing is here to play yet.
+        rule.onNodeWithContentDescription("Play").assertDoesNotExist()
     }
 
     @Test

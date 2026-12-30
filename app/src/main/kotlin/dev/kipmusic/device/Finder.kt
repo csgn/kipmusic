@@ -14,7 +14,7 @@ import dev.kipmusic.data.Found
 import dev.kipmusic.data.FoundList
 import dev.kipmusic.data.SOURCE_YOUTUBE
 import dev.kipmusic.data.SongRepository
-import dev.kipmusic.data.online
+import dev.kipmusic.data.missing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -78,11 +78,11 @@ class Finder(
         state.value = Finding.Nothing
     }
 
-    /** Returns the album. With [download] the files are fetched too. */
-    suspend fun addAlbum(ready: Finding.Ready, chosen: List<Found>, color: Int, download: Boolean): Long {
+    /** Returns the album. The files are fetched one after another. */
+    suspend fun addAlbum(ready: Finding.Ready, chosen: List<Found>, color: Int): Long {
         val album = ready.album?.also { songs.addTo(it, chosen) } ?: songs.addList(ready.list, chosen, color)
         val urls = chosen.mapTo(HashSet()) { it.url }
-        if (download) downloads.addAll(songs.list(ListRef.Album(album)).filter { it.sourceUrl in urls })
+        downloads.addAll(songs.list(ListRef.Album(album)).filter { it.sourceUrl in urls })
         scope.launch { cover() }
         return album
     }
@@ -113,7 +113,7 @@ class Finder(
     suspend fun cover() = covering.withLock {
         try {
             for (song in songs.songs.first()) {
-                if (!song.online || song.coverFile != null || song.source != SOURCE_YOUTUBE) continue
+                if (!song.missing || song.coverFile != null || song.source != SOURCE_YOUTUBE) continue
                 val video = song.sourceUrl?.substringAfterLast('/') ?: continue
                 try {
                     save("yt-$video", picture("https://i.ytimg.com/vi/$video/mqdefault.jpg"))

@@ -12,6 +12,7 @@ import dev.kipmusic.core.PlaybackSnapshot
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.data.Found
 import dev.kipmusic.data.FoundList
+import dev.kipmusic.data.Preset
 import dev.kipmusic.data.Song
 import dev.kipmusic.graph
 import dev.kipmusic.pump
@@ -162,22 +163,25 @@ class PlaybackServiceTest {
     }
 
     @Test
-    fun `it is known why the music stands until that changes`() {
+    fun `a song without its file is not in the queue`() {
         val feed = pump { graph.songs.follow(FoundList("https://example.com/feed", "Run talk", entries = listOf(Found("https://example.com/a.mp3", "a", durationSec = 120))), 0) }
-        val song = pump { graph.songs.list(ListRef.Feed(feed)).single() }
-        store(PlaybackSnapshot(ListRef.Feed(feed), listOf(song.id), 0, 0, null, Repeat.Off))
+        val missing = pump { graph.songs.list(ListRef.Feed(feed)).single() }
+        val here = add("b")
+        // It was saved while songs still played over the internet.
+        store(PlaybackSnapshot(ListRef.All, listOf(missing.id, here.id), 0, 0, null, Repeat.Off))
         val player = start().get().player
-        player.prepare()
-        player.play()
-        pumpUntil("stopping") { graph.trouble.value != null }
-        assertEquals(Trouble(song.id, Offline.Mobile), graph.trouble.value)
-        assertFalse(player.playWhenReady)
-        pump { graph.store.change { it.copy(mobileData = true) } }
-        pumpUntil("the note goes") { graph.trouble.value == null }
-        graph.trouble.value = Trouble(song.id, Offline.Refused)
-        player.play()
-        pumpUntil("a new try") { graph.trouble.value == null }
-        pump { graph.store.change { it.copy(mobileData = false) } }
+        assertEquals(1, player.mediaItemCount)
+        assertEquals("b", player.currentMediaItem!!.mediaMetadata.title)
+    }
+
+    @Test
+    fun `an episode whose file is deleted leaves the queue`() {
+        val (feed, all) = episodes()
+        store(PlaybackSnapshot(ListRef.Feed(feed), all.map { it.id }, 0, 0, null, Repeat.Off))
+        val player = start().get().player
+        pump { graph.songs.dropFile(all[0].id) }
+        pumpUntil("only the other one") { player.mediaItemCount == 1 }
+        assertEquals(all[1].id.toString(), player.currentMediaItem!!.mediaId)
     }
 
     @Test
@@ -194,16 +198,34 @@ class PlaybackServiceTest {
     }
 
     @Test
-    fun `a song that got its file is opened from the phone`() {
-        val album = pump { graph.songs.addList(FoundList("l", "Long runs"), listOf("a", "b").map { Found("https://example.com/$it.mp3", it) }, 0) }
+    fun `the music goes through the mix of its tag, otherwise the general one`() {
+        val songs = listOf(add("a"), add("b"))
+        val tag = pump { graph.songs.addTag("hills").also { graph.songs.setTag(songs[1].id, it, true) } }
+        pump { graph.store.changeSound { it.copy(chosen = Preset.Treble.name).forTag(tag, Preset.Bass.name) } }
+        store(PlaybackSnapshot(ListRef.All, songs.map { it.id }, 0, 0, null, Repeat.Off))
+        val service = start().get()
+        pumpUntil("the general one") { service.sound.gains == Preset.Treble.gains }
+        service.player.seekToNextMediaItem()
+        pumpUntil("the one of the tag") { service.sound.gains == Preset.Bass.gains }
+        service.player.play()
+        pumpUntil("it plays through the mixer") { service.player.currentPosition > 200 && service.sound.isActive }
+        pump { graph.store.changeSound { it.forTag(tag, null) } }
+        pumpUntil("the general one again") { service.sound.gains == Preset.Treble.gains }
+    }
+
+    @Test
+    fun `a song that arrives joins the list that plays, at its place`() {
+        val album = pump { graph.songs.addList(FoundList("l", "Long runs"), listOf("a", "b", "c").map { Found("https://example.com/$it.mp3", it) }, 0) }
         val list = ListRef.Album(album)
         val all = pump { graph.songs.list(list) }
-        store(PlaybackSnapshot(list, all.map { it.id }, 0, 0, null, Repeat.Off))
+        fun arrive(song: Song) = pump { graph.songs.musicDir.mkdirs(); wav(graph.songs.musicDir, "file-${song.title}", 120); graph.songs.fill(song, "file-${song.title}", 120, null) }
+        arrive(all[0])
+        arrive(all[2])
+        store(PlaybackSnapshot(list, listOf(all[0].id, all[2].id), 1, 0, null, Repeat.Off))
         val player = start().get().player
-        // It is not asked for before someone wants to hear it.
-        assertEquals(androidx.media3.common.Player.STATE_IDLE, player.playbackState)
-        assertEquals("https://example.com/b.mp3", player.getMediaItemAt(1).localConfiguration?.uri.toString())
-        pump { graph.songs.fill(all[1], "b", 120, null) }
-        pumpUntil("the file") { player.getMediaItemAt(1).localConfiguration?.uri?.scheme == "file" }
+        arrive(all[1])
+        pumpUntil("the new one") { player.mediaItemCount == 3 }
+        assertEquals(all.map { "${it.id}" }, List(3) { player.getMediaItemAt(it).mediaId })
+        assertEquals("${all[2].id}", player.currentMediaItem!!.mediaId)
     }
 }

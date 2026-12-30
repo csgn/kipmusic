@@ -15,6 +15,7 @@ import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.data.Song
 import dev.kipmusic.data.SongRepository
+import dev.kipmusic.data.missing
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -34,10 +35,6 @@ data class PlayerUi(
     val durationMs: Long = 0,
     val shuffle: Boolean = false,
     val repeat: Repeat = Repeat.Off,
-    /** Waits for the internet. */
-    val loading: Boolean = false,
-    /** Why it stopped for want of the internet. */
-    val trouble: Offline? = null,
 )
 
 interface PlayerCommands {
@@ -71,7 +68,8 @@ class PlayerClient(
     private val context: Context,
     private val songs: SongRepository,
     private val scope: CoroutineScope,
-    trouble: StateFlow<Trouble?> = MutableStateFlow(null),
+    /** Called for a song that was asked for but has no file yet. */
+    private val fetch: (Song) -> Unit = {},
     private val token: () -> SessionToken = {
         SessionToken(context, ComponentName(context, PlaybackService::class.java))
     },
@@ -80,11 +78,10 @@ class PlayerClient(
 
     private val now = MutableStateFlow(Now(null, PlayerUi()))
 
-    val ui: StateFlow<PlayerUi> = combine(now, songs.songs, trouble) { now, all, trouble ->
+    val ui: StateFlow<PlayerUi> = combine(now, songs.songs) { now, all ->
         val song = all.find { it.id == now.id }
         now.ui.copy(
             song = song,
-            trouble = trouble?.takeIf { it.songId == now.id && !now.ui.playing }?.why,
             durationMs = if (now.ui.durationMs > 0) now.ui.durationMs else (song?.durationSec ?: 0) * 1000,
         )
     }.stateIn(scope, SharingStarted.Eagerly, PlayerUi())
@@ -153,7 +150,6 @@ class PlayerClient(
                 durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0,
                 shuffle = player.shuffleModeEnabled,
                 repeat = player.repeat,
-                loading = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING,
             ),
         )
     }
@@ -167,7 +163,8 @@ class PlayerClient(
         if (current?.mediaId == songId.toString() && current.listRef == list) {
             Util.handlePlayButtonAction(player)
         } else scope.launch {
-            val ids = songs.list(list).map { it.id }
+            songs.byIds(listOf(songId))[songId]?.takeIf { it.missing }?.let { return@launch fetch(it) }
+            val ids = songs.playlist(list).map { it.id }
             val index = ids.indexOf(songId)
             if (index < 0) return@launch
             if (list is ListRef.Feed) player.shuffleModeEnabled = false

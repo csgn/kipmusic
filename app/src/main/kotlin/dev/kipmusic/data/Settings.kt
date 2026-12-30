@@ -98,8 +98,6 @@ data class Settings(
     val toldVersion: String = "",
     /** The version being installed from within the app. */
     val updating: String = "",
-    /** Songs and podcasts also play over mobile data. */
-    val mobileData: Boolean = false,
 ) {
     val classic: Boolean get() = style == AppStyle.Classic || !Features.phoneLook
 
@@ -129,7 +127,7 @@ data class Settings(
         .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trail.text())
         .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("style", style.name).put("backdrop", backdrop.name).put("name", name)
         .put("welcomed", welcomed).put("tips", tips).put("toured", toured.joinToString(","))
-        .put("updates", updates).put("toldVersion", toldVersion).put("updating", updating).put("mobileData", mobileData)
+        .put("updates", updates).put("toldVersion", toldVersion).put("updating", updating)
         .toString()
 
     companion object {
@@ -171,7 +169,7 @@ data class Settings(
                 j.optString("name"),
                 // Versions without a setup wrote nothing about it. Whoever used them does not need it any more.
                 flag("welcomed", j.length() > 0), flag("tips", d.tips), j.optString("toured").split(',').filterTo(LinkedHashSet()) { it.isNotEmpty() },
-                flag("updates", d.updates), j.optString("toldVersion"), j.optString("updating"), flag("mobileData", d.mobileData),
+                flag("updates", d.updates), j.optString("toldVersion"), j.optString("updating"),
             )
         }
 

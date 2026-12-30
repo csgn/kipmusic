@@ -401,7 +401,7 @@
     <string name="about_what">¿Para qué sirve?</string>
     <string name="about_what_text">Música, tiempo, distancia y ritmo en una sola app al correr. Las teclas son grandes para pulsarlas en marcha y la música suena sin internet.</string>
     <string name="about_how">¿Cómo se usa?</string>
-    <string name="about_how_music">En Música, añade archivos del teléfono, enlaces y listas de YouTube. Las canciones se bajan o suenan por internet.</string>
+    <string name="about_how_music">En Música se añaden archivos del móvil, enlaces y listas de YouTube. Las canciones se bajan al móvil.</string>
     <string name="about_how_run">Elige objetivo y música, la carrera empieza tres segundos después. Sin tocar la pantalla un rato, pasa a pantalla completa.</string>
     <string name="about_how_headset">Cambia en Ajustes lo que hacen dos y tres pulsaciones.</string>
     <string name="about_how_water">Añade lo que bebes y el agua sube hacia el objetivo diario. Se puede activar un recordatorio.</string>
@@ -694,8 +694,6 @@
     <string name="select_all">Seleccionar todo</string>
     <string name="select_none">Quitar selección</string>
     <plurals name="download_n"><item quantity="one">Bajar %d canción</item><item quantity="other">Bajar %d canciones</item></plurals>
-    <string name="add_stream">Añadir sin bajar</string>
-    <string name="add_stream_text">Suena solo con internet, no ocupa espacio.</string>
     <string name="add_podcast">Añadir podcast</string>
     <string name="my_recordings">Mis grabaciones</string>
     <string name="listened">Para escuchar</string>
@@ -709,18 +707,8 @@
     <string name="checking_new">Buscando novedades</string>
     <string name="download_one">Bajar: %s</string>
     <string name="drop_one">Eliminar la descarga: %s</string>
-    <string name="drop_file">Eliminar la descarga</string>
-    <string name="plays_online">Suena por internet</string>
     <plurals name="downloads_left"><item quantity="one">Bajando, queda %d</item><item quantity="other">Bajando, quedan %d</item></plurals>
     <string name="stop">Detener</string>
-    <plurals name="songs_part_online"><item quantity="one">%1$d canción, %2$d por internet</item><item quantity="other">%1$d canciones, %2$d por internet</item></plurals>
-    <string name="stream_loading">Abriendo por internet</string>
-    <string name="stream_offline">Sin internet. Se saltan las canciones sin bajar.</string>
-    <string name="stream_mobile">Reproducir con datos móviles está desactivado. Se saltan las canciones sin bajar. Se activa en los ajustes.</string>
-    <string name="stream_refused">YouTube no abrió esta canción. Suena la siguiente.</string>
-    <string name="mobile_stream">Reproducir con datos móviles</string>
-    <string name="mobile_stream_on">Las canciones sin bajar también usan datos móviles</string>
-    <string name="mobile_stream_off">Las canciones sin bajar solo suenan con wifi</string>
     <string name="update_coming">Descargando la versión %s</string>
     <string name="update_megabytes">%1$s de %2$s MB</string>
     <string name="update_background">La descarga continúa también fuera de la app.</string>
@@ -735,7 +723,7 @@
     <string name="from_phone">De este móvil</string>
     <string name="from_app">De otra app</string>
     <string name="playlist">Lista</string>
-    <string name="playlist_text">Enlace de YouTube o YT Music. Se baja o suena por internet.</string>
+    <string name="playlist_text">Enlace de YouTube o YT Music. Las canciones se bajan al móvil.</string>
     <string name="one_song">Una canción</string>
     <string name="one_song_text">Un enlace de YouTube. La canción se baja al móvil.</string>
     <string name="add_feed_text">RSS, enlace de Apple Podcasts o lista de YouTube.</string>
@@ -763,17 +751,32 @@
     <string name="list_private">Las listas privadas no se abren. Las «ocultas» sí.</string>
     <string name="no_song_link">No es un enlace de una canción de YouTube.</string>
     <plurals name="n_selected"><item quantity="one">%d elegida</item><item quantity="other">%d elegidas</item></plurals>
-    <string name="add_how">¿Cómo se añaden?</string>
-    <string name="to_phone">Bajar al móvil</string>
-    <string name="to_phone_text">Suena también sin internet. Ideal para correr.</string>
     <string name="start_music">Poner música</string>
     <plurals name="n_shuffled"><item quantity="one">%d canción, aleatorio</item><item quantity="other">%d canciones, aleatorio</item></plurals>
-    <string name="stuck_mobile">Datos móviles desactivados</string>
-    <string name="stuck_mobile_text">Esta canción no está bajada. El móvil usa datos móviles y reproducir con ellos está desactivado.</string>
-    <string name="stuck_offline">Sin conexión</string>
-    <string name="stuck_offline_text">Esta canción no está bajada y no hay acceso a internet.</string>
-    <string name="stuck_refused">YouTube no abrió la canción</string>
-    <string name="stuck_refused_text">YouTube no abrió esta canción. Prueba más tarde o bájala.</string>
+    <string name="not_here">Sin bajar</string>
+    <plurals name="songs_part_missing"><item quantity="one">%1$d canción, %2$d sin bajar</item><item quantity="other">%1$d canciones, %2$d sin bajar</item></plurals>
+    <string name="sound">Sonido</string>
+    <string name="sound_now">Sonido: %s</string>
+    <string name="sound_text">La fuerza de los graves, los agudos y lo que hay en medio</string>
+    <string name="sound_heard">La canción que suena tiene la etiqueta «%1$s» y suena así: %2$s</string>
+    <string name="sound_by_tag">Por etiqueta</string>
+    <string name="sound_for_tag">Sonido de «%s»</string>
+    <string name="sound_no_tags">Cuando una canción tenga una etiqueta en la lista de música, aquí se le da un ajuste propio.</string>
+    <string name="mix_normal">Normal</string>
+    <string name="mix_voice">Voz</string>
+    <string name="mix_energy">Energía</string>
+    <string name="mix_general">Igual que el resto</string>
+    <string name="mix_draft">Sin nombre</string>
+    <string name="save_mix">Guardar este ajuste</string>
+    <string name="delete_mix">Eliminar %s</string>
+    <string name="band_bass">Graves</string>
+    <string name="band_low">Bajos</string>
+    <string name="band_mid">Medios</string>
+    <string name="band_high">Altos</string>
+    <string name="band_treble">Agudos</string>
+    <string name="sound_sub">Graves, agudos y sonido por etiqueta</string>
+    <string name="tip_sound">Sonido</string>
+    <string name="tip_sound_text">Ajusta aquí graves y agudos. Cada etiqueta puede sonar distinta.</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

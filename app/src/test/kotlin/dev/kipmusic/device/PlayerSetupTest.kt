@@ -73,48 +73,6 @@ class PlayerSetupTest {
         assertEquals(1, errors)
     }
 
-    private var net = Net.Metered
-
-    /** Songs from the internet and files of the phone in one queue. */
-    private fun stream(vararg places: String) {
-        val streams = Streams(testContext, { net }, { false }) { throw dev.kipmusic.data.DownloadFailed(dev.kipmusic.data.DownloadError.Gone) }
-        open { TestExoPlayerBuilder(testContext).setMediaSourceFactory(streams.factory()).build() }
-        player.addListener(SkipBroken(player))
-        player.setMediaItems(places.map { MediaItem.fromUri(it) })
-        player.prepare()
-        player.play()
-    }
-
-    private val online = "https://youtu.be/aaaaaaaaaaa"
-
-    @Test
-    fun `over mobile data the pressed song stays, nothing else could play either`() {
-        stream(online, online, online)
-        pumpUntil("stopping") { !player.playWhenReady }
-        assertEquals(0, player.currentMediaItemIndex)
-        assertEquals(1, errors)
-    }
-
-    @Test
-    fun `without a connection the next song of the phone plays`() {
-        net = Net.None
-        stream(online, online, Uri.fromFile(wav(dir, "1", 2)).toString(), online)
-        pumpUntil("the file") { player.currentMediaItemIndex == 2 && player.playbackState == Player.STATE_READY }
-        assertEquals(1, errors)
-        pumpUntil("stopping") { !player.playWhenReady }
-        assertEquals(3, player.currentMediaItemIndex)
-    }
-
-    @Test
-    fun `after three refused songs the first one is shown again`() {
-        net = Net.Free
-        stream(*Array(6) { online })
-        pumpUntil("stopping") { !player.playWhenReady }
-        idle()
-        assertEquals(3, errors)
-        assertEquals(0, player.currentMediaItemIndex)
-    }
-
     @Test
     fun `a deleted file is skipped too`() {
         play(File(dir, "none"), wav(dir, "2", 2))

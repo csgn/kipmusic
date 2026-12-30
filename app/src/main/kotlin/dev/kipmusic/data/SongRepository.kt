@@ -54,6 +54,9 @@ class SongRepository(
 
     suspend fun list(ref: ListRef): List<Song> = music.first().songsIn(ref)
 
+    /** Only what can play, in the order of the list. */
+    suspend fun playlist(ref: ListRef): List<Song> = list(ref).filter { !it.missing }
+
     suspend fun allLists(): List<ListRef> = music.first().allLists
 
     /** An existing tag with the same name is reused. */
@@ -172,11 +175,11 @@ class SongRepository(
     suspend fun fill(song: Song, file: String, durationSec: Long, cover: String?) =
         dao.update(song.copy(file = file, durationSec = durationSec, coverFile = cover ?: song.coverFile))
 
-    /** Deletes the file of a downloaded song, it plays over the internet again. A song without an address keeps it. */
+    /** Deletes the file of a downloaded song, it can be downloaded again. A song without an address keeps it. */
     suspend fun dropFile(id: Long) {
         val song = dao.byIds(listOf(id)).firstOrNull() ?: return
         val url = song.sourceUrl ?: return
-        if (song.online) return
+        if (song.missing) return
         dao.update(song.copy(file = (if (song.source == SOURCE_PODCAST) "$ONLINE${song.source}:" else ONLINE) + url))
         withContext(io) { fileOf(song).delete() }
     }
@@ -188,7 +191,7 @@ class SongRepository(
     fun undoDelete(id: Long) = deletes.undo(id)
 
     fun deleteFiles(song: Song) {
-        if (!song.online) fileOf(song).delete()
+        if (!song.missing) fileOf(song).delete()
         // The picture of a podcast belongs to all of its episodes.
         song.coverFile?.takeIf { !it.startsWith(FEED_COVER) }?.let { File(coversDir, it).delete() }
     }

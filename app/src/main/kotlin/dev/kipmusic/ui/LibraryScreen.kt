@@ -53,7 +53,7 @@ import dev.kipmusic.core.timeText
 import dev.kipmusic.data.DownloadState
 import dev.kipmusic.data.Music
 import dev.kipmusic.data.Song
-import dev.kipmusic.data.online
+import dev.kipmusic.data.missing
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
 
@@ -68,7 +68,7 @@ class LibraryActions(
     val newMood: (name: String, color: Int, tags: Set<Long>) -> Unit = { _, _, _ -> },
     val deleteList: (ListRef) -> Unit = {},
     val download: (List<Song>) -> Unit = {}, val stopDownloads: () -> Unit = {},
-    /** The song stays and plays over the internet. */
+    /** The song stays and can be downloaded again. */
     val dropFile: (Long) -> Unit = {},
     /** Looks for what is new in a playlist or a podcast. */
     val refresh: (ListRef) -> Unit = {},
@@ -88,7 +88,7 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
 
     Box(Modifier.fillMaxSize().ground()) {
         Column(Modifier.fillMaxSize()) {
-            Header(songs?.size, songs?.count { it.online } ?: 0, does.add)
+            Header(songs?.size, songs?.count { it.missing } ?: 0, does.add)
             if (music != null && songs!!.isEmpty()) KipText(
                 stringResource(R.string.library_empty), 17.sp, color = Kip.Dim, maxLines = 6, modifier = Modifier.weight(1f).padding(16.dp),
             )
@@ -101,7 +101,7 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
                 )
                 Box(Modifier.weight(1f)) {
                     when (tab) {
-                        LibraryTab.Songs -> Songs(music, player, commands) { menu = it }
+                        LibraryTab.Songs -> Songs(music, player, commands, does) { menu = it }
                         LibraryTab.Albums -> Albums(music, does.openList) { sheet = true }
                         LibraryTab.Moods -> Moods(music, does.openList) { sheet = true }
                     }
@@ -119,7 +119,7 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
 }
 
 @Composable
-private fun Header(count: Int?, online: Int, onAdd: () -> Unit) {
+private fun Header(count: Int?, missing: Int, onAdd: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
         Arrangement.spacedBy(10.dp),
@@ -127,14 +127,14 @@ private fun Header(count: Int?, online: Int, onAdd: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             KipText(stringResource(R.string.music), 34.sp, 700, modifier = Modifier.semantics { heading() })
-            if (count != null && count > 0) KipText(if (online == 0) counted(R.plurals.songs_on_phone, count) else counted(R.plurals.songs_part_online, count, online), 15.sp, color = Kip.Dim, maxLines = 3)
+            if (count != null && count > 0) KipText(if (missing == 0) counted(R.plurals.songs_on_phone, count) else counted(R.plurals.songs_part_missing, count, missing), 15.sp, color = Kip.Dim, maxLines = 3)
         }
         Pill(stringResource(R.string.add_music), onAdd, Modifier.tip(Tip.AddMusic).heightIn(min = 46.dp), Kip.Accent, KipIcons.Plus, size = 16.sp)
     }
 }
 
 @Composable
-private fun Songs(music: Music, player: PlayerUi, commands: PlayerCommands, onMenu: (Long) -> Unit) {
+private fun Songs(music: Music, player: PlayerUi, commands: PlayerCommands, does: LibraryActions, onMenu: (Long) -> Unit) {
     var filter by rememberSaveable { mutableStateOf<Long?>(null) }
     val used = music.lists.songTags.mapTo(HashSet()) { it.tagId }
     val tags = music.lists.tags.filter { it.id in used }
@@ -150,6 +150,7 @@ private fun Songs(music: Music, player: PlayerUi, commands: PlayerCommands, onMe
             if (anyFavorite) Chip(stringResource(R.string.favorites), now == FAVORITES) { filter = FAVORITES }
             tags.forEach { tag -> Chip(tag.name, now == tag.id) { filter = tag.id } }
         } else Box(Modifier.height(8.dp))
+        DownloadAll(shown, does.download, does.stopDownloads, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 8.dp))
         val list = if (now == FAVORITES) ListRef.Favorites else ListRef.All
         LazyColumn(contentPadding = PaddingValues(start = 6.dp, end = 6.dp, bottom = 8.dp)) {
             items(shown, key = { it.id }) { song -> SongRow(song, music, song.id == player.song?.id, { commands.play(list, song.id) }) { onMenu(song.id) } }
@@ -174,7 +175,7 @@ fun SongRow(song: Song, music: Music, current: Boolean, onPlay: () -> Unit, onMe
         SongCover(song.id, song.coverFile, Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)))
         val tags = music.tagsOf(song.id).let { own -> music.lists.tags.filter { it.id in own } }.joinToString { it.name }
         Names(song, Modifier.weight(1f), listOf(song.artist, tags).filter { it.isNotEmpty() }.joinToString(". "))
-        OnlineMark(song)
+        MissingMark(song)
         if (song.durationSec > 0) KipText(timeText(song.durationSec), 14.sp)
         if (onMenu != null) IconKey(KipIcons.More, stringResource(R.string.options_for, song.title), onMenu, iconSize = 24.dp)
     }
@@ -257,7 +258,7 @@ private fun Moods(music: Music, onOpen: (ListRef) -> Unit, onNew: () -> Unit) = 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(content: @Composable FlowRowScope.() -> Unit) =
+internal fun Chips(content: @Composable FlowRowScope.() -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 
 @Composable
@@ -307,11 +308,10 @@ private fun SongSheet(song: Song, music: Music, does: LibraryActions, onNewAlbum
                 onClose()
             }
         }
-        if (song.sourceUrl != null) Row(Modifier.fillMaxWidth()) {
+        if (song.missing) Row(Modifier.fillMaxWidth()) {
             val loading = LocalLoading.current[song.id]
             when {
-                !song.online -> MenuRow(stringResource(R.string.drop_file), KipIcons.Cloud, Color.White, Modifier.weight(1f)) { does.dropFile(song.id) }
-                loading == null -> MenuRow(stringResource(R.string.download), KipIcons.Save, Color.White, Modifier.weight(1f)) { does.download(listOf(song)) }
+                loading == null || loading.status == DownloadState.Failed -> MenuRow(stringResource(R.string.download), KipIcons.Save, Color.White, Modifier.weight(1f)) { does.download(listOf(song)) }
                 loading.status == DownloadState.Running -> MenuRow(stringResource(R.string.downloading, loading.progress), KipIcons.Save, Kip.Dim, Modifier.weight(1f)) {}
                 else -> MenuRow(stringResource(R.string.waiting), KipIcons.Time, Kip.Dim, Modifier.weight(1f)) {}
             }
@@ -395,8 +395,9 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
                     KipText(music.nameOf(ref).orEmpty(), 32.sp, 700, ink, maxLines = 2, modifier = Modifier.semantics { heading() })
                     KipText(songsText(songs), 16.sp, 600, ink)
                 }
-                if (songs.isNotEmpty()) IconKey(
-                    KipIcons.Play, stringResource(R.string.play), { commands.play(ref, songs.first().id) }, Modifier.size(60.dp), Color.White, 28.dp, Color.Black,
+                val first = songs.firstOrNull { !it.missing }
+                if (first != null) IconKey(
+                    KipIcons.Play, stringResource(R.string.play), { commands.play(ref, first.id) }, Modifier.size(60.dp), Color.White, 28.dp, Color.Black,
                 )
             }
         }
