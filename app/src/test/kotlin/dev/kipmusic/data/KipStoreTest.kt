@@ -24,6 +24,14 @@ import dev.kipmusic.core.Repeat
 import dev.kipmusic.openStore
 import dev.kipmusic.testContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
@@ -53,6 +61,26 @@ class KipStoreTest {
         val scope = CoroutineScope(coroutineContext + Job())
         block(openStore(scope))
         scope.coroutineContext.job.cancelAndJoin()
+    }
+
+    /** The receiver of the headset keys waits for the store on the thread of the screens, while a change made there may be under way. */
+    @Test
+    fun `a change under way never waits for the thread that made it`() {
+        val disk = CoroutineScope(Dispatchers.IO + Job())
+        val screens = Executors.newSingleThreadExecutor()
+        val store = openStore(disk)
+        try {
+            repeat(200) { i ->
+                val done = screens.submit {
+                    CoroutineScope(screens.asCoroutineDispatcher()).launch(start = CoroutineStart.UNDISPATCHED) { store.change { it.copy(name = "a$i") } }
+                    runBlocking { store.change { it.copy(weightKg = 50.0 + i) } }
+                }
+                done.get(5, TimeUnit.SECONDS)
+            }
+        } finally {
+            screens.shutdownNow()
+            disk.cancel()
+        }
     }
 
     @Test
