@@ -155,6 +155,6 @@ Signing needs the secrets `KIP_KEYSTORE_BASE64`, `KIP_KEYSTORE_PASSWORD` and `KI
 
 ### Licenses
 
-Copyright (c) 2026 csgn. All rights reserved. kipmusic is not open source: it may not be copied, changed, distributed or sold without written permission. See [LICENSE](LICENSE).
+Copyright (c) 2026 csgn. kipmusic is free software under the [GNU General Public License, version 3](LICENSE). Anyone may use, change and share it. Whoever passes it on, changed or not, has to keep this license and offer the source code. It comes without any warranty.
 
 Parts made by others keep their own licenses. The Geist font uses the [OFL](docs/licenses/geist-OFL.txt). The open source tools are listed on the **About** screen of the app.
