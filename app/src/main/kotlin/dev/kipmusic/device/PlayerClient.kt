@@ -34,6 +34,8 @@ data class PlayerUi(
     val durationMs: Long = 0,
     val shuffle: Boolean = false,
     val repeat: Repeat = Repeat.Off,
+    /** Waits for the internet. */
+    val loading: Boolean = false,
 )
 
 interface PlayerCommands {
@@ -147,6 +149,7 @@ class PlayerClient(
                 durationMs = player.duration.takeIf { it != C.TIME_UNSET } ?: 0,
                 shuffle = player.shuffleModeEnabled,
                 repeat = player.repeat,
+                loading = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING,
             ),
         )
     }
@@ -163,6 +166,7 @@ class PlayerClient(
             val ids = songs.list(list).map { it.id }
             val index = ids.indexOf(songId)
             if (index < 0) return@launch
+            if (list is ListRef.Feed) player.shuffleModeEnabled = false
             player.setMediaItems(ids.map { songId(it, list) }, index, C.TIME_UNSET)
             player.prepare()
             player.play()

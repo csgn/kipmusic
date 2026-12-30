@@ -22,3 +22,16 @@ data class Song(
 
 const val SOURCE_FILE = "file"
 const val SOURCE_YOUTUBE = "youtube"
+const val SOURCE_PODCAST = "podcast"
+
+/** Stands before the address where a song without a file has its digest. */
+const val ONLINE = "online:"
+
+/** Nothing was downloaded yet, it plays over the internet. */
+val Song.online: Boolean get() = file.startsWith(ONLINE)
+
+/** One entry of a playlist or a podcast on the internet. [published] is UTC, seconds. */
+data class Found(val url: String, val title: String, val artist: String = "", val durationSec: Long = 0, val published: Long? = null)
+
+/** A playlist or a podcast on the internet. [cover] is an address. */
+data class FoundList(val url: String, val title: String, val author: String = "", val cover: String? = null, val entries: List<Found> = emptyList())

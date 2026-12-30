@@ -75,7 +75,7 @@
     <string name="song_deleted">Song deleted</string>
     <string name="undo">Undo</string>
     <string name="open_player">Open player: %s</string>
-    <string name="link_or_file">A YouTube link or a file on this phone</string>
+    <string name="link_or_file">A link or a file on this phone</string>
     <string name="pick_files">Pick files from phone</string>
     <string name="added">Added</string>
     <string name="adding">Adding</string>
@@ -281,13 +281,13 @@
     <string name="delete_mood">Delete mood</string>
     <string name="list_empty">No songs here yet. Add them from a song’s options.</string>
     <string name="confirm_delete">Press again to delete</string>
-    <string name="youtube_link">YouTube link</string>
+    <string name="youtube_link">Link</string>
     <string name="download">Download</string>
     <string name="downloads">Downloads</string>
     <string name="downloading">Downloading, %d%%</string>
     <string name="waiting">Waiting</string>
     <string name="try_again">Try again</string>
-    <string name="invalid_link">This is not a YouTube video link.</string>
+    <string name="invalid_link">No link of YouTube or a podcast was found.</string>
     <string name="error_connection">Not downloaded. The connection was lost.</string>
     <string name="error_link">Not downloaded. The link is not valid.</string>
     <string name="error_removed">Not downloaded. The video is private or gone.</string>
@@ -405,7 +405,7 @@
     <string name="about_what">What is it for?</string>
     <string name="about_what_text">Music, time, distance and pace in one app while running. The keys are big enough to hit on the move, and music plays without internet.</string>
     <string name="about_how">How do I use it?</string>
-    <string name="about_how_music">In Music, add files from the phone or a YouTube link.</string>
+    <string name="about_how_music">In Music, add files from the phone, YouTube links and playlists. Songs are downloaded or play over the internet.</string>
     <string name="about_how_run">Pick a goal and music, the run starts three seconds later. Without a touch for a while, it goes full screen.</string>
     <string name="about_how_headset">Change what a double and a triple press do in Settings.</string>
     <string name="about_how_water">Add what you drink and the water rises towards the daily goal. A reminder can be turned on.</string>
@@ -420,7 +420,7 @@
     <string name="use_camera">Photos and video</string>
     <string name="use_records">Records and settings</string>
     <string name="use_pictures">Showing pictures</string>
-    <string name="use_download">Downloading from a YouTube link</string>
+    <string name="use_download">Downloading and playing from a YouTube link</string>
     <string name="use_font">Typeface</string>
     <string name="use_weather">Weather data</string>
     <string name="first_person">First person view</string>
@@ -626,7 +626,7 @@
     <string name="tip_run_fold">Panel</string>
     <string name="tip_run_fold_text">Pull the line down for a smaller panel with the keys under your thumb.</string>
     <string name="tip_add">Add music</string>
-    <string name="tip_add_text">Adds files from the phone or a YouTube link.</string>
+    <string name="tip_add_text">Adds files from the phone, a YouTube link or a whole playlist.</string>
     <string name="tip_kinds">Three views</string>
     <string name="tip_kinds_text">All songs, albums and moods made of tags.</string>
     <string name="tip_mini">Player</string>
@@ -685,6 +685,51 @@
     <string name="update_tell">Tell about new versions</string>
     <string name="update_tell_sub">GitHub is asked a few times a day</string>
     <string name="update_page">Release page</string>
+    <string name="open_link">Open</string>
+    <string name="link_hint">A link of YouTube, YouTube Music or a podcast. Playlists work too.</string>
+    <string name="whole_list">Open the whole playlist</string>
+    <string name="stop_downloads">Stop the waiting ones</string>
+    <string name="list_looking">Opening the list</string>
+    <string name="list_looking_text">This can take half a minute the first time.</string>
+    <string name="list_failed">The list did not open</string>
+    <string name="list_connection">There is no connection to the internet.</string>
+    <string name="list_gone">The list is private, empty or gone. Lists set to “Unlisted” on YouTube do open.</string>
+    <string name="list_none">There is no playlist or podcast at this address.</string>
+    <string name="list_outdated">YouTube gave an unexpected answer. Try later.</string>
+    <plurals name="list_new_songs"><item quantity="one">%d new song</item><item quantity="other">%d new songs</item></plurals>
+    <string name="list_nothing_new">There are no new songs in the playlist.</string>
+    <string name="select_all">Select all</string>
+    <string name="select_none">Select none</string>
+    <plurals name="download_n"><item quantity="one">Download %d song</item><item quantity="other">Download %d songs</item></plurals>
+    <string name="add_stream">Add without downloading</string>
+    <string name="add_stream_text">Songs that are not downloaded only play with internet.</string>
+    <string name="add_podcast">Add podcast</string>
+    <string name="my_recordings">My recordings</string>
+    <string name="listened">Listening</string>
+    <string name="feeds_empty">No podcasts yet. Add an RSS address, an Apple Podcasts link or a YouTube playlist.</string>
+    <string name="podcast_link">Podcast link</string>
+    <string name="podcast_link_hint">An RSS address, an Apple Podcasts link or a YouTube playlist</string>
+    <string name="no_list_link">This is not a link of a podcast or a playlist.</string>
+    <plurals name="new_episodes"><item quantity="one">%d not heard</item><item quantity="other">%d not heard</item></plurals>
+    <string name="heard">Heard</string>
+    <string name="time_left">%s left</string>
+    <string name="delete_podcast">Delete podcast</string>
+    <string name="check_new">Look for new ones</string>
+    <string name="checking_new">Looking for new ones</string>
+    <string name="download_one">Download: %s</string>
+    <string name="drop_one">Delete the download: %s</string>
+    <string name="drop_file">Delete the download</string>
+    <string name="plays_online">Plays over the internet</string>
+    <plurals name="downloads_left"><item quantity="one">Downloading, %d left</item><item quantity="other">Downloading, %d left</item></plurals>
+    <string name="stop">Stop</string>
+    <plurals name="songs_part_online"><item quantity="one">%1$d song, %2$d over the internet</item><item quantity="other">%1$d songs, %2$d over the internet</item></plurals>
+    <string name="stream_loading">Opening over the internet</string>
+    <string name="stream_offline">No internet. Songs that are not downloaded are skipped.</string>
+    <string name="stream_mobile">Playing over mobile data is off. Songs that are not downloaded are skipped. It can be turned on in the settings.</string>
+    <string name="stream_refused">YouTube did not open this song. The next one plays.</string>
+    <string name="mobile_stream">Play over mobile data</string>
+    <string name="mobile_stream_on">Songs that are not downloaded also use mobile data</string>
+    <string name="mobile_stream_off">Songs that are not downloaded only play over Wi-Fi</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

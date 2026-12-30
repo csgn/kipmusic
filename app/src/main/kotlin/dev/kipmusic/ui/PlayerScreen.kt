@@ -44,8 +44,11 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
+import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.core.timeText
+import dev.kipmusic.data.SOURCE_PODCAST
+import dev.kipmusic.data.online
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.ui.scene.LocalAir
@@ -71,7 +74,7 @@ fun PlayerScreen(
                 ) {
                     SongTitle(ui.song?.title ?: stringResource(R.string.no_music), 36.sp, modifier = Modifier.semantics { heading() })
                     // The row keeps its place without an artist, so the keys do not move.
-                    KipText(ui.song?.artist.orEmpty(), 18.sp)
+                    KipText(if (ui.loading && ui.song?.online == true) stringResource(R.string.stream_loading) else ui.song?.artist.orEmpty(), 18.sp)
                     if (ui.song != null) {
                         Position(ui, commands::seekTo)
                         Keys(ui, commands)
@@ -126,7 +129,7 @@ private fun CoverHeader(ui: PlayerUi, list: String, onFavorite: () -> Unit, onLi
                 Glyph(KipIcons.List, 20.dp)
                 KipText(list, 16.sp, 600, modifier = Modifier.weight(1f, false))
             }
-            ui.song?.let { song ->
+            ui.song?.takeIf { it.source != SOURCE_PODCAST }?.let { song ->
                 IconKey(
                     if (song.favorite) KipIcons.HeartFull else KipIcons.Heart,
                     stringResource(if (song.favorite) R.string.remove_favorite else R.string.add_favorite),
@@ -159,7 +162,10 @@ private fun Position(ui: PlayerUi, onSeek: (Long) -> Unit) {
 private fun Keys(ui: PlayerUi, commands: PlayerCommands) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp).tip(Tip.MusicKeys), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         val shuffle = stringResource(if (ui.shuffle) R.string.on else R.string.off)
-        IconKey(
+        // Speech is moved by seconds, it is neither shuffled nor repeated.
+        val speech = ui.list is ListRef.Feed
+        if (speech) TextKey(stringResource(R.string.back_seconds), { commands.seekTo((ui.positionMs - 15_000).coerceAtLeast(0)) }, color = Color.White)
+        else IconKey(
             KipIcons.Shuffle, stringResource(R.string.shuffle), { commands.setShuffle(!ui.shuffle) },
             Modifier.size(48.dp).semantics { stateDescription = shuffle }, if (ui.shuffle) Kip.Accent else Kip.Off,
         )
@@ -170,7 +176,8 @@ private fun Keys(ui: PlayerUi, commands: PlayerCommands) {
             commands::toggle, Modifier.size(92.dp, 76.dp), Color.Black, 40.dp, Kip.Accent,
         )
         IconKey(KipIcons.Next, stringResource(R.string.next_song), commands::next, Modifier.size(60.dp), iconSize = 36.dp)
-        Box {
+        if (speech) TextKey(stringResource(R.string.forward_seconds), { commands.seekTo((ui.positionMs + 30_000).coerceAtMost(ui.durationMs)) }, color = Color.White)
+        else Box {
             val repeat = stringResource(
                 when (ui.repeat) {
                     Repeat.Off -> R.string.off

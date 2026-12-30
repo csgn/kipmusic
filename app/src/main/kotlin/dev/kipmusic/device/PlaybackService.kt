@@ -4,11 +4,14 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.KeyEvent
+import android.widget.Toast
 import androidx.annotation.OptIn
 import androidx.core.content.IntentCompat
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.util.Util
@@ -24,9 +27,13 @@ import dev.kipmusic.MainActivity
 import dev.kipmusic.R
 import dev.kipmusic.core.HeadsetAction
 import dev.kipmusic.core.HeadsetMap
+import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.PlaybackSnapshot
 import dev.kipmusic.data.KipStore
+import dev.kipmusic.data.Song
+import dev.kipmusic.data.online
 import dev.kipmusic.graph
+import dev.kipmusic.localized
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
@@ -56,9 +63,10 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_run) })
-        player = buildPlayer(ExoPlayer.Builder(this))
+        player = buildPlayer(ExoPlayer.Builder(this).setMediaSourceFactory(graph.streams.factory()).setLoadControl(graph.streams.loadControl()))
         player.addListener(SkipBroken(player))
         player.addListener(Saver())
+        player.addListener(Listening())
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
@@ -135,7 +143,8 @@ class PlaybackService : MediaSessionService() {
         if (player.mediaItemCount > 0) return
         player.setMediaItems(items, saved.index, saved.positionMs)
         player.restoreModes(saved)
-        player.prepare()
+        // A song from the internet is only asked for when it is played.
+        if (graph.songs.byIds(listOf(saved.queue[saved.index])).values.none { it.online }) player.prepare()
     }
 
     private suspend fun itemsOf(saved: PlaybackSnapshot): List<MediaItem> {
@@ -154,6 +163,19 @@ class PlaybackService : MediaSessionService() {
                     if (player.getMediaItemAt(i).mediaId.toLong() in gone) player.removeMediaItem(i)
                 }
             }
+            library = songs.associateBy { it.id }
+            moveItems()
+        }
+    }
+
+    private var library = emptyMap<Long, Song>()
+
+    /** A song that got its file meanwhile, or lost it, is opened from its new place. The current one plays on until it is left. */
+    private fun moveItems() {
+        for (i in 0 until player.mediaItemCount) {
+            val item = player.getMediaItemAt(i)
+            val song = library[item.mediaId.toLongOrNull() ?: continue] ?: continue
+            if (i != player.currentMediaItemIndex && item.localConfiguration?.uri != graph.songs.uriOf(song)) player.replaceMediaItem(i, graph.songs.playable(song, item.listRef))
         }
     }
 
@@ -161,6 +183,7 @@ class PlaybackService : MediaSessionService() {
         if (!ready.isCompleted) return
         val snapshot = player.takeSnapshot(player.currentMediaItem?.listRef ?: return clearSaved())
         store { setSnapshot(snapshot) }
+        listened(player.currentMediaItem, player.currentPosition)
     }
 
     private fun clearSaved() = store { setSnapshot(null) }
@@ -209,6 +232,53 @@ class PlaybackService : MediaSessionService() {
         }
     }
 
+    /** Remembers where an episode was left. The last seconds count as its end. */
+    private fun listened(item: MediaItem?, ms: Long) {
+        if (item?.listRef !is ListRef.Feed) return
+        val id = item.mediaId.toLongOrNull() ?: return
+        val length = if (item.mediaId == player.currentMediaItem?.mediaId) player.duration else C.TIME_UNSET
+        // Opened but not begun yet.
+        if (ms <= 0 && player.playbackState != Player.STATE_ENDED) return
+        val graph: Graph = graph
+        graph.scope.launch { graph.songs.heard(id, ms, length != C.TIME_UNSET && ms > length - END_MS) }
+    }
+
+    /** Goes on with an episode where it was left, and says why a song was skipped. */
+    private inner class Listening : Player.Listener {
+        private var toldAt = 0L
+
+        override fun onPositionDiscontinuity(old: Player.PositionInfo, new: Player.PositionInfo, reason: Int) {
+            if (old.mediaItem == null || old.mediaItem?.mediaId == new.mediaItem?.mediaId) return
+            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                val item = old.mediaItem ?: return
+                if (item.listRef is ListRef.Feed) graph.also { graph -> graph.scope.launch { graph.songs.heard(item.mediaId.toLong(), 0, true) } }
+            } else listened(old.mediaItem, old.positionMs)
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            scope.launch { moveItems() }
+            if (mediaItem?.listRef !is ListRef.Feed || reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT || player.currentPosition > 0) return
+            val id = mediaItem.mediaId
+            scope.launch {
+                val at = graph.songs.stoppedAt(id.toLong())
+                if (at > 0 && player.currentMediaItem?.mediaId == id && player.currentPosition < END_MS) player.seekTo(player.currentMediaItemIndex, at)
+            }
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            val why = error.offline ?: return
+            if (!player.playWhenReady) return
+            val now = SystemClock.elapsedRealtime()
+            if (toldAt != 0L && now - toldAt < TELL_EVERY_MS) return
+            toldAt = now
+            scope.launch {
+                val words = localized(graph.store.settings.first().language)
+                val text = when (why) { Offline.NoNetwork -> R.string.stream_offline; Offline.Mobile -> R.string.stream_mobile; Offline.Refused -> R.string.stream_refused }
+                Toast.makeText(this@PlaybackService, words.getString(text), Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     private inner class SessionCallback : MediaSession.Callback {
         override fun onMediaButtonEvent(session: MediaSession, controllerInfo: ControllerInfo, intent: Intent): Boolean =
             onHeadsetKey(intent)
@@ -249,5 +319,7 @@ class PlaybackService : MediaSessionService() {
 
     private companion object {
         const val SAVE_EVERY_MS = 5_000L
+        const val END_MS = 15_000L
+        const val TELL_EVERY_MS = 60_000L
     }
 }

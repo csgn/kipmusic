@@ -50,8 +50,10 @@ import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.timeText
+import dev.kipmusic.data.DownloadState
 import dev.kipmusic.data.Music
 import dev.kipmusic.data.Song
+import dev.kipmusic.data.online
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.PlayerUi
 
@@ -65,6 +67,11 @@ class LibraryActions(
     val newAlbum: (name: String, color: Int, song: Long?) -> Unit = { _, _, _ -> },
     val newMood: (name: String, color: Int, tags: Set<Long>) -> Unit = { _, _, _ -> },
     val deleteList: (ListRef) -> Unit = {},
+    val download: (List<Song>) -> Unit = {}, val stopDownloads: () -> Unit = {},
+    /** The song stays and plays over the internet. */
+    val dropFile: (Long) -> Unit = {},
+    /** Looks for what is new in a playlist or a podcast. */
+    val refresh: (ListRef) -> Unit = {},
 )
 
 enum class LibraryTab { Songs, Albums, Moods }
@@ -81,7 +88,7 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
 
     Box(Modifier.fillMaxSize().ground()) {
         Column(Modifier.fillMaxSize()) {
-            Header(songs?.size, does.add)
+            Header(songs?.size, songs?.count { it.online } ?: 0, does.add)
             if (music != null && songs!!.isEmpty()) KipText(
                 stringResource(R.string.library_empty), 17.sp, color = Kip.Dim, maxLines = 6, modifier = Modifier.weight(1f).padding(16.dp),
             )
@@ -111,7 +118,7 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
 }
 
 @Composable
-private fun Header(count: Int?, onAdd: () -> Unit) {
+private fun Header(count: Int?, online: Int, onAdd: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 12.dp),
         Arrangement.spacedBy(10.dp),
@@ -119,7 +126,7 @@ private fun Header(count: Int?, onAdd: () -> Unit) {
     ) {
         Column(Modifier.weight(1f)) {
             KipText(stringResource(R.string.music), 34.sp, 700, modifier = Modifier.semantics { heading() })
-            if (count != null && count > 0) KipText(counted(R.plurals.songs_on_phone, count), 15.sp, color = Kip.Dim, maxLines = 3)
+            if (count != null && count > 0) KipText(if (online == 0) counted(R.plurals.songs_on_phone, count) else counted(R.plurals.songs_part_online, count, online), 15.sp, color = Kip.Dim, maxLines = 3)
         }
         Pill(stringResource(R.string.add_music), onAdd, Modifier.tip(Tip.AddMusic).heightIn(min = 46.dp), Kip.Accent, KipIcons.Plus, size = 16.sp)
     }
@@ -166,7 +173,8 @@ fun SongRow(song: Song, music: Music, current: Boolean, onPlay: () -> Unit, onMe
         SongCover(song.id, song.coverFile, Modifier.size(48.dp).clip(RoundedCornerShape(13.dp)))
         val tags = music.tagsOf(song.id).let { own -> music.lists.tags.filter { it.id in own } }.joinToString { it.name }
         Names(song, Modifier.weight(1f), listOf(song.artist, tags).filter { it.isNotEmpty() }.joinToString(". "))
-        KipText(timeText(song.durationSec), 14.sp)
+        OnlineMark(song)
+        if (song.durationSec > 0) KipText(timeText(song.durationSec), 14.sp)
         if (onMenu != null) IconKey(KipIcons.More, stringResource(R.string.options_for, song.title), onMenu, iconSize = 24.dp)
     }
 }
@@ -298,6 +306,15 @@ private fun SongSheet(song: Song, music: Music, does: LibraryActions, onNewAlbum
                 onClose()
             }
         }
+        if (song.sourceUrl != null) Row(Modifier.fillMaxWidth()) {
+            val loading = LocalLoading.current[song.id]
+            when {
+                !song.online -> MenuRow(stringResource(R.string.drop_file), KipIcons.Cloud, Color.White, Modifier.weight(1f)) { does.dropFile(song.id) }
+                loading == null -> MenuRow(stringResource(R.string.download), KipIcons.Save, Color.White, Modifier.weight(1f)) { does.download(listOf(song)) }
+                loading.status == DownloadState.Running -> MenuRow(stringResource(R.string.downloading, loading.progress), KipIcons.Save, Kip.Dim, Modifier.weight(1f)) {}
+                else -> MenuRow(stringResource(R.string.waiting), KipIcons.Time, Kip.Dim, Modifier.weight(1f)) {}
+            }
+        }
         BigPill(stringResource(R.string.done), { addTag(); onClose() })
     }
 }
@@ -367,7 +384,10 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
                 IconKey(KipIcons.Back, stringResource(R.string.back), onBack, background = Color.Black)
                 val label = stringResource(if (ref is ListRef.Mood) R.string.delete_mood else R.string.delete_album)
                 if (sure) Pill(stringResource(R.string.confirm_delete), { does.deleteList(ref); onBack() }, background = Kip.Error, size = 16.sp)
-                else IconKey(KipIcons.Trash, label, { sure = true }, background = Color.Black, iconSize = 22.dp)
+                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (ref is ListRef.Album && music.lists.albums.find { it.id == ref.id }?.sourceUrl != null) IconKey(KipIcons.Repeat, stringResource(R.string.check_new), { does.refresh(ref) }, background = Color.Black, iconSize = 22.dp)
+                    IconKey(KipIcons.Trash, label, { sure = true }, background = Color.Black, iconSize = 22.dp)
+                }
             }
             Row(Modifier.fillMaxWidth().padding(start = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -379,6 +399,7 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
                 )
             }
         }
+        DownloadAll(songs, does.download, does.stopDownloads, Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp))
         if (songs.isEmpty()) Hint(stringResource(R.string.list_empty), Modifier.padding(16.dp).weight(1f))
         else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
             items(songs, key = { it.id }) { song -> SongRow(song, music, song.id == player.song?.id, { commands.play(ref, song.id) }, null) }

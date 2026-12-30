@@ -128,8 +128,44 @@ class RepositoriesTest {
         assertEquals(listOf("a" to 3, "b" to 2), RunRepository(db.runs(), backgroundScope).favorites(0, 200, 2).map { it.first.title to it.second })
     }
 
-    private fun TestScope.queue(downloader: AudioDownloader) = DownloadQueue(db.downloads(), downloader, folder.root, backgroundScope) { got, url ->
-        db.songs().insert(song(got.file.name + url, got.title))
+    private fun TestScope.queue(downloader: AudioDownloader) = DownloadQueue(db.downloads(), downloader, folder.root, backgroundScope) { got, item ->
+        item.songId ?: db.songs().insert(song(got.file.name + item.url, got.title))
+    }
+
+    @Test
+    fun `many songs download without leaving a row, one that fails stays`() = test {
+        val ids = listOf("a", "b", "c").map { db.songs().insert(song("online:$it", it).copy(sourceUrl = it)) }
+        val seen = mutableListOf<String>()
+        val queue = queue { url, dir, _ ->
+            seen += url
+            if (url == "b") throw DownloadFailed(DownloadError.Gone)
+            Fetched(File(dir, "sound.m4a").apply { writeText("x") }, "Ad", "", null)
+        }
+        val songs = db.songs().byIds(ids)
+        queue.addAll(songs)
+        queue.addAll(songs.filter { it.title == "b" })
+        assertEquals(listOf("a", "b", "c"), seen.take(3))
+        assertEquals(listOf("b" to DownloadState.Failed), queue.items.first().map { it.title to it.status })
+    }
+
+    @Test
+    fun `waiting downloads can be called off, and a deleted song is not fetched`() = test {
+        val ids = listOf("a", "b", "c").map { db.songs().insert(song("online:$it", it).copy(sourceUrl = it)) }
+        val seen = mutableListOf<String>()
+        val queue = queue { url, dir, _ ->
+            seen += url
+            delay(100)
+            Fetched(File(dir, "sound.m4a").apply { writeText("x") }, "Ad", "", null)
+        }
+        queue.addAll(db.songs().byIds(ids))
+        db.songs().delete(ids[1])
+        delay(150)
+        assertEquals(listOf("a", "c"), seen)
+        queue.addAll(db.songs().byIds(ids.take(1)))
+        queue.stopWaiting()
+        delay(300)
+        assertEquals(listOf("a", "c"), seen)
+        assertEquals(emptyList(), queue.items.first())
     }
 
     @Test

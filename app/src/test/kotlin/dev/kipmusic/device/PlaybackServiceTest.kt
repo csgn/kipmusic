@@ -10,6 +10,8 @@ import androidx.media3.session.MediaController
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.PlaybackSnapshot
 import dev.kipmusic.core.Repeat
+import dev.kipmusic.data.Found
+import dev.kipmusic.data.FoundList
 import dev.kipmusic.data.Song
 import dev.kipmusic.graph
 import dev.kipmusic.pump
@@ -17,6 +19,9 @@ import dev.kipmusic.pumpUntil
 import dev.kipmusic.song
 import dev.kipmusic.testContext
 import dev.kipmusic.wav
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlinx.coroutines.flow.first
 import org.junit.After
 import org.junit.Test
@@ -25,9 +30,6 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.android.controller.ServiceController
 import org.robolectric.annotation.Config
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNull
 
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -150,5 +152,39 @@ class PlaybackServiceTest {
         pumpUntil("last") { player.playbackState == Player.STATE_ENDED }
         service.stop()
         pumpUntil("saving", 3_000) { stored().let { it?.index == 1 && it.positionMs == 0L } }
+    }
+
+    private fun episodes(): Pair<Long, List<Song>> = pump {
+        val feed = graph.songs.follow(FoundList("https://example.com/feed", "Run talk", entries = listOf("a", "b").map { Found("https://example.com/$it.mp3", it, durationSec = 120) }), 0)
+        graph.songs.musicDir.mkdirs()
+        graph.songs.list(ListRef.Feed(feed)).forEach { wav(graph.songs.musicDir, "file-${it.title}", 120); graph.songs.fill(it, "file-${it.title}", 120, null) }
+        feed to graph.songs.list(ListRef.Feed(feed))
+    }
+
+    @Test
+    fun `an episode goes on where it was left`() {
+        val (feed, all) = episodes()
+        val list = ListRef.Feed(feed)
+        pump { graph.songs.heard(all[1].id, 40_000, false) }
+        store(PlaybackSnapshot(list, all.map { it.id }, 0, 0, null, Repeat.Off))
+        val player = start().get().player
+        player.seekTo(0, 30_000)
+        player.seekToNextMediaItem()
+        pumpUntil("the place of the second") { player.currentMediaItemIndex == 1 && player.currentPosition >= 40_000 }
+        pumpUntil("the place of the first") { pump { graph.songs.stoppedAt(all[0].id) } == 30_000L }
+    }
+
+    @Test
+    fun `a song that got its file is opened from the phone`() {
+        val album = pump { graph.songs.addList(FoundList("l", "Long runs"), listOf("a", "b").map { Found("https://example.com/$it.mp3", it) }, 0) }
+        val list = ListRef.Album(album)
+        val all = pump { graph.songs.list(list) }
+        store(PlaybackSnapshot(list, all.map { it.id }, 0, 0, null, Repeat.Off))
+        val player = start().get().player
+        // It is not asked for before someone wants to hear it.
+        assertEquals(androidx.media3.common.Player.STATE_IDLE, player.playbackState)
+        assertEquals("https://example.com/b.mp3", player.getMediaItemAt(1).localConfiguration?.uri.toString())
+        pump { graph.songs.fill(all[1], "b", 120, null) }
+        pumpUntil("the file") { player.getMediaItemAt(1).localConfiguration?.uri?.scheme == "file" }
     }
 }

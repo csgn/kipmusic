@@ -46,6 +46,7 @@ fun List<EpisodeMusic>.at(ms: Long): Pair<EpisodeMusic, Long>? =
 @OptIn(UnstableApi::class)
 class EpisodePlayer(
     private val context: Context, private val podcasts: PodcastRepository, private val songs: SongRepository, private val scope: CoroutineScope,
+    private val streams: Streams,
 ) {
     private val state = MutableStateFlow<EpisodeUi?>(null)
     val now: StateFlow<EpisodeUi?> = state.asStateFlow()
@@ -75,7 +76,7 @@ class EpisodePlayer(
         })
         voice.prepare()
         this.voice = voice
-        back = ExoPlayer.Builder(context).build()
+        back = ExoPlayer.Builder(context).setMediaSourceFactory(streams.factory()).build()
         state.value = EpisodeUi(episode.id, durationMs = episode.durationSec * 1000, volume = episode.musicVolume, title = episode.title)
         follow()
     }
@@ -122,7 +123,7 @@ class EpisodePlayer(
         } else {
             if (loaded != song.id) {
                 loaded = song.id
-                back.setMediaItem(MediaItem.fromUri(android.net.Uri.fromFile(songs.fileOf(song))), piece.second)
+                back.setMediaItem(MediaItem.fromUri(songs.uriOf(song)), piece.second)
                 back.prepare()
             } else if (abs(back.currentPosition - piece.second) > DRIFT_MS) {
                 back.seekTo(0, piece.second)

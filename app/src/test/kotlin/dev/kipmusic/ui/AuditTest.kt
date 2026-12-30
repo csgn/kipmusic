@@ -1,6 +1,5 @@
 package dev.kipmusic.ui
 
-import dev.kipmusic.data.Features
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -34,16 +33,24 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import dev.kipmusic.core.*
+import dev.kipmusic.core.ListRef
 import dev.kipmusic.data.*
+import dev.kipmusic.data.Album
+import dev.kipmusic.data.AlbumSong
+import dev.kipmusic.data.DownloadError
+import dev.kipmusic.data.Features
+import dev.kipmusic.data.Feed
+import dev.kipmusic.data.FeedItem
+import dev.kipmusic.data.Found
+import dev.kipmusic.data.FoundList
 import dev.kipmusic.data.Run
+import dev.kipmusic.device.*
+import dev.kipmusic.device.Finding
 import dev.kipmusic.device.UpdateNow
 import dev.kipmusic.device.UpdateStage
-import dev.kipmusic.device.*
 import dev.kipmusic.shot
 import dev.kipmusic.song
 import dev.kipmusic.testContext
-import org.junit.Test
-import org.robolectric.annotation.Config
 import java.io.File
 import java.time.Instant
 import java.time.LocalDate
@@ -52,6 +59,8 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.test.assertTrue
+import org.junit.Test
+import org.robolectric.annotation.Config
 
 private const val ZONE = "Europe/Istanbul"
 private val PhoneApps = listOf("Calculator", "Calendar", "Camera", "Clock", "Contacts", "Files", "Messages", "Phone", "Photos", "Authenticator", "Weather").map { PhoneApp(it, android.content.ComponentName("some.app", it)) }
@@ -137,6 +146,23 @@ abstract class AuditTest : ScreenTestBase() {
     private val next = dev.kipmusic.device.Release("0.12.0", "", 64_300_000, null, "")
     private val route = (Trail() + (41.0 to 29.0) + (41.01 to 29.0) + (41.012 to 29.012)).noted(1, "Rest here for five minutes and drink water").by(dev.kipmusic.core.Return.Same)
 
+    private val waiting = (0L..5L).map { long.copy(id = 50 + it, file = if (it == 5L) "here" else "online:$it", sourceUrl = "https://youtu.be/$it", title = if (it % 2 == 0L) long.title else "Slow Hill", source = "podcast") }
+    private val online = FoundList("https://www.youtube.com/playlist?list=PL0123456789abc", long.title, long.artist, entries = waiting.map { Found(it.sourceUrl!!, it.title, "Sea Collective", it.durationSec, 1_700_000_000) })
+    private val casts = Music(
+        waiting,
+        Lists(
+            albums = listOf(Album(1, long.title, 0x6E97FF, "https://list")), albumSongs = waiting.mapIndexed { i, it -> AlbumSong(1, it.id, i) },
+            feeds = listOf(Feed(5, "u", long.title, long.artist), Feed(6, "v", "Run talk")),
+            feedItems = waiting.mapIndexed { i, it -> FeedItem(it.id, 5, i, 1_700_000_000, if (i == 1) 3_000_000 else 0, i == 2) },
+        ),
+        waiting,
+    )
+
+    @Composable
+    private fun Loading(content: @Composable () -> Unit) = CompositionLocalProvider(
+        LocalLoading provides listOf(Download(1, "u", DownloadState.Running, 62, songId = 50), Download(2, "u", songId = 51)).bySong(), content = content,
+    )
+
     private val cases: List<Case> = listOf(
         Case("ClassicHome", bare = true) { ClassicHome(5, sky, HERE, null, week, player, week, {}, {}) },
         Case("ClassicHomeRun", bare = true) { ClassicHome(120, null, HERE, now, null, PlayerUi(), week, {}, {}) },
@@ -186,6 +212,17 @@ abstract class AuditTest : ScreenTestBase() {
                 listOf(Download(1, "https://youtu.be/a", DownloadState.Running, 62, "Night Shift"), Download(3, "https://youtu.be/c", DownloadState.Failed, title = long.title, error = "Connection")), "", {}, {}, {}, {}, {},
             )
         },
+        Case("Found") { FoundScreen(Finding.Ready(online), {}, { _, _, _ -> }, {}, {}) },
+        Case("FoundMore") { FoundScreen(Finding.Ready(online.copy(entries = emptyList()), 1), {}, { _, _, _ -> }, {}, {}) },
+        Case("FoundPodcast") { FoundScreen(Finding.Ready(online.copy(url = "https://example.com/feed")), {}, { _, _, _ -> }, {}, {}) },
+        Case("FoundLooking") { FoundScreen(Finding.Looking("u"), {}, { _, _, _ -> }, {}, {}) },
+        Case("FoundFailed") { FoundScreen(Finding.Failed("u", DownloadError.Gone), {}, { _, _, _ -> }, {}, {}) },
+        Case("AlbumOnline") { Loading { ListScreen(ListRef.Album(1), casts, player, commands, LibraryActions()) {} } },
+        Case("LibraryOnline") { Loading { LibraryScreen(casts, null, player, commands, LibraryActions()) } },
+        Case("Feed") { Loading { FeedScreen(5, casts, player, commands, false, LibraryActions()) {} } },
+        Case("PlayerFeed") { PlayerScreen(PlayerUi(casts.episodes[0], ListRef.Feed(5), true, 60_000, 3_000_000, loading = true), "Run talk", commands, {}, {}, false) {} },
+        Case("PodcastFeeds") { PodcastScreen(emptyList(), emptyList(), emptyList(), { _, _ -> }, casts) {} },
+        Case("PodcastLink", bare = true) { FeedLinkSheet({}) {} },
         Case("Calendar") { CalendarScreen(runs, media, {}, {}, {}, {}) },
         Case("CalendarEmpty") { CalendarScreen(emptyList(), emptyList(), {}, {}, {}, {}) },
         Case("Day") { DayScreen(LocalDate.of(2026, 12, 28), listOf(runs[0]), 750, true, {}, {}, {}) },

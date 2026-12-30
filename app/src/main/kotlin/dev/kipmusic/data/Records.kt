@@ -24,7 +24,11 @@ data class Tag(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: Stri
 data class SongTag(val songId: Long, val tagId: Long)
 
 @Entity(tableName = "album")
-data class Album(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val color: Int)
+data class Album(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0, val name: String, val color: Int,
+    /** The playlist it was made from. */
+    val sourceUrl: String? = null,
+)
 
 @Entity(
     tableName = "album_song", primaryKeys = ["albumId", "songId"], indices = [Index("songId")],
@@ -48,6 +52,29 @@ data class Mood(@PrimaryKey(autoGenerate = true) val id: Long = 0, val name: Str
 )
 data class MoodTag(val moodId: Long, val tagId: Long)
 
+/** A podcast from the internet. Its episodes are songs with their own source. */
+@Entity(tableName = "feed", indices = [Index("url", unique = true)])
+data class Feed(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0, val url: String, val title: String, val author: String = "", val color: Int = 0,
+    val coverFile: String? = null,
+)
+
+/** The place of an episode in its podcast and in the ear of the listener. */
+@Entity(
+    tableName = "feed_item", indices = [Index("feedId")],
+    foreignKeys = [
+        ForeignKey(Feed::class, ["id"], ["feedId"], ForeignKey.CASCADE),
+        ForeignKey(Song::class, ["id"], ["songId"], ForeignKey.CASCADE),
+    ],
+)
+data class FeedItem(
+    @PrimaryKey val songId: Long, val feedId: Long, val position: Int,
+    /** UTC, seconds. */
+    val published: Long? = null,
+    val stoppedMs: Long = 0,
+    val heard: Boolean = false,
+)
+
 enum class DownloadState { Queued, Running, Done, Failed }
 
 @Entity(tableName = "download")
@@ -58,6 +85,7 @@ data class Download(
     val progress: Int = 0,
     val title: String = "",
     val error: String? = null,
+    /** The song it became. A download that starts with one gives a song of a list its file. */
     val songId: Long? = null,
 )
 

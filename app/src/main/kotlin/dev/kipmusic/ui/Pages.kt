@@ -1,16 +1,7 @@
 package dev.kipmusic.ui
 
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import java.io.ByteArrayOutputStream
-import android.graphics.Bitmap
-import dev.kipmusic.device.DAY_REPORT_HOUR
-import dev.kipmusic.device.lastPlace
-import dev.kipmusic.device.places
-import dev.kipmusic.core.GoalType
-import dev.kipmusic.core.Goal
-import dev.kipmusic.core.routeLine
 import android.Manifest
+import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -29,23 +20,35 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kipmusic.Graph
 import dev.kipmusic.R
+import dev.kipmusic.core.Goal
+import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.HeadsetMap
 import dev.kipmusic.core.ListRef
+import dev.kipmusic.core.routeLine
 import dev.kipmusic.core.streak
 import dev.kipmusic.core.weekOf
 import dev.kipmusic.core.zoneOrUtc
 import dev.kipmusic.data.Breather
 import dev.kipmusic.data.MediaType
+import dev.kipmusic.data.Music
 import dev.kipmusic.data.Play
 import dev.kipmusic.data.Settings
 import dev.kipmusic.data.utcNow
+import dev.kipmusic.device.DAY_REPORT_HOUR
+import dev.kipmusic.device.Finding
 import dev.kipmusic.device.RunNow
 import dev.kipmusic.device.RunService
 import dev.kipmusic.device.Sky
+import dev.kipmusic.device.lastPlace
+import dev.kipmusic.device.places
+import java.io.ByteArrayOutputStream
 import java.time.Instant
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** The run in the side camera and its keys. */
 @Composable
@@ -181,11 +184,36 @@ fun Page(
             val ref = if (route.screen == Screen.Album) ListRef.Album(route.id) else ListRef.Mood(route.id)
             Found(music?.takeIf { it.nameOf(ref) != null }, music != null, back) { ListScreen(ref, it, player, graph.player, libraryActions(graph, stack), back) }
         }
-        Screen.Player -> PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { open(Screen.Library) }, { open(Screen.Headset) }, music?.songs.isNullOrEmpty()) { open(Screen.Add) }
+        Screen.Player -> PlayerScreen(player, music?.let { listName(it, player.list) }.orEmpty(), graph.player, { player.list.let { if (it is ListRef.Feed) open(Screen.Feed, it.id) else open(Screen.Library) } }, { open(Screen.Headset) }, music?.songs.isNullOrEmpty()) { open(Screen.Add) }
         Screen.Add -> {
             val items by graph.importer.items.collectAsStateWithLifecycle()
             val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())
-            AddScreen(items, downloads, shared, graph.downloads::add, graph.downloads::retry, graph.downloads::remove, tools.pickSongs, back, if (run != null && !music?.songs.isNullOrEmpty()) ({ stack.replace(Screen.Library) }) else null)
+            AddScreen(items, downloads, shared, graph.downloads::add, graph.downloads::retry, graph.downloads::remove, tools.pickSongs, back, if (run != null && !music?.songs.isNullOrEmpty()) ({ stack.replace(Screen.Library) }) else null, graph.downloads::stopWaiting) { url -> graph.finder.look(url); open(Screen.Found) }
+        }
+        Screen.Found -> {
+            val finding by graph.finder.now.collectAsStateWithLifecycle()
+            // After the app was closed by the phone there is nothing left to show.
+            if (finding == Finding.Nothing) LaunchedEffect(Unit) { if (stack.current == route) back() }
+            val color = ListColors[((music?.lists?.albums?.size ?: 0) + (music?.lists?.feeds?.size ?: 0)) % ListColors.size]
+            // Leaving at once keeps a second touch from adding it twice.
+            FoundScreen(
+                finding, { (finding as? Finding.Failed)?.let { graph.finder.look(it.url, it.album) } },
+                { ready, chosen, download ->
+                    graph.finder.forget()
+                    back()
+                    graph.scope.launch { val album = graph.finder.addAlbum(ready, chosen, color, download); if (ready.album == null) stack.open(Screen.Album, album) }
+                },
+                { list ->
+                    graph.finder.forget()
+                    back()
+                    graph.scope.launch { stack.open(Screen.Feed, graph.finder.follow(list, color)) }
+                },
+            ) { graph.finder.forget(); back() }
+        }
+        Screen.Feed -> Found(music?.takeIf { all -> all.lists.feeds.any { it.id == route.id } }, music != null, back) {
+            val looking by graph.finder.refreshing.collectAsStateWithLifecycle()
+            LaunchedEffect(route.id) { graph.finder.refresh(route.id, asked = false) }
+            FeedScreen(route.id, it, player, graph.player, route.id in looking, libraryActions(graph, stack), back)
         }
         Screen.Headset -> {
             val map by graph.store.headset.collectAsStateWithLifecycle(HeadsetMap())
@@ -312,7 +340,7 @@ fun Page(
                 { shot, memory -> jobs.keep(shot, memory) }, { open(Screen.Gallery) }, back,
             )
         }
-        Screen.Podcast -> PodcastScreen(shows, episodes.orEmpty(), allRuns, { name, color -> graph.scope.launch { graph.podcasts.addShow(name, color) } }) { open(Screen.Episode, it) }
+        Screen.Podcast -> PodcastScreen(shows, episodes.orEmpty(), allRuns, { name, color -> graph.scope.launch { graph.podcasts.addShow(name, color) } }, music ?: Music(), { open(Screen.Feed, it) }, { url -> graph.finder.look(url); open(Screen.Found) }) { open(Screen.Episode, it) }
         Screen.Episode -> Found(episodes?.find { it.id == route.id }, episodes != null, back) { one ->
             LaunchedEffect(one.id) { graph.episodes.open(one) }
             // A playing episode goes on after leaving the screen, a stopped one is released.
@@ -385,6 +413,11 @@ private fun libraryActions(graph: Graph, stack: BackStack): LibraryActions {
         { song, name -> go { songs.setTag(song, songs.addTag(name), true) } }, { song, album, on -> go { songs.setInAlbum(song, album, on) } },
         { name, color, song -> go { val album = songs.addAlbum(name, color); if (song != null) songs.setInAlbum(song, album, true) } },
         { name, color, tags -> go { songs.addMood(name, color, tags) } },
-        { ref -> go { if (ref is ListRef.Album) songs.deleteAlbum(ref.id) else if (ref is ListRef.Mood) songs.deleteMood(ref.id) } },
+        { ref -> go { if (ref is ListRef.Album) songs.deleteAlbum(ref.id) else if (ref is ListRef.Mood) songs.deleteMood(ref.id) else if (ref is ListRef.Feed) songs.unfollow(ref.id) } },
+        graph.downloads::addAll, graph.downloads::stopWaiting, { go { songs.dropFile(it) } },
+        { ref ->
+            if (ref is ListRef.Feed) graph.finder.refresh(ref.id, asked = true)
+            else if (ref is ListRef.Album) go { songs.music.first().lists.albums.find { it.id == ref.id }?.sourceUrl?.let { url -> graph.finder.look(url, ref.id); stack.open(Screen.Found, ref.id) } }
+        },
     )
 }

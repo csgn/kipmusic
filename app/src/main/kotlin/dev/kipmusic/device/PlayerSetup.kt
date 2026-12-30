@@ -34,6 +34,10 @@ fun buildPlayer(builder: ExoPlayer.Builder): ExoPlayer {
                 player.setShuffleOrder(CurrentFirst(currentFirst(player.mediaItemCount, player.currentMediaItemIndex)))
             }
         }
+
+        /** The Wi-Fi is only kept awake for a song that comes over it. */
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) =
+            player.setWakeMode(if (mediaItem?.localConfiguration?.uri?.scheme?.startsWith("http") == true) C.WAKE_MODE_NETWORK else C.WAKE_MODE_LOCAL)
     })
     return player
 }
@@ -48,6 +52,8 @@ class SkipBroken(private val player: Player) : Player.Listener {
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        // Nobody wants to hear it now. The next press on play tries again.
+        if (error.offline != null && !player.playWhenReady) return
         if (player.currentPosition > PLAYED_MS) inARow = 0
         skip()
     }

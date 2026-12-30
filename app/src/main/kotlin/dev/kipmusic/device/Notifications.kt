@@ -26,6 +26,7 @@ const val NOTE_EPISODE = 22
 const val NOTE_WATER = 23
 const val NOTE_DAY = 24
 const val NOTE_UPDATE = 25
+const val NOTE_DOWNLOAD = 26
 
 /** From this hour on the report of the day is offered. */
 const val DAY_REPORT_HOUR = 20
@@ -36,6 +37,7 @@ enum class Channel(@StringRes val label: Int, val importance: Int) {
     Water(R.string.water, NotificationManager.IMPORTANCE_DEFAULT),
     Day(R.string.day_report, NotificationManager.IMPORTANCE_DEFAULT),
     Update(R.string.update, NotificationManager.IMPORTANCE_DEFAULT),
+    Download(R.string.downloads, NotificationManager.IMPORTANCE_LOW),
 }
 
 const val EXTRA_OPEN = "open"
@@ -43,6 +45,7 @@ const val OPEN_RUN = "run"
 const val OPEN_WATER = "water"
 const val OPEN_DAY = "day"
 const val OPEN_UPDATE = "update"
+const val OPEN_ADD = "add"
 
 fun notification(context: Context, channel: Channel, title: String, text: String, open: String? = null): NotificationCompat.Builder {
     context.getSystemService(NotificationManager::class.java)

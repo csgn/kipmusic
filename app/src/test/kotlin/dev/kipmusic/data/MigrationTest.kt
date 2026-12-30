@@ -43,7 +43,7 @@ class MigrationTest {
         }
         val db = Room.databaseBuilder<KipDatabase>(testContext, "old.db")
             .setDriver(AndroidSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
-        val songs = SongRepository(db.songs(), db.lists(), testContext.filesDir, MainScope())
+        val songs = SongRepository(db.songs(), db.lists(), testContext.filesDir, MainScope(), db.feeds())
         runBlocking {
             val old = songs.list(ListRef.Favorites).single()
             assertEquals("Morning Frost", old.title)
@@ -105,5 +105,35 @@ class MigrationTest {
         assertEquals("en", localeOf("").language)
         assertEquals("Start run", testContext.localized("").getString(R.string.start_run))
         assertEquals(listOf("English", "T\u00fcrk\u00e7e", "Deutsch", "Espa\u00f1ol"), Settings.Languages.map(::languageName))
+    }
+
+    @Test
+    fun `songs and albums of the third version stay in the new one`() {
+        val file = testContext.getDatabasePath("third.db").apply { parentFile!!.mkdirs() }
+        val schema = JSONObject(File("schemas/dev.kipmusic.data.KipDatabase/3.json").readText()).getJSONObject("database")
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            val tables = schema.getJSONArray("entities").let { all -> List(all.length()) { all.getJSONObject(it) } }
+            tables.forEach { table ->
+                val name = table.getString("tableName")
+                db.execSQL(table.getString("createSql").replace("\${TABLE_NAME}", name))
+                val indices = table.optJSONArray("indices")
+                for (i in 0 until (indices?.length() ?: 0)) db.execSQL(indices!!.getJSONObject(i).getString("createSql").replace("\${TABLE_NAME}", name))
+            }
+            val setup = schema.getJSONArray("setupQueries")
+            for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
+            db.execSQL("INSERT INTO song (id, file, title, artist, durationSec, source, favorite, addedAt) VALUES (4, 'a', 'Morning Frost', '', 217, 'file', 1, 5)")
+            db.execSQL("INSERT INTO album (id, name, color) VALUES (2, 'Winter', 7)")
+            db.execSQL("INSERT INTO album_song (albumId, songId, position) VALUES (2, 4, 0)")
+            db.version = 3
+        }
+        val db = Room.databaseBuilder<KipDatabase>(testContext, "third.db").setDriver(AndroidSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
+        val songs = SongRepository(db.songs(), db.lists(), testContext.filesDir, MainScope(), db.feeds())
+        runBlocking {
+            assertEquals("Morning Frost", songs.list(ListRef.Album(2)).single().title)
+            assertEquals(Album(2, "Winter", 7), songs.music.first().lists.albums.single())
+            songs.follow(FoundList("f", "Run talk", entries = listOf(Found("u", "First"))), 0)
+            assertEquals(1, songs.music.first().episodes.size)
+        }
+        db.close()
     }
 }

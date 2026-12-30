@@ -33,6 +33,10 @@ class Fmt(val res: Resources, val settings: Settings, val now: LocalDateTime) {
     /** `28 December`. The year is added when it differs. */
     fun day(day: LocalDate): String = pattern(if (day.year == today.year) "dMMMM" else "dMMMMyyyy").format(day)
     fun dayYear(day: LocalDate): String = pattern("dMMMMyyyy").format(day)
+    /** The day of a moment, with the year if it is not this one. */
+    fun dayAt(utc: Long): String = java.time.Instant.ofEpochSecond(utc).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        .let { if (it.year == today.year) dayOrToday(it) else pattern("dMMMyyyy").format(it) }
+
     fun dayOrToday(day: LocalDate): String = if (day == today) res.getString(R.string.today) else day(day)
     fun month(month: YearMonth): String = pattern("MMMMyyyy").format(month.atDay(1))
     fun monthName(month: YearMonth): String = pattern("LLLL").format(month.atDay(1))

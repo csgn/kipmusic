@@ -146,9 +146,11 @@ private fun App(graph: Graph, scene: SceneState, chosen: Settings, animated: Boo
     val clock = graph.clock()
     scene.animated = animated
     scene.calm = now.backdrop == Backdrop.Calm
+    val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())
     CompositionLocalProvider(
         LocalContext provides words, LocalConfiguration provides words.resources.configuration, LocalResources provides words.resources,
         LocalScene provides scene, LocalAnimated provides animated, LocalFmt provides remember(words, now, clock) { Fmt(words.resources, now, clock) },
+        LocalLoading provides remember(downloads) { downloads.bySong() },
     ) {
         // Someone who resets the settings in the middle of a run is not asked before it is over.
         val setup = remember(now.welcomed) { !now.welcomed && graph.run.now.value == null }

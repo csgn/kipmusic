@@ -8,6 +8,8 @@ public sealed class ListRef(public val name: String) {
     public data object Other : ListRef("Other")
     public data class Album(val id: Long) : ListRef("Album:$id")
     public data class Mood(val id: Long) : ListRef("Mood:$id")
+    /** The episodes of a podcast that is listened to. */
+    public data class Feed(val id: Long) : ListRef("Feed:$id")
 
     public companion object {
         public fun of(name: String?): ListRef? {
@@ -18,6 +20,7 @@ public sealed class ListRef(public val name: String) {
                 name == "Other" -> Other
                 id != null && name.startsWith("Album:") -> Album(id)
                 id != null && name.startsWith("Mood:") -> Mood(id)
+                id != null && name.startsWith("Feed:") -> Feed(id)
                 else -> null
             }
         }

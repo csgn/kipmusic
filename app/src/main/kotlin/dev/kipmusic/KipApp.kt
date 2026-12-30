@@ -29,8 +29,12 @@ import dev.kipmusic.data.RunRepository
 import dev.kipmusic.data.Settings
 import dev.kipmusic.data.SongRepository
 import dev.kipmusic.data.WaterRepository
+import dev.kipmusic.data.online
 import dev.kipmusic.data.utcNow
+import dev.kipmusic.device.AnyDownloader
+import dev.kipmusic.device.DownloadService
 import dev.kipmusic.device.EpisodePlayer
+import dev.kipmusic.device.Finder
 import dev.kipmusic.device.HomeMode
 import dev.kipmusic.device.ImportItem
 import dev.kipmusic.device.Importer
@@ -41,26 +45,35 @@ import dev.kipmusic.device.PlayerClient
 import dev.kipmusic.device.PodcastRecorder
 import dev.kipmusic.device.Reason
 import dev.kipmusic.device.RunRecorder
+import dev.kipmusic.device.Streams
 import dev.kipmusic.device.StreetClient
 import dev.kipmusic.device.Surroundings
 import dev.kipmusic.device.TagReader
-import dev.kipmusic.device.WeatherClient
 import dev.kipmusic.device.Updates
+import dev.kipmusic.device.WeatherClient
 import dev.kipmusic.device.YoutubeDownloader
+import dev.kipmusic.device.Ytdlp
 import dev.kipmusic.device.lastPlace
+import dev.kipmusic.device.left
+import dev.kipmusic.device.listAt
+import dev.kipmusic.device.soundUrl
+import dev.kipmusic.device.net
 import dev.kipmusic.device.placeName
 import dev.kipmusic.ui.scene.SceneKit
+import java.io.File
+import java.io.OutputStream
+import java.util.Locale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import java.io.OutputStream
-import java.io.File
-import java.util.Locale
+import kotlinx.coroutines.runBlocking
 
 class KipApp : Application(), SingletonImageLoader.Factory {
     val graph by lazy { Graph(this) }
@@ -118,7 +131,7 @@ class Graph(private val context: Context) {
             settingsFile(context)
         },
     )
-    val songs = SongRepository(db.songs(), db.lists(), context.filesDir, scope)
+    val songs = SongRepository(db.songs(), db.lists(), context.filesDir, scope, db.feeds())
     val importer = Importer(context, songs, TagReader(context), scope)
     val player = PlayerClient(context, songs, scope)
     val other = OtherPlayer(context, scope) { nowPlaying.value.playing }
@@ -136,20 +149,31 @@ class Graph(private val context: Context) {
     val media = MediaRepository(db.media(), context.filesDir, scope)
     val podcasts = PodcastRepository(db.podcasts(), context.filesDir, scope)
     val podcast = PodcastRecorder(db.podcasts(), Microphone(context), podcasts.dir, scope, nowPlaying, clockMs = SystemClock::elapsedRealtime)
-    val episodes = EpisodePlayer(context, podcasts, songs, scope)
+    private val ytdlp = Ytdlp(context)
+    val streams = Streams(context, context::net, { runBlocking { store.settings.first().mobileData } }, ytdlp::soundUrl)
+    val episodes = EpisodePlayer(context, podcasts, songs, scope, streams)
     val water = WaterRepository(db.water())
 
     /** Something is being recorded that must not be cut off. */
     val busy: Boolean get() = run.now.value != null || run.starting.value || podcast.now.value != null
     val updates = Updates(context, store, context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty(), { busy })
-    val downloads = DownloadQueue(db.downloads(), YoutubeDownloader(context), context.cacheDir, scope) { got, url ->
-        when (val item = importer.addDownloaded(got.file, url, got.title, got.artist, got.cover)) {
+    val downloads = DownloadQueue(db.downloads(), AnyDownloader(YoutubeDownloader(ytdlp)), context.cacheDir, scope) { got, wanted ->
+        val song = wanted.songId?.let { songs.byIds(listOf(it))[it] } ?: songs.byUrl(wanted.url)
+        val item = when {
+            song?.online == true -> importer.fill(song, got.file, got.cover)
+            // It was deleted while it was downloading.
+            wanted.songId != null -> ImportItem.Exists(wanted.title, wanted.songId)
+            else -> importer.addDownloaded(got.file, wanted.url, got.title, got.artist, got.cover)
+        }
+        when (item) {
             is ImportItem.Added -> item.songId
             is ImportItem.Exists -> item.songId
             is ImportItem.Failed -> throw DownloadFailed(if (item.reason == Reason.NoSpace) DownloadError.NoSpace else DownloadError.NotAudio)
             is ImportItem.Working -> error("Unfinished import")
         }
     }
+
+    val finder = Finder(songs, downloads, scope) { listAt(it, ytdlp) }
 
     /** The database log is moved into its file first, then every file is written. */
     suspend fun backup(out: OutputStream) {
@@ -168,5 +192,9 @@ class Graph(private val context: Context) {
         scope.launch { podcasts.rescue() }
         scope.launch { media.cleanLeftovers(media.files()) }
         downloads.resume()
+        scope.launch { finder.cover() }
+        scope.launch {
+            downloads.items.map { it.left.isNotEmpty() }.distinctUntilChanged().collect { if (it) DownloadService.start(context) }
+        }
     }
 }

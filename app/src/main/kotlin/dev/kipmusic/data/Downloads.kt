@@ -26,7 +26,8 @@ class DownloadQueue(
     private val downloader: AudioDownloader,
     private val temp: File,
     private val scope: CoroutineScope,
-    private val keep: suspend (Fetched, String) -> Long,
+    /** Puts what was fetched into the library and returns the song. */
+    private val keep: suspend (Fetched, Download) -> Long,
 ) {
     private val working = Mutex()
     val items: Flow<List<Download>> = dao.all()
@@ -41,6 +42,18 @@ class DownloadQueue(
         work()
     }
 
+    /** Fetches the files of songs that play over the internet. What waits already is not added again. */
+    fun addAll(songs: List<Song>) = scope.launch {
+        val busy = dao.busySongs().toSet()
+        val wanted = songs.filter { it.online && it.sourceUrl != null && it.id !in busy }
+        wanted.map { it.id }.chunked(500).forEach { dao.forget(it) }
+        dao.insertAll(wanted.map { Download(url = it.sourceUrl!!, title = it.title, songId = it.id) })
+        work()
+    }
+
+    /** The one that is downloading goes on. */
+    fun stopWaiting() = scope.launch { dao.deleteQueued() }
+
     fun retry(id: Long) = scope.launch {
         dao.byId(id)?.let { dao.update(it.copy(status = DownloadState.Queued, progress = 0, error = null)) }
         work()
@@ -53,6 +66,8 @@ class DownloadQueue(
     }
 
     private suspend fun one(start: Download) {
+        val known = start.songId
+        if (known != null && !dao.songExists(known)) return dao.delete(start.id)
         var item = start.copy(status = DownloadState.Running)
         dao.update(item)
         val dir = File(temp, "download-${item.id}")
@@ -66,7 +81,7 @@ class DownloadQueue(
                     scope.launch { if (dao.byId(next.id)?.status == DownloadState.Running) dao.update(next) }
                 }
             }
-            item = item.copy(status = DownloadState.Done, progress = 100, title = done.title, songId = keep(done, item.url))
+            item = item.copy(status = DownloadState.Done, progress = 100, title = done.title.ifEmpty { item.title }, songId = keep(done, item))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -74,6 +89,7 @@ class DownloadQueue(
         } finally {
             dir.deleteRecursively()
         }
-        dao.update(item)
+        // A long list would bury the others. The song itself shows that it is here.
+        if (known != null && item.status == DownloadState.Done) dao.delete(item.id) else dao.update(item)
     }
 }

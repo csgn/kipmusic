@@ -74,7 +74,7 @@
     <string name="song_deleted">Canción eliminada</string>
     <string name="undo">Deshacer</string>
     <string name="open_player">Abrir reproductor: %s</string>
-    <string name="link_or_file">Enlace de YouTube o archivo del móvil</string>
+    <string name="link_or_file">Enlace o archivo del móvil</string>
     <string name="pick_files">Elegir archivos del móvil</string>
     <string name="added">Añadidos</string>
     <string name="adding">Añadiendo</string>
@@ -280,13 +280,13 @@
     <string name="delete_mood">Eliminar modo</string>
     <string name="list_empty">Aún no hay canciones. Añádelas desde las opciones de una canción.</string>
     <string name="confirm_delete">Pulsa otra vez para eliminar</string>
-    <string name="youtube_link">Enlace de YouTube</string>
+    <string name="youtube_link">Enlace</string>
     <string name="download">Bajar</string>
     <string name="downloads">Descargas</string>
     <string name="downloading">Bajando, %d %%</string>
     <string name="waiting">En espera</string>
     <string name="try_again">Reintentar</string>
-    <string name="invalid_link">No es un enlace de vídeo de YouTube.</string>
+    <string name="invalid_link">No se encontró ningún enlace de YouTube ni de pódcast.</string>
     <string name="error_connection">No se descargó. Se cortó la conexión.</string>
     <string name="error_link">No se descargó. El enlace no es válido.</string>
     <string name="error_removed">No se descargó. El vídeo es privado o ya no existe.</string>
@@ -404,7 +404,7 @@
     <string name="about_what">¿Para qué sirve?</string>
     <string name="about_what_text">Música, tiempo, distancia y ritmo en una sola app al correr. Las teclas son grandes para pulsarlas en marcha y la música suena sin internet.</string>
     <string name="about_how">¿Cómo se usa?</string>
-    <string name="about_how_music">En Música, añade archivos del teléfono o un enlace de YouTube.</string>
+    <string name="about_how_music">En Música, añade archivos del teléfono, enlaces y listas de YouTube. Las canciones se bajan o suenan por internet.</string>
     <string name="about_how_run">Elige objetivo y música, la carrera empieza tres segundos después. Sin tocar la pantalla un rato, pasa a pantalla completa.</string>
     <string name="about_how_headset">Cambia en Ajustes lo que hacen dos y tres pulsaciones.</string>
     <string name="about_how_water">Añade lo que bebes y el agua sube hacia el objetivo diario. Se puede activar un recordatorio.</string>
@@ -419,7 +419,7 @@
     <string name="use_camera">Fotos y vídeo</string>
     <string name="use_records">Registros y ajustes</string>
     <string name="use_pictures">Mostrar imágenes</string>
-    <string name="use_download">Descargar de un enlace de YouTube</string>
+    <string name="use_download">Descargar y reproducir desde un enlace de YouTube</string>
     <string name="use_font">Tipografía</string>
     <string name="use_weather">Datos del tiempo</string>
     <string name="first_person">Vista en primera persona</string>
@@ -625,7 +625,7 @@
     <string name="tip_run_fold">Panel</string>
     <string name="tip_run_fold_text">Baja la línea: el panel se encoge y los botones quedan bajo el pulgar.</string>
     <string name="tip_add">Añadir música</string>
-    <string name="tip_add_text">Añade archivos del móvil o un enlace de YouTube.</string>
+    <string name="tip_add_text">Añade archivos del móvil, un enlace de YouTube o una lista entera.</string>
     <string name="tip_kinds">Tres vistas</string>
     <string name="tip_kinds_text">Todas las canciones, los álbumes y los modos hechos de etiquetas.</string>
     <string name="tip_mini">Reproductor</string>
@@ -684,6 +684,51 @@
     <string name="update_tell">Avisar de versiones nuevas</string>
     <string name="update_tell_sub">Se consulta GitHub varias veces al día</string>
     <string name="update_page">Página de versiones</string>
+    <string name="open_link">Abrir</string>
+    <string name="link_hint">Un enlace de YouTube, YouTube Music o un pódcast. También sirven las listas.</string>
+    <string name="whole_list">Abrir la lista entera</string>
+    <string name="stop_downloads">Detener las pendientes</string>
+    <string name="list_looking">Abriendo la lista</string>
+    <string name="list_looking_text">La primera vez puede tardar medio minuto.</string>
+    <string name="list_failed">La lista no se abrió</string>
+    <string name="list_connection">No hay conexión a internet.</string>
+    <string name="list_gone">La lista es privada, está vacía o ya no existe. Las listas «ocultas» de YouTube sí se abren.</string>
+    <string name="list_none">En esta dirección no hay ninguna lista ni pódcast.</string>
+    <string name="list_outdated">YouTube dio una respuesta inesperada. Prueba más tarde.</string>
+    <plurals name="list_new_songs"><item quantity="one">%d canción nueva</item><item quantity="other">%d canciones nuevas</item></plurals>
+    <string name="list_nothing_new">No hay canciones nuevas en la lista.</string>
+    <string name="select_all">Seleccionar todo</string>
+    <string name="select_none">Quitar selección</string>
+    <plurals name="download_n"><item quantity="one">Bajar %d canción</item><item quantity="other">Bajar %d canciones</item></plurals>
+    <string name="add_stream">Añadir sin bajar</string>
+    <string name="add_stream_text">Las canciones sin bajar solo suenan con internet.</string>
+    <string name="add_podcast">Añadir podcast</string>
+    <string name="my_recordings">Mis grabaciones</string>
+    <string name="listened">Para escuchar</string>
+    <string name="feeds_empty">Aún no hay pódcasts. Añade una dirección RSS, un enlace de Apple Podcasts o una lista de YouTube.</string>
+    <string name="podcast_link">Enlace del pódcast</string>
+    <string name="podcast_link_hint">Una dirección RSS, un enlace de Apple Podcasts o una lista de YouTube</string>
+    <string name="no_list_link">No es un enlace de un pódcast ni de una lista.</string>
+    <plurals name="new_episodes"><item quantity="one">%d sin escuchar</item><item quantity="other">%d sin escuchar</item></plurals>
+    <string name="heard">Escuchado</string>
+    <string name="time_left">quedan %s</string>
+    <string name="delete_podcast">Eliminar podcast</string>
+    <string name="check_new">Buscar novedades</string>
+    <string name="checking_new">Buscando novedades</string>
+    <string name="download_one">Bajar: %s</string>
+    <string name="drop_one">Eliminar la descarga: %s</string>
+    <string name="drop_file">Eliminar la descarga</string>
+    <string name="plays_online">Suena por internet</string>
+    <plurals name="downloads_left"><item quantity="one">Bajando, queda %d</item><item quantity="other">Bajando, quedan %d</item></plurals>
+    <string name="stop">Detener</string>
+    <plurals name="songs_part_online"><item quantity="one">%1$d canción, %2$d por internet</item><item quantity="other">%1$d canciones, %2$d por internet</item></plurals>
+    <string name="stream_loading">Abriendo por internet</string>
+    <string name="stream_offline">Sin internet. Se saltan las canciones sin bajar.</string>
+    <string name="stream_mobile">Reproducir con datos móviles está desactivado. Se saltan las canciones sin bajar. Se activa en los ajustes.</string>
+    <string name="stream_refused">YouTube no abrió esta canción. Suena la siguiente.</string>
+    <string name="mobile_stream">Reproducir con datos móviles</string>
+    <string name="mobile_stream_on">Las canciones sin bajar también usan datos móviles</string>
+    <string name="mobile_stream_off">Las canciones sin bajar solo suenan con wifi</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

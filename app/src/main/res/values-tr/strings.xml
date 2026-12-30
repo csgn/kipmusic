@@ -74,7 +74,7 @@
     <string name="song_deleted">Şarkı silindi</string>
     <string name="undo">Geri al</string>
     <string name="open_player">Çaları aç: %s</string>
-    <string name="link_or_file">YouTube linki veya telefondaki dosya</string>
+    <string name="link_or_file">İnternetten link veya telefondaki dosya</string>
     <string name="pick_files">Telefondan dosya seç</string>
     <string name="added">Eklenenler</string>
     <string name="adding">Ekleniyor</string>
@@ -280,13 +280,13 @@
     <string name="delete_mood">Kipi sil</string>
     <string name="list_empty">Burada henüz şarkı yok. Şarkının seçeneklerinden eklenir.</string>
     <string name="confirm_delete">Silmek için bir daha bas</string>
-    <string name="youtube_link">YouTube linki</string>
+    <string name="youtube_link">Link</string>
     <string name="download">İndir</string>
     <string name="downloads">İndirilenler</string>
     <string name="downloading">İniyor, %%%d</string>
     <string name="waiting">Bekliyor</string>
     <string name="try_again">Tekrar dene</string>
-    <string name="invalid_link">Bu bir YouTube video linki değil.</string>
+    <string name="invalid_link">YouTube veya podcast linki bulunamadı.</string>
     <string name="error_connection">İndirilemedi. Bağlantı koptu.</string>
     <string name="error_link">İndirilemedi. Link geçersiz.</string>
     <string name="error_removed">İndirilemedi. Video kaldırılmış veya özel.</string>
@@ -404,7 +404,7 @@
     <string name="about_what">Ne işe yarar?</string>
     <string name="about_what_text">Koşarken müzik, süre, mesafe ve tempo tek uygulamada. Tuşlar koşarken basılacak kadar büyük, müzik internetsiz de çalar.</string>
     <string name="about_how">Nasıl kullanılır?</string>
-    <string name="about_how_music">Müzik uygulamasından telefondaki dosyalar veya bir YouTube linki eklenir.</string>
+    <string name="about_how_music">Müzik uygulamasından telefondaki dosyalar, YouTube linkleri ve listeleri eklenir. Şarkılar indirilir veya internetten çalar.</string>
     <string name="about_how_run">Hedef ve müzik seçilir, koşu üç saniye sonra başlar. Ekrana bir süre dokunulmazsa tam ekran açılır.</string>
     <string name="about_how_headset">Çift ve üç basışın görevi Ayarlar içinden değiştirilir.</string>
     <string name="about_how_water">İçilen su eklenir, günlük hedefe doğru su yükselir. Hatırlatma açılabilir.</string>
@@ -419,7 +419,7 @@
     <string name="use_camera">Fotoğraf ve video</string>
     <string name="use_records">Kayıtlar ve ayarlar</string>
     <string name="use_pictures">Resimleri gösterme</string>
-    <string name="use_download">YouTube linkinden indirme</string>
+    <string name="use_download">YouTube linkinden indirme ve çalma</string>
     <string name="use_font">Yazı tipi</string>
     <string name="use_weather">Hava durumu verisi</string>
     <string name="first_person">Birinci şahıs görünümü</string>
@@ -625,7 +625,7 @@
     <string name="tip_run_fold">Panel</string>
     <string name="tip_run_fold_text">Çizgi aşağı çekilince panel küçülür, tuşlar başparmağa gelir.</string>
     <string name="tip_add">Müzik ekle</string>
-    <string name="tip_add_text">Telefondan dosya veya YouTube linki eklenir.</string>
+    <string name="tip_add_text">Telefondan dosya, YouTube linki veya bütün bir liste eklenir.</string>
     <string name="tip_kinds">Üç görünüm</string>
     <string name="tip_kinds_text">Bütün şarkılar, albümler ve etiketlerden oluşan kipler.</string>
     <string name="tip_mini">Çalar</string>
@@ -684,6 +684,51 @@
     <string name="update_tell">Yeni sürümü bildir</string>
     <string name="update_tell_sub">Günde birkaç kez GitHub’a bakılır</string>
     <string name="update_page">Sürüm sayfası</string>
+    <string name="open_link">Aç</string>
+    <string name="link_hint">YouTube, YouTube Music veya podcast linki. Liste linki de olur.</string>
+    <string name="whole_list">Bütün listeyi aç</string>
+    <string name="stop_downloads">Bekleyenleri durdur</string>
+    <string name="list_looking">Liste açılıyor</string>
+    <string name="list_looking_text">İlk seferinde yarım dakika sürebilir.</string>
+    <string name="list_failed">Liste açılmadı</string>
+    <string name="list_connection">İnternet bağlantısı kurulamadı.</string>
+    <string name="list_gone">Liste gizli, silinmiş veya boş. YouTube’da “Liste dışı” yapılan listeler açılır.</string>
+    <string name="list_none">Bu adreste liste veya podcast yok.</string>
+    <string name="list_outdated">YouTube beklenmeyen bir yanıt verdi. Daha sonra dene.</string>
+    <plurals name="list_new_songs"><item quantity="one">%d yeni şarkı</item><item quantity="other">%d yeni şarkı</item></plurals>
+    <string name="list_nothing_new">Listede yeni şarkı yok.</string>
+    <string name="select_all">Hepsini seç</string>
+    <string name="select_none">Seçimi kaldır</string>
+    <plurals name="download_n"><item quantity="one">%d şarkıyı indir</item><item quantity="other">%d şarkıyı indir</item></plurals>
+    <string name="add_stream">İndirmeden ekle</string>
+    <string name="add_stream_text">İndirilmeyen şarkılar yalnızca internet varken çalar.</string>
+    <string name="add_podcast">Podcast ekle</string>
+    <string name="my_recordings">Kayıtlarım</string>
+    <string name="listened">Dinlediklerim</string>
+    <string name="feeds_empty">Henüz podcast yok. Podcast’in RSS adresi, Apple Podcasts linki veya YouTube listesi eklenir.</string>
+    <string name="podcast_link">Podcast linki</string>
+    <string name="podcast_link_hint">RSS adresi, Apple Podcasts linki veya YouTube listesi</string>
+    <string name="no_list_link">Bu bir podcast veya liste linki değil.</string>
+    <plurals name="new_episodes"><item quantity="one">%d dinlenmedi</item><item quantity="other">%d dinlenmedi</item></plurals>
+    <string name="heard">Dinlendi</string>
+    <string name="time_left">%s kaldı</string>
+    <string name="delete_podcast">Podcast’i sil</string>
+    <string name="check_new">Yenilere bak</string>
+    <string name="checking_new">Yenilere bakılıyor</string>
+    <string name="download_one">İndir: %s</string>
+    <string name="drop_one">İndirileni sil: %s</string>
+    <string name="drop_file">İndirileni sil</string>
+    <string name="plays_online">İnternetten çalar</string>
+    <plurals name="downloads_left"><item quantity="one">İniyor, %d kaldı</item><item quantity="other">İniyor, %d kaldı</item></plurals>
+    <string name="stop">Durdur</string>
+    <plurals name="songs_part_online"><item quantity="one">%1$d şarkı, %2$d tanesi internetten</item><item quantity="other">%1$d şarkı, %2$d tanesi internetten</item></plurals>
+    <string name="stream_loading">İnternetten açılıyor</string>
+    <string name="stream_offline">İnternet yok. İndirilmemiş şarkılar atlanıyor.</string>
+    <string name="stream_mobile">Mobil veriyle çalma kapalı. İndirilmemiş şarkılar atlanıyor. Ayarlardan açılır.</string>
+    <string name="stream_refused">YouTube bu şarkıyı açmadı. Sıradakine geçildi.</string>
+    <string name="mobile_stream">Mobil veriyle çal</string>
+    <string name="mobile_stream_on">İndirilmemiş şarkılar mobil veriyle de çalar</string>
+    <string name="mobile_stream_off">İndirilmemiş şarkılar yalnızca Wi-Fi ile çalar</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

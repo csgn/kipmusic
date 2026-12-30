@@ -546,7 +546,7 @@ class MainActivityTest {
         allow()
         startRun()
         label("Add music").performClick()
-        see("YouTube link")
+        see("Pick files from phone")
         rule.onNodeWithText("Go to songs").assertDoesNotExist()
         runBlocking { testContext.graph.songs.add(song("s", "Song 000")) }
         click("Go to songs")
@@ -614,6 +614,8 @@ class MainActivityTest {
     @Test
     fun `the turn speed is chosen in the settings`() {
         app("Settings")
+        see("Fast")
+        rule.onNodeWithText("Fast").performScrollTo()
         click("Fast")
         settle("speed not kept") { runBlocking { testContext.graph.store.settings.first().turnPace } == TurnPace.Fast }
     }

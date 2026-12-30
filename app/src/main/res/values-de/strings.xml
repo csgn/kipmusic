@@ -74,7 +74,7 @@
     <string name="song_deleted">Titel gelöscht</string>
     <string name="undo">Rückgängig</string>
     <string name="open_player">Player öffnen: %s</string>
-    <string name="link_or_file">YouTube-Link oder Datei auf dem Handy</string>
+    <string name="link_or_file">Link oder Datei auf dem Handy</string>
     <string name="pick_files">Dateien vom Handy wählen</string>
     <string name="added">Hinzugefügt</string>
     <string name="adding">Wird hinzugefügt</string>
@@ -280,13 +280,13 @@
     <string name="delete_mood">Modus löschen</string>
     <string name="list_empty">Noch keine Titel. Über die Optionen eines Titels hinzufügen.</string>
     <string name="confirm_delete">Zum Löschen nochmal drücken</string>
-    <string name="youtube_link">YouTube-Link</string>
+    <string name="youtube_link">Link</string>
     <string name="download">Laden</string>
     <string name="downloads">Downloads</string>
     <string name="downloading">Lädt, %d %%</string>
     <string name="waiting">Wartet</string>
     <string name="try_again">Erneut versuchen</string>
-    <string name="invalid_link">Das ist kein YouTube-Videolink.</string>
+    <string name="invalid_link">Kein Link von YouTube oder einem Podcast gefunden.</string>
     <string name="error_connection">Nicht geladen. Verbindung unterbrochen.</string>
     <string name="error_link">Nicht geladen. Link ungültig.</string>
     <string name="error_removed">Nicht geladen. Video privat oder entfernt.</string>
@@ -404,7 +404,7 @@
     <string name="about_what">Wofür ist es?</string>
     <string name="about_what_text">Musik, Zeit, Distanz und Tempo beim Laufen in einer App. Die Tasten sind groß genug für unterwegs, und Musik läuft auch ohne Internet.</string>
     <string name="about_how">Wie benutze ich es?</string>
-    <string name="about_how_music">Unter Musik Dateien vom Telefon oder einen YouTube-Link hinzufügen.</string>
+    <string name="about_how_music">Unter Musik Dateien vom Telefon, YouTube-Links und Playlists hinzufügen. Titel werden geladen oder spielen über das Internet.</string>
     <string name="about_how_run">Ziel und Musik wählen, der Lauf startet drei Sekunden später. Ohne Berührung wechselt er nach einer Weile ins Vollbild.</string>
     <string name="about_how_headset">Was zweimal und dreimal Drücken bewirkt, wird in den Einstellungen geändert.</string>
     <string name="about_how_water">Getrunkenes eintragen, das Wasser steigt bis zum Tagesziel. Eine Erinnerung lässt sich einschalten.</string>
@@ -419,7 +419,7 @@
     <string name="use_camera">Fotos und Video</string>
     <string name="use_records">Daten und Einstellungen</string>
     <string name="use_pictures">Bilder anzeigen</string>
-    <string name="use_download">Laden von einem YouTube-Link</string>
+    <string name="use_download">Laden und Abspielen von einem YouTube-Link</string>
     <string name="use_font">Schriftart</string>
     <string name="use_weather">Wetterdaten</string>
     <string name="first_person">Ich-Perspektive</string>
@@ -625,7 +625,7 @@
     <string name="tip_run_fold">Leiste</string>
     <string name="tip_run_fold_text">Linie nach unten ziehen: Die Leiste wird kleiner, die Tasten liegen am Daumen.</string>
     <string name="tip_add">Musik hinzufügen</string>
-    <string name="tip_add_text">Fügt Dateien vom Handy oder einen YouTube-Link hinzu.</string>
+    <string name="tip_add_text">Fügt Dateien vom Handy, einen YouTube-Link oder eine ganze Playlist hinzu.</string>
     <string name="tip_kinds">Drei Ansichten</string>
     <string name="tip_kinds_text">Alle Titel, Alben und Modi aus Tags.</string>
     <string name="tip_mini">Player</string>
@@ -684,6 +684,51 @@
     <string name="update_tell">Neue Versionen melden</string>
     <string name="update_tell_sub">GitHub wird einige Male am Tag gefragt</string>
     <string name="update_page">Seite der Versionen</string>
+    <string name="open_link">Öffnen</string>
+    <string name="link_hint">Ein Link von YouTube, YouTube Music oder einem Podcast. Playlists gehen auch.</string>
+    <string name="whole_list">Ganze Playlist öffnen</string>
+    <string name="stop_downloads">Wartende stoppen</string>
+    <string name="list_looking">Liste wird geöffnet</string>
+    <string name="list_looking_text">Das kann beim ersten Mal eine halbe Minute dauern.</string>
+    <string name="list_failed">Die Liste ging nicht auf</string>
+    <string name="list_connection">Keine Verbindung zum Internet.</string>
+    <string name="list_gone">Die Liste ist privat, leer oder gelöscht. Auf YouTube „nicht gelistete“ Listen gehen auf.</string>
+    <string name="list_none">Unter dieser Adresse gibt es keine Playlist und keinen Podcast.</string>
+    <string name="list_outdated">YouTube hat unerwartet geantwortet. Später versuchen.</string>
+    <plurals name="list_new_songs"><item quantity="one">%d neuer Titel</item><item quantity="other">%d neue Titel</item></plurals>
+    <string name="list_nothing_new">In der Playlist gibt es keine neuen Titel.</string>
+    <string name="select_all">Alle auswählen</string>
+    <string name="select_none">Auswahl aufheben</string>
+    <plurals name="download_n"><item quantity="one">%d Titel laden</item><item quantity="other">%d Titel laden</item></plurals>
+    <string name="add_stream">Ohne Laden hinzufügen</string>
+    <string name="add_stream_text">Nicht geladene Titel spielen nur mit Internet.</string>
+    <string name="add_podcast">Podcast hinzufügen</string>
+    <string name="my_recordings">Meine Aufnahmen</string>
+    <string name="listened">Zum Hören</string>
+    <string name="feeds_empty">Noch keine Podcasts. Eine RSS-Adresse, ein Link von Apple Podcasts oder eine YouTube-Playlist lässt sich hinzufügen.</string>
+    <string name="podcast_link">Podcast-Link</string>
+    <string name="podcast_link_hint">RSS-Adresse, Link von Apple Podcasts oder YouTube-Playlist</string>
+    <string name="no_list_link">Das ist kein Link zu einem Podcast oder einer Playlist.</string>
+    <plurals name="new_episodes"><item quantity="one">%d ungehört</item><item quantity="other">%d ungehört</item></plurals>
+    <string name="heard">Gehört</string>
+    <string name="time_left">noch %s</string>
+    <string name="delete_podcast">Podcast löschen</string>
+    <string name="check_new">Nach Neuem suchen</string>
+    <string name="checking_new">Neues wird gesucht</string>
+    <string name="download_one">Laden: %s</string>
+    <string name="drop_one">Download löschen: %s</string>
+    <string name="drop_file">Download löschen</string>
+    <string name="plays_online">Spielt über das Internet</string>
+    <plurals name="downloads_left"><item quantity="one">Lädt, noch %d</item><item quantity="other">Lädt, noch %d</item></plurals>
+    <string name="stop">Stoppen</string>
+    <plurals name="songs_part_online"><item quantity="one">%1$d Titel, %2$d über das Internet</item><item quantity="other">%1$d Titel, %2$d über das Internet</item></plurals>
+    <string name="stream_loading">Wird über das Internet geöffnet</string>
+    <string name="stream_offline">Kein Internet. Nicht geladene Titel werden übersprungen.</string>
+    <string name="stream_mobile">Abspielen über mobile Daten ist aus. Nicht geladene Titel werden übersprungen. In den Einstellungen lässt es sich einschalten.</string>
+    <string name="stream_refused">YouTube hat diesen Titel nicht geöffnet. Der nächste spielt.</string>
+    <string name="mobile_stream">Über mobile Daten abspielen</string>
+    <string name="mobile_stream_on">Nicht geladene Titel nutzen auch mobile Daten</string>
+    <string name="mobile_stream_off">Nicht geladene Titel spielen nur über WLAN</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

@@ -7,6 +7,9 @@ import android.system.OsConstants
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.test.utils.robolectric.ShadowMediaCodecConfig
+import dev.kipmusic.core.ListRef
+import dev.kipmusic.data.Found
+import dev.kipmusic.data.FoundList
 import dev.kipmusic.data.Song
 import dev.kipmusic.data.SongDao
 import dev.kipmusic.data.SongRepository
@@ -17,6 +20,13 @@ import dev.kipmusic.pump
 import dev.kipmusic.pumpUntil
 import dev.kipmusic.testContext
 import dev.kipmusic.wav
+import java.io.File
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -29,13 +39,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.io.File
-import java.io.IOException
-import java.io.InputStream
-import java.util.concurrent.CountDownLatch
-import kotlin.test.assertEquals
-import kotlin.test.assertIs
-import kotlin.test.assertTrue
 
 @OptIn(UnstableApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -49,7 +52,7 @@ class ImporterTest {
     private val dir get() = folder.root
     private val scope = CoroutineScope(Dispatchers.Default)
     private val db = memoryDatabase(Dispatchers.IO)
-    private val repo = SongRepository(db.songs(), db.lists(), testContext.filesDir, scope)
+    private val repo = SongRepository(db.songs(), db.lists(), testContext.filesDir, scope, db.feeds())
     private val importer = Importer(testContext, repo, TagReader(testContext), scope)
 
     @After
@@ -166,7 +169,7 @@ class ImporterTest {
         val full = object : SongDao by db.songs() {
             override suspend fun insert(song: Song): Long = throw SQLiteFullException()
         }
-        val importer = Importer(testContext, SongRepository(full, db.lists(), testContext.filesDir, scope), TagReader(testContext), scope)
+        val importer = Importer(testContext, SongRepository(full, db.lists(), testContext.filesDir, scope, db.feeds()), TagReader(testContext), scope)
         pump { importer.import(listOf(Uri.fromFile(mp3(dir, "a.mp3", "a", null, byteArrayOf(1))))).join() }
         assertEquals(Reason.NoSpace, assertIs<ImportItem.Failed>(importer.items.value.single()).reason)
         assertEquals(0, stored())
@@ -189,5 +192,19 @@ class ImporterTest {
         pump { first.join(); second.join() }
         assertIs<ImportItem.Added>(importer.items.value[0])
         assertIs<ImportItem.Failed>(importer.items.value[1])
+    }
+
+    @Test
+    fun `a song of a playlist gets its file and keeps its name`() {
+        val one = Found("https://youtu.be/aaaaaaaaaaa", "Slow Hill", "Sea Collective")
+        val album = pump { repo.addList(FoundList("l", "Long runs"), listOf(one), 0) }
+        val song = songs().single()
+        val cover = File(dir, "cover.jpg").apply { writeText("picture") }
+        assertIs<ImportItem.Added>(pump { importer.fill(song, wav(dir, "sound.wav", 3), cover) })
+        val now = songs().single()
+        assertEquals(listOf(song.id, "Slow Hill", "Sea Collective", 3L), listOf(now.id, now.title, now.artist, now.durationSec))
+        assertTrue(repo.fileOf(now).exists())
+        assertEquals("picture", File(repo.coversDir, now.coverFile!!).readText())
+        assertEquals(listOf(now), pump { repo.list(ListRef.Album(album)) })
     }
 }

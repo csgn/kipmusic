@@ -294,7 +294,13 @@ class RunJobs(private val graph: Graph, private val context: Context, private va
             graph.other.play()
             return
         }
-        if (list != null) graph.songs.music.first().songsIn(list).firstOrNull()?.let { graph.player.play(list, it.id) }
+        if (list == null) return
+        val now = graph.player.ui.value
+        // An episode goes on where it is, otherwise the first one not heard yet begins.
+        if (list is ListRef.Feed && now.list == list && now.song != null) return if (now.playing) Unit else graph.player.toggle()
+        val music = graph.songs.music.first()
+        val heard = music.lists.feedItems.filter { it.heard }.mapTo(HashSet()) { it.songId }
+        music.songsIn(list).let { all -> all.firstOrNull { it.id !in heard } ?: all.firstOrNull() }?.let { graph.player.play(list, it.id) }
     }
 
     fun carryOn(run: Run) = graph.scope.launch {

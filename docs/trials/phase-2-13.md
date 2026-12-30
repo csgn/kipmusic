@@ -12,6 +12,13 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | No | Trial | Expected | Result |
 |---|---|---|---|
 | 2 | Send a link from YouTube with "Share", let it download, play it in airplane mode | The song plays | |
+| Extra | Share a YouTube Music playlist with the app, choose songs, press "Download" | An album of that name appears, the songs download one after another with the screen off | |
+| Extra | Add a playlist with "Add without downloading", play it on Wi-Fi | Each song starts after a few seconds, the next one without a gap | |
+| Extra | Turn the internet off during such an album with some songs downloaded | The current song plays on for a while, then only downloaded ones play and a message says why | |
+| Extra | Leave Wi-Fi with "Play over mobile data" off, then on | Off: a message and only downloaded songs. On: all songs play | |
+| Extra | Add a song to the playlist on YouTube, press the refresh key of the album | Only the new song is offered | |
+| Extra | Add a podcast by its RSS address and one by its Apple Podcasts link | Name, picture and episodes appear | |
+| Extra | Stop an episode in the middle, play music, go back to the episode | It goes on where it was | |
 | 7, 8 | Turn the internet off, pick the weather by hand. Then wait for sunset | The scene changes | |
 | 9 | Stand, walk, run | The character follows within a few seconds | |
 | 14, 33 | Start a run, go back to the home screen while running | The picture does not stutter | |

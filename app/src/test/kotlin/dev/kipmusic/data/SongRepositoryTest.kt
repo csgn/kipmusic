@@ -29,7 +29,7 @@ class SongRepositoryTest {
     private val scope = TestScope(StandardTestDispatcher())
     private val io = StandardTestDispatcher(scope.testScheduler)
     private val db = memoryDatabase(io)
-    private val repo = SongRepository(db.songs(), db.lists(), testContext.filesDir, scope.backgroundScope, io = io)
+    private val repo = SongRepository(db.songs(), db.lists(), testContext.filesDir, scope.backgroundScope, db.feeds(), io = io)
 
     @After
     fun close() = db.close()
@@ -157,5 +157,84 @@ class SongRepositoryTest {
         advanceTimeBy(6_001)
         val lists = repo.music.first().lists
         assertEquals(0, lists.albumSongs.size + lists.songTags.size)
+    }
+
+    private val tune = Found("https://youtu.be/dQw4w9WgXcQ", "Slow Hill", "Sea Collective", 200)
+    private val talk = Found("https://example.com/1.mp3", "First steps", "Runner", 1_800, published = 1_000)
+
+    @Test
+    fun `a song of a playlist is there before it is downloaded`() = scope.runTest {
+        val album = repo.addList(FoundList("https://list", "Long runs", entries = listOf(tune)), listOf(tune), 7)
+        val song = repo.list(ListRef.Album(album)).single()
+        assertTrue(song.online)
+        assertEquals("Slow Hill" to tune.url, song.title to song.sourceUrl)
+        assertEquals("https://list", repo.music.first().lists.albums.single().sourceUrl)
+        // The same list again only adds what is new.
+        val more = tune.copy(url = "https://youtu.be/aaaaaaaaaaa", title = "New")
+        repo.addTo(album, listOf(tune, more))
+        assertEquals(listOf("Slow Hill", "New"), repo.list(ListRef.Album(album)).map { it.title })
+    }
+
+    @Test
+    fun `a song already in the library is used for the playlist`() = scope.runTest {
+        val id = repo.add(song("a.mp3").copy(sourceUrl = tune.url, source = SOURCE_YOUTUBE))
+        val album = repo.addList(FoundList("l", "Long runs", entries = listOf(tune)), listOf(tune), 7)
+        assertEquals(listOf(id), repo.list(ListRef.Album(album)).map { it.id })
+        assertFalse(repo.list(ListRef.All).single().online)
+    }
+
+    @Test
+    fun `the file of a downloaded song can go and the song stays`() = scope.runTest {
+        val file = audio("hash").apply { writeText("sound") }
+        val id = repo.add(song("hash").copy(sourceUrl = tune.url, source = SOURCE_YOUTUBE))
+        repo.dropFile(id)
+        assertFalse(file.exists())
+        assertTrue(repo.list(ListRef.All).single().online)
+        // A song without an address would be lost.
+        val own = repo.add(song("own"))
+        audio("own").writeText("sound")
+        repo.dropFile(own)
+        assertTrue(audio("own").exists())
+    }
+
+    @Test
+    fun `episodes are a list of their own, the newest first`() = scope.runTest {
+        repo.add(song("a.mp3"))
+        val later = talk.copy(url = "https://example.com/2.mp3", title = "Second", published = 2_000)
+        val feed = repo.follow(FoundList("https://example.com/feed", "Run talk", "Runner", entries = listOf(talk, later)), 7)
+        assertEquals(listOf("Second", "First steps"), repo.list(ListRef.Feed(feed)).map { it.title })
+        assertEquals(listOf("a"), repo.list(ListRef.All).map { it.title })
+        assertEquals("Run talk", repo.music.first().nameOf(ListRef.Feed(feed)))
+        // The headset goes through the music only.
+        assertFalse(ListRef.Feed(feed) in repo.allLists())
+        // Following it again brings the new ones and keeps where the listener stopped.
+        val first = repo.list(ListRef.Feed(feed)).last().id
+        repo.heard(first, 60_000, false)
+        val third = talk.copy(url = "https://example.com/3.mp3", title = "Third", published = 3_000)
+        assertEquals(feed, repo.follow(FoundList("https://example.com/feed", "Run talk", "Runner", entries = listOf(third, later, talk)), 7))
+        assertEquals(listOf("Third", "Second", "First steps"), repo.list(ListRef.Feed(feed)).map { it.title })
+        assertEquals(60_000, repo.stoppedAt(first))
+        repo.heard(first, 0, true)
+        assertEquals(0, repo.stoppedAt(first))
+        assertTrue(repo.music.first().lists.feedItems.single { it.songId == first }.heard)
+    }
+
+    @Test
+    fun `a playlist as a podcast keeps its own order`() = scope.runTest {
+        val feed = repo.follow(FoundList("l", "Talks", entries = listOf(tune, tune.copy(url = "b", title = "B"), tune.copy(url = "c", title = "C"))), 7)
+        assertEquals(listOf("Slow Hill", "B", "C"), repo.list(ListRef.Feed(feed)).map { it.title })
+    }
+
+    @Test
+    fun `a podcast goes with its episodes and files`() = scope.runTest {
+        val feed = repo.follow(FoundList("f", "Run talk", entries = listOf(talk)), 7)
+        val one = repo.list(ListRef.Feed(feed)).single()
+        repo.fill(one, "hash", 1_801, null)
+        val file = audio("hash").apply { writeText("sound") }
+        assertEquals(1_801, repo.list(ListRef.Feed(feed)).single().durationSec)
+        repo.unfollow(feed)
+        assertFalse(file.exists())
+        assertEquals(0, repo.songs.first().size)
+        assertEquals(0, repo.music.first().lists.feeds.size)
     }
 }

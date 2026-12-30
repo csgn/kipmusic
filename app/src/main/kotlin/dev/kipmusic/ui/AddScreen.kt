@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
+import dev.kipmusic.core.playlistLink
+import dev.kipmusic.core.webLink
 import dev.kipmusic.core.youtubeLink
 import dev.kipmusic.data.Download
 import dev.kipmusic.data.DownloadError
@@ -42,20 +44,19 @@ import dev.kipmusic.device.Reason
 @Composable
 fun AddScreen(
     items: List<ImportItem>, downloads: List<Download>, shared: String, onDownload: (String) -> Unit, onRetry: (Long) -> Unit, onRemove: (Long) -> Unit,
-    onPick: () -> Unit, onBack: () -> Unit, onSongs: (() -> Unit)? = null,
+    onPick: () -> Unit, onBack: () -> Unit, onSongs: (() -> Unit)? = null, onStop: () -> Unit = {}, onFind: (String) -> Unit = {},
 ) {
     var link by rememberSaveable(shared) { mutableStateOf(shared) }
     var wrong by rememberSaveable(shared) { mutableStateOf(false) }
     fun download() {
         val url = youtubeLink(link)
-        wrong = url == null && link.isNotBlank()
-        if (url != null) {
-            onDownload(url)
-            link = ""
-        }
+        val list = playlistLink(link) ?: webLink(link)
+        wrong = url == null && list == null && link.isNotBlank()
+        if (url != null) onDownload(url) else if (list != null) onFind(list)
+        if (!wrong) link = ""
     }
     // Android may stop an app in the background, adding would be left half done.
-    val working = items.any { it is ImportItem.Working } || downloads.any { it.status == DownloadState.Queued || it.status == DownloadState.Running }
+    val working = items.any { it is ImportItem.Working }
     val view = LocalView.current
     DisposableEffect(working) {
         view.keepScreenOn = working
@@ -73,9 +74,13 @@ fun AddScreen(
                 KipText(label, 18.sp, 700, modifier = Modifier.semantics { heading() })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Field(link, { link = it; wrong = false }, label, Modifier.weight(1f), "https://youtu.be/…", onDone = ::download)
-                    Pill(stringResource(R.string.download), ::download, Modifier.heightIn(min = 52.dp), Kip.Accent)
+                    Pill(stringResource(if (youtubeLink(link) == null && (playlistLink(link) ?: webLink(link)) != null) R.string.open_link else R.string.download), ::download, Modifier.heightIn(min = 52.dp), Kip.Accent)
                 }
-                if (wrong) KipText(stringResource(R.string.invalid_link), 15.sp, 600, Kip.Error, 2, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                // The link of a song inside a playlist names both.
+                val whole = playlistLink(link)
+                if (whole != null && youtubeLink(link) != null) Pill(stringResource(R.string.whole_list), { onFind(whole) }, Modifier.fillMaxWidth().heightIn(min = 50.dp), Kip.Card2, KipIcons.List, size = 16.sp)
+                if (!wrong) KipText(stringResource(R.string.link_hint), 14.sp, color = Kip.Dim, maxLines = 3)
+                else KipText(stringResource(R.string.invalid_link), 15.sp, 600, Kip.Error, 2, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
         item {
@@ -87,7 +92,9 @@ fun AddScreen(
         // In the middle of a run the next thing is to play them.
         if (onSongs != null) item { BigPill(stringResource(R.string.to_songs), onSongs) }
         if (downloads.isNotEmpty()) item {
-            KipText(stringResource(R.string.downloads), 18.sp, 700, modifier = Modifier.padding(top = 12.dp).semantics { heading() })
+            Heading(stringResource(R.string.downloads), Modifier.padding(top = 12.dp)) {
+                if (downloads.count { it.status == DownloadState.Queued } > 1) TextKey(stringResource(R.string.stop_downloads), onStop)
+            }
         }
         items(downloads) { DownloadRow(it, { onRetry(it.id) }) { onRemove(it.id) } }
         if (items.isNotEmpty()) item {

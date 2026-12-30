@@ -32,7 +32,7 @@ A new version installs over the old one and keeps your data, as long as both APK
 
 The app opens with a short greeting, a tap skips it. Then four short stops ask for your name and measures, dress your character, offer a few settings and ask for the permissions. Every stop can be skipped and everything can be changed later. The setup opens again after **Settings → Reset settings** and **Delete all data**; updating the app does not open it.
 
-1. Add files from the phone or a YouTube link under **Music → Add music**. You can also run without music.
+1. Add files from the phone, a YouTube link or a whole playlist under **Music → Add music**. You can also run without music.
 2. Open **Run** and choose a goal: distance, a route drawn on the map, time or free. A route starts where you are. Tap to add checkpoints, drag them, leave a note on them, and choose one way, out and back or a loop.
 3. Press **Start run**. The run starts after a countdown of three seconds. The phone can already go into your pocket.
 4. **Pause run** starts a break. The key to finish the run appears during the break.
@@ -49,12 +49,14 @@ Some headsets do not send a triple press.
 
 ### More features
 
-- **Music:** albums, favorites and moods built from tags. Added songs play without internet.
+- **Music:** albums, favorites and moods built from tags.
+- **Playlists:** paste or share the link of a YouTube or YouTube Music playlist and choose the songs. They become an album, downloaded or played over the internet. The album can look for songs that were added to the playlist later.
+- **Playing over the internet:** a cloud marks a song that is not on the phone. Without a connection it is skipped and the downloaded ones play. Mobile data is off until you turn it on in the settings. Download the songs before a run.
 - **Another app:** the music of apps such as Spotify and YT Music is controlled from the run screen. The song title is not shown.
 - **Calendar and awards:** week, month and year views, streaks, medals and a weekly recap.
 - **Profile:** your name and measures, totals, records, medals and the collages you shared. Touch the face on the first page.
 - **Memories:** photos and videos taken during a run, notes and a collage to share.
-- **Podcast:** record your voice while running.
+- **Podcast:** record your voice while running, or listen to podcasts from an RSS address, an Apple Podcasts link or a YouTube playlist. An episode goes on where you left it.
 - **Water and calories:** a daily water goal, reminders and an evening report. Calories are estimates.
 - **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
 - **Weather background:** the app wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
@@ -75,9 +77,10 @@ The internet is used only for this:
 | District and city name | The address service of the phone | Location rounded to about 100 m |
 | Route map | OpenFreeMap | The map area you look at |
 | Drawing a route | OpenStreetMap walking route service | Your location as the start and the points you tap on the map |
-| YouTube link | YouTube | The requested video |
+| YouTube link or playlist | YouTube | The requested list and videos |
+| Podcast | The host of the podcast, Apple for an Apple Podcasts link | The requested podcast and episodes |
 
-Downloading from YouTube without permission is against its terms. You are responsible for how you use it. Downloads can break when YouTube changes. Music that was already added keeps playing.
+Downloading from YouTube without permission is against its terms. You are responsible for how you use it. Private playlists do not open, unlisted ones do. Downloading and playing can break when YouTube changes. Music that was already downloaded keeps playing.
 
 ### Troubleshooting
 
@@ -86,6 +89,7 @@ Downloading from YouTube without permission is against its terms. You are respon
 | The distance does not increase | Turn on location and allow it for the app. The warning on the run screen opens the right setting |
 | No notification appears | Allow notifications for kipmusic in the settings of the phone |
 | The weather is unknown | Turn on the internet and location, or choose the weather on the character screen |
+| A song with a cloud is skipped | Download it, or turn on the internet. **Settings → Play over mobile data** allows it outside of Wi-Fi |
 | A short run does not count for the streak | A run needs at least 100 meters or 5 minutes |
 
 ## For developers
@@ -129,7 +133,8 @@ Main libraries: Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibr
 
 - `PlaybackService`: music. The interface talks to it only through `PlayerClient`.
 - `RunService`: location, time and the notification during a run.
-- `EpisodeService`: podcast playback.
+- `EpisodeService`: playback of your own recordings. Podcasts from the internet play in `PlaybackService`.
+- `DownloadService`: keeps a list of downloads going with the screen off.
 
 ### Tests
 

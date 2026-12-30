@@ -22,16 +22,16 @@ class AddScreenTest : ScreenTestBase() {
     private var shared = ""
     private fun show(vararg items: ImportItem) = rule.setContent {
         CompositionLocalProvider(LocalScene provides SceneState()) {
-            AddScreen(items.toList(), downloads, shared, { events += "download $it" }, { events += "retry $it" }, { events += "remove $it" }, { events += "pick" }, { events += "back" })
+            AddScreen(items.toList(), downloads, shared, { events += "download $it" }, { events += "retry $it" }, { events += "remove $it" }, { events += "pick" }, { events += "back" }, onStop = { events += "stop" }, onFind = { events += "find $it" })
         }
     }
 
     @Test
     fun `an invalid link does not download and says why`() {
         show()
-        rule.onNodeWithContentDescription("YouTube link").performTextInput("https://example.com/a")
+        rule.onNodeWithContentDescription("Link").performTextInput("my song")
         click("Download")
-        rule.onNodeWithText("This is not a YouTube video link.").assertIsDisplayed()
+        rule.onNodeWithText("No link of YouTube or a podcast was found.").assertIsDisplayed()
         assertEquals(emptyList(), events)
     }
 
@@ -42,6 +42,34 @@ class AddScreenTest : ScreenTestBase() {
         click("Download")
         assertEquals(1, events.size)
         assertTrue("dQw4w9WgXcQ" in events.single())
+    }
+
+    @Test
+    fun `a playlist and a podcast are opened, not downloaded`() {
+        show()
+        rule.onNodeWithContentDescription("Link").performTextInput("https://music.youtube.com/playlist?list=PL0123456789abc&si=x")
+        click("Open")
+        rule.onNodeWithContentDescription("Link").performTextInput("https://example.com/feed.xml")
+        click("Open")
+        assertEquals(listOf("find https://www.youtube.com/playlist?list=PL0123456789abc", "find https://example.com/feed.xml"), events)
+    }
+
+    @Test
+    fun `a song inside a playlist offers both`() {
+        shared = "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL0123456789abc"
+        show()
+        rule.shot("AddWhole")
+        click("Open the whole playlist")
+        click("Download")
+        assertEquals(listOf("find https://www.youtube.com/playlist?list=PL0123456789abc", "download https://youtu.be/dQw4w9WgXcQ"), events)
+    }
+
+    @Test
+    fun `the waiting downloads are called off together`() {
+        downloads = listOf(Download(1, "https://youtu.be/a", DownloadState.Running, 62), Download(2, "https://youtu.be/b"), Download(3, "https://youtu.be/c"))
+        show()
+        click("Stop the waiting ones")
+        assertEquals(listOf("stop"), events)
     }
 
     @Test

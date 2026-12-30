@@ -6,6 +6,7 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import android.system.ErrnoException
 import android.system.OsConstants
+import dev.kipmusic.data.SOURCE_PODCAST
 import dev.kipmusic.data.SOURCE_YOUTUBE
 import dev.kipmusic.data.Song
 import dev.kipmusic.data.SongRepository
@@ -73,6 +74,11 @@ class Importer(
         }
     }
 
+    /** Gives a song of a list its [file]. Title and artist stay as they are. */
+    suspend fun fill(song: Song, file: File, cover: File?): ImportItem = lock.withLock {
+        withContext(Dispatchers.IO) { bring(song.title, picture = cover, into = song) { temp -> file.inputStream().use { copy(it, temp) } } }
+    }
+
     /** Puts a downloaded file through the same checks before moving it. A known title and cover replace those in the file. */
     suspend fun addDownloaded(file: File, url: String, title: String, artist: String, cover: File?): ImportItem = lock.withLock {
         withContext(Dispatchers.IO) {
@@ -84,7 +90,7 @@ class Importer(
 
     /** [copy] writes the file to the given place and returns its digest. */
     private suspend fun bring(
-        name: String, change: (Song) -> Song = { it }, picture: File? = null, copy: suspend (File) -> String,
+        name: String, change: (Song) -> Song = { it }, picture: File? = null, into: Song? = null, copy: suspend (File) -> String,
     ): ImportItem {
         val temp = File(songs.musicDir, "${UUID.randomUUID()}$TMP")
         try {
@@ -96,12 +102,13 @@ class Importer(
             }
             val found = tags.read(temp) ?: return ImportItem.Failed(name, Reason.NotAudio)
             if (!found.playable) return ImportItem.Failed(name, Reason.Unsupported)
-            val cover = (picture?.readBytes() ?: found.cover)?.let { bytes ->
+            // An episode keeps the picture of its podcast.
+            val cover = (picture?.readBytes() ?: found.cover)?.takeIf { into?.source != SOURCE_PODCAST }?.let { bytes ->
                 songs.coversDir.mkdirs()
                 File(songs.coversDir, hash).writeBytes(bytes)
                 hash
             }
-            val song = change(Song(
+            val song = into?.copy(file = hash, coverFile = cover) ?: change(Song(
                 file = hash,
                 title = found.title ?: name.substringBeforeLast('.'),
                 artist = found.artist.orEmpty(),
@@ -111,11 +118,12 @@ class Importer(
             ))
             if (!temp.renameTo(songs.fileOf(song))) throw IOException("File not moved into place")
             val id = try {
-                songs.add(song)
+                if (into != null) into.id.also { songs.fill(into, hash, found.durationSec, cover) } else songs.add(song)
             } catch (e: Exception) {
                 songs.deleteFiles(song)
                 throw e
             }
+            if (cover != null) into?.coverFile?.takeIf { it != cover }?.let { File(songs.coversDir, it).delete() }
             return ImportItem.Added(name, id)
         } catch (e: CancellationException) {
             throw e

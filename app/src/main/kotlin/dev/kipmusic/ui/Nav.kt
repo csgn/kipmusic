@@ -7,10 +7,13 @@ import androidx.compose.runtime.saveable.listSaver
 enum class Screen {
     Home, Setup, Run, Summary, Library, Album, Mood, Player, Add, Headset, Calendar, Medals, WeekStory, Water, Settings, Units, Time, Language,
     Goals, Backup, Gallery, Photo, Memory, Camera, Podcast, Episode, Wardrobe, About, Collage, Trail, Day, Apps, More, Profile, Update,
+    /** What a link holds. The id is the album that is looked at again, 0 for a new list. */
+    Found,
+    Feed,
 }
 
 /** What is seen over the lock screen of the phone. Everything else shows pictures, places or settings and waits until the phone is unlocked. */
-val OverLock = setOf(Screen.Home, Screen.Run, Screen.Setup, Screen.Summary, Screen.Library, Screen.Album, Screen.Mood, Screen.Player, Screen.Water)
+val OverLock = setOf(Screen.Home, Screen.Run, Screen.Setup, Screen.Summary, Screen.Library, Screen.Album, Screen.Mood, Screen.Player, Screen.Water, Screen.Feed)
 
 /** The menus of the classic style and the screen each starts with. */
 enum class Tab(val screen: Screen) { Home(Screen.Home), Music(Screen.Library), Run(Screen.Setup), Calendar(Screen.Calendar), More(Screen.More) }
@@ -34,7 +37,7 @@ class BackStack(open: List<Route> = emptyList()) {
     val tab: Tab
         get() = when (above.firstOrNull()?.screen) {
             null, Screen.Home -> Tab.Home
-            Screen.Library, Screen.Album, Screen.Mood, Screen.Player, Screen.Add -> Tab.Music
+            Screen.Library, Screen.Album, Screen.Mood, Screen.Player, Screen.Add, Screen.Found -> Tab.Music
             Screen.Setup, Screen.Run, Screen.Summary, Screen.Trail -> Tab.Run
             Screen.Calendar, Screen.Day, Screen.Memory, Screen.WeekStory -> Tab.Calendar
             else -> Tab.More

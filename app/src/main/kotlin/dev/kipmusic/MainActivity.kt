@@ -1,6 +1,5 @@
 package dev.kipmusic
 
-import dev.kipmusic.device.OPEN_DAY
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.graphics.Color
@@ -16,6 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import dev.kipmusic.device.EXTRA_OPEN
 import dev.kipmusic.device.HomeMode
+import dev.kipmusic.device.OPEN_ADD
+import dev.kipmusic.device.OPEN_DAY
 import dev.kipmusic.device.OPEN_RUN
 import dev.kipmusic.device.OPEN_UPDATE
 import dev.kipmusic.device.OPEN_WATER
@@ -69,6 +70,7 @@ class MainActivity : ComponentActivity() {
             OPEN_WATER -> Asked.Water
             OPEN_DAY -> Asked.Day
             OPEN_UPDATE -> Asked.Update
+            OPEN_ADD -> Asked.Add("")
             else -> if (intent.hasCategory(Intent.CATEGORY_HOME)) Asked.Home else null
         }
     }

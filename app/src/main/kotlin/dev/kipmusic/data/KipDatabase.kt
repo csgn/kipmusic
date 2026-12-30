@@ -24,10 +24,10 @@ class MoodNames : AutoMigrationSpec
     entities = [
         Song::class, Tag::class, SongTag::class, Album::class, AlbumSong::class, Mood::class, MoodTag::class,
         Download::class, Run::class, RunPoint::class, Breather::class, Play::class, Media::class,
-        Show::class, Episode::class, EpisodeMusic::class, Water::class,
+        Show::class, Episode::class, EpisodeMusic::class, Water::class, Feed::class, FeedItem::class,
     ],
-    version = 3,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = MoodNames::class)],
+    version = 4,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = MoodNames::class), AutoMigration(from = 3, to = 4)],
 )
 abstract class KipDatabase : RoomDatabase() {
     abstract fun songs(): SongDao
@@ -37,6 +37,7 @@ abstract class KipDatabase : RoomDatabase() {
     abstract fun podcasts(): PodcastDao
     abstract fun water(): WaterDao
     abstract fun downloads(): DownloadDao
+    abstract fun feeds(): FeedDao
 
     /** Moves pending writes into the main file. */
     suspend fun checkpoint() {
@@ -55,8 +56,21 @@ interface SongDao {
     @Query("SELECT * FROM song WHERE file = :file")
     suspend fun byFile(file: String): Song?
 
+    /** At most 500 addresses at once. */
+    @Query("SELECT * FROM song WHERE sourceUrl IN (:urls)")
+    suspend fun byUrls(urls: List<String>): List<Song>
+
     @Insert
     suspend fun insert(song: Song): Long
+
+    @Insert
+    suspend fun insertAll(songs: List<Song>): List<Long>
+
+    @Update
+    suspend fun update(song: Song)
+
+    @Query("UPDATE song SET coverFile = :cover WHERE id = :id")
+    suspend fun setCover(id: Long, cover: String)
 
     @Query("UPDATE song SET favorite = :on WHERE id = :id")
     suspend fun setFavorite(id: Long, on: Boolean)
@@ -102,6 +116,9 @@ interface ListDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(link: AlbumSong)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(links: List<AlbumSong>)
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(link: MoodTag)
@@ -255,5 +272,57 @@ interface DownloadDao {
     suspend fun requeue()
 
     @Query("DELETE FROM download WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Insert
+    suspend fun insertAll(downloads: List<Download>)
+
+    @Query("SELECT songId FROM download WHERE status IN ('Queued', 'Running') AND songId IS NOT NULL")
+    suspend fun busySongs(): List<Long>
+
+    /** At most 500 songs at once. */
+    @Query("DELETE FROM download WHERE status IN ('Done', 'Failed') AND songId IN (:songs)")
+    suspend fun forget(songs: List<Long>)
+
+    @Query("DELETE FROM download WHERE status = 'Queued'")
+    suspend fun deleteQueued()
+
+    @Query("SELECT EXISTS(SELECT 1 FROM song WHERE id = :id)")
+    suspend fun songExists(id: Long): Boolean
+}
+
+@Dao
+interface FeedDao {
+    @Query("SELECT * FROM feed ORDER BY id")
+    fun feeds(): Flow<List<Feed>>
+
+    @Query("SELECT * FROM feed_item ORDER BY position")
+    fun items(): Flow<List<FeedItem>>
+
+    @Query("SELECT * FROM feed WHERE url = :url")
+    suspend fun byUrl(url: String): Feed?
+
+    @Query("SELECT * FROM feed_item WHERE feedId = :id ORDER BY position")
+    suspend fun itemsOf(id: Long): List<FeedItem>
+
+    @Query("SELECT * FROM feed_item WHERE songId = :song")
+    suspend fun item(song: Long): FeedItem?
+
+    @Insert
+    suspend fun insert(feed: Feed): Long
+
+    @Update
+    suspend fun update(feed: Feed)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(items: List<FeedItem>)
+
+    @Query("UPDATE feed_item SET stoppedMs = :ms, heard = :heard WHERE songId = :song")
+    suspend fun setHeard(song: Long, ms: Long, heard: Boolean)
+
+    @Query("UPDATE song SET coverFile = :cover WHERE coverFile IS NULL AND id IN (SELECT songId FROM feed_item WHERE feedId = :id)")
+    suspend fun coverEpisodes(id: Long, cover: String)
+
+    @Query("DELETE FROM feed WHERE id = :id")
     suspend fun delete(id: Long)
 }

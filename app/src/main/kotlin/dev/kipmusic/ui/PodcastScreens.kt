@@ -45,24 +45,32 @@ import dev.kipmusic.core.localOf
 import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Episode
 import dev.kipmusic.data.Media
+import dev.kipmusic.data.Music
 import dev.kipmusic.data.Run
 import dev.kipmusic.data.Show
 import dev.kipmusic.device.EpisodeUi
 import dev.kipmusic.ui.scene.SelfieView
 import kotlin.random.Random
 
-/** Episodes. Pressing a podcast leaves only its own. */
+/** The own recordings and the podcasts from the internet. Pressing a podcast of the recordings leaves only its episodes. */
 @Composable
-fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, onNew: (String, Int) -> Unit, onOpen: (Long) -> Unit) {
+fun PodcastScreen(
+    shows: List<Show>, episodes: List<Episode>, runs: List<Run>, onNew: (String, Int) -> Unit, music: Music = Music(), onFeed: (Long) -> Unit = {}, onFind: (String) -> Unit = {},
+    onOpen: (Long) -> Unit,
+) {
     val fmt = LocalFmt.current
     var only by rememberSaveable { mutableStateOf<Long?>(null) }
     var adding by rememberSaveable { mutableStateOf(false) }
+    var listening by rememberSaveable { mutableStateOf(episodes.isEmpty() && music.lists.feeds.isNotEmpty()) }
+    var linking by rememberSaveable { mutableStateOf(false) }
     Box(Modifier.fillMaxSize().ground()) {
         Page(gap = 6.dp) {
             Column(Modifier.padding(horizontal = 4.dp)) {
                 KipText(stringResource(R.string.podcast), 34.sp, 700, modifier = Modifier.semantics { heading() })
-                if (episodes.isNotEmpty()) KipText(counted(R.plurals.episodes_time, episodes.size, fmt.duration(episodes.sumOf { it.durationSec })), 15.sp, color = Kip.Dim)
+                if (episodes.isNotEmpty() && !listening) KipText(counted(R.plurals.episodes_time, episodes.size, fmt.duration(episodes.sumOf { it.durationSec })), 15.sp, color = Kip.Dim)
             }
+            Segments(listOf(false to stringResource(R.string.my_recordings), true to stringResource(R.string.listened)), listening, { listening = it })
+            if (listening) return@Page Feeds(music, onFeed) { linking = true }
             Row(Modifier.fillMaxWidth().tip(Tip.Shows).horizontalScroll(rememberScrollState()).padding(vertical = 8.dp), Arrangement.spacedBy(10.dp)) {
                 shows.forEach { show ->
                     val on = only == show.id
@@ -88,6 +96,7 @@ fun PodcastScreen(shows: List<Show>, episodes: List<Episode>, runs: List<Run>, o
             if (shown.isEmpty()) Hint(stringResource(R.string.podcast_empty))
             shown.forEach { item -> EpisodeRow(item, shows.find { it.id == item.showId }, runs.find { it.id == item.runId }) { onOpen(item.id) } }
         }
+        Popup(linking) { FeedLinkSheet({ linking = false }, onFind) }
         Popup(adding) { AlbumSheet({ adding = false }, stringResource(R.string.new_podcast), onNew) }
     }
 }
