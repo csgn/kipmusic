@@ -1,0 +1,34 @@
+kipmusic
+Copyright (c) 2026 csgn (https://github.com/csgn). All rights reserved.
+
+1. Ownership
+   The source code, design, drawings, icons, texts and name of kipmusic, and the
+   app built from them (the "Work"), are the intellectual property of csgn (the
+   "Owner"). Making the Work publicly visible does not transfer any right.
+
+2. What is not allowed
+   Without the prior written permission of the Owner nobody may, in whole or in
+   part and for any purpose, commercial or not:
+   a) copy or reproduce the Work,
+   b) change, translate or adapt it, or create works based on it,
+   c) publish, distribute, share, upload or host it elsewhere,
+   d) sell, rent, lend or sublicense it, or offer it as part of a product or
+      service,
+   e) remove or change this notice or claim the Work as their own.
+
+3. What remains allowed
+   The Work may be viewed on GitHub, and used there as far as the GitHub Terms of
+   Service grant it to every user of a public repository. Rights that the law
+   gives and that cannot be excluded are not affected.
+
+4. Parts made by others
+   Libraries, fonts, data and tools made by others are not property of the Owner.
+   They stay under their own licenses, and nothing in this text limits the rights
+   those licenses give. They are listed on the "About" screen of the app and in
+   docs/licenses.
+
+5. No warranty
+   The Work is provided "as is", without warranty of any kind. As far as the law
+   allows, the Owner is not liable for any damage arising from it.
+
+Permission can be requested from the Owner through https://github.com/csgn.
