@@ -11,7 +11,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
-import dev.kipmusic.MainActivity
+import dev.kipmusic.KipActivity
 import dev.kipmusic.R
 import dev.kipmusic.data.total
 import dev.kipmusic.graph
@@ -51,7 +51,7 @@ const val OPEN_ADD = "add"
 fun notification(context: Context, channel: Channel, title: String, text: String, open: String? = null): NotificationCompat.Builder {
     context.getSystemService(NotificationManager::class.java)
         .createNotificationChannel(NotificationChannel(channel.name, context.getString(channel.label), channel.importance))
-    val intent = Intent(context, MainActivity::class.java).putExtra(EXTRA_OPEN, open)
+    val intent = Intent(context, KipActivity::class.java).putExtra(EXTRA_OPEN, open)
     return NotificationCompat.Builder(context, channel.name)
         .setSmallIcon(R.drawable.ic_run)
         .setContentTitle(title)

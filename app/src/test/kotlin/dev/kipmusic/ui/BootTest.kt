@@ -58,11 +58,13 @@ class BootTest : ScreenTestBase() {
 
     private fun road() = rule.onNode(androidx.compose.ui.test.hasProgressBarRangeInfo(androidx.compose.ui.semantics.ProgressBarRangeInfo.Indeterminate)).fetchSemanticsNode().boundsInRoot
 
-    /** The white points of the logo, above the road. */
+    private fun lit(color: Int) = maxOf(android.graphics.Color.red(color), android.graphics.Color.green(color), android.graphics.Color.blue(color)) > 128
+
+    /** The bright points of the logo, above the road. */
     private fun logo(): Set<Pair<Int, Int>> {
         val all = rule.onRoot().captureToImage().asAndroidBitmap()
         val name = road().top.toInt()
-        return buildSet { for (y in name - 400 until name step 2) for (x in 0 until all.width step 2) if (android.graphics.Color.red(all.getPixel(x, y)) > 128) add(x to y) }
+        return buildSet { for (y in name - 400 until name step 2) for (x in 0 until all.width step 2) if (lit(all.getPixel(x, y))) add(x to y) }
     }
 
     private fun alike(a: Set<Pair<Int, Int>>, b: Set<Pair<Int, Int>>) = a.count(b::contains) / (a + b).size.toFloat()
@@ -96,7 +98,7 @@ class BootTest : ScreenTestBase() {
         val part = testContext.getDrawable(R.drawable.ic_launcher_on)!!
         part.setBounds(0, 0, side, side)
         part.draw(Canvas(icon))
-        val points = buildSet { for (y in 0 until side) for (x in 0 until side) if (android.graphics.Color.alpha(icon[x, y]) > 128) add(x to y) }
+        val points = buildSet { for (y in 0 until side) for (x in 0 until side) if (lit(icon[x, y])) add(x to y) }
         val (left, top) = points.minOf { it.first } to points.minOf { it.second }
         val (l, t) = still.minOf { it.first } to still.minOf { it.second }
         // The corners may differ by a point.

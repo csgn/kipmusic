@@ -15,6 +15,7 @@ enum class Screen {
     OtherApp,
     Sound,
     Progress,
+    Icon,
 }
 
 const val SHARED = -1L

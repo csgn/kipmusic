@@ -23,6 +23,7 @@ import dev.kipmusic.R
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.HeadsetMap
+import dev.kipmusic.data.IconLook
 import dev.kipmusic.data.Sound
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Reach
@@ -285,7 +286,7 @@ fun Page(
         }
         Screen.Settings -> SettingsScreen(
             LocalAnimated.current, world, change, { open(it) }, isHome, { if (it) tools.askHome() else tools.leaveHome() },
-            { graph.scope.launch { graph.store.reset(); graph.surroundings.refresh() } }, tools::deleteAll,
+            { graph.scope.launch { graph.store.reset(); graph.icon.choose(IconLook()); graph.surroundings.refresh() } }, tools::deleteAll,
         )
         Screen.Apps -> {
             // An app may have come or gone meanwhile.
@@ -293,6 +294,7 @@ fun Page(
             AppsScreen(apps, tools::iconOf, back, tools::open)
         }
         Screen.Units -> UnitsScreen(change, back)
+        Screen.Icon -> IconScreen(graph.icon.look.collectAsStateWithLifecycle().value, graph.icon::choose, back)
         Screen.Time -> TimeScreen(
             world, Instant.now(), tools.located,
             {

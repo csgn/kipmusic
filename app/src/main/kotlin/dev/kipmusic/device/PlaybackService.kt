@@ -20,7 +20,7 @@ import androidx.media3.session.MediaSession.MediaItemsWithStartPosition
 import androidx.media3.session.MediaSessionService
 import com.google.common.util.concurrent.ListenableFuture
 import dev.kipmusic.Graph
-import dev.kipmusic.MainActivity
+import dev.kipmusic.KipActivity
 import dev.kipmusic.R
 import dev.kipmusic.core.HeadsetAction
 import dev.kipmusic.core.HeadsetMap
@@ -70,7 +70,7 @@ class PlaybackService : MediaSessionService() {
         player.addListener(Saver())
         player.addListener(Listening())
         val open = PendingIntent.getActivity(
-            this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            this, 0, Intent(this, KipActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
         )
         session = MediaSession.Builder(this, player).setCallback(SessionCallback()).setSessionActivity(open).build()
         scope.launch {

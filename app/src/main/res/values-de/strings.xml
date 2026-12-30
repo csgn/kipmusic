@@ -811,6 +811,11 @@
     <string name="seconds_n">%d Sek.</string>
     <string name="per_distance">Pro %s.</string>
     <string name="automatic_place">Automatisch: beim Laufen nach der Karte.</string>
+    <string name="app_icon">App-Symbol</string>
+    <string name="app_icon_sub">Farben der Schuhe und des Hintergrunds</string>
+    <string name="icon_shoes">Schuhe</string>
+    <string name="icon_back">Hintergrund des Symbols</string>
+    <string name="icon_note">Das Telefon zeigt das neue Symbol nach dem Verlassen der App. Bei manchen ändert sich sein Platz auf dem Startbildschirm.</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

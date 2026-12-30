@@ -32,6 +32,7 @@ import dev.kipmusic.data.WaterRepository
 import dev.kipmusic.data.missing
 import dev.kipmusic.data.utcNow
 import dev.kipmusic.device.AnyDownloader
+import dev.kipmusic.device.AppIcon
 import dev.kipmusic.device.DownloadService
 import dev.kipmusic.device.EpisodePlayer
 import dev.kipmusic.device.Finder
@@ -146,6 +147,7 @@ class Graph(private val context: Context) {
     val streets = StreetClient()
     private val finding = PlaceFinder(SystemClock::elapsedRealtime)
     val home = HomeMode(context)
+    val icon = AppIcon(context)
     val runs = RunRepository(db.runs(), scope)
     val run = RunRecorder(db.runs(), scope, SystemClock::elapsedRealtime, ::utcNow) { store.settings.first().weightKg }
     val media = MediaRepository(db.media(), context.filesDir, scope)

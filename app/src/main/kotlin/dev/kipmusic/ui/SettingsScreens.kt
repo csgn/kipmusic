@@ -75,6 +75,7 @@ fun SettingsScreen(animated: Boolean, world: World, change: ((Settings) -> Setti
                 stringResource(R.string.backdrop), listOf(Backdrop.Vivid to stringResource(R.string.vivid), Backdrop.Calm to stringResource(R.string.calm)), s.backdrop,
             ) { v -> change { it.copy(backdrop = v) } }
             LinkRow(stringResource(R.string.character_theme), stringResource(R.string.character_theme_sub), { onOpen(Screen.Wardrobe) })
+            LinkRow(stringResource(R.string.app_icon), stringResource(R.string.app_icon_sub), { onOpen(Screen.Icon) })
             UnitRow(
                 stringResource(R.string.size),
                 listOf(ScreenSize.Small to stringResource(R.string.small), ScreenSize.Medium to stringResource(R.string.medium), ScreenSize.Large to stringResource(R.string.large)),

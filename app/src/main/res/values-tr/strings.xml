@@ -811,6 +811,11 @@
     <string name="seconds_n">%d sn</string>
     <string name="per_distance">Her %s için.</string>
     <string name="automatic_place">Otomatik: koşuda haritaya göre seçilir.</string>
+    <string name="app_icon">Uygulama ikonu</string>
+    <string name="app_icon_sub">Ayakkabı ve arka plan rengi</string>
+    <string name="icon_shoes">Ayakkabı</string>
+    <string name="icon_back">İkonun arka planı</string>
+    <string name="icon_note">Yeni ikon, uygulamadan çıkınca telefonda görünür. Bazı telefonlarda ana ekrandaki yeri değişebilir.</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

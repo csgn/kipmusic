@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.kipmusic.data.IconLook
 import kotlinx.coroutines.flow.first
 
 /** Shown at least this long, so it does not flash by. */
@@ -50,7 +51,7 @@ val LocalBooted = staticCompositionLocalOf { true }
 
 /** The start screen, like a phone turning on. Covers the app until it is [ready], then fades away. Comes back only when the app starts again. */
 @Composable
-fun Boot(ready: Boolean, animated: Boolean, onOver: () -> Unit = {}) {
+fun Boot(ready: Boolean, animated: Boolean, look: IconLook = IconLook(), onOver: () -> Unit = {}) {
     var over by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(over) { if (over) onOver() }
     if (over) return
@@ -77,7 +78,7 @@ fun Boot(ready: Boolean, animated: Boolean, onOver: () -> Unit = {}) {
         Alignment.Center,
     ) {
         // The logo stands where the phone's own start screen shows the app icon.
-        RunningNote({ step.value }, { effort.value }, Modifier.size(LOGO))
+        RunningNote({ step.value }, { effort.value }, Modifier.size(LOGO), look)
         Column(Modifier.graphicsLayer { translationY = size.height / 2 + (LOGO * (ROAD_AT - .5f)).toPx() }, Arrangement.spacedBy(20.dp), Alignment.CenterHorizontally) {
             Road({ step.value }, { bar.value })
             KipText("kipmusic", 30.sp, 700)

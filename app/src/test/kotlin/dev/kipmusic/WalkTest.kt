@@ -50,7 +50,7 @@ class WalkTest {
     }
 
     @get:Rule(order = 1)
-    val rule = createAndroidComposeRule<MainActivity>()
+    val rule = createAndroidComposeRule<KipActivity>()
 
     @Before
     fun booted() {

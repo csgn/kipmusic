@@ -66,6 +66,7 @@ Some headsets do not send a triple press.
 - **Character and scene:** clothes, body measures, six places to run, weather and theme colors. With **Place → Automatic** the scenery follows the map during a run: beach, coast road, woods and fields, town, mountain or desert. One fades slowly into the next.
 - **Weather background:** the app wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
 - **Screen guide:** the first time a screen opens, its parts are explained one after another. One tap closes it, and the settings turn it off or start it over.
+- **App icon:** 12 colours for the shoes and 8 for the background under **Settings → App icon**. The phone shows the new icon once you leave the app. The icons are written by `design/source/app_icons.py`.
 - **Updates:** a notification and the first page tell about a new version. **Settings → Update** downloads and installs it. The download goes on outside the app with its progress in a notification and above the menus. The file is kept until it is installed and a broken download goes on where it stopped. Android asks once whether kipmusic may install apps.
 - **Languages:** English, Turkish, German and Spanish.
 

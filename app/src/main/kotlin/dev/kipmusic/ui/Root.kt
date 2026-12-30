@@ -130,7 +130,7 @@ fun Root(graph: Graph, asked: Asked?, onAsked: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         var booted by remember { mutableStateOf(false) }
         CompositionLocalProvider(LocalBooted provides booted) { if (now != null) App(graph, scene, now, animated, asked, onAsked) }
-        Boot(now != null && scene.kit != null, animated) { booted = true }
+        Boot(now != null && scene.kit != null, animated, graph.icon.look.collectAsStateWithLifecycle().value) { booted = true }
     }
 }
 

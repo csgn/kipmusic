@@ -47,13 +47,9 @@
         android:theme="@style/Theme.Kip">
 
         <activity
-            android:name=".MainActivity"
+            android:name=".KipActivity"
             android:exported="true"
             android:launchMode="singleTask">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
             <!-- "Share" in the YouTube app -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -61,6 +57,298 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+
+        <!-- One entry for every look of the icon, the settings of the app switch between them. Phones remember the names: none may change or go. -->
+        <!-- App icons: written by design/source/app_icons.py -->
+        <activity-alias android:name=".MainActivity" android:enabled="true" android:exported="true" android:icon="@mipmap/ic_launcher" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlueBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_blue_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlueTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_blue_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlueGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_blue_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlueCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_blue_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlueRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_blue_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBluePink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_blue_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBluePurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_blue_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconTealBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_teal_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconTealBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_teal_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconTealTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_teal_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconTealGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_teal_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconTealCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_teal_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconTealRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_teal_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconTealPink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_teal_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconTealPurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_teal_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreenBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_green_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreenBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_green_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreenTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_green_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreenGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_green_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreenCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_green_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreenRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_green_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreenPink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_green_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreenPurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_green_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconYellowBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_yellow_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconYellowBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_yellow_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconYellowTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_yellow_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconYellowGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_yellow_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconYellowCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_yellow_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconYellowRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_yellow_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconYellowPink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_yellow_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconYellowPurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_yellow_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconCoralBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_coral_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconCoralBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_coral_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconCoralTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_coral_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconCoralGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_coral_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconCoralCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_coral_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconCoralRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_coral_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconCoralPink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_coral_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconCoralPurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_coral_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconRedBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_red_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconRedBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_red_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconRedTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_red_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconRedGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_red_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconRedCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_red_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconRedRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_red_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconRedPink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_red_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconRedPurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_red_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPinkBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_pink_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPinkBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_pink_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPinkTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_pink_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPinkGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_pink_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPinkCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_pink_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPinkRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_pink_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPinkPink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_pink_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPinkPurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_pink_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPurpleBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_purple_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPurpleBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_purple_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPurpleTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_purple_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPurpleGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_purple_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPurpleCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_purple_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPurpleRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_purple_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPurplePink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_purple_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconPurplePurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_purple_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconNavyBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_navy_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconNavyBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_navy_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconNavyTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_navy_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconNavyGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_navy_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconNavyCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_navy_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconNavyRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_navy_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconNavyPink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_navy_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconNavyPurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_navy_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconWhiteBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_white_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconWhiteBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_white_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconWhiteTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_white_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconWhiteGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_white_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconWhiteCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_white_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconWhiteRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_white_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconWhitePink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_white_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconWhitePurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_white_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreyBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_grey_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreyBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_grey_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreyTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_grey_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreyGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_grey_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreyCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_grey_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreyRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_grey_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreyPink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_grey_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconGreyPurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_grey_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlackBlack" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_black_black" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlackBlue" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_black_blue" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlackTeal" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_black_teal" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlackGreen" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_black_green" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlackCoral" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_black_coral" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlackRed" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_black_red" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlackPink" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_black_pink" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <activity-alias android:name=".IconBlackPurple" android:enabled="false" android:exported="true" android:icon="@mipmap/icon_black_purple" android:targetActivity=".KipActivity">
+            <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
+        </activity-alias>
+        <!-- End of the app icons -->
 
         <!-- Opens the app anew after everything was deleted or a backup was read -->
         <activity
@@ -74,7 +362,7 @@
             android:name=".HomeDoor"
             android:enabled="false"
             android:exported="true"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".KipActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />

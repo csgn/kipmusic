@@ -280,6 +280,7 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Settings") { SettingsScreen(true, world, {}, {}) },
         Case("DeleteAll", bare = true) { DeleteAllSheet({}, {}) {} },
         Case("ResetSettings", bare = true) { ResetSheet({}) {} },
+        Case("Icon") { IconScreen(dev.kipmusic.data.IconLook(), {}, {}) },
         Case("Units") { UnitsScreen({}, {}) },
         Case("Time") { TimeScreen(world, Instant.ofEpochSecond(utc(28, 18)), false, {}, {}, {}) },
         Case("Language") { LanguageScreen({}, {}) },

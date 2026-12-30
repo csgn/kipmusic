@@ -8,7 +8,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
-import dev.kipmusic.MainActivity
+import dev.kipmusic.KipActivity
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.GoalType
 import dev.kipmusic.device.PlayerUi
@@ -66,14 +66,14 @@ class TabletTest : ScreenTestBase() {
 
     @Test
     fun `the screen stays upright when a phone is turned`() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
+        val activity = Robolectric.buildActivity(KipActivity::class.java).create().get()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, activity.requestedOrientation)
     }
 
     @Test
     @Config(qualifiers = "en-rUS-w1280dp-h800dp-land-xhdpi")
     fun `a tablet can be turned`() {
-        val activity = Robolectric.buildActivity(MainActivity::class.java).create().get()
+        val activity = Robolectric.buildActivity(KipActivity::class.java).create().get()
         assertEquals(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, activity.requestedOrientation)
     }
 }

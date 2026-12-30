@@ -28,7 +28,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class KipActivity : ComponentActivity() {
     /** Request from a notification or another app. Becomes `null` once handled. */
     private var asked by mutableStateOf<Asked?>(null)
     private var dimming: Job? = null
@@ -91,6 +91,7 @@ class MainActivity : ComponentActivity() {
         if (--shown == 0) {
             graph.player.release()
             graph.other.release()
+            if (!isChangingConfigurations) graph.icon.apply()
         }
         super.onStop()
     }

@@ -812,6 +812,11 @@
     <string name="seconds_n">%d sec</string>
     <string name="per_distance">Per %s.</string>
     <string name="automatic_place">Automatic: chosen by the map in a run.</string>
+    <string name="app_icon">App icon</string>
+    <string name="app_icon_sub">Colours of the shoes and the background</string>
+    <string name="icon_shoes">Shoes</string>
+    <string name="icon_back">Icon background</string>
+    <string name="icon_note">The phone shows the new icon once you leave the app. On some phones its place on the home screen may change.</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

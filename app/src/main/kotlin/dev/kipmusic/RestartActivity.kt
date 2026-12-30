@@ -20,7 +20,7 @@ class RestartActivity : Activity() {
             var left = WAIT_MS
             while (File("/proc/$old").exists() && left > 0) { Thread.sleep(STEP_MS); left -= STEP_MS }
         }
-        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+        startActivity(Intent(this, KipActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         finish()
         Runtime.getRuntime().exit(0)
     }

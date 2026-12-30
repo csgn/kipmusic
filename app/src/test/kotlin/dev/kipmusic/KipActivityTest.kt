@@ -74,7 +74,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = PHONE)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class MainActivityTest {
+class KipActivityTest {
     @get:Rule(order = -1)
     val look = PhoneLook()
 
@@ -89,7 +89,7 @@ class MainActivityTest {
     }
 
     @get:Rule(order = 1)
-    val rule = createAndroidComposeRule<MainActivity>()
+    val rule = createAndroidComposeRule<KipActivity>()
 
     @Before
     fun booted() = rule.waitUntil(20_000) { rule.onAllNodesWithText("kipmusic").fetchSemanticsNodes().isEmpty() && !awayFromHome() }
@@ -270,7 +270,7 @@ class MainActivityTest {
     @Test
     fun `a notification opens the home screen of the phone and no second app`() {
         asHome()
-        val second = Robolectric.buildActivity(MainActivity::class.java, Intent().putExtra(EXTRA_OPEN, OPEN_WATER)).create().get()
+        val second = Robolectric.buildActivity(KipActivity::class.java, Intent().putExtra(EXTRA_OPEN, OPEN_WATER)).create().get()
         assertTrue(second.isFinishing)
         val door = shadowOf(second).nextStartedActivity
         assertTrue(door.hasCategory(Intent.CATEGORY_HOME))
@@ -921,5 +921,16 @@ class MainActivityTest {
         click("Finish and save")
         see("Episode saved")
         rule.shot("EpisodeNotice")
+    }
+
+    @Test
+    fun `the icon changes when the app is left`() {
+        val pink = dev.kipmusic.data.IconLook(dev.kipmusic.data.IconShoe.Pink)
+        fun listed() = testContext.packageManager.queryIntentActivities(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(testContext.packageName), 0).map { it.activityInfo.name }
+        testContext.graph.icon.choose(pink)
+        rule.waitForIdle()
+        assertEquals(listOf("dev.kipmusic.MainActivity"), listed())
+        rule.activityRule.scenario.moveToState(androidx.lifecycle.Lifecycle.State.CREATED)
+        assertEquals(listOf(pink.door), listed())
     }
 }

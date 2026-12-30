@@ -811,6 +811,11 @@
     <string name="seconds_n">%d s</string>
     <string name="per_distance">Por %s.</string>
     <string name="automatic_place">Automático: al correr, según el mapa.</string>
+    <string name="app_icon">Icono de la app</string>
+    <string name="app_icon_sub">Colores de las zapatillas y del fondo</string>
+    <string name="icon_shoes">Zapatillas</string>
+    <string name="icon_back">Fondo del icono</string>
+    <string name="icon_note">El teléfono muestra el icono nuevo al salir de la app. En algunos puede cambiar de lugar en la pantalla de inicio.</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>
