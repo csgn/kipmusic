@@ -810,6 +810,7 @@
     <string name="tip_hills_text">Eine Woche mit vielen Kilometern ist ein hoher Hügel. Ein Tippen zeigt ihre Zahlen.</string>
     <string name="seconds_n">%d Sek.</string>
     <string name="per_distance">Pro %s.</string>
+    <string name="automatic_place">Automatisch: beim Laufen nach der Karte.</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

@@ -62,6 +62,23 @@ class RunRecorderTest {
     }
 
     @Test
+    fun `the run is remembered in the place where it was longest`() = test {
+        val r = recorder()
+        r.begin()
+        r.run(20)
+        r.place("city")
+        r.run(100)
+        r.place("forest")
+        r.run(150)
+        r.place("city")
+        r.run(60)
+        assertEquals("city", db.runs().byId(r.finish()!!)!!.place)
+        r.begin()
+        r.run(30)
+        assertEquals("beach", db.runs().byId(r.finish()!!)!!.place)
+    }
+
+    @Test
     fun `time and distance stop during a break`() = test {
         val r = recorder()
         r.begin()

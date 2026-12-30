@@ -129,6 +129,7 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Hold a song under Songs, touch two more, move them to an album, tag them, delete them and undo | Each step changes all three | |
 | Extra | Delete an album, once alone and once with its songs | Its songs stay under Songs, or they are gone there too | |
 | Extra | Choose a mix for a tag, play a song with it and one without | The sound changes with the song | |
+| Extra | Choose Character, Scenery, Place, Automatic, then run from streets into a park or to the coast | The scenery fades into the new one within about a minute and does not flicker | |
 | Extra | Touch "Progress" on the first page, move a finger over the hills, change to 4 weeks and 1 year | The runner stands on the touched week, its numbers are below | |
 | Extra | Change the theme and a headset key, then use "Reset settings" | It asks first, the first values are back, music and runs stay | |
 | Extra | Make a backup, use "Delete all data", restore the backup | It asks first, the app opens again empty, the backup brings everything back | |

@@ -101,9 +101,9 @@ public enum class Place(public val key: String) {
 
 public enum class Weather { Clear, Cloud, Rain, Storm, Snow, Fog }
 
-/** The chosen scene. When `null`, weather and day follow the real weather and time. */
-public data class Stage(val place: Place = Place.Beach, val weather: Weather? = null, val part: DayPart? = null) {
-    public fun encode(): String = "${place.name},${weather?.name.orEmpty()},${part?.name.orEmpty()}"
+/** The chosen scene. When `null`, weather and day follow the real weather and time. With [auto] the place follows the run, [place] is then the last one. */
+public data class Stage(val place: Place = Place.Beach, val weather: Weather? = null, val part: DayPart? = null, val auto: Boolean = false) {
+    public fun encode(): String = "${place.name},${weather?.name.orEmpty()},${part?.name.orEmpty()}${if (auto) ",auto" else ""}"
 
     public companion object {
         public fun decode(text: String?): Stage {
@@ -112,6 +112,7 @@ public data class Stage(val place: Place = Place.Beach, val weather: Weather? = 
                 Place.entries.find { it.name == n[0] } ?: Place.Beach,
                 Weather.entries.find { it.name == n.getOrNull(1) },
                 DayPart.entries.find { it.name == n.getOrNull(2) },
+                n.getOrNull(3) == "auto",
             )
         }
     }

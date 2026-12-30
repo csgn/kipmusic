@@ -75,6 +75,7 @@ import dev.kipmusic.core.Pick
 import dev.kipmusic.core.Place
 import dev.kipmusic.core.Stage
 import dev.kipmusic.core.Weather
+import dev.kipmusic.data.Settings
 import dev.kipmusic.core.gaitOf
 import dev.kipmusic.ui.scene.BackView
 import dev.kipmusic.ui.scene.HeldHigh
@@ -174,7 +175,7 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
                     KipText(now.title(), 16.sp, 600, modifier = Modifier.padding(top = 9.dp))
                     if (now.options.isNotEmpty()) Options(now, scene)
                     if (now.paint != null && !now.dim) Colors(now.paint)
-                    if (mode == WardrobeMode.Scene && tool > 0) KipText(stringResource(R.string.automatic_note), 13.sp, color = Kip.Dim, maxLines = 2, align = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp))
+                    if (mode == WardrobeMode.Scene) KipText(stringResource(if (tool > 0) R.string.automatic_note else R.string.automatic_place), 13.sp, color = Kip.Dim, maxLines = 2, align = TextAlign.Center, modifier = Modifier.padding(horizontal = 20.dp))
                 }
             }
             Box(Modifier.tip(Tip.Modes)) { ModeRow(mode) { mode = it } }
@@ -458,8 +459,8 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
             val skyNames = listOf(stringResource(R.string.automatic)) + res.getStringArray(R.array.weathers)
             val parts = listOf<DayPart?>(null) + DayPart.entries
             listOf(
-                Tool(places[0], "i-place-${stage.place.ordinal}", res.getStringArray(R.array.places).mapIndexed { i, name ->
-                    Option("i-place-$i", name, stage.place.ordinal == i) { scene.stage = scene.stage.copy(place = Place.entries[i]) }
+                Tool(places[0], if (stage.auto) "i-wx-auto" else "i-place-${stage.place.ordinal}", listOf(Option("i-wx-auto", skyNames[0], stage.auto) { scene.stage = scene.stage.copy(auto = true) }) + res.getStringArray(R.array.places).mapIndexed { i, name ->
+                    Option("i-place-$i", name, !stage.auto && stage.place.ordinal == i) { scene.stage = scene.stage.copy(place = Place.entries[i], auto = false) }
                 }),
                 Tool(places[1], "i-wx-${key(stage.weather)}", skies.mapIndexed { i, it -> Option("i-wx-${key(it)}", skyNames[i], stage.weather == it) { scene.stage = scene.stage.copy(weather = it) } }),
                 Tool(places[2], "i-time-${key(stage.part)}", res.getStringArray(R.array.day_parts).mapIndexed { i, name ->
@@ -490,4 +491,12 @@ fun SceneState.restore(look: Look, theme: KeyTheme, stage: Stage, body: Body) {
     this.theme = theme
     this.stage = stage
     this.body = body
+}
+
+/** Takes over what has changed in the settings. Another setting changed while editing the character does not undo what is being tried. */
+fun SceneState.follow(old: Settings?, new: Settings) {
+    val moved = old != null && old.stage.auto && old.stage != new.stage && old.stage.copy(place = new.stage.place) == new.stage
+    if (old == null || old.look != new.look || old.theme != new.theme || old.stage != new.stage && !moved || old.body != new.body) restore(new.look, new.theme, new.stage, new.body)
+    // The map found another place. What is being tried stays then too.
+    else if (moved && stage.auto) stage = stage.copy(place = new.stage.place)
 }

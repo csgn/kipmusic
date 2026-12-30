@@ -68,6 +68,12 @@ class RunRecorder(
         var fixAt = run.elapsedSec
         var savedAt = run.elapsedSec
         var song: Long? = null
+
+        /** Seconds spent in the places before this one. */
+        val stayed = mutableMapOf<String, Long>()
+        var place = run.place
+        var placeAt = 0L
+        fun stay(sec: Long) { stayed.merge(place, sec - placeAt, Long::plus); placeAt = sec }
     }
 
     private var live: Live? = null
@@ -115,6 +121,13 @@ class RunRecorder(
             write { dao.insert(point) }
         }
         tick()
+    }
+
+    /** The runner has come to another [place]. The run is remembered in the one where it was longest. */
+    fun place(place: String) {
+        val live = live ?: return
+        live.stay(live.sec)
+        live.place = place
     }
 
     fun tick() {
@@ -179,7 +192,9 @@ class RunRecorder(
     }
 
     private fun Live.snapshot(): Run {
+        stay(sec)
         run = run.copy(
+            place = stayed.maxBy { it.value }.key,
             distanceM = tracker.meters, activeSec = tracker.activeSec, elapsedSec = sec,
             state = if (tracker.pausedAt == null) RunState.Active else RunState.Paused,
         )

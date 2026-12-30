@@ -118,9 +118,7 @@ fun Root(graph: Graph, asked: Asked?, onAsked: () -> Unit) {
     LaunchedEffect(graph) { scene.kit = graph.scenes.await() }
     LaunchedEffect(graph) {
         graph.store.settings.collect {
-            val old = settings
-            // Another setting changed while editing the character does not undo what is being tried.
-            if (old == null || old.look != it.look || old.theme != it.theme || old.stage != it.stage || old.body != it.body) scene.restore(it.look, it.theme, it.stage, it.body)
+            scene.follow(settings, it)
             settings = it
         }
     }

@@ -1085,6 +1085,20 @@ class PagesTest : ScreenTestBase() {
     }
 
     @Test
+    fun `the scenery can follow the map`() {
+        phone(bare = true) { WardrobeScreen(WardrobeMode.Scene, false, {}, {}) }
+        label("Place").performClick()
+        rule.onNodeWithText("Automatic: chosen by the map in a run.").assertIsDisplayed()
+        rule.onNodeWithText("Automatic").performClick()
+        rule.waitForIdle()
+        assertEquals(Stage(auto = true), scene.stage)
+        rule.shot("PlaceAuto")
+        rule.onNodeWithText(testContext.resources.getStringArray(dev.kipmusic.R.array.places)[1]).performClick()
+        rule.waitForIdle()
+        assertEquals(Stage(Place.Road), scene.stage)
+    }
+
+    @Test
     fun `a picture fills its round tool`() {
         phone(bare = true) { WardrobeScreen(WardrobeMode.Scene, false, {}, {}) }
         scene.stage = scene.stage.copy(part = dev.kipmusic.core.DayPart.Day)

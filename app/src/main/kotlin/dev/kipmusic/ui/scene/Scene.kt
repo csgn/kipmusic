@@ -66,7 +66,26 @@ class SceneState {
     var kit by mutableStateOf<SceneKit?>(null)
     var look by mutableStateOf(Look())
     var theme by mutableStateOf(KeyTheme())
-    var stage by mutableStateOf(Stage())
+
+    private var scenery by mutableStateOf(Stage())
+    var stage: Stage
+        get() = scenery
+        set(new) {
+            val old = scenery
+            if (new.place != old.place) {
+                leaving = old.place.takeIf { animated && new.auto && old.auto }
+                arrived = 0.0
+            }
+            scenery = new
+        }
+
+    /** The place the runner is leaving. It fades into the next one while the scene follows the map. */
+    var leaving by mutableStateOf<Place?>(null)
+        private set
+
+    /** How much of the next place is seen, 0-1. */
+    private var arrived by mutableDoubleStateOf(0.0)
+    val fade: Double get() = smooth(arrived)
     var body by mutableStateOf(Body())
 
     /** The real weather. Drawn as clear when unknown. */
@@ -90,7 +109,16 @@ class SceneState {
     val shownHour: Double get() = stage.part?.let(sun::hourOf) ?: hour
     val part: DayPart get() = sun.phase(shownHour).let { (a, b, t) -> if (t > .5) b else a }
 
-    val vals: Vals? by derivedStateOf { kit?.world?.vals(look, theme, stage.place, weather, sun, shownHour, body) }
+    private fun valsOf(place: Place) = kit?.world?.vals(look, theme, place, weather, sun, shownHour, body)
+    val vals: Vals? by derivedStateOf { valsOf(stage.place) }
+    val leavingVals: Vals? by derivedStateOf { leaving?.let(::valsOf) }
+
+    /** A colour of the scenery, between both places while one fades into the other. */
+    private fun tone(color: (Vals, Place) -> Int): Int? {
+        val now = color(vals ?: return null, stage.place)
+        val old = color(leavingVals ?: return now, leaving ?: return now)
+        return mix(old, now, fade)
+    }
 
     /** The classic style wears the weather in dark, quiet tones. */
     var calm by mutableStateOf(false)
@@ -105,13 +133,13 @@ class SceneState {
     }
 
     /** Text colour readable on the sky. */
-    val skyInk: Int by derivedStateOf { 0xFF000000.toInt() or textOn((vals?.color("sky") ?: 0) and 0xFFFFFF) }
+    val skyInk: Int by derivedStateOf { 0xFF000000.toInt() or textOn((tone { v, _ -> v.color("sky") } ?: 0) and 0xFFFFFF) }
 
     /** The tone of the sky, dark enough for text. The lower part of the screens fades into it. */
     val ground: Color by derivedStateOf {
         val hsv = FloatArray(3)
-        val v = vals ?: return@derivedStateOf Color.Black
-        android.graphics.Color.colorToHSV(mix(v.color("sky"), v.color("sky2"), .5), hsv)
+        val sky = tone { v, _ -> mix(v.color("sky"), v.color("sky2"), .5) } ?: return@derivedStateOf Color.Black
+        android.graphics.Color.colorToHSV(sky, hsv)
         // A night sky is darker than a day sky but not black.
         hsv[2] = .18f + .1f * hsv[2]
         Color(android.graphics.Color.HSVToColor(hsv))
@@ -119,10 +147,12 @@ class SceneState {
 
     /** The colour of the ground nearest to the viewer in the side camera. The panel of the run goes on in it. */
     val floor: Color by derivedStateOf {
-        val v = vals ?: return@derivedStateOf Color.Black
-        val key = when (stage.place) { Place.Beach -> "sand"; Place.Road -> "g7"; Place.Desert -> "g3"; Place.City -> "g5"; else -> "g4" }
-        val fog = if (weather == Weather.Fog) v.num("oFog2").toDouble() else 0.0
-        Color(mix(v.color(key), FOG, fog))
+        val tone = tone { v, place ->
+            val key = when (place) { Place.Beach -> "sand"; Place.Road -> "g7"; Place.Desert -> "g3"; Place.City -> "g5"; else -> "g4" }
+            val fog = if (weather == Weather.Fog) v.num("oFog2").toDouble() else 0.0
+            mix(v.color(key), FOG, fog)
+        }
+        tone?.let { Color(it) } ?: Color.Black
     }
 
     /** Text colour readable on [floor]. */
@@ -133,10 +163,30 @@ class SceneState {
 
     fun step(dt: Double) {
         if (animated) motion.step(dt, speed) else motion.snap(speed)
+        if (leaving != null) {
+            arrived += dt / FADE_SEC
+            if (arrived >= 1 || !animated) leaving = null
+        }
         frame++
     }
 
     val bob: Double get() = if (animated && motion.kmh > 1) 2.2 * cos(4 * PI * motion.phase) else 0.0
+}
+
+/** Seconds in which one place fades into the next. */
+private const val FADE_SEC = 6.0
+
+/** Draws the place, and over the one being left as much of it as has arrived. */
+private inline fun DrawScope.places(state: SceneState, draw: DrawScope.(Vals, Place) -> Unit) {
+    val now = state.vals ?: return
+    val old = state.leavingVals
+    val leaving = state.leaving
+    if (old == null || leaving == null) return draw(now, state.stage.place)
+    draw(old, leaving)
+    val c = drawContext.canvas.nativeCanvas
+    val saved = c.saveLayerAlpha(null, (state.fade * 255).roundToInt())
+    draw(now, state.stage.place)
+    c.restoreToCount(saved)
 }
 
 /**
@@ -216,19 +266,20 @@ fun EyeView(state: SceneState, modifier: Modifier) {
     Gaze(state)
     Canvas(modifier) {
         val kit = state.kit ?: return@Canvas
-        val vals = state.vals ?: return@Canvas
         state.watch()
-        scaled(390f) { c ->
-            c.translate(0f, LIFT * state.gaze.value)
-            eye(c, kit, vals, state, 0.0, 0.0)
+        places(state) { vals, place ->
+            scaled(390f) { c ->
+                c.translate(0f, LIFT * state.gaze.value)
+                eye(c, kit, vals, place, state, 0.0, 0.0)
+            }
         }
     }
 }
 
-private fun eye(c: Canvas, kit: SceneKit, vals: Vals, state: SceneState, side: Double, up: Double) {
+private fun eye(c: Canvas, kit: SceneKit, vals: Vals, place: Place, state: SceneState, side: Double, up: Double) {
     val m = state.motion
     EyePainter(
-        kit.world, state.stage.place.key, vals, CanvasPen(c, vals), Camera.between(side, up, state.bob), side,
+        kit.world, place.key, vals, CanvasPen(c, vals), Camera.between(side, up, state.bob), side,
         m.distance, m.time, inTurn = side > 0,
     ).draw()
     kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
@@ -238,12 +289,13 @@ private fun eye(c: Canvas, kit: SceneKit, vals: Vals, state: SceneState, side: D
 @Composable
 fun BackView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
-    val vals = state.vals ?: return@Canvas
     state.watch()
-    drawRect(Color(vals.color("sky")))
-    scaled(342f) { c ->
-        c.translate(-24f, top)
-        eye(c, kit, vals, state, 0.0, 0.0)
+    places(state) { vals, place ->
+        drawRect(Color(vals.color("sky")))
+        scaled(342f) { c ->
+            c.translate(-24f, top)
+            eye(c, kit, vals, place, state, 0.0, 0.0)
+        }
     }
 }
 
@@ -251,12 +303,13 @@ fun BackView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifie
 @Composable
 fun SideView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
-    val vals = state.vals ?: return@Canvas
     state.watch()
-    drawRect(Color(vals.color("sky")))
-    scaled(390f) { c ->
-        c.translate(0f, top)
-        kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose())
+    places(state) { vals, place ->
+        drawRect(Color(vals.color("sky")))
+        scaled(390f) { c ->
+            c.translate(0f, top)
+            kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose(place))
+        }
     }
 }
 
@@ -264,15 +317,16 @@ fun SideView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifie
 @Composable
 fun RunnerView(state: SceneState, modifier: Modifier) = Canvas(modifier) {
     val kit = state.kit ?: return@Canvas
-    val vals = state.vals ?: return@Canvas
     state.watch()
-    drawRect(Color(vals.color("sky")))
     // The scenery is not wider than this. A flatter picture shows the runner without the legs.
     val width = (RUNNER_TALL * size.width / size.height).coerceAtMost(404f)
-    scaled(width) { c ->
-        // The scenery ends a little behind the runner.
-        c.translate((width - 128f).coerceAtMost(230f) - SIDE_FEET.x, RUNNER_TALL - 18f - SIDE_FEET.y)
-        kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose())
+    places(state) { vals, place ->
+        drawRect(Color(vals.color("sky")))
+        scaled(width) { c ->
+            // The scenery ends a little behind the runner.
+            c.translate((width - 128f).coerceAtMost(230f) - SIDE_FEET.x, RUNNER_TALL - 18f - SIDE_FEET.y)
+            kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose(place))
+        }
     }
 }
 
@@ -282,8 +336,8 @@ private const val RUNNER_TALL = 218f
 /** Where the runner stands in the side camera. */
 private val SIDE_FEET = Offset(190f, 339f)
 
-private fun SceneState.sidePose(alpha: Float = 1f) =
-    sidePose(motion, weather, stage.place == Place.Road || stage.place == Place.City, alpha)
+private fun SceneState.sidePose(place: Place, alpha: Float = 1f) =
+    sidePose(motion, weather, place == Place.Road || place == Place.City, alpha)
 
 /** Seamless transition between the eye and the side camera. [progress] 0 is the eye, 1 the side. [cut] is the room the run screen leaves at the bottom. */
 @Composable
@@ -296,25 +350,26 @@ private fun DrawScope.turn(state: SceneState, progress: () -> Float, cut: Float)
     // The design is 844 units tall. On a taller phone the runner stands lower and gets there at the end of the transition.
     val extra = size.height / size.width * 390f - 844f - cut
     val kit = state.kit ?: return
-    val vals = state.vals ?: return
     state.watch()
     val p = progress().toDouble()
     val side = smooth((p - .14) / .86)
     val up = smooth(p / .6)
-    drawRect(Color(vals.color("sky")))
-    scaled(390f) { c ->
-        c.translate(0f, extra * side.toFloat())
-        // A phone still held high comes down in the first half of the turn.
-        val lift = LIFT * state.gaze.value * (1 - up.toFloat())
-        c.translate(0f, lift)
-        eye(c, kit, vals, state, side, up)
-        c.translate(0f, -lift)
-        val plane = EyePainter.runnerPlane(Camera.between(side, up)) ?: return@scaled
-        val saved = c.save()
-        c.concat(plane)
-        c.translate(0f, 150f)
-        kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose(max(0.0, (p - .965) / .035).toFloat().coerceAtMost(.999f)))
-        c.restoreToCount(saved)
+    places(state) { vals, place ->
+        drawRect(Color(vals.color("sky")))
+        scaled(390f) { c ->
+            c.translate(0f, extra * side.toFloat())
+            // A phone still held high comes down in the first half of the turn.
+            val lift = LIFT * state.gaze.value * (1 - up.toFloat())
+            c.translate(0f, lift)
+            eye(c, kit, vals, place, state, side, up)
+            c.translate(0f, -lift)
+            val plane = EyePainter.runnerPlane(Camera.between(side, up)) ?: return@scaled
+            val saved = c.save()
+            c.concat(plane)
+            c.translate(0f, 150f)
+            kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose(place, max(0.0, (p - .965) / .035).toFloat().coerceAtMost(.999f)))
+            c.restoreToCount(saved)
+        }
     }
 }
 
@@ -324,39 +379,40 @@ fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, width: Float,
 
 fun DrawScope.selfie(state: SceneState, zoom: Float, x: Float, y: Float, width: Float) {
     val kit = state.kit ?: return
-    val vals = state.vals ?: return
     state.watch()
     val m = state.motion
-    scaled(width) { c ->
-        c.translate(x, y)
-        c.scale(zoom, zoom)
-        val saved = c.save()
-        c.translate(388f, -14f)
-        c.scale(-1.12f, 1.12f)
-        EyePainter(
-            kit.world, state.stage.place.key, vals, TiltedPen(CanvasPen(c, vals)), Camera(0.0, 0.0, 215.0, 66.0), 0.0,
-            m.distance, m.time, inTurn = false, reversed = true,
-        ).draw()
-        kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
-        c.restoreToCount(saved)
-        // Shorter or taller around the feet. The arm that holds the phone still reaches past the edge.
-        val tall = state.body.tall.toFloat()
-        c.scale(tall, tall, SELFIE_FEET.x, SELFIE_FEET.y)
-        val pose = selfiePose(m)
-        kit.drawings.drawPart(c, "back", vals, pose)
-        fun tilted(part: String) {
-            val body = c.save()
-            c.concat(Tilt)
-            c.scale(4f, 4f)
-            c.translate(60f, 70f)
-            kit.drawings.drawPart(c, part, vals, pose)
-            c.restoreToCount(body)
+    places(state) { vals, place ->
+        scaled(width) { c ->
+            c.translate(x, y)
+            c.scale(zoom, zoom)
+            val saved = c.save()
+            c.translate(388f, -14f)
+            c.scale(-1.12f, 1.12f)
+            EyePainter(
+                kit.world, place.key, vals, TiltedPen(CanvasPen(c, vals)), Camera(0.0, 0.0, 215.0, 66.0), 0.0,
+                m.distance, m.time, inTurn = false, reversed = true,
+            ).draw()
+            kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
+            c.restoreToCount(saved)
+            // Shorter or taller around the feet. The arm that holds the phone still reaches past the edge.
+            val tall = state.body.tall.toFloat()
+            c.scale(tall, tall, SELFIE_FEET.x, SELFIE_FEET.y)
+            val pose = selfiePose(m)
+            kit.drawings.drawPart(c, "back", vals, pose)
+            fun tilted(part: String) {
+                val body = c.save()
+                c.concat(Tilt)
+                c.scale(4f, 4f)
+                c.translate(60f, 70f)
+                kit.drawings.drawPart(c, part, vals, pose)
+                c.restoreToCount(body)
+            }
+            // The arm that holds the phone comes out from behind the top.
+            tilted("ground")
+            kit.drawings.drawPart(c, "reach", vals, pose)
+            tilted("body")
+            kit.drawings.drawPart(c, "face", vals, pose)
         }
-        // The arm that holds the phone comes out from behind the top.
-        tilted("ground")
-        kit.drawings.drawPart(c, "reach", vals, pose)
-        tilted("body")
-        kit.drawings.drawPart(c, "face", vals, pose)
     }
 }
 

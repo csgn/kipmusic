@@ -205,7 +205,8 @@ private fun nearest(a: Pair<Double, Double>, b: Pair<Double, Double>, lat: Doubl
     return part to metersBetween(a.first + part * (b.first - a.first), a.second + part * (b.second - a.second), lat, lon)
 }
 
-internal fun metersBetween(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
+/** The way from one place to another in a straight line. */
+public fun metersBetween(aLat: Double, aLon: Double, bLat: Double, bLon: Double): Double {
     val dLat = Math.toRadians(bLat - aLat)
     val dLon = Math.toRadians(bLon - aLon)
     val h = sin(dLat / 2).pow(2) + cos(Math.toRadians(aLat)) * cos(Math.toRadians(bLat)) * sin(dLon / 2).pow(2)

@@ -810,6 +810,7 @@
     <string name="tip_hills_text">Una semana con muchos kilómetros es una colina alta. Toca una para ver sus números.</string>
     <string name="seconds_n">%d s</string>
     <string name="per_distance">Por %s.</string>
+    <string name="automatic_place">Automático: al correr, según el mapa.</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

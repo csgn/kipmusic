@@ -63,7 +63,7 @@ Some headsets do not send a triple press.
 - **Memories:** photos and videos taken during a run, notes and a collage to share.
 - **Podcast:** record your voice while running, or download and listen to podcasts from an RSS address, an Apple Podcasts link or a YouTube playlist. An episode goes on where you left it.
 - **Water and calories:** a daily water goal, reminders and an evening report. Calories are estimates.
-- **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
+- **Character and scene:** clothes, body measures, six places to run, weather and theme colors. With **Place → Automatic** the scenery follows the map during a run: beach, coast road, woods and fields, town, mountain or desert. One fades slowly into the next.
 - **Weather background:** the app wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
 - **Screen guide:** the first time a screen opens, its parts are explained one after another. One tap closes it, and the settings turn it off or start it over.
 - **Updates:** a notification and the first page tell about a new version. **Settings → Update** downloads and installs it. The download goes on outside the app with its progress in a notification and above the menus. The file is kept until it is installed and a broken download goes on where it stopped. Android asks once whether kipmusic may install apps.
@@ -81,6 +81,7 @@ The internet is used only for this:
 | Weather | Open-Meteo | Location rounded to about 1 km |
 | District and city name | The address service of the phone | Location rounded to about 100 m |
 | Route map | OpenFreeMap | The map area you look at |
+| Automatic scenery, only when chosen | OpenFreeMap | The map squares of about 2 km you run through |
 | Drawing a route | OpenStreetMap walking route service | Your location as the start and the points you tap on the map |
 | YouTube link or playlist | YouTube | The requested list and videos |
 | Podcast | The host of the podcast, Apple for an Apple Podcasts link | The requested podcast and episodes |

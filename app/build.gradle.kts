@@ -18,7 +18,7 @@ android {
         applicationId = "dev.kipmusic"
         minSdk = 29
         targetSdk = 36
-        versionName = "0.19.0"
+        versionName = "0.20.0"
         // Only a higher number is installed over the last one. It follows the name, so every build of a version has the same.
         versionCode = versionName!!.split('.').fold(0) { all, part -> all * 1000 + part.toInt() }
         // The downloader carries Python with it. Every processor type adds more than 30 MB to the APK.
@@ -53,6 +53,8 @@ android {
         unitTests.isIncludeAndroidResources = true
         unitTests.all {
             it.testLogging.exceptionFormat = TestExceptionFormat.FULL
+            // A test that hangs in the cloud is found by its missing end.
+            if (System.getenv("CI") != null) it.testLogging.events("started", "passed", "failed")
             // The checks of every screen take several minutes on a small machine.
             it.timeout = Duration.ofMinutes(15)
             it.maxHeapSize = "2g"

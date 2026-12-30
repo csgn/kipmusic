@@ -41,6 +41,7 @@ import dev.kipmusic.device.Importer
 import dev.kipmusic.device.Microphone
 import dev.kipmusic.device.NowPlaying
 import dev.kipmusic.device.OtherPlayer
+import dev.kipmusic.device.PlaceFinder
 import dev.kipmusic.device.PlayerClient
 import dev.kipmusic.device.PodcastRecorder
 import dev.kipmusic.device.Reason
@@ -143,6 +144,7 @@ class Graph(private val context: Context) {
     val nowPlaying = MutableStateFlow(NowPlaying())
     val surroundings = Surroundings(store.settings, scope, WeatherClient(), context::lastPlace, context::placeName)
     val streets = StreetClient()
+    private val finding = PlaceFinder(SystemClock::elapsedRealtime)
     val home = HomeMode(context)
     val runs = RunRepository(db.runs(), scope)
     val run = RunRecorder(db.runs(), scope, SystemClock::elapsedRealtime, ::utcNow) { store.settings.first().weightKg }
@@ -187,6 +189,12 @@ class Graph(private val context: Context) {
     }
 
     init {
+        scope.launch {
+            finding.follow(run.now, store.settings.map { it.stage.auto }) { place ->
+                run.place(place.key)
+                store.change { if (it.stage.auto) it.copy(stage = it.stage.copy(place = place)) else it }
+            }
+        }
         scope.launch { importer.cleanLeftovers() }
         scope.launch { podcasts.rescue() }
         scope.launch { media.cleanLeftovers(media.files()) }

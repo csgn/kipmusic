@@ -55,6 +55,60 @@ class SceneTest : ScreenTestBase() {
     }
 
     @Test
+    fun `an automatic scene changes smoothly and a chosen one at once`() {
+        rule.mainClock.autoAdvance = false
+        rule.setContent { SideView(state, 200f, Modifier.fillMaxSize()) }
+        val day = Stage(Place.City, Weather.Clear, DayPart.Day, auto = true)
+        fun corner(): Triple<Float, Float, Float> { rule.mainClock.advanceTimeByFrame(); return rule.onRoot().captureToImage().toPixelMap().let { map -> (0 until map.width).groupingBy { map[it, map.height - 3] }.eachCount().maxByOrNull { it.value }!!.key }.let { Triple(it.red, it.green, it.blue) } }
+        fun far(a: Triple<Float, Float, Float>, b: Triple<Float, Float, Float>) = kotlin.math.abs(a.first - b.first) + kotlin.math.abs(a.second - b.second) + kotlin.math.abs(a.third - b.third)
+        state.stage = day
+        assertEquals(null, state.leaving)
+        val city = corner()
+        val floor = state.floor
+        state.stage = day.copy(place = Place.Beach)
+        assertEquals(Place.City, state.leaving)
+        assertTrue(far(city, corner()) < .02f)
+        assertEquals(floor, state.floor)
+        var last = city
+        val seen = mutableListOf<Triple<Float, Float, Float>>()
+        while (state.leaving != null) {
+            repeat(6) { state.step(.05) }
+            val now = corner()
+            // No step is large enough to be seen as a jump.
+            assertTrue(far(last, now) < .15f, "${far(last, now)}")
+            last = now
+            seen += now
+            if (seen.size == 10) rule.shot("SceneChange")
+        }
+        assertTrue(seen.size in 15..30, "${seen.size}")
+        assertTrue(far(city, last) > .3f)
+        // Chosen by hand, or without animations, it is there at once.
+        state.stage = day.copy(place = Place.Forest, auto = false)
+        assertEquals(null, state.leaving)
+        state.stage = day
+        state.animated = false
+        state.stage = day.copy(place = Place.Beach)
+        assertEquals(null, state.leaving)
+    }
+
+    @Test
+    fun `a place found by the map does not undo what is being tried on`() {
+        val old = dev.kipmusic.data.Settings(stage = Stage(Place.City, auto = true))
+        state.follow(null, old)
+        val tried = state.look.with(dev.kipmusic.core.Pick.Top, 3)
+        state.look = tried
+        val new = old.copy(stage = old.stage.copy(place = Place.Forest))
+        state.follow(old, new)
+        assertEquals(tried to Place.Forest, state.look to state.stage.place)
+        // A place just chosen by hand stays as well.
+        state.stage = Stage(Place.Desert)
+        state.follow(new, old)
+        assertEquals(Stage(Place.Desert), state.stage)
+        state.follow(old, old.copy(stage = Stage(Place.Beach)))
+        assertEquals(old.look to Place.Beach, state.look to state.stage.place)
+    }
+
+    @Test
     fun `the panel has the colour of the ground the runner is on`() {
         rule.setContent { SideView(state, 200f, Modifier.fillMaxSize()) }
         for (place in Place.entries) for ((weather, part) in listOf(Weather.Clear to DayPart.Day, Weather.Rain to DayPart.Night, Weather.Fog to DayPart.Dawn, Weather.Snow to DayPart.Dusk)) {
