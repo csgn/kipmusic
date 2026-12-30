@@ -148,7 +148,7 @@ Location, headsets, the camera and smoothness have to be tried on a real phone. 
 ### Releases
 
 1. Raise `versionName` in `app/build.gradle.kts`.
-2. Push the change to the default branch. GitHub Actions runs the tests and builds the APK.
+2. Push the change to the default branch. GitHub Actions runs the tests and builds the APK. Commits that change only documents, the license or the workflow are left out. **Actions → APK → Run workflow** starts it by hand.
 3. An APK signed with the key of the app is put on the [releases page](https://github.com/csgn/kipmusic/releases) as `v` and the version. The installed apps find it there within a few hours.
 
 Signing needs the secrets `KIP_KEYSTORE_BASE64`, `KIP_KEYSTORE_PASSWORD` and `KIP_KEY_ALIAS`. Without them the APK gets a test key, cannot be installed over an older version and is not released. `APP_CERT` in `.github/workflows/apk.yml` is the fingerprint of the right key. See [docs/install.md](docs/install.md).
