@@ -66,7 +66,7 @@
 
     <plurals name="songs_on_phone"><item quantity="one">%d Titel, auf dem Handy</item><item quantity="other">%d Titel, alle auf dem Handy</item></plurals>
     <string name="add_music">Musik hinzufügen</string>
-    <string name="library_empty">Noch keine Musik. Mit „Musik hinzufügen“ Dateien vom Handy wählen.</string>
+    <string name="library_empty">Noch keine Musik. Mit „Musik hinzufügen“ kommen Playlists, Titel oder Dateien dazu.</string>
     <string name="options_for">Optionen: %s</string>
     <string name="add_favorite">Zu Favoriten</string>
     <string name="remove_favorite">Aus Favoriten entfernen</string>
@@ -74,8 +74,6 @@
     <string name="song_deleted">Titel gelöscht</string>
     <string name="undo">Rückgängig</string>
     <string name="open_player">Player öffnen: %s</string>
-    <string name="link_or_file">Link oder Datei auf dem Handy</string>
-    <string name="pick_files">Dateien vom Handy wählen</string>
     <string name="added">Hinzugefügt</string>
     <string name="adding">Wird hinzugefügt</string>
     <string name="ready">Fertig</string>
@@ -286,7 +284,6 @@
     <string name="downloading">Lädt, %d %%</string>
     <string name="waiting">Wartet</string>
     <string name="try_again">Erneut versuchen</string>
-    <string name="invalid_link">Kein Link von YouTube oder einem Podcast gefunden.</string>
     <string name="error_connection">Nicht geladen. Verbindung unterbrochen.</string>
     <string name="error_link">Nicht geladen. Link ungültig.</string>
     <string name="error_removed">Nicht geladen. Video privat oder entfernt.</string>
@@ -625,11 +622,11 @@
     <string name="tip_run_fold">Leiste</string>
     <string name="tip_run_fold_text">Linie nach unten ziehen: Die Leiste wird kleiner, die Tasten liegen am Daumen.</string>
     <string name="tip_add">Musik hinzufügen</string>
-    <string name="tip_add_text">Fügt Dateien vom Handy, einen YouTube-Link oder eine ganze Playlist hinzu.</string>
+    <string name="tip_add_text">Fügt eine Playlist, einen Titel, einen Podcast oder Dateien vom Handy hinzu.</string>
     <string name="tip_kinds">Drei Ansichten</string>
     <string name="tip_kinds_text">Alle Titel, Alben und Modi aus Tags.</string>
     <string name="tip_mini">Player</string>
-    <string name="tip_mini_text">Der aktuelle Titel bleibt hier. Tippen öffnet ihn.</string>
+    <string name="tip_mini_text">Der aktuelle Titel bleibt auf jeder Seite hier. Tippen öffnet ihn.</string>
     <string name="tip_keys">Musiktasten</string>
     <string name="tip_keys_text">Außen Zufall und Wiederholen, in der Mitte zurück, Start und weiter.</string>
     <string name="tip_headset">Kopfhörer</string>
@@ -683,8 +680,6 @@
     <string name="update_tell">Neue Versionen melden</string>
     <string name="update_tell_sub">GitHub wird einige Male am Tag gefragt</string>
     <string name="update_page">Seite der Versionen</string>
-    <string name="open_link">Öffnen</string>
-    <string name="link_hint">Ein Link von YouTube, YouTube Music oder einem Podcast. Playlists gehen auch.</string>
     <string name="whole_list">Ganze Playlist öffnen</string>
     <string name="stop_downloads">Wartende stoppen</string>
     <string name="list_looking">Liste wird geöffnet</string>
@@ -700,13 +695,11 @@
     <string name="select_none">Auswahl aufheben</string>
     <plurals name="download_n"><item quantity="one">%d Titel laden</item><item quantity="other">%d Titel laden</item></plurals>
     <string name="add_stream">Ohne Laden hinzufügen</string>
-    <string name="add_stream_text">Nicht geladene Titel spielen nur mit Internet.</string>
+    <string name="add_stream_text">Spielt nur mit Internet, braucht keinen Platz.</string>
     <string name="add_podcast">Podcast hinzufügen</string>
     <string name="my_recordings">Meine Aufnahmen</string>
     <string name="listened">Zum Hören</string>
     <string name="feeds_empty">Noch keine Podcasts. Eine RSS-Adresse, ein Link von Apple Podcasts oder eine YouTube-Playlist lässt sich hinzufügen.</string>
-    <string name="podcast_link">Podcast-Link</string>
-    <string name="podcast_link_hint">RSS-Adresse, Link von Apple Podcasts oder YouTube-Playlist</string>
     <string name="no_list_link">Das ist kein Link zu einem Podcast oder einer Playlist.</string>
     <plurals name="new_episodes"><item quantity="one">%d ungehört</item><item quantity="other">%d ungehört</item></plurals>
     <string name="heard">Gehört</string>
@@ -737,6 +730,44 @@
     <string name="update_confirm">Die Installation wartet auf deine Bestätigung</string>
     <string name="update_stopped">Das Laden von Version %s wurde unterbrochen</string>
     <string name="update_stopped_note">Zum Fortsetzen tippen</string>
+    <string name="add_where">Woher soll die Musik kommen?</string>
+    <string name="from_web">Aus dem Internet</string>
+    <string name="from_phone">Von diesem Handy</string>
+    <string name="from_app">Aus einer anderen App</string>
+    <string name="playlist">Playlist</string>
+    <string name="playlist_text">Link von YouTube oder YT Music. Wird geladen oder über das Internet gespielt.</string>
+    <string name="one_song">Ein Titel</string>
+    <string name="one_song_text">Ein YouTube-Link. Der Titel wird auf das Handy geladen.</string>
+    <string name="add_feed_text">RSS, Link von Apple Podcasts oder YouTube-Playlist.</string>
+    <string name="audio_file">Audiodatei</string>
+    <string name="audio_file_text">Musikdateien auf dem Handy. Sie spielen ohne Internet.</string>
+    <string name="other_app_text">Die Musik spielt in ihrer App und wird auf der Laufseite gesteuert.</string>
+    <string name="other_app_use">Beim Laufen andere App nutzen</string>
+    <string name="other_app_open">Musik-Apps</string>
+    <string name="playlist_sub">Playlist von YouTube oder YT Music</string>
+    <string name="one_song_sub">Titel auf YouTube oder YT Music</string>
+    <string name="add_feed_sub">Ein Podcast zum Hören</string>
+    <string name="step_list">Playlist in YT Music öffnen und *Teilen* wählen.</string>
+    <string name="step_song">Titel auf YouTube öffnen und *Teilen* wählen.</string>
+    <string name="step_podcast">Seite des Podcasts öffnen und *Teilen* wählen.</string>
+    <string name="step_copy">*Link kopieren* wählen.</string>
+    <string name="step_paste">Link hier einfügen.</string>
+    <string name="paste_link">Kopierten Link einfügen</string>
+    <string name="nothing_copied">Kein Link wurde kopiert.</string>
+    <string name="open_list">Playlist öffnen</string>
+    <string name="open_podcast">Podcast öffnen</string>
+    <string name="shorter_way">Ein kürzerer Weg</string>
+    <string name="shorter_list">Im Teilen-Menü kipmusic wählen, dann öffnet sich die Playlist direkt hier.</string>
+    <string name="shorter_song">Im Teilen-Menü kipmusic wählen, dann steht der Link schon hier.</string>
+    <string name="shorter_podcast">Im Teilen-Menü kipmusic wählen, dann öffnet sich der Podcast direkt hier.</string>
+    <string name="list_private">Private Playlists öffnen sich nicht. „Nicht gelistete“ schon.</string>
+    <string name="no_song_link">Das ist kein Link zu einem Titel auf YouTube.</string>
+    <plurals name="n_selected"><item quantity="one">%d gewählt</item><item quantity="other">%d gewählt</item></plurals>
+    <string name="add_how">Wie hinzufügen?</string>
+    <string name="to_phone">Auf das Handy laden</string>
+    <string name="to_phone_text">Spielt auch ohne Internet. Ideal zum Laufen.</string>
+    <string name="start_music">Musik starten</string>
+    <plurals name="n_shuffled"><item quantity="one">%d Titel, gemischt</item><item quantity="other">%d Titel, gemischt</item></plurals>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

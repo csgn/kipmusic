@@ -29,6 +29,8 @@ object KipIcons {
     val Back = icon("M15 5l-7 7 7 7")
     val More = icon("M5 12h.01M12 12h.01M19 12h.01")
     val List = icon("M4 6h16M4 12h16M4 18h10")
+    val Playlist = icon("M4 6h12M4 11h9M4 16h6M16.5 17.5V8l4 1.5M16.5 17.5a2.2 2.2 0 1 1-2.2-2.2h2.2z")
+    val Copy = icon("M8 5H6.5A1.5 1.5 0 0 0 5 6.5v13A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-13A1.5 1.5 0 0 0 17.5 5H16M9 3h6v4H9z")
     val Forward = icon("M9 5l7 7-7 7")
     val Down = icon("M5 9l7 7 7-7")
     val Minus = icon("M5 12h14")

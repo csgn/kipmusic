@@ -13,6 +13,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -100,16 +101,21 @@ fun WaterScreen(
                     background = Kip.Card2, icon = KipIcons.Bell, size = 15.sp, weight = 600,
                 )
             }
-            Column(
-                Modifier.weight(1f).fillMaxWidth().semantics(true) { liveRegion = LiveRegionMode.Polite }, Arrangement.Center, Alignment.CenterHorizontally,
-            ) {
-                if (today >= goal) KipText(stringResource(R.string.congratulations), 32.sp, 700)
-                KipText(fmt.water(today).ifEmpty { "0" }, 104.sp, 700)
-                KipText("/ ${fmt.water(goal)} ${fmt.waterUnit}", 20.sp, 600)
-                KipText(
-                    if (today >= goal) stringResource(R.string.water_goal_done) else stringResource(R.string.water_left, "${fmt.water(goal - today)} ${fmt.waterUnit}"),
-                    17.sp, 500, modifier = Modifier.padding(top = 6.dp),
-                )
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                // On a short screen the number would reach the line of the goal. There it is smaller and stands below it.
+                val low = maxHeight < 330.dp
+                val number = if (low) ((maxHeight - 125.dp).value / 1.4f).coerceIn(34f, 104f) else 104f
+                Column(
+                    Modifier.fillMaxSize().padding(top = if (low) 58.dp else 0.dp).semantics(true) { liveRegion = LiveRegionMode.Polite }, Arrangement.Center, Alignment.CenterHorizontally,
+                ) {
+                    if (today >= goal) KipText(stringResource(R.string.congratulations), 32.sp, 700)
+                    KipText(fmt.water(today).ifEmpty { "0" }, number.sp, 700)
+                    KipText("/ ${fmt.water(goal)} ${fmt.waterUnit}", 20.sp, 600)
+                    KipText(
+                        if (today >= goal) stringResource(R.string.water_goal_done) else stringResource(R.string.water_left, "${fmt.water(goal - today)} ${fmt.waterUnit}"),
+                        17.sp, 500, modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
             }
             val undo = added
             Popup(undo) { id -> UndoBar(stringResource(R.string.water_added), { added = null; onDelete(id) }, Modifier.padding(bottom = 8.dp)) }

@@ -67,7 +67,7 @@ fun UpdateScreen(version: String, now: UpdateNow, busy: Boolean, change: ((Setti
 }
 
 @Composable
-private fun UpdateNow.title(): String {
+internal fun UpdateNow.title(): String {
     val version = release?.version.orEmpty()
     return when (stage) {
         UpdateStage.Loading -> stringResource(R.string.update_coming, version)

@@ -4,6 +4,7 @@ import androidx.core.graphics.drawable.toBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.activity.compose.LocalActivity
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.app.Activity
 import android.app.KeyguardManager
@@ -12,6 +13,7 @@ import dev.kipmusic.KipApp
 import dev.kipmusic.RestartActivity
 import dev.kipmusic.graph
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kipmusic.data.Music
 import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.PlayerCommands
 import dev.kipmusic.device.shareIntent
@@ -268,6 +270,23 @@ fun heard(graph: Graph, settings: dev.kipmusic.data.Settings): Pair<PlayerUi, Pl
     val ui = other.ui.run { copy(song = song?.let { it.copy(title = it.title.ifEmpty { music }) }) }
     return if (otherHeard(settings.otherApp, own)) ui to graph.other else own to graph.player
 }
+
+/** What starts the music while the player knows no song. */
+@Composable
+fun playOffer(graph: Graph, tools: Tools, heard: PlayerUi, music: Music?): PlayOffer? {
+    if (heard.song != null) return null
+    if (heard.list == ListRef.Other) return PlayOffer(stringResource(R.string.other_app), stringResource(R.string.open_music_app)) { tools.openMusic(graph.other.now.value.app) }
+    val songs = music?.songs.orEmpty()
+    return startOffer(songs.size) {
+        firstSong(songs)?.let {
+            graph.player.setShuffle(true)
+            graph.player.play(ListRef.All, it)
+        }
+    }
+}
+
+/** The text copied last on the phone. */
+fun Context.copied(): String? = getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString()
 
 /** Every message is a new object, so the same text can be shown twice in a row. */
 class Notice(val text: Int)

@@ -149,9 +149,9 @@ class MainActivityTest {
     fun `the open screen survives a rotation`() {
         openMusic()
         click("Add music")
-        see("Pick files from phone")
+        see("Playlist")
         rule.activityRule.scenario.recreate()
-        see("Pick files from phone")
+        see("Playlist")
         back()
         see("Music")
     }
@@ -565,7 +565,7 @@ class MainActivityTest {
         allow()
         startRun()
         label("Add music").performClick()
-        see("Pick files from phone")
+        see("Playlist")
         rule.onNodeWithText("Go to songs").assertDoesNotExist()
         runBlocking { testContext.graph.songs.add(song("s", "Song 000")) }
         click("Go to songs")
@@ -752,6 +752,33 @@ class MainActivityTest {
         rule.waitForIdle()
         see("Apps")
         assertEquals(0, rule.onAllNodes(isTab).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun `music is started from home and controlled on every other page`() {
+        classic()
+        runBlocking { repeat(3) { testContext.graph.songs.add(song("s$it", "Song %03d".format(it))) } }
+        val start = "Start music, 3 songs, shuffled"
+        rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription(start).fetchSemanticsNodes().size == 1 }
+        tab("Calendar")
+        rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription(start).fetchSemanticsNodes().size == 1 }
+        tab("Music")
+        rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription(start).fetchSemanticsNodes().size == 1 }
+        tab("More")
+        click("Player")
+        rule.waitUntil(8_000) { rule.onAllNodesWithContentDescription(start).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun `a playlist shared into the app opens at once`() {
+        rule.activityRule.scenario.onActivity { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, android.content.Intent().putExtra(android.content.Intent.EXTRA_TEXT, "https://music.youtube.com/playlist?list=PL0123456789abc")) }
+        rule.waitUntil(8_000) { testContext.graph.finder.now.value != dev.kipmusic.device.Finding.Nothing }
+        rule.waitUntil(8_000) { awayFromHome() }
+        back()
+        see("Where should the music come from?")
+        rule.activityRule.scenario.onActivity { androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, android.content.Intent().putExtra(android.content.Intent.EXTRA_TEXT, "https://youtu.be/dQw4w9WgXcQ")) }
+        see("One song")
+        see("https://youtu.be/dQw4w9WgXcQ")
     }
 
     @Test

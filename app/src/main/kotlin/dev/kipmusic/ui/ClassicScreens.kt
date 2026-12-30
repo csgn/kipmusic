@@ -120,7 +120,7 @@ fun Turned(route: Route, page: @Composable (Route, (Screen, Offset?) -> Unit) ->
 /** The first page of the classic style: what is going on now and how the week goes. */
 @Composable
 fun ClassicHome(
-    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, week: Week, onOpen: (Screen) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, update: String? = null,
+    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, week: Week, onOpen: (Screen) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, update: String? = null, offer: PlayOffer? = null,
 ) = Page(Modifier.testTag("home"), 12.dp) {
     val fmt = LocalFmt.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -137,7 +137,7 @@ fun ClassicHome(
     // Nobody updates in the middle of a run.
     if (run == null && update != null) LinkRow(stringResource(R.string.update_ready, update), stringResource(R.string.update_ready_note), { onOpen(Screen.Update) })
     if (run == null) BigPill(stringResource(R.string.new_run), { onOpen(Screen.Setup) }, Modifier.tip(Tip.NewRun), icon = KipIcons.Runner)
-    NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player) }, onToggle, Modifier.tip(Tip.Now).weathered(LocalAir.current))
+    NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player) }, onToggle, Modifier.tip(Tip.Now).weathered(LocalAir.current), offer)
     Card(Modifier.tip(Tip.WeekGoal).weathered(LocalAir.current), gap = 14.dp) {
         Heading(stringResource(R.string.this_week_goals)) { TextKey(stringResource(R.string.change), { onOpen(Screen.Goals) }, color = Kip.Accent) }
         WeekGoals(week)

@@ -119,18 +119,19 @@ fun Page(
             val facts = remember(runs) { allRuns.map { it.facts } }
             val ready = settings.reviewReady(facts, lastWeek)
             val (heard, keys) = heard(graph, settings)
+            val offer = playOffer(graph, tools, heard, music)
             val streak = streak(days, fmt.today, settings.maxRest)
             val recap = if (ready) weekOf(facts, lastWeek) else null
             val onSong = if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null
             val dayKcal = (settings.body.dayKcal + allRuns.filter { it.day == fmt.today }.sumOf { it.kcal }).takeIf { fmt.now.hour >= DAY_REPORT_HOUR && settings.seenDay != fmt.today.toString() }
             val update by graph.updates.now.collectAsStateWithLifecycle()
-            if (settings.classic) ClassicHome(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal, update.release?.version?.takeIf { !update.underway })
+            if (settings.classic) ClassicHome(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal, update.release?.version?.takeIf { !update.underway }, offer)
             else HomeScreen(
                 streak, sky, world, run, recap, heard,
                 { screen, at ->
                     onOpen(screen, at)
                     if (screen == Screen.Setup && run != null) stack.openOnly(Screen.Run) else open(screen)
-                }, keys::toggle, onSong, dayKcal, isHome,
+                }, keys::toggle, onSong, dayKcal, isHome, offer,
             )
             Popup(settings.reviewNews(facts, lastWeek) && run == null && route.screen == Screen.Home && LocalBooted.current) {
                 val told = { change { it.copy(toldWeek = lastWeek.toString()) } }
@@ -188,8 +189,20 @@ fun Page(
         Screen.Add -> {
             val items by graph.importer.items.collectAsStateWithLifecycle()
             val downloads by graph.downloads.items.collectAsStateWithLifecycle(emptyList())
-            AddScreen(items, downloads, shared, graph.downloads::add, graph.downloads::retry, graph.downloads::remove, tools.pickSongs, back, if (run != null && !music?.songs.isNullOrEmpty()) ({ stack.replace(Screen.Library) }) else null, graph.downloads::stopWaiting) { url -> graph.finder.look(url); open(Screen.Found) }
+            AddScreen(
+                items, downloads, graph.downloads::retry, graph.downloads::remove, tools.pickSongs, { open(Screen.Link, it.ordinal.toLong()) }, { open(Screen.OtherApp) }, back,
+                if (run != null && !music?.songs.isNullOrEmpty()) ({ stack.replace(Screen.Library) }) else null, graph.downloads::stopWaiting,
+            )
         }
+        Screen.Link -> {
+            val kind = LinkKind.entries.getOrNull(route.id.toInt()) ?: LinkKind.Song
+            // The page of the link is done, the next back key leads to where it was opened.
+            LinkScreen(
+                kind, if (route.id == SHARED) shared else "", context::copied, { graph.downloads.add(it); back(); open(Screen.Add) },
+                { url -> graph.finder.look(url); stack.replace(Screen.Found, if (kind == LinkKind.Podcast) AS_PODCAST else 0) }, back,
+            )
+        }
+        Screen.OtherApp -> OtherAppScreen(settings.otherApp, OtherMusic(remember(tools.seen) { tools.musicApps() }, tools::openMusic), { on -> change { it.copy(otherApp = on) } }, back)
         Screen.Found -> {
             val finding by graph.finder.now.collectAsStateWithLifecycle()
             // After the app was closed by the phone there is nothing left to show.
@@ -208,7 +221,7 @@ fun Page(
                     back()
                     graph.scope.launch { stack.open(Screen.Feed, graph.finder.follow(list, color)) }
                 },
-            ) { graph.finder.forget(); back() }
+             { graph.finder.forget(); back() }, route.id == AS_PODCAST)
         }
         Screen.Feed -> Found(music?.takeIf { all -> all.lists.feeds.any { it.id == route.id } }, music != null, back) {
             val looking by graph.finder.refreshing.collectAsStateWithLifecycle()
@@ -340,7 +353,7 @@ fun Page(
                 { shot, memory -> jobs.keep(shot, memory) }, { open(Screen.Gallery) }, back,
             )
         }
-        Screen.Podcast -> PodcastScreen(shows, episodes.orEmpty(), allRuns, { name, color -> graph.scope.launch { graph.podcasts.addShow(name, color) } }, music ?: Music(), { open(Screen.Feed, it) }, { url -> graph.finder.look(url); open(Screen.Found) }) { open(Screen.Episode, it) }
+        Screen.Podcast -> PodcastScreen(shows, episodes.orEmpty(), allRuns, { name, color -> graph.scope.launch { graph.podcasts.addShow(name, color) } }, music ?: Music(), { open(Screen.Feed, it) }, { open(Screen.Link, LinkKind.Podcast.ordinal.toLong()) }) { open(Screen.Episode, it) }
         Screen.Episode -> Found(episodes?.find { it.id == route.id }, episodes != null, back) { one ->
             LaunchedEffect(one.id) { graph.episodes.open(one) }
             // A playing episode goes on after leaving the screen, a stopped one is released.

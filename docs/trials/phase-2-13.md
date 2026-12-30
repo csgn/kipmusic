@@ -12,7 +12,7 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | No | Trial | Expected | Result |
 |---|---|---|---|
 | 2 | Send a link from YouTube with "Share", let it download, play it in airplane mode | The song plays | |
-| Extra | Share a YouTube Music playlist with the app, choose songs, press "Download" | An album of that name appears, the songs download one after another with the screen off | |
+| Extra | Share a YouTube Music playlist with the app, choose songs, press "Download to the phone" | The playlist opens without another tap. An album of that name appears, the songs download one after another with the screen off | |
 | Extra | Add a playlist with "Add without downloading", play it on Wi-Fi | Each song starts after a few seconds, the next one without a gap | |
 | Extra | Turn the internet off during such an album with some songs downloaded | The current song plays on for a while, then only downloaded ones play and a message says why | |
 | Extra | Leave Wi-Fi with "Play over mobile data" off, then on | Off: a message and only downloaded songs. On: all songs play | |
@@ -20,7 +20,9 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Add a podcast by its RSS address and one by its Apple Podcasts link | Name, picture and episodes appear | |
 | Extra | Stop an episode in the middle, play music, go back to the episode | It goes on where it was | |
 | Extra | Start an update, go to the home screen of the phone and turn the screen off | A notification shows the progress, then another one says that the file is downloaded | |
-| Extra | Start an update and open another page | The step stands right above the menus, a tap leads back | |
+| Extra | Start an update and open another page | The step stands right above the menus, a tap leads back. With music it shares one card with the song | |
+| Extra | Copy the link of a playlist, open "Add music", "Playlist", press "Paste the copied link" | The link is in the field, "Open playlist" shows its songs | |
+| Extra | On a new installation with songs, press "Start music" on the first page | All songs play shuffled, the player stands above the menus on the other pages | |
 | Extra | Refuse the installation, close the app, open it again and press "Install" | It installs without downloading again | |
 | 7, 8 | Turn the internet off, pick the weather by hand. Then wait for sunset | The scene changes | |
 | 9 | Stand, walk, run | The character follows within a few seconds | |

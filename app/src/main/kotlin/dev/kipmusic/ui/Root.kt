@@ -2,7 +2,6 @@ package dev.kipmusic.ui
 
 import android.Manifest
 import android.app.Activity
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
@@ -65,6 +64,8 @@ import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Weather
 import dev.kipmusic.core.smooth
 import dev.kipmusic.core.timeText
+import dev.kipmusic.core.playlistLink
+import dev.kipmusic.core.webLink
 import dev.kipmusic.core.youtubeLink
 import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Backdrop
@@ -72,6 +73,7 @@ import dev.kipmusic.data.DownloadState
 import dev.kipmusic.data.Run
 import dev.kipmusic.data.Settings
 import dev.kipmusic.device.DayAlarm
+import dev.kipmusic.device.PlayerUi
 import dev.kipmusic.device.RunService
 import dev.kipmusic.device.UpdateJob
 import dev.kipmusic.device.WaterAlarm
@@ -191,8 +193,7 @@ private fun Welcome(graph: Graph, settings: Settings, tools: Tools, onFinish: (r
             notify = { if (Build.VERSION.SDK_INT >= ASKS_NOTES) tools.requestOrSettings("android.permission.POST_NOTIFICATIONS") else tools.openSettings() },
             pick = { tools.pickSongs() },
             link = {
-                val copied = context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-                copied?.let(::youtubeLink)?.also { graph.downloads.add(it) } != null
+                context.copied()?.let(::youtubeLink)?.also { graph.downloads.add(it) } != null
             },
             restore = { tools.readBackup() },
             finish = { run -> onFinish(run); change { it.copy(welcomed = true) } },
@@ -242,6 +243,8 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     val stack = rememberSaveable(saver = BackStack.Saver) { BackStack(listOfNotNull(Route(Screen.Setup).takeIf { toRun })) }
     val run by graph.run.now.collectAsStateWithLifecycle()
     val (player, commands) = heard(graph, settings)
+    val music by graph.songs.music.collectAsStateWithLifecycle(null)
+    val offer = playOffer(graph, tools, player, music)
     val named by graph.surroundings.name.collectAsStateWithLifecycle()
     val world by graph.surroundings.world.collectAsStateWithLifecycle()
     val sky by graph.surroundings.sky.collectAsStateWithLifecycle()
@@ -285,7 +288,17 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             Asked.Update -> stack.openOnly(Screen.Update)
             // A run is not left by it.
             Asked.Home -> if (run == null && starting == null) stack.open(Screen.Home)
-            is Asked.Add -> { shared = asked.text; stack.open(Screen.Add) }
+            is Asked.Add -> {
+                stack.open(Screen.Add)
+                val list = playlistLink(asked.text)
+                val feed = webLink(asked.text)
+                when {
+                    asked.text.isBlank() -> Unit
+                    // A song may name its playlist too, which of them is meant is asked.
+                    youtubeLink(asked.text) != null || list == null && feed == null -> { shared = asked.text; stack.open(Screen.Link, SHARED) }
+                    else -> { graph.finder.look(list ?: feed!!); stack.open(Screen.Found, if (list == null) AS_PODCAST else 0) }
+                }
+            }
         }
         onAsked()
     }
@@ -410,7 +423,14 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                         stack.tab.takeIf { screen == Screen.Home || screen !in Bare }, { stack.openOnly(if (it == Tab.Run && run != null) Screen.Run else it.screen) },
                         if (screen in NoBack) ({ stack.back() }) else null, front = screen == Screen.Home,
                         // Nobody updates in the middle of a run.
-                        above = if (update.underway && run == null && screen != Screen.Update) ({ UpdateStrip(update) { stack.open(Screen.Update) } }) else null,
+                        above = {
+                            // Home has its own card and the player its own keys.
+                            val quiet = screen == Screen.Home || screen == Screen.Player
+                            AboveMenus(
+                                if (quiet) PlayerUi() else player, if (quiet) null else offer, update.takeIf { it.underway && run == null && screen != Screen.Update }, commands,
+                                { if (player.list == ListRef.Other) tools.openMusic(graph.other.now.value.app) else stack.open(Screen.Player) },
+                            ) { stack.open(Screen.Update) }
+                        },
                     ) {
                         shown { route, onOpen ->
                             if (locked && route.screen !in OverLock) LockedScreen({ stack.back() }) { tools.unlock {} }

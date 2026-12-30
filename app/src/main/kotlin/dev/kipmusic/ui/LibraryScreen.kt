@@ -108,7 +108,8 @@ fun LibraryScreen(music: Music?, undoable: Long?, player: PlayerUi, commands: Pl
                 }
             }
             Popup(undoable) { id -> UndoBar(stringResource(R.string.song_deleted), { does.undo(id) }) }
-            player.song?.let { Box(Modifier.tip(Tip.Mini)) { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) } }
+            // Over the menus the player stands on every page.
+            if (!LocalMenus.current) player.song?.let { Box(Modifier.tip(Tip.Mini)) { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) } }
         }
         val song = songs?.find { it.id == menu }
         Popup(song.takeIf { !sheet }) { SongSheet(it, music!!, does, { sheet = true }) { menu = null } }
@@ -404,7 +405,7 @@ fun ListScreen(ref: ListRef, music: Music, player: PlayerUi, commands: PlayerCom
         else LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(6.dp)) {
             items(songs, key = { it.id }) { song -> SongRow(song, music, song.id == player.song?.id, { commands.play(ref, song.id) }, null) }
         }
-        player.song?.let { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) }
+        if (!LocalMenus.current) player.song?.let { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) }
     }
 }
 

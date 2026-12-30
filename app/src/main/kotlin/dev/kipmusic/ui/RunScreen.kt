@@ -238,11 +238,11 @@ private fun RunOverlay(
     }
 }
 
-/** Fades the rain and snow behind the writing at the top. */
+/** Fades the rain, snow and fog behind the writing at the top. */
 @Composable
 private fun Behind(height: Dp) {
     val scene = LocalScene.current
-    if (scene.weather !in Falling) return
+    if (scene.weather !in Falling && scene.weather != Weather.Fog) return
     val sky = Color(scene.vals?.color("sky") ?: return)
     Box(Modifier.fillMaxWidth().height(height).background(Brush.verticalGradient(0f to sky.copy(alpha = .92f), .8f to sky.copy(alpha = .8f), 1f to sky.copy(alpha = 0f))))
 }

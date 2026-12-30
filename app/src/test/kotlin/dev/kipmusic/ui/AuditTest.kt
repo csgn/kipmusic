@@ -163,6 +163,12 @@ abstract class AuditTest : ScreenTestBase() {
         LocalLoading provides listOf(Download(1, "u", DownloadState.Running, 62, songId = 50), Download(2, "u", songId = 51)).bySong(), content = content,
     )
 
+    @Composable
+    private fun offer() = startOffer(1_240) {}
+
+    /** The strip of the player stands under every page of the app but these. */
+    private fun Case.under(): (@Composable () -> Unit)? = above ?: if (name.startsWith("ClassicHome") || name.startsWith("Player") || name.startsWith("Wardrobe") || name in setOf("Story", "Photo", "Camera", "CameraClosed")) null else ({ AboveMenus(player, null, null, commands, {}) {} })
+
     private val cases: List<Case> = listOf(
         Case("ClassicHome", bare = true) { ClassicHome(5, sky, HERE, null, week, player, week, {}, {}) },
         Case("ClassicHomeRun", bare = true) { ClassicHome(120, null, HERE, now, null, PlayerUi(), week, {}, {}) },
@@ -176,6 +182,11 @@ abstract class AuditTest : ScreenTestBase() {
         *listOf(UpdateStage.Loading, UpdateStage.Loaded, UpdateStage.Asking, UpdateStage.Installing, UpdateStage.Broken).map { stage ->
             Case("Strip$stage", bare = true, above = { UpdateStrip(UpdateNow(stage, next, 23_400_000)) {} }) { MoreScreen {} }
         }.toTypedArray(),
+        *listOf(UpdateStage.Loading, UpdateStage.NoSpace, UpdateStage.Asking).map { stage ->
+            Case("Both$stage", bare = true, above = { AboveMenus(player, null, UpdateNow(stage, next, 23_400_000), commands, {}) {} }) { MoreScreen {} }
+        }.toTypedArray(),
+        Case("StripStart", bare = true, above = { AboveMenus(PlayerUi(), offer(), null, commands, {}) {} }) { MoreScreen {} },
+        Case("ClassicHomeStart", bare = true) { ClassicHome(5, sky, HERE, null, null, PlayerUi(), week, {}, {}, offer = offer()) },
         Case("More", bare = true) { MoreScreen {} },
         Case("Setup") { NewRun(Goal(GoalType.Distance, 6000.0)) },
         Case("SetupTime") { NewRun(Goal(GoalType.Time, 5400.0)) },
@@ -212,9 +223,14 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Add") {
             AddScreen(
                 listOf(ImportItem.Working("Night Shift.mp3"), ImportItem.Failed("b.mp3", Reason.NoSpace)),
-                listOf(Download(1, "https://youtu.be/a", DownloadState.Running, 62, "Night Shift"), Download(3, "https://youtu.be/c", DownloadState.Failed, title = long.title, error = "Connection")), "", {}, {}, {}, {}, {},
+                listOf(Download(1, "https://youtu.be/a", DownloadState.Running, 62, "Night Shift"), Download(3, "https://youtu.be/c", DownloadState.Failed, title = long.title, error = "Connection")), {}, {}, {}, {}, {}, {}, onSongs = {},
             )
         },
+        Case("AddEmpty") { AddScreen(emptyList(), emptyList(), {}, {}, {}, {}, {}, {}) },
+        *LinkKind.entries.map { Case("Link$it") { LinkScreen(it, "", { null }, {}, {}) {} } }.toTypedArray(),
+        Case("LinkShared") { LinkScreen(LinkKind.Song, "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL0123456789abc", { null }, {}, {}) {} },
+        Case("LinkWrong") { LinkScreen(LinkKind.Song, "text", { null }, {}, {}) {} },
+        Case("OtherApp") { OtherAppScreen(true, OtherMusic(listOf("a" to "Spotify", "b" to "YouTube Music", "c" to "Apple Music")) {}, {}) {} },
         Case("Found") { FoundScreen(Finding.Ready(online), {}, { _, _, _ -> }, {}, {}) },
         Case("FoundMore") { FoundScreen(Finding.Ready(online.copy(entries = emptyList()), 1), {}, { _, _, _ -> }, {}, {}) },
         Case("FoundPodcast") { FoundScreen(Finding.Ready(online.copy(url = "https://example.com/feed")), {}, { _, _, _ -> }, {}, {}) },
@@ -225,7 +241,6 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Feed") { Loading { FeedScreen(5, casts, player, commands, false, LibraryActions()) {} } },
         Case("PlayerFeed") { PlayerScreen(PlayerUi(casts.episodes[0], ListRef.Feed(5), true, 60_000, 3_000_000, loading = true), "Run talk", commands, {}, {}, false) {} },
         Case("PodcastFeeds") { PodcastScreen(emptyList(), emptyList(), emptyList(), { _, _ -> }, casts) {} },
-        Case("PodcastLink", bare = true) { FeedLinkSheet({}) {} },
         Case("Calendar") { CalendarScreen(runs, media, {}, {}, {}, {}) },
         Case("CalendarEmpty") { CalendarScreen(emptyList(), emptyList(), {}, {}, {}, {}) },
         Case("Day") { DayScreen(LocalDate.of(2026, 12, 28), listOf(runs[0]), 750, true, {}, {}, {}) },
@@ -299,7 +314,7 @@ abstract class AuditTest : ScreenTestBase() {
                     LocalConfiguration provides conf, LocalResources provides context.resources, LocalDensity provides Density(LocalDensity.current.density, conf.fontScale),
                     LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(context.resources, settings, today),
                 ) {
-                    DesignSize { if (case.free) case.show() else PhoneFrame(if (case.bare) null else ({}), case.bleed, Tab.Home, onBack = {}, front = case.name.startsWith("ClassicHome"), above = case.above) { case.show() } }
+                    DesignSize { if (case.free) case.show() else PhoneFrame(if (case.bare) null else ({}), case.bleed, Tab.Home, onBack = {}, front = case.name.startsWith("ClassicHome"), above = case.under()) { case.show() } }
                 }
             }
         }

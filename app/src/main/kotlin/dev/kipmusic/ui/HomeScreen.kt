@@ -101,7 +101,7 @@ fun skyText(sky: Sky?): String? = sky?.let { "${LocalFmt.current.units.temperatu
 /** [onOpen] gets the screen to open and the point it grows from. */
 @Composable
 fun HomeScreen(
-    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, onOpen: (Screen, Offset?) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, isHome: Boolean = false,
+    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, onOpen: (Screen, Offset?) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, isHome: Boolean = false, offer: PlayOffer? = null,
 ) {
     val fmt = LocalFmt.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -129,7 +129,7 @@ fun HomeScreen(
                 dayKcal != null -> DayBanner(dayKcal) { onOpen(Screen.Day, null) }
             }
             SkyCard(sky, world, run == null || spare >= tall + HOURS) { onOpen(Screen.Time, null) }
-            NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle)
+            NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player, null) }, onToggle, offer = offer)
             // The return key takes room during a run, the icons move up to stay whole.
             Column(Modifier.padding(top = if (run != null) 4.dp else 12.dp), Arrangement.spacedBy(10.dp)) {
                 // The other apps are opened from here only while there is no other home screen.
@@ -360,23 +360,26 @@ private fun SkyIcon(weather: Weather, size: Dp) = Box(Modifier.size(size).clip(C
 }
 
 @Composable
-internal fun NowCard(player: PlayerUi, onOpen: () -> Unit, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+internal fun NowCard(player: PlayerUi, onOpen: () -> Unit, onToggle: () -> Unit, modifier: Modifier = Modifier, offer: PlayOffer? = null) {
     val song = player.song
-    val label = if (song == null) stringResource(R.string.add_music) else stringResource(R.string.open_player, song.title)
+    val label = if (song != null) stringResource(R.string.open_player, song.title) else offer?.label ?: stringResource(R.string.add_music)
+    val open = if (song == null && offer != null) offer.act else onOpen
     Row(modifier.fillMaxWidth().height(68.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier.weight(1f).fillMaxHeight().clickable(onClick = onOpen).clearAndSetSemantics {
-                contentDescription = label; role = Role.Button; onClick { onOpen(); true }
+            Modifier.weight(1f).fillMaxHeight().clickable(onClick = open).clearAndSetSemantics {
+                contentDescription = label; role = Role.Button; onClick { open(); true }
             }.padding(start = 10.dp),
             Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
         ) {
             val cover = Modifier.size(48.dp).clip(RoundedCornerShape(16.dp))
             if (song != null) SongCover(song.id, song.coverFile, cover) else Part(LocalScene.current, "app-player", 84f, cover)
             Column(Modifier.weight(1f)) {
-                SongTitle(song?.title ?: stringResource(R.string.no_music), 16.sp)
+                SongTitle(song?.title ?: offer?.title ?: stringResource(R.string.no_music), 16.sp)
                 // Not every file names its artist. An empty line would push the title up.
-                (song?.artist ?: stringResource(R.string.add_music)).let { if (it.isNotEmpty()) KipText(it, 13.sp, color = Kip.Dim) }
+                (song?.artist ?: offer?.text ?: stringResource(R.string.add_music)).let { if (it.isNotEmpty()) KipText(it, 13.sp, color = Kip.Dim) }
             }
+            // The whole card starts the music, the sign only shows it.
+            if (song == null && offer != null) Box(Modifier.padding(horizontal = 10.dp).size(46.dp).clip(CircleShape).background(Kip.Accent), Alignment.Center) { Glyph(KipIcons.Play, 22.dp, readableOn(Kip.Accent)) }
         }
         if (song != null) IconKey(
             if (player.playing) KipIcons.Pause else KipIcons.Play,

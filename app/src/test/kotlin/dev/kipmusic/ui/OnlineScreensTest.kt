@@ -43,13 +43,13 @@ class OnlineScreensTest : ScreenTestBase() {
     fun `the songs wanted of a playlist are chosen`() {
         found(Finding.Ready(list))
         rule.onNodeWithText("Slow Hill").performClick()
-        rule.onNodeWithText("Download 2 songs").assertIsDisplayed()
+        rule.onNodeWithText("3 songs, 2 selected", substring = true).assertIsDisplayed()
         rule.shot("Found")
-        click("Download 2 songs")
+        click("Download to the phone")
         click("Select all")
         click("Add without downloading")
         click("Select none")
-        rule.onNodeWithText("Download 0 songs").performClick()
+        click("Download to the phone")
         assertEquals(listOf("download [Night Shift, Long Road]", "add [Night Shift, Slow Hill, Long Road]"), said)
     }
 
@@ -57,6 +57,13 @@ class OnlineScreensTest : ScreenTestBase() {
     fun `a playlist can be a podcast, a feed always is`() {
         found(Finding.Ready(list))
         click("Podcast")
+        click("Add podcast")
+        assertEquals(listOf("follow Long runs"), said)
+    }
+
+    @Test
+    fun `a playlist asked for as a podcast opens as one`() {
+        phone { FoundScreen(Finding.Ready(list), {}, { _, _, _ -> }, { said += "follow ${it.title}" }, {}, podcast = true) }
         click("Add podcast")
         assertEquals(listOf("follow Long runs"), said)
     }
@@ -107,17 +114,12 @@ class OnlineScreensTest : ScreenTestBase() {
     }
 
     @Test
-    fun `a podcast is added by its link`() {
+    fun `a podcast is added from its page`() {
         phone {
-            PodcastScreen(emptyList(), emptyList(), emptyList(), { _, _ -> }, onFind = { said += it }) {}
+            PodcastScreen(emptyList(), emptyList(), emptyList(), { _, _ -> }, onAdd = { said += "add" }) {}
         }
         click("Listening")
         click("Add podcast")
-        rule.onNodeWithContentDescription("Podcast link").performTextInput("https://youtu.be/dQw4w9WgXcQ")
-        click("Open")
-        rule.onNodeWithText("This is not a link of a podcast or a playlist.").assertIsDisplayed()
-        rule.onNodeWithContentDescription("Podcast link").performTextInput(" https://example.com/feed ")
-        click("Open")
-        assertEquals(listOf("https://example.com/feed"), said)
+        assertEquals(listOf("add"), said)
     }
 }

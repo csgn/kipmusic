@@ -67,7 +67,7 @@
     <string name="app_name" translatable="false">kipmusic</string>
     <plurals name="songs_on_phone"><item quantity="one">%d song, on this phone</item><item quantity="other">%d songs, all on this phone</item></plurals>
     <string name="add_music">Add music</string>
-    <string name="library_empty">No music yet. Use Add music to pick files from this phone.</string>
+    <string name="library_empty">No music yet. Use “Add music” for a playlist, a song or files.</string>
     <string name="options_for">Options: %s</string>
     <string name="add_favorite">Add to favourites</string>
     <string name="remove_favorite">Remove from favourites</string>
@@ -75,8 +75,6 @@
     <string name="song_deleted">Song deleted</string>
     <string name="undo">Undo</string>
     <string name="open_player">Open player: %s</string>
-    <string name="link_or_file">A link or a file on this phone</string>
-    <string name="pick_files">Pick files from phone</string>
     <string name="added">Added</string>
     <string name="adding">Adding</string>
     <string name="ready">Ready</string>
@@ -287,7 +285,6 @@
     <string name="downloading">Downloading, %d%%</string>
     <string name="waiting">Waiting</string>
     <string name="try_again">Try again</string>
-    <string name="invalid_link">No link of YouTube or a podcast was found.</string>
     <string name="error_connection">Not downloaded. The connection was lost.</string>
     <string name="error_link">Not downloaded. The link is not valid.</string>
     <string name="error_removed">Not downloaded. The video is private or gone.</string>
@@ -626,11 +623,11 @@
     <string name="tip_run_fold">Panel</string>
     <string name="tip_run_fold_text">Pull the line down for a smaller panel with the keys under your thumb.</string>
     <string name="tip_add">Add music</string>
-    <string name="tip_add_text">Adds files from the phone, a YouTube link or a whole playlist.</string>
+    <string name="tip_add_text">Adds a playlist, a song, a podcast or files from the phone.</string>
     <string name="tip_kinds">Three views</string>
     <string name="tip_kinds_text">All songs, albums and moods made of tags.</string>
     <string name="tip_mini">Player</string>
-    <string name="tip_mini_text">The song playing stays here. Touch it to open it.</string>
+    <string name="tip_mini_text">The song playing stays here on every page. Touch it to open it.</string>
     <string name="tip_keys">Music keys</string>
     <string name="tip_keys_text">Shuffle and repeat at the ends, previous, play and next in the middle.</string>
     <string name="tip_headset">Headset</string>
@@ -684,8 +681,6 @@
     <string name="update_tell">Tell about new versions</string>
     <string name="update_tell_sub">GitHub is asked a few times a day</string>
     <string name="update_page">Release page</string>
-    <string name="open_link">Open</string>
-    <string name="link_hint">A link of YouTube, YouTube Music or a podcast. Playlists work too.</string>
     <string name="whole_list">Open the whole playlist</string>
     <string name="stop_downloads">Stop the waiting ones</string>
     <string name="list_looking">Opening the list</string>
@@ -701,13 +696,11 @@
     <string name="select_none">Select none</string>
     <plurals name="download_n"><item quantity="one">Download %d song</item><item quantity="other">Download %d songs</item></plurals>
     <string name="add_stream">Add without downloading</string>
-    <string name="add_stream_text">Songs that are not downloaded only play with internet.</string>
+    <string name="add_stream_text">Plays only with internet, takes no space.</string>
     <string name="add_podcast">Add podcast</string>
     <string name="my_recordings">My recordings</string>
     <string name="listened">Listening</string>
     <string name="feeds_empty">No podcasts yet. Add an RSS address, an Apple Podcasts link or a YouTube playlist.</string>
-    <string name="podcast_link">Podcast link</string>
-    <string name="podcast_link_hint">An RSS address, an Apple Podcasts link or a YouTube playlist</string>
     <string name="no_list_link">This is not a link of a podcast or a playlist.</string>
     <plurals name="new_episodes"><item quantity="one">%d not heard</item><item quantity="other">%d not heard</item></plurals>
     <string name="heard">Heard</string>
@@ -738,6 +731,44 @@
     <string name="update_confirm">The installation waits for your confirmation</string>
     <string name="update_stopped">The download of version %s stopped</string>
     <string name="update_stopped_note">Tap to go on</string>
+    <string name="add_where">Where should the music come from?</string>
+    <string name="from_web">From the internet</string>
+    <string name="from_phone">From this phone</string>
+    <string name="from_app">From another app</string>
+    <string name="playlist">Playlist</string>
+    <string name="playlist_text">A link of YouTube or YT Music. Downloaded, or played over the internet.</string>
+    <string name="one_song">One song</string>
+    <string name="one_song_text">A YouTube link. The song is downloaded to the phone.</string>
+    <string name="add_feed_text">RSS, an Apple Podcasts link or a YouTube playlist.</string>
+    <string name="audio_file">Audio file</string>
+    <string name="audio_file_text">Music files on the phone. They play without internet.</string>
+    <string name="other_app_text">The music plays in its own app and is controlled from the run screen.</string>
+    <string name="other_app_use">Use another app in runs</string>
+    <string name="other_app_open">Music apps</string>
+    <string name="playlist_sub">A playlist of YouTube or YT Music</string>
+    <string name="one_song_sub">A song on YouTube or YT Music</string>
+    <string name="add_feed_sub">A podcast to listen to</string>
+    <string name="step_list">Open the playlist in YT Music and choose *Share*.</string>
+    <string name="step_song">Open the song on YouTube and choose *Share*.</string>
+    <string name="step_podcast">Open the page of the podcast and choose *Share*.</string>
+    <string name="step_copy">Choose *Copy link*.</string>
+    <string name="step_paste">Paste the link here.</string>
+    <string name="paste_link">Paste the copied link</string>
+    <string name="nothing_copied">No link was copied.</string>
+    <string name="open_list">Open playlist</string>
+    <string name="open_podcast">Open podcast</string>
+    <string name="shorter_way">A shorter way</string>
+    <string name="shorter_list">Choose kipmusic in the share menu and the playlist opens right here.</string>
+    <string name="shorter_song">Choose kipmusic in the share menu and the link is filled in here.</string>
+    <string name="shorter_podcast">Choose kipmusic in the share menu and the podcast opens right here.</string>
+    <string name="list_private">Private playlists do not open. “Unlisted” ones do.</string>
+    <string name="no_song_link">This is not a link of a song on YouTube.</string>
+    <plurals name="n_selected"><item quantity="one">%d selected</item><item quantity="other">%d selected</item></plurals>
+    <string name="add_how">How should they be added?</string>
+    <string name="to_phone">Download to the phone</string>
+    <string name="to_phone_text">Plays without internet too. Best for runs.</string>
+    <string name="start_music">Start music</string>
+    <plurals name="n_shuffled"><item quantity="one">%d song, shuffled</item><item quantity="other">%d songs, shuffled</item></plurals>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

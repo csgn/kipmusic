@@ -99,26 +99,6 @@ fun Feeds(music: Music, onOpen: (Long) -> Unit, onAdd: () -> Unit) = Column(vert
     BigPill(stringResource(R.string.add_podcast), onAdd, Modifier.padding(top = 6.dp), if (music.lists.feeds.isEmpty()) Kip.Accent else Kip.Card2, icon = KipIcons.Plus)
 }
 
-@Composable
-fun FeedLinkSheet(onClose: () -> Unit, onFind: (String) -> Unit) {
-    var link by rememberSaveable { mutableStateOf("") }
-    var wrong by rememberSaveable { mutableStateOf(false) }
-    fun find() {
-        val url = playlistLink(link) ?: webLink(link)
-        wrong = url == null && link.isNotBlank()
-        if (url != null) {
-            onClose()
-            onFind(url)
-        }
-    }
-    Sheet(stringResource(R.string.add_podcast), onClose) {
-        KipText(stringResource(R.string.podcast_link_hint), 16.sp, maxLines = 4)
-        Field(link, { link = it; wrong = false }, stringResource(R.string.podcast_link), Modifier.fillMaxWidth(), "https://…", onDone = ::find)
-        if (wrong) KipText(stringResource(R.string.no_list_link), 15.sp, 600, Kip.Error, 3, Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        BigPill(stringResource(R.string.open_link), ::find, background = if (link.isBlank()) Kip.Off else Kip.Accent)
-    }
-}
-
 /** The episodes of one podcast. */
 @Composable
 fun FeedScreen(id: Long, music: Music, player: PlayerUi, commands: PlayerCommands, looking: Boolean, does: LibraryActions, onBack: () -> Unit) {
@@ -155,7 +135,7 @@ fun FeedScreen(id: Long, music: Music, player: PlayerUi, commands: PlayerCommand
                 EpisodeLine(song, places[song.id], song.id == player.song?.id && player.playing, { commands.play(ref, song.id) }, { does.download(listOf(song)) }) { does.dropFile(song.id) }
             }
         }
-        player.song?.let { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) }
+        if (!LocalMenus.current) player.song?.let { MiniPlayer(it, player.playing, does.openPlayer, commands::toggle) }
     }
 }
 
