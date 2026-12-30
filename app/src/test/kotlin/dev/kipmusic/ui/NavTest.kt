@@ -7,6 +7,20 @@ import kotlin.test.assertTrue
 
 class NavTest {
     @Test
+    fun `the page below is the one the back key leads to`() {
+        val stack = BackStack()
+        assertEquals(null, stack.below)
+        stack.open(Screen.Calendar)
+        assertEquals(Route(Screen.Home), stack.below)
+        stack.open(Screen.Player)
+        assertEquals(Route(Screen.Calendar), stack.below)
+        stack.openOnly(Screen.Run)
+        stack.open(Screen.Player)
+        // The run screen is not on the phone.
+        assertEquals(null, stack.below)
+    }
+
+    @Test
     fun `an open screen belongs to the menu it was opened from`() {
         val stack = BackStack()
         assertEquals(Tab.Home, stack.tab)

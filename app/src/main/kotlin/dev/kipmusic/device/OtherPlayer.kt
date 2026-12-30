@@ -100,6 +100,7 @@ class OtherPlayer(context: Context, private val scope: CoroutineScope, private v
     override fun toggle() = set(!_now.value.ui.playing)
     override fun next() = send(KeyEvent.KEYCODE_MEDIA_NEXT)
     override fun previous() = send(KeyEvent.KEYCODE_MEDIA_PREVIOUS)
+    override fun previousSong() = previous()
 
     // The run screen offers nothing more for another app.
     override fun play(list: ListRef, songId: Long) = Unit

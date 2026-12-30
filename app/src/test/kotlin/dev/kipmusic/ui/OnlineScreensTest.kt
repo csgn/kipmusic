@@ -100,6 +100,11 @@ class OnlineScreensTest : ScreenTestBase() {
         assertEquals(listOf("refresh Album:1", all, "stop", all), said)
         // Nothing is here to play yet.
         rule.onNodeWithContentDescription("Play").assertDoesNotExist()
+        // The downloader's own words stand below the reason.
+        shown.value = listOf(Download(1, "u", DownloadState.Failed, error = "Outdated\nERROR: [youtube] x: Sign in to confirm", songId = 1))
+        rule.waitForIdle()
+        rule.onNodeWithText("ERROR: [youtube] x: Sign in to confirm").assertIsDisplayed()
+        rule.shot("DownloadSaid")
     }
 
     @Test

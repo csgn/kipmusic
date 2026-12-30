@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -65,17 +66,23 @@ fun PlayerScreen(
             Modifier.verticalScroll(rememberScrollState()).fillMaxWidth().heightIn(min = maxHeight),
             Arrangement.SpaceBetween,
         ) {
-            Column {
-                CoverHeader(ui, listName, commands::toggleFavorite, onLibrary)
+            val swipe = rememberSwipe(ui.song?.id)
+            // An episode is long, two touches by accident would lose the place in it.
+            val over = if (ui.song == null || ui.list is ListRef.Feed) Modifier else Modifier.touchedTwice {
+                commands.seekTo(0)
+                if (!ui.playing) commands.toggle()
+            }
+            Column(Modifier.swiped(swipe, commands::next, commands::previousSong)) {
+                CoverHeader(ui, listName, swipe, over, commands::toggleFavorite, onLibrary, onDown)
                 Column(
                     Modifier
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                         .padding(16.dp),
                     Arrangement.spacedBy(10.dp),
                 ) {
-                    SongTitle(ui.song?.title ?: stringResource(R.string.no_music), 36.sp, modifier = Modifier.semantics { heading() })
+                    SongTitle(ui.song?.title ?: stringResource(R.string.no_music), 36.sp, modifier = Modifier.moved(swipe).then(over).semantics { heading() })
                     // The row keeps its place without an artist, so the keys do not move.
-                    KipText(ui.song?.artist.orEmpty(), 18.sp)
+                    KipText(ui.song?.artist.orEmpty(), 18.sp, modifier = Modifier.moved(swipe))
                     if (ui.song != null) {
                         Position(ui, commands::seekTo)
                         Keys(ui, commands)
@@ -97,23 +104,23 @@ fun PlayerScreen(
 }
 
 @Composable
-private fun CoverHeader(ui: PlayerUi, list: String, onFavorite: () -> Unit, onLibrary: () -> Unit) {
-    Box(Modifier.fillMaxWidth().height(300.dp).clip(RoundedCornerShape(bottomStart = 38.dp, bottomEnd = 38.dp)).background(LocalAir.current?.card ?: Kip.Card)) {
+private fun CoverHeader(ui: PlayerUi, list: String, swipe: Swipe, over: Modifier, onFavorite: () -> Unit, onLibrary: () -> Unit, onDown: () -> Unit) {
+    Box(Modifier.fillMaxWidth().height(300.dp).tip(Tip.Swipe).testTag("cover").then(over).clip(RoundedCornerShape(bottomStart = 38.dp, bottomEnd = 38.dp)).background(LocalAir.current?.card ?: Kip.Card)) {
         val song = ui.song
-        if (song != null) SongCover(song.id, song.coverFile, Modifier.fillMaxSize())
+        if (song != null) SongCover(song.id, song.coverFile, Modifier.fillMaxSize().moved(swipe))
         else Part(LocalScene.current, "app-player", 84f, Modifier.align(Alignment.Center).padding(top = 40.dp).size(180.dp).clip(RoundedCornerShape(44.dp)).background(Color(0xFF1D3B73)))
         Row(
             Modifier
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
                 .fillMaxWidth()
                 .padding(horizontal = 14.dp, vertical = 12.dp),
-            Arrangement.SpaceBetween,
+            Arrangement.spacedBy(8.dp),
             Alignment.CenterVertically,
         ) {
+            if (LocalMenus.current) IconKey(KipIcons.Down, stringResource(R.string.back), onDown, Modifier.size(48.dp), background = Color.Black)
             val label = stringResource(R.string.open_library, list)
-            Row(
+            Box(Modifier.weight(1f)) { Row(
                 Modifier
-                    .weight(1f, false)
                     .heightIn(min = 44.dp)
                     .clip(CircleShape)
                     .background(Color.Black)
@@ -129,7 +136,7 @@ private fun CoverHeader(ui: PlayerUi, list: String, onFavorite: () -> Unit, onLi
             ) {
                 Glyph(KipIcons.List, 20.dp)
                 KipText(list, 16.sp, 600, modifier = Modifier.weight(1f, false))
-            }
+            } }
             ui.song?.takeIf { it.source != SOURCE_PODCAST }?.let { song ->
                 IconKey(
                     if (song.favorite) KipIcons.HeartFull else KipIcons.Heart,

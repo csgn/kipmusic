@@ -35,6 +35,8 @@ import dev.kipmusic.R
 import dev.kipmusic.data.Download
 import dev.kipmusic.data.DownloadError
 import dev.kipmusic.data.DownloadState
+import dev.kipmusic.data.why
+import dev.kipmusic.data.said
 import dev.kipmusic.device.ImportItem
 import dev.kipmusic.device.Reason
 
@@ -149,6 +151,7 @@ private fun DownloadRow(item: Download, onRetry: () -> Unit, onRemove: () -> Uni
             Column(Modifier.weight(1f)) {
                 KipText(name, 17.sp, 600)
                 KipText(status, 14.sp, color = if (failed) Kip.Error else Color.White, maxLines = 3)
+                if (failed) Said(item)
             }
             if (failed) TextKey(stringResource(R.string.try_again), onRetry)
             if (item.status != DownloadState.Running) IconKey(KipIcons.Close, stringResource(R.string.remove_from_list, name), onRemove, tint = Kip.Dim, iconSize = 20.dp)
@@ -157,9 +160,15 @@ private fun DownloadRow(item: Download, onRetry: () -> Unit, onRemove: () -> Uni
     }
 }
 
+/** The downloader's own words. They tell what to repair when YouTube changes something. */
+@Composable
+internal fun Said(item: Download, modifier: Modifier = Modifier) {
+    item.said?.takeIf { item.why == DownloadError.Outdated || item.why == DownloadError.Gone }?.let { KipText(it, 12.sp, color = Kip.Dim, maxLines = 4, modifier = modifier) }
+}
+
 /** Why it did not arrive. */
 internal val Download.reason: Int
-    get() = when (DownloadError.entries.find { it.name == error }) {
+    get() = when (why) {
         DownloadError.BadLink -> R.string.error_link
         DownloadError.Gone -> R.string.error_removed
         DownloadError.Outdated -> R.string.error_outdated

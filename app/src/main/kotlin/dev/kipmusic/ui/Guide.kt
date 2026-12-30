@@ -77,6 +77,7 @@ enum class Tip(val screen: Screen, @StringRes val title: Int, @StringRes val tex
     AddMusic(Screen.Library, R.string.tip_add, R.string.tip_add_text),
     Kinds(Screen.Library, R.string.tip_kinds, R.string.tip_kinds_text),
     Mini(Screen.Library, R.string.tip_mini, R.string.tip_mini_text),
+    Swipe(Screen.Player, R.string.tip_swipe, R.string.tip_swipe_text),
     MusicKeys(Screen.Player, R.string.tip_keys, R.string.tip_keys_text),
     Sound(Screen.Player, R.string.tip_sound, R.string.tip_sound_text),
     Headset(Screen.Player, R.string.tip_headset, R.string.tip_headset_text),

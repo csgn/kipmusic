@@ -10,12 +10,15 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.unit.dp
 import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Repeat
 import dev.kipmusic.data.Song
@@ -85,6 +88,60 @@ class PlayerScreenTest : ScreenTestBase() {
         rule.onNodeWithText("Morning Frost").performTouchInput { down(center); repeat(5) { moveBy(Offset(0f, 25f), 8) }; up() }
         rule.waitForIdle()
         assertEquals(listOf("down"), events)
+    }
+
+    private fun drag(x: Float, steps: Int = 10, ms: Long = 40) {
+        rule.onNodeWithTag("cover").performTouchInput { down(center); repeat(steps) { moveBy(Offset(x / steps, 0f), ms) }; advanceEventTime(300); up() }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `swiped to the side another song plays, a short swipe changes nothing`() {
+        show()
+        drag(-60f)
+        assertEquals(emptyList(), commands.said)
+        drag(-400f)
+        assertEquals(listOf("next"), commands.said)
+        drag(400f)
+        assertEquals(listOf("next", "previous song"), commands.said)
+        assertEquals(emptyList(), events)
+    }
+
+    @Test
+    fun `a quick swipe to the side is enough`() {
+        show()
+        rule.onNodeWithText("Morning Frost").performTouchInput { down(center); repeat(5) { moveBy(Offset(-25f, 0f), 8) }; up() }
+        rule.waitForIdle()
+        assertEquals(listOf("next"), commands.said)
+    }
+
+    @Test
+    fun `the heart stays at the edge`() {
+        show()
+        val all = rule.onNodeWithTag("cover").getUnclippedBoundsInRoot()
+        val heart = rule.onNode(androidx.compose.ui.test.hasContentDescription("avourite", substring = true)).getUnclippedBoundsInRoot()
+        assertTrue(all.right - heart.right < 20.dp, "$heart $all")
+    }
+
+    @Test
+    fun `two touches start the song over`() {
+        show()
+        rule.onNodeWithTag("cover").performTouchInput { doubleClick() }
+        rule.waitForIdle()
+        assertEquals(listOf("seek 0"), commands.said)
+        ui = ui.copy(playing = false)
+        rule.waitForIdle()
+        rule.onNodeWithTag("cover").performTouchInput { doubleClick() }
+        rule.waitForIdle()
+        assertEquals(listOf("seek 0", "seek 0", "toggle"), commands.said)
+    }
+
+    @Test
+    fun `two touches do not lose the place in an episode`() {
+        show(ui(a).copy(list = ListRef.Feed(1)))
+        rule.onNodeWithTag("cover").performTouchInput { doubleClick() }
+        rule.waitForIdle()
+        assertEquals(emptyList(), commands.said)
     }
 
     @Test

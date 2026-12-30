@@ -86,6 +86,7 @@ class SaidCommands : PlayerCommands {
     override fun toggle() { said += "toggle" }
     override fun next() { said += "next" }
     override fun previous() { said += "previous" }
+    override fun previousSong() { said += "previous song" }
     override fun seekTo(ms: Long) { said += "seek $ms" }
     override fun setShuffle(on: Boolean) { said += "shuffle $on" }
     override fun setRepeat(repeat: Repeat) { said += "repeat $repeat" }

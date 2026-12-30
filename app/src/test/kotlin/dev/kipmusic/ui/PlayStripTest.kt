@@ -46,6 +46,19 @@ class PlayStripTest : ScreenTestBase() {
     }
 
     @Test
+    fun `swiped to the side another song plays`() {
+        show(playing)
+        fun drag(x: Float) {
+            rule.onNodeWithContentDescription("Open player: Morning Frost").performTouchInput { down(center); repeat(10) { moveBy(Offset(x / 10, 0f), 40) }; advanceEventTime(300); up() }
+            rule.waitForIdle()
+        }
+        drag(-300f)
+        drag(300f)
+        assertEquals(listOf("next", "previous song"), commands.said)
+        assertEquals(emptyList(), said)
+    }
+
+    @Test
     fun `the step of an update shares the card with the song`() {
         show(playing, update = loading)
         rule.shot("PlayStripUpdate")

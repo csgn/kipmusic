@@ -1,6 +1,7 @@
 package dev.kipmusic.data
 
 import dev.kipmusic.device.reasonOf
+import dev.kipmusic.device.twice
 import dev.kipmusic.memoryDatabase
 import dev.kipmusic.song
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -215,6 +216,34 @@ class RepositoriesTest {
         assertEquals(DownloadError.BadLink, reasonOf("ERROR: 'abc' is not a valid URL"))
         assertEquals(DownloadError.NoSpace, reasonOf("OSError: [Errno 28] No space left on device"))
         assertEquals(DownloadError.Outdated, reasonOf("ERROR: [youtube] x: Signature extraction failed"))
+        // The song is there, the downloader just cannot read it any more.
+        assertEquals(DownloadError.Outdated, reasonOf("ERROR: [youtube] x: Requested format is not available. Use --list-formats for a list of available formats"))
+    }
+
+    @Test
+    fun `a song said to be gone is tried again with a new downloader`() {
+        val said = mutableListOf<String>()
+        fun attempt(fails: Exception?, update: () -> Boolean) = runCatching {
+            said.clear()
+            twice({ update().also { said += "update" } }, { said += "clean" }) { "tried".also { said += it; if (said.size == 1 && fails != null) throw fails } }
+        }
+        assertEquals("tried", attempt(Exception("ERROR: [youtube] x: This video is not available")) { true }.getOrThrow())
+        assertEquals(listOf("tried", "update", "clean", "tried"), said)
+        // Without a new one the first answer stands.
+        val gone = attempt(Exception("ERROR: [youtube] x: This video is not available")) { false }.exceptionOrNull() as DownloadFailed
+        assertEquals(DownloadError.Gone to listOf("tried", "update"), gone.reason to said)
+        assertEquals("ERROR: [youtube] x: This video is not available", gone.said)
+        attempt(Exception("Failed to resolve 'www.youtube.com'")) { true }
+        assertEquals(listOf("tried"), said)
+    }
+
+    @Test
+    fun `the words of the downloader are kept with the reason`() {
+        val said = DownloadFailed(DownloadError.Outdated, Exception("WARNING: old\nERROR: [youtube] x: Sign in\n")).said
+        assertEquals("ERROR: [youtube] x: Sign in", said)
+        val one = Download(url = "u", status = DownloadState.Failed, error = "Outdated\n$said")
+        assertEquals(DownloadError.Outdated to said, one.why to one.said)
+        assertEquals(DownloadError.Gone to null, one.copy(error = "Gone").let { it.why to it.said })
     }
 
     private fun data(name: String) = File(folder.root, name).apply {

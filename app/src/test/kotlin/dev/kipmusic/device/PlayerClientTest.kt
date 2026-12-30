@@ -146,6 +146,20 @@ class PlayerClientTest {
     }
 
     @Test
+    fun `the song before plays even late in a song, before the first one it starts over`() {
+        client.connect()
+        play(songs[1])
+        client.seekTo(60_000)
+        pumpUntil("later") { service.player.currentPosition >= 60_000 }
+        client.previousSong()
+        pumpUntil("the one before") { service.player.currentMediaItemIndex == 0 }
+        client.seekTo(60_000)
+        pumpUntil("later again") { service.player.currentPosition >= 60_000 }
+        client.previousSong()
+        pumpUntil("from the start") { service.player.currentMediaItemIndex == 0 && service.player.currentPosition < 30_000 }
+    }
+
+    @Test
     fun `the position moves while playing and freezes when stopped`() {
         client.connect()
         play(songs[0])

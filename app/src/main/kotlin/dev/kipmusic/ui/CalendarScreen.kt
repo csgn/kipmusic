@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -79,20 +80,31 @@ fun CalendarScreen(runs: List<Run>, media: List<Media>, onNew: () -> Unit, onRun
         when (view) {
             CalendarView.Week -> WeekView(runs, day, ::pick, onGoals)
             CalendarView.Month -> MonthView(byDay, photo.keys, day, ::pick)
-            CalendarView.Year -> YearView(runs, byDay, day) { chosen = it.toEpochDay(); view = CalendarView.Month }
+            CalendarView.Year -> YearView(runs, byDay, day, { pick(fmt.today) }) { chosen = it.toEpochDay(); view = CalendarView.Month }
         }
         if (view != CalendarView.Year) DayRuns(byDay[day].orEmpty(), runs, day, photo, onRun)
         if (view != CalendarView.Year) Box(Modifier.tip(Tip.DayReport)) { LinkRow(stringResource(R.string.day_report), stringResource(R.string.day_report_sub), { onDay(day) }) }
     }
 }
 
+/** One week, month or year. It is swiped to the next one and back. [onToday] is `null` when today is shown. */
 @Composable
-private fun Mover(title: String, text: String, next: Boolean, onMove: (Long) -> Unit) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+private fun Span(title: String, text: String, next: Boolean, onMove: (Long) -> Unit, onToday: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+    val swipe = rememberSwipe(title)
+    Column(Modifier.swiped(swipe, if (next) ({ onMove(1) }) else null) { onMove(-1) }.moved(swipe), Arrangement.spacedBy(8.dp)) {
+        Mover(title, text, next, onMove, onToday)
+        content()
+    }
+}
+
+@Composable
+private fun Mover(title: String, text: String, next: Boolean, onMove: (Long) -> Unit, onToday: (() -> Unit)?) = Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
     IconKey(KipIcons.Back, stringResource(R.string.previous), { onMove(-1) })
     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
         KipText(title, 19.sp, 700)
         KipText(text, 14.sp, color = Kip.Dim)
     }
+    if (onToday != null) Pill(stringResource(R.string.today), onToday, background = Kip.Card2, size = 15.sp)
     IconKey(KipIcons.Forward, stringResource(R.string.next), { onMove(1) }, enabled = next)
 }
 
@@ -105,58 +117,60 @@ private fun WeekView(runs: List<Run>, day: LocalDate, onPick: (LocalDate) -> Uni
     val fmt = LocalFmt.current
     val start = weekStart(day, !fmt.settings.sundayFirst)
     val week = weekOf(runs.map { it.facts }, start)
-    Mover(fmt.week(start), runsText(week.count, week.meters), start < fmt.thisWeek) {
-        val next = start.plusWeeks(it)
-        onPick(if (it > 0 && next == fmt.thisWeek) fmt.today else next.plusDays(if (it < 0) 6 else 0))
+    fun move(by: Long) {
+        val next = start.plusWeeks(by)
+        onPick(if (by > 0 && next == fmt.thisWeek) fmt.today else next.plusDays(if (by < 0) 6 else 0))
     }
-    val goal = fmt.settings.dayMeters
-    val most = max(week.days.max(), goal * 1.25)
-    Box(Modifier.fillMaxWidth().height(172.dp)) {
-        Row(Modifier.fillMaxSize()) {
-            week.days.forEachIndexed { i, meters ->
-                val at = start.plusDays(i.toLong())
-                val on = at == day
-                val label = "${fmt.longDay(at)}, ${if (meters > 0) fmt.distanceUnit(meters) else fmt.res.getString(R.string.no_runs)}"
-                Column(
-                    Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).clickable(at <= fmt.today) { onPick(at) }
-                        .clearAndSetSemantics { contentDescription = label; selected = on; onClick { onPick(at); true } },
-                    Arrangement.Bottom, Alignment.CenterHorizontally,
-                ) {
-                    if (on && meters > 0) KipText(fmt.distance(meters), 16.sp, 700)
-                    Box(
-                        Modifier.width(24.dp).height((meters / most * 112).dp).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
-                            .background(if (on) Color.White else Kip.Accent),
-                    )
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(Kip.Edge))
-                    Box(Modifier.padding(top = 6.dp).heightIn(min = 26.dp).clip(CircleShape).background(if (on) Color.White else Color.Transparent).padding(horizontal = 8.dp), Alignment.Center) {
-                        KipText(fmt.weekday(at), 15.sp, 600, if (on) Color.Black else if (at > fmt.today) Kip.Edge else Color.White)
+    Span(fmt.week(start), runsText(week.count, week.meters), start < fmt.thisWeek, ::move, if (day == fmt.today) null else ({ onPick(fmt.today) })) {
+        val goal = fmt.settings.dayMeters
+        val most = max(week.days.max(), goal * 1.25)
+        Box(Modifier.fillMaxWidth().height(172.dp)) {
+            Row(Modifier.fillMaxSize()) {
+                week.days.forEachIndexed { i, meters ->
+                    val at = start.plusDays(i.toLong())
+                    val on = at == day
+                    val label = "${fmt.longDay(at)}, ${if (meters > 0) fmt.distanceUnit(meters) else fmt.res.getString(R.string.no_runs)}"
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(14.dp)).clickable(at <= fmt.today) { onPick(at) }
+                            .clearAndSetSemantics { contentDescription = label; selected = on; onClick { onPick(at); true } },
+                        Arrangement.Bottom, Alignment.CenterHorizontally,
+                    ) {
+                        if (on && meters > 0) KipText(fmt.distance(meters), 16.sp, 700)
+                        Box(
+                            Modifier.width(24.dp).height((meters / most * 112).dp).clip(RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp))
+                                .background(if (on) Color.White else Kip.Accent),
+                        )
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Kip.Edge))
+                        Box(Modifier.padding(top = 6.dp).heightIn(min = 26.dp).clip(CircleShape).background(if (on) Color.White else Color.Transparent).padding(horizontal = 8.dp), Alignment.Center) {
+                            KipText(fmt.weekday(at), 15.sp, 600, if (on) Color.Black else if (at > fmt.today) Kip.Edge else Color.White)
+                        }
                     }
                 }
             }
+            Box(Modifier.align(Alignment.BottomCenter).offset(y = (-33 - goal / most * 112).dp).fillMaxWidth().height(2.dp).dashLine())
         }
-        Box(Modifier.align(Alignment.BottomCenter).offset(y = (-33 - goal / most * 112).dp).fillMaxWidth().height(2.dp).dashLine())
-    }
-    Row(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Box(Modifier.width(20.dp).height(2.dp).dashLine())
-        KipText(stringResource(R.string.daily_goal_n, fmt.distanceUnit(goal)), 14.sp, color = Kip.Dim)
-    }
-    Card(gap = 8.dp) {
-        val need = fmt.settings.weekMeters
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            KipText(stringResource(R.string.weekly_goal), 16.sp, 600)
-            KipText("${fmt.distance(week.meters)} / ${fmt.distanceUnit(need)}", 22.sp, 700)
+        Row(Modifier.padding(horizontal = 4.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Box(Modifier.width(20.dp).height(2.dp).dashLine())
+            KipText(stringResource(R.string.daily_goal_n, fmt.distanceUnit(goal)), 14.sp, color = Kip.Dim)
         }
-        Bar((week.meters / need).toFloat(), height = 10.dp, back = Kip.Card3)
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            val left = fmt.distanceUnit(max(0.0, need - week.meters))
-            KipText(
-                when {
-                    week.meters >= need -> stringResource(R.string.weekly_goal_done)
-                    start == fmt.thisWeek -> stringResource(R.string.to_go, left)
-                    else -> stringResource(R.string.fell_short, left)
-                }, 15.sp, 500, maxLines = 2, modifier = Modifier.weight(1f),
-            )
-            TextKey(stringResource(R.string.change), onGoals)
+        Card(gap = 8.dp) {
+            val need = fmt.settings.weekMeters
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                KipText(stringResource(R.string.weekly_goal), 16.sp, 600)
+                KipText("${fmt.distance(week.meters)} / ${fmt.distanceUnit(need)}", 22.sp, 700)
+            }
+            Bar((week.meters / need).toFloat(), height = 10.dp, back = Kip.Card3)
+            Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+                val left = fmt.distanceUnit(max(0.0, need - week.meters))
+                KipText(
+                    when {
+                        week.meters >= need -> stringResource(R.string.weekly_goal_done)
+                        start == fmt.thisWeek -> stringResource(R.string.to_go, left)
+                        else -> stringResource(R.string.fell_short, left)
+                    }, 15.sp, 500, maxLines = 2, modifier = Modifier.weight(1f),
+                )
+                TextKey(stringResource(R.string.change), onGoals)
+            }
         }
     }
 }
@@ -172,27 +186,29 @@ private fun MonthView(byDay: Map<LocalDate, List<Run>>, withPhoto: Set<Long?>, d
     val month = YearMonth.from(day)
     val inMonth = byDay.filterKeys { YearMonth.from(it) == month }.values.flatten()
     val now = YearMonth.from(fmt.today)
-    Mover(fmt.month(month), runsText(inMonth.size, inMonth.sumOf { it.distanceM }), month < now) {
-        val next = month.plusMonths(it)
+    fun move(by: Long) {
+        val next = month.plusMonths(by)
         onPick(if (next == now) fmt.today else next.atDay(1))
     }
-    val first = weekStart(month.atDay(1), !fmt.settings.sundayFirst)
-    Row(Modifier.fillMaxWidth()) {
-        repeat(7) { KipText(fmt.weekday(first.plusDays(it.toLong())), 14.sp, color = Kip.Dim, align = TextAlign.Center, modifier = Modifier.weight(1f)) }
-    }
-    val days = byDay.filterValues { all -> all.any { it.counts } }.keys.toList()
-    var line = first
-    Column {
-        while (line <= month.atEndOfMonth()) {
-            Row(Modifier.fillMaxWidth()) {
-                repeat(7) { i ->
-                    val at = line.plusDays(i.toLong())
-                    Box(Modifier.weight(1f).height(44.dp), Alignment.Center) {
-                        if (YearMonth.from(at) == month) DayCell(at, byDay[at].orEmpty(), at == day, withPhoto, streak(days, at, fmt.settings.maxRest) > 0) { onPick(at) }
+    Span(fmt.month(month), runsText(inMonth.size, inMonth.sumOf { it.distanceM }), month < now, ::move, if (day == fmt.today) null else ({ onPick(fmt.today) })) {
+        val first = weekStart(month.atDay(1), !fmt.settings.sundayFirst)
+        Row(Modifier.fillMaxWidth()) {
+            repeat(7) { KipText(fmt.weekday(first.plusDays(it.toLong())), 14.sp, color = Kip.Dim, align = TextAlign.Center, modifier = Modifier.weight(1f)) }
+        }
+        val days = byDay.filterValues { all -> all.any { it.counts } }.keys.toList()
+        var line = first
+        Column {
+            while (line <= month.atEndOfMonth()) {
+                Row(Modifier.fillMaxWidth()) {
+                    repeat(7) { i ->
+                        val at = line.plusDays(i.toLong())
+                        Box(Modifier.weight(1f).height(44.dp), Alignment.Center) {
+                            if (YearMonth.from(at) == month) DayCell(at, byDay[at].orEmpty(), at == day, withPhoto, streak(days, at, fmt.settings.maxRest) > 0) { onPick(at) }
+                        }
                     }
                 }
+                line = line.plusWeeks(1)
             }
-            line = line.plusWeeks(1)
         }
     }
 }
@@ -234,25 +250,26 @@ fun yearColor(meters: Double, future: Boolean): Color = when {
 }
 
 @Composable
-private fun YearView(runs: List<Run>, byDay: Map<LocalDate, List<Run>>, day: LocalDate, onMonth: (LocalDate) -> Unit) {
+private fun YearView(runs: List<Run>, byDay: Map<LocalDate, List<Run>>, day: LocalDate, onToday: () -> Unit, onMonth: (LocalDate) -> Unit) {
     val fmt = LocalFmt.current
     var year by rememberSaveable { mutableStateOf(day.year) }
     val inYear = runs.filter { it.day.year == year }
     val meters = inYear.sumOf { it.distanceM }
-    Mover(year.toString(), runsText(inYear.size, meters), year < fmt.today.year) { year += it.toInt() }
-    Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), Arrangement.SpaceBetween) {
-        for ((value, name) in listOf(
-            fmt.whole(meters / fmt.units.distance.meters) to fmt.units.distanceName, inYear.size.toString() to stringResource(R.string.runs_word),
-            stringResource(R.string.hours_n, inYear.sumOf { it.activeSec } / 3600) to stringResource(R.string.time_word), fmt.whole(inYear.sumOf { it.kcal }) to "kcal",
-        )) Column {
-            KipText(value, 20.sp, 700)
-            KipText(name, 14.sp, color = Kip.Dim)
+    Span(year.toString(), runsText(inYear.size, meters), year < fmt.today.year, { year += it.toInt() }, if (year == fmt.today.year) null else ({ year = fmt.today.year; onToday() })) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), Arrangement.SpaceBetween) {
+            for ((value, name) in listOf(
+                fmt.whole(meters / fmt.units.distance.meters) to fmt.units.distanceName, inYear.size.toString() to stringResource(R.string.runs_word),
+                stringResource(R.string.hours_n, inYear.sumOf { it.activeSec } / 3600) to stringResource(R.string.time_word), fmt.whole(inYear.sumOf { it.kcal }) to "kcal",
+            )) Column {
+                KipText(value, 20.sp, 700)
+                KipText(name, 14.sp, color = Kip.Dim)
+            }
         }
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        (1..12).chunked(3).forEach { line ->
-            Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
-                line.forEach { MiniMonth(YearMonth.of(year, it), byDay, Modifier.weight(1f), onMonth) }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            (1..12).chunked(3).forEach { line ->
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                    line.forEach { MiniMonth(YearMonth.of(year, it), byDay, Modifier.weight(1f), onMonth) }
+                }
             }
         }
     }

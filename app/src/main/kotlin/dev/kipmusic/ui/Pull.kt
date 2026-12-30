@@ -1,6 +1,7 @@
 package dev.kipmusic.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.gestures.Orientation
@@ -33,7 +34,8 @@ fun Modifier.pulledDown(onDown: () -> Unit): Modifier {
     val down by rememberUpdatedState(onDown)
     val animated = LocalAnimated.current
     val fast = with(LocalDensity.current) { FAST.toPx() }
-    val pull = remember(fast, animated) { Pull(fast, animated, { work -> scope.launch(start = CoroutineStart.UNDISPATCHED) { work() } }) { down() } }
+    val at = LocalPulled.current ?: remember { Animatable(0f) }
+    val pull = remember(fast, animated, at) { Pull(at, fast, animated, { work -> scope.launch(start = CoroutineStart.UNDISPATCHED) { work() } }) { down() } }
     return clipToBounds().onSizeChanged { pull.height = it.height.toFloat() }.nestedScroll(pull).graphicsLayer { translationY = pull.at.value }
 }
 
@@ -53,8 +55,7 @@ fun Modifier.pulledUp(onUp: () -> Unit): Modifier {
     }).graphicsLayer { translationY = -(pulled.floatValue * .4f).coerceAtMost(far * .5f) }
 }
 
-private class Pull(private val fast: Float, private val animated: Boolean, private val run: (suspend () -> Unit) -> Unit, private val onDown: () -> Unit) : NestedScrollConnection {
-    val at = Animatable(0f)
+private class Pull(val at: Animatable<Float, AnimationVector1D>, private val fast: Float, private val animated: Boolean, private val run: (suspend () -> Unit) -> Unit, private val onDown: () -> Unit) : NestedScrollConnection {
     var height = 0f
 
     /** The page is on its way out. */

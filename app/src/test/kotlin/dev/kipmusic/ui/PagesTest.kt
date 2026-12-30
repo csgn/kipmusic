@@ -975,6 +975,38 @@ class PagesTest : ScreenTestBase() {
         rule.shot("CalendarYear")
     }
 
+    private fun drag(on: String, x: Float) {
+        rule.onNodeWithText(on).performTouchInput { down(center); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(x / 10, 0f), 40) }; advanceEventTime(300); up() }
+        rule.waitForIdle()
+    }
+
+    @Test
+    fun `the calendar is swiped through and led back to today`() {
+        phone { CalendarScreen(runs, media, {}, {}, {}, {}) }
+        rule.onNodeWithText("Today").assertDoesNotExist()
+        // The future has no runs.
+        drag("December 2026", -400f)
+        rule.onNodeWithText("December 2026").assertIsDisplayed()
+        drag("December 2026", 400f)
+        rule.onNodeWithText("November 2026").assertIsDisplayed()
+        rule.shot("CalendarPast")
+        drag("November 2026", 400f)
+        drag("October 2026", -400f)
+        rule.onNodeWithText("November 2026").assertIsDisplayed()
+        click("Today")
+        rule.onNodeWithText("December 2026").assertIsDisplayed()
+        rule.onNodeWithText("Today").assertDoesNotExist()
+        click("Year")
+        drag("2026", 400f)
+        rule.onNodeWithText("2025").assertIsDisplayed()
+        click("Today")
+        rule.onNodeWithText("2026").assertIsDisplayed()
+        click("Week")
+        rule.onNodeWithText("Today").assertDoesNotExist()
+        drag("Weekly goal", 400f)
+        rule.onNodeWithText("Today").assertIsDisplayed()
+    }
+
     @Test
     fun `achievements`() {
         phone { MedalsScreen(runs, {}, {}) }

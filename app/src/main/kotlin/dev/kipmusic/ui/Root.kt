@@ -417,10 +417,15 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                     },
                 ) {
                     val screen = framed.screen
-                    val shown: @Composable (@Composable (Route, (Screen, Offset?) -> Unit) -> Unit) -> Unit = { if (settings.classic) Turned(framed, it) else Apps(framed, it) }
+                    val shown: @Composable (@Composable (Route, (Screen, Offset?) -> Unit) -> Unit) -> Unit = { if (settings.classic) Turned(framed, stack.below.takeIf { below -> framed == stack.current && (below?.screen == Screen.Home || below?.screen !in Bare) }, it) else Apps(framed, it) }
+                    // The first pages of the menus lie side by side.
+                    val menu = stack.tab.takeIf { settings.classic && it.screen == screen && framed == stack.current }
+                    val swipe = rememberSwipe(menu)
+                    fun turnTo(tab: Tab) = stack.openOnly(if (tab == Tab.Run && run != null) Screen.Run else tab.screen)
+                    fun beside(by: Int): (() -> Unit)? = menu?.let { Tab.entries.getOrNull(it.ordinal + by) }?.let { { turnTo(it) } }
                     PhoneFrame(
                         if (screen in Bare) null else ({ stack.open(Screen.Home) }), screen == Screen.Water,
-                        stack.tab.takeIf { screen == Screen.Home || screen !in Bare }, { stack.openOnly(if (it == Tab.Run && run != null) Screen.Run else it.screen) },
+                        stack.tab.takeIf { screen == Screen.Home || screen !in Bare }, ::turnTo,
                         if (screen in NoBack) ({ stack.back() }) else null, front = screen == Screen.Home,
                         // Nobody updates in the middle of a run.
                         above = {
@@ -432,10 +437,10 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                             ) { stack.open(Screen.Update) }
                         },
                     ) {
-                        shown { route, onOpen ->
+                        Box(Modifier.fillMaxSize().swiped(swipe, beside(1), beside(-1)).moved(swipe)) { shown { route, onOpen ->
                             if (locked && route.screen !in OverLock) LockedScreen({ stack.back() }) { tools.unlock {} }
                             else Page(route, graph, settings, tools, stack, run, sky, weather, shared, onOpen, does) { starting = it }
-                        }
+                        } }
                         Popup(leaving && isHome) {
                             LeaveHomeSheet({ leaving = false }) { tools.unlock { leaving = false; tools.leaveHome() } }
                         }

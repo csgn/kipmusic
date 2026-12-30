@@ -19,37 +19,15 @@ import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
 
-/** Runs yt-dlp. On an unclear error it updates the downloader first, then tries once more. */
+/** Runs yt-dlp. On an error that may be its own it updates itself first, then tries once more. The one inside the app is as old as the library. */
 class Ytdlp(private val context: Context) {
     private var ready = false
     private var updatedAt = 0L
 
-    /** [clean] removes what the first try left behind. Blocks, an interrupted thread stops it. */
-    fun <T> run(clean: () -> Unit = {}, work: (YoutubeDL) -> T): T = try {
+    /** [clean] removes what the first try left behind. [work] is told whether the downloader is as new as it gets. Blocks, an interrupted thread stops it. */
+    fun <T> run(clean: () -> Unit = {}, work: (YoutubeDL, Boolean) -> T): T = twice(::update, clean) {
         start()
-        try {
-            guarded(work)
-        } catch (e: DownloadFailed) {
-            if (e.reason != DownloadError.Outdated || !update()) throw e
-            clean()
-            guarded(work)
-        }
-    } catch (e: DownloadFailed) {
-        throw e
-    } catch (e: InterruptedException) {
-        throw e
-    } catch (e: Exception) {
-        throw DownloadFailed(reasonOf(e.message.orEmpty()), e)
-    }
-
-    private fun <T> guarded(work: (YoutubeDL) -> T): T = try {
-        work(YoutubeDL.getInstance())
-    } catch (e: DownloadFailed) {
-        throw e
-    } catch (e: InterruptedException) {
-        throw e
-    } catch (e: Exception) {
-        throw DownloadFailed(reasonOf(e.message.orEmpty()), e)
+        work(YoutubeDL.getInstance(), updatedAt != 0L)
     }
 
     @Synchronized
@@ -63,13 +41,41 @@ class Ytdlp(private val context: Context) {
     private fun update(): Boolean {
         val now = android.os.SystemClock.elapsedRealtime()
         if (updatedAt != 0L && now - updatedAt < UPDATE_EVERY_MS) return false
-        YoutubeDL.getInstance().updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
+        try {
+            YoutubeDL.getInstance().updateYoutubeDL(context, YoutubeDL.UpdateChannel.STABLE)
+        } catch (e: InterruptedException) {
+            throw e
+        } catch (e: Exception) {
+            // What went wrong with the song says more than this.
+            android.util.Log.w("Ytdlp", "No new downloader", e)
+            return false
+        }
         updatedAt = now
         return true
     }
 
     private companion object {
         const val UPDATE_EVERY_MS = 10 * 60_000L
+    }
+}
+
+/** Where the work fails for a reason that a new downloader may not have, it is done once more. A video is often said to be gone by an old one. */
+internal fun <T> twice(update: () -> Boolean, clean: () -> Unit, work: () -> T): T {
+    fun once() = try {
+        work()
+    } catch (e: DownloadFailed) {
+        throw e
+    } catch (e: InterruptedException) {
+        throw e
+    } catch (e: Exception) {
+        throw DownloadFailed(reasonOf(e.message.orEmpty()), e)
+    }
+    return try {
+        once()
+    } catch (e: DownloadFailed) {
+        if (e.reason !in setOf(DownloadError.Outdated, DownloadError.Gone) || !update()) throw e
+        clean()
+        once()
     }
 }
 
@@ -88,8 +94,8 @@ private const val LIST_LIMIT = 1_000
 /** The entries of a playlist without opening each video. */
 suspend fun Ytdlp.playlist(url: String): FoundList {
     val said = stoppable {
-        run {
-            it.execute(YoutubeDLRequest(url).addOption("--flat-playlist").addOption("-J").addOption("--no-warnings").addOption("--playlist-end", LIST_LIMIT).addOption("--socket-timeout", "20")).out
+        run { youtube, _ ->
+            youtube.execute(YoutubeDLRequest(url).addOption("--flat-playlist").addOption("-J").addOption("--no-warnings").addOption("--playlist-end", LIST_LIMIT).addOption("--socket-timeout", "20")).out
         }
     }
     return playlistOf(said, url)
@@ -118,11 +124,12 @@ private fun JSONObject.text(key: String) = if (isNull(key)) null else optString(
 /** Downloads only the sound. */
 class YoutubeDownloader(private val ytdlp: Ytdlp) : AudioDownloader {
     override suspend fun download(url: String, dir: File, onProgress: (Int, String?) -> Unit): Fetched =
-        stoppable { ytdlp.run({ dir.listFiles().orEmpty().forEach { it.delete() } }) { fetch(it, url, dir, onProgress) } }
+        stoppable { ytdlp.run({ dir.listFiles().orEmpty().forEach { it.delete() } }) { youtube, fresh -> fetch(youtube, fresh, url, dir, onProgress) } }
 
-    private fun fetch(youtube: YoutubeDL, url: String, dir: File, onProgress: (Int, String?) -> Unit): Fetched {
+    private fun fetch(youtube: YoutubeDL, fresh: Boolean, url: String, dir: File, onProgress: (Int, String?) -> Unit): Fetched {
         val request = YoutubeDLRequest(url)
-            .addOption("-f", "bestaudio[ext=m4a]/bestaudio")
+            // Where there is no sound alone, a small video has it too. An old downloader sees only that, so it is updated first.
+            .addOption("-f", "bestaudio[ext=m4a]/bestaudio" + if (fresh) "/best[height<=480]/best" else "")
             .addOption("-o", File(dir, "sound.%(ext)s").path)
             .addOption("--no-playlist")
             .addOption("--no-mtime")
@@ -155,6 +162,8 @@ fun reasonOf(message: String): DownloadError {
     return when {
         has("no space left", "enospc") -> DownloadError.NoSpace
         has("not a valid url", "unsupported url", "incomplete youtube id") -> DownloadError.BadLink
+        // The song is there, yt-dlp cannot read it.
+        has("requested format is not available") -> DownloadError.Outdated
         has("video unavailable", "private video", "has been removed", "not available", "account associated", "members-only", "does not exist", "unviewable", "playlist is private") -> DownloadError.Gone
         has("failed to resolve", "getaddrinfo", "timed out", "network is unreachable", "connection re", "no address associated", "unable to connect") ->
             DownloadError.Connection

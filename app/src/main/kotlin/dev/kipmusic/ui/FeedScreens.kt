@@ -75,7 +75,10 @@ fun DownloadAll(songs: List<Song>, onDownload: (List<Song>) -> Unit, onStop: () 
     val here = missing.mapNotNull { loading[it.id] }
     val waiting = here.count { it.status != DownloadState.Failed }
     if (waiting == 0) Column(modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp)) {
-        here.firstOrNull()?.let { KipText(stringResource(it.reason), 15.sp, 600, Kip.OnGround, maxLines = 3, modifier = Modifier.padding(horizontal = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }) }
+        here.firstOrNull()?.let {
+            KipText(stringResource(it.reason), 15.sp, 600, Kip.OnGround, maxLines = 3, modifier = Modifier.padding(horizontal = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })
+            Said(it, Modifier.padding(horizontal = 6.dp))
+        }
         Pill(counted(R.plurals.download_n, missing.size), { onDownload(missing) }, Modifier.fillMaxWidth().heightIn(min = 50.dp), Kip.Card2, KipIcons.Save, size = 16.sp)
     } else Row(modifier.fillMaxWidth().heightIn(min = 50.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
         KipText(counted(R.plurals.downloads_left, waiting), 16.sp, 600, Kip.OnGround, modifier = Modifier.weight(1f).padding(start = 6.dp).semantics { liveRegion = LiveRegionMode.Polite })

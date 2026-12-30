@@ -755,6 +755,48 @@ class MainActivityTest {
     }
 
     @Test
+    fun `the menus are swiped through`() {
+        classic()
+        fun drag(x: Float) {
+            // The free ground beside the title of a page.
+            rule.onRoot().performTouchInput { down(percentOffset(.5f, .7f)); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(x / 10, 0f), 40) }; advanceEventTime(300); up() }
+            rule.waitForIdle()
+        }
+        fun open(name: String) = rule.waitUntil(8_000) { rule.onAllNodes(isTab and hasText(name) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        drag(400f)
+        open("Home")
+        for (name in listOf("Music", "Run", "Calendar", "More")) { drag(-400f); open(name) }
+        drag(-400f)
+        open("More")
+        drag(400f)
+        open("Calendar")
+        // Only the first page of a menu moves.
+        tab("More")
+        click("Water")
+        drag(400f)
+        open("More")
+        see("Water")
+    }
+
+    @Test
+    fun `the page before is seen behind the player that is pulled down`() {
+        classic()
+        tab("More")
+        click("Player")
+        see("Add music")
+        val root = rule.onRoot()
+        root.performTouchInput { down(center); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(0f, 30f), 40) }; advanceEventTime(300) }
+        rule.waitForIdle()
+        rule.shot("PlayerPulled")
+        root.performTouchInput { repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(0f, 30f), 40) }; advanceEventTime(300); up() }
+        rule.waitUntil(8_000) { rule.onAllNodes(isTab and hasText("More") and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+        root.performTouchInput { down(center); repeat(10) { moveBy(androidx.compose.ui.geometry.Offset(12f, 0f), 40) }; advanceEventTime(300) }
+        rule.waitForIdle()
+        rule.shot("MenuSwiped")
+        root.performTouchInput { up() }
+    }
+
+    @Test
     fun `music is started from home and controlled on every other page`() {
         classic()
         runBlocking { repeat(3) { testContext.graph.songs.add(song("s$it", "Song %03d".format(it))) } }

@@ -606,7 +606,7 @@
     <string name="tip_week">Objetivo semanal</string>
     <string name="tip_week_text">Aquí se suman las carreras. El botón de arriba cambia el objetivo.</string>
     <string name="tip_menus">Menús</string>
-    <string name="tip_menus_text">Música, carrera y calendario están abajo. El resto, a la derecha.</string>
+    <string name="tip_menus_text">Música, carrera y calendario están abajo, el resto a la derecha. Deslizar la página a un lado también cambia de menú.</string>
     <string name="tip_goal">Objetivo</string>
     <string name="tip_goal_text">Distancia, ruta dibujada en el mapa, tiempo o carrera libre.</string>
     <string name="tip_run_music">Música</string>
@@ -632,7 +632,7 @@
     <string name="tip_headset">Auriculares</string>
     <string name="tip_headset_text">Elige aquí qué hacen dos y tres pulsaciones.</string>
     <string name="tip_views">Semana, mes, año</string>
-    <string name="tip_views_text">Las carreras en tres vistas. Toca un día para ver las suyas.</string>
+    <string name="tip_views_text">Las carreras en tres vistas. Toca un día para ver las suyas, desliza a un lado para ir atrás y adelante.</string>
     <string name="tip_day">Informe del día</string>
     <string name="tip_day_text">Calorías, carreras y agua del día elegido.</string>
     <string name="tip_more">Otras páginas</string>
@@ -777,6 +777,8 @@
     <string name="sound_sub">Graves, agudos y sonido por etiqueta</string>
     <string name="tip_sound">Sonido</string>
     <string name="tip_sound_text">Ajusta aquí graves y agudos. Cada etiqueta puede sonar distinta.</string>
+    <string name="tip_swipe">Desliza y toca</string>
+    <string name="tip_swipe_text">Desliza a la izquierda para la siguiente canción, a la derecha para la anterior. Dos toques la empiezan de nuevo, tirar hacia abajo cierra el reproductor.</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>

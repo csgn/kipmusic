@@ -123,6 +123,9 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | 29 | Record a podcast, turn the screen off, then change the music volume | The recording is complete | |
 | 30 | Set the water reminder, close the app | It comes at the chosen hours | |
 | Extra | Play a song, open "Sound" under the player and move the bass up and down | The bass changes within a second, nothing clicks or crackles | |
+| Extra | Swipe the first page of each menu to the side, then the month in the calendar, then touch Today | The menu beside it opens, the month before is shown, today is back | |
+| Extra | Pull the player down slowly | The page below it is seen, not an empty one | |
+| Extra | Swipe the player and the strip to the left and right, touch the cover twice | The next song, the one before, then the song from its start | |
 | Extra | Choose a mix for a tag, play a song with it and one without | The sound changes with the song | |
 | Extra | Change the theme and a headset key, then use "Reset settings" | It asks first, the first values are back, music and runs stay | |
 | Extra | Make a backup, use "Delete all data", restore the backup | It asks first, the app opens again empty, the backup brings everything back | |

@@ -21,6 +21,12 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
@@ -84,7 +90,7 @@ fun ClassicFrame(tab: Tab?, onTab: (Tab) -> Unit, onBack: (() -> Unit)?, front: 
     LightKeys(bar != null && air.barInk != Color.White)
     AirView(scene, front, topBar())
     Column(Modifier.fillMaxSize().padding(top = topBar()).consumeWindowInsets(WindowInsets.safeDrawing)) {
-        if (onBack != null) Box(Modifier.padding(start = 6.dp, top = 6.dp)) { IconKey(KipIcons.Back, stringResource(R.string.back), onBack) }
+        if (onBack != null) BackRow(onBack)
         Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (bar == null) max(keyboard, bottom) else if (front) 0.dp else 6.dp)) { CompositionLocalProvider(LocalMenus provides true, LocalAir provides air, content = content) }
         if (bar != null) above?.invoke()
         if (bar != null) Row(Modifier.fillMaxWidth().tip(Tip.Menus).barGround(air, front).padding(bottom = bottom).height(68.dp)) {
@@ -104,18 +110,39 @@ private fun TabKey(tab: Tab, on: Boolean, ink: Color, modifier: Modifier, onClic
     KipText(stringResource(tab.label), 13.sp, if (on) 700 else 500, ink, fit = true)
 }
 
-/** Screens take each other's place with a short fade and keep where they were scrolled to. */
+/** How far the open page is pulled down over the one below. */
+val LocalPulled = staticCompositionLocalOf<Animatable<Float, AnimationVector1D>?> { null }
+
+/** Screens take each other's place with a short fade and keep where they were scrolled to. The one [below] is seen as far as the open one is pulled away from it. */
 @Composable
-fun Turned(route: Route, page: @Composable (Route, (Screen, Offset?) -> Unit) -> Unit) {
+fun Turned(route: Route, below: Route?, page: @Composable (Route, (Screen, Offset?) -> Unit) -> Unit) {
     val saved = rememberSaveableStateHolder()
     val animated = LocalAnimated.current
-    val id = "${route.screen} ${route.id}"
-    key(id) {
-        val seen = remember { Animatable(if (animated) 0f else 1f) }
-        LaunchedEffect(Unit) { seen.animateTo(1f, tween(160)) }
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = seen.value }) { saved.SaveableStateProvider(id) { page(route) { _, _ -> } } }
+    val pulled = remember(route) { Animatable(0f) }
+    val uncovered by remember(route) { derivedStateOf { pulled.value > 0f } }
+    Box(Modifier.fillMaxSize()) {
+        // A page below that becomes the open one stays as it is.
+        for (one in if (uncovered) listOfNotNull(below, route) else listOf(route)) key(one) {
+            val open = one == route
+            val seen = remember { Animatable(if (animated && open) 0f else 1f) }
+            LaunchedEffect(Unit) { seen.animateTo(1f, tween(160)) }
+            Column(
+                Modifier.fillMaxSize().leaving(!open)
+                    .drawWithContent { if (open) drawContent() else clipRect(bottom = pulled.value) { this@drawWithContent.drawContent() } }
+                    .graphicsLayer { alpha = seen.value },
+            ) {
+                // The frame has the back key only for the open page.
+                if (!open && one.screen in NoBack) BackRow {}
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    CompositionLocalProvider(LocalPulled provides pulled.takeIf { open }) { saved.SaveableStateProvider("${one.screen} ${one.id}") { page(one) { _, _ -> } } }
+                }
+            }
+        }
     }
 }
+
+@Composable
+private fun BackRow(onBack: () -> Unit) = Box(Modifier.padding(start = 6.dp, top = 6.dp)) { IconKey(KipIcons.Back, stringResource(R.string.back), onBack) }
 
 /** The first page of the classic style: what is going on now and how the week goes. */
 @Composable

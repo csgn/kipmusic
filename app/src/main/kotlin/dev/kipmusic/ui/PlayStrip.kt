@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
@@ -70,14 +71,15 @@ fun AboveMenus(player: PlayerUi, offer: PlayOffer?, update: UpdateNow?, commands
             }.padding(end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val swipe = rememberSwipe(song?.id)
             val open = if (song == null) offer!!.act else onOpen
             val label = if (song == null) offer!!.label else stringResource(R.string.open_player, song.title)
             Row(
-                Modifier.weight(1f).heightIn(min = 62.dp).clickable(onClick = open).clearAndSetSemantics {
+                Modifier.weight(1f).heightIn(min = 62.dp).clipToBounds().swiped(swipe, commands::next, commands::previousSong).clickable(onClick = open).clearAndSetSemantics {
                     contentDescription = label
                     role = Role.Button
                     onClick { open(); true }
-                }.padding(horizontal = 9.dp),
+                }.moved(swipe).padding(horizontal = 9.dp),
                 Arrangement.spacedBy(11.dp), Alignment.CenterVertically,
             ) {
                 val cover = Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))

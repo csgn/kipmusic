@@ -606,7 +606,7 @@
     <string name="tip_week">Haftalık hedef</string>
     <string name="tip_week_text">Koşular burada birikir. Değiştir tuşu hedefi ayarlar.</string>
     <string name="tip_menus">Menüler</string>
-    <string name="tip_menus_text">Müzik, koşu ve takvim altta. Gerisi en sağda.</string>
+    <string name="tip_menus_text">Müzik, koşu ve takvim altta, gerisi en sağda. Sayfayı yana çekmek de menüyü değiştirir.</string>
     <string name="tip_goal">Hedef</string>
     <string name="tip_goal_text">Mesafe, haritada çizilen rota, süre veya serbest koşu.</string>
     <string name="tip_run_music">Müzik</string>
@@ -632,7 +632,7 @@
     <string name="tip_headset">Kulaklık</string>
     <string name="tip_headset_text">Çift ve üç basışın görevi buradan seçilir.</string>
     <string name="tip_views">Hafta, ay, yıl</string>
-    <string name="tip_views_text">Koşular üç görünümde listelenir. Güne dokununca o günün koşuları çıkar.</string>
+    <string name="tip_views_text">Koşular üç görünümde listelenir. Güne dokununca o günün koşuları çıkar. Yana çekince önceki ve sonraki açılır.</string>
     <string name="tip_day">Gün raporu</string>
     <string name="tip_day_text">Seçili günün kalorisi, koşusu ve suyu.</string>
     <string name="tip_more">Diğer sayfalar</string>
@@ -777,6 +777,8 @@
     <string name="sound_sub">Bas, tiz ve etikete göre ses</string>
     <string name="tip_sound">Ses</string>
     <string name="tip_sound_text">Bas ve tiz buradan ayarlanır. Her etiket ayrı ses alabilir.</string>
+    <string name="tip_swipe">Kaydır ve dokun</string>
+    <string name="tip_swipe_text">Sola çekince sonraki, sağa çekince önceki şarkı çalar. İki dokunuş şarkıyı baştan başlatır, aşağı çekince çalar kapanır.</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

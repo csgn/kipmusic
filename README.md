@@ -51,6 +51,7 @@ Some headsets do not send a triple press.
 
 - **Music:** albums, favorites and moods built from tags. The player stands above the menus on every page, and one tap on the first page plays all songs shuffled if nothing was played yet.
 - **Playlists:** paste the link of a YouTube or YouTube Music playlist, or share it with kipmusic to open it at once, and choose the songs. They become an album and are downloaded one after another, also with the screen off. The album can look for songs that were added to the playlist later.
+- **Gestures:** in the player swipe left for the next song and right for the one before, touch the cover twice to start the song over, pull down to close it. Swiping works on the strip above the menus too. The menus and the weeks, months and years of the calendar are swiped the same way.
 - **Mixer:** five bands from bass to treble, ready mixes and your own under a name. A tag can have its own mix, it is used while a song with that tag plays. The key is under the player.
 - **Songs that are not here yet:** a mark stands at a song without a file, a tap downloads it. If that fails, the list says why. Only downloaded songs play, so music never needs a connection during a run.
 - **Another app:** the music of apps such as Spotify and YT Music is controlled from the run screen. The song title is not shown.

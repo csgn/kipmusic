@@ -42,6 +42,9 @@ interface PlayerCommands {
     fun toggle()
     fun next()
     fun previous()
+
+    /** Unlike [previous] it does not start the song over first, unless there is none before it. */
+    fun previousSong()
     fun seekTo(ms: Long)
     fun setShuffle(on: Boolean)
     fun setRepeat(repeat: Repeat)
@@ -177,6 +180,7 @@ class PlayerClient(
     override fun toggle() = send { Util.handlePlayPauseButtonAction(it) }
     override fun next() = send { it.seekToNext() }
     override fun previous() = send { it.seekToPrevious() }
+    override fun previousSong() = send { if (it.hasPreviousMediaItem()) it.seekToPreviousMediaItem() else it.seekTo(it.currentMediaItemIndex, 0) }
 
     /** Media3 silently ignores a seek by position alone until the file is open. */
     override fun seekTo(ms: Long) = send { it.seekTo(it.currentMediaItemIndex, ms) }

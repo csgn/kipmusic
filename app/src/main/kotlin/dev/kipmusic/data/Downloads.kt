@@ -10,7 +10,14 @@ import java.io.File
 
 enum class DownloadError { Connection, BadLink, Gone, Outdated, NoSpace, NotAudio }
 
-class DownloadFailed(val reason: DownloadError, cause: Throwable? = null) : Exception(cause)
+class DownloadFailed(val reason: DownloadError, cause: Throwable? = null) : Exception(cause) {
+    /** The downloader's own words, the last error it named. */
+    val said: String? get() = cause?.message?.lines()?.map { it.trim() }?.run { lastOrNull { it.startsWith("ERROR:") } ?: lastOrNull { it.isNotEmpty() } }?.take(200)
+}
+
+/** [Download.error] holds the reason and below it the words of the downloader. */
+val Download.why: DownloadError? get() = DownloadError.entries.find { it.name == error?.substringBefore('\n') }
+val Download.said: String? get() = error?.substringAfter('\n', "")?.ifEmpty { null }
 
 class Fetched(val file: File, val title: String, val artist: String, val cover: File?)
 
@@ -85,7 +92,8 @@ class DownloadQueue(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            item = item.copy(status = DownloadState.Failed, error = ((e as? DownloadFailed)?.reason ?: DownloadError.Outdated).name)
+            val failed = e as? DownloadFailed ?: DownloadFailed(DownloadError.Outdated, e)
+            item = item.copy(status = DownloadState.Failed, error = listOfNotNull(failed.reason.name, failed.said).joinToString("\n"))
         } finally {
             dir.deleteRecursively()
         }

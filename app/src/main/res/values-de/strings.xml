@@ -606,7 +606,7 @@
     <string name="tip_week">Wochenziel</string>
     <string name="tip_week_text">Hier sammeln sich die Läufe. Die Taste oben ändert das Ziel.</string>
     <string name="tip_menus">Menüs</string>
-    <string name="tip_menus_text">Musik, Lauf und Kalender sind unten. Der Rest ist ganz rechts.</string>
+    <string name="tip_menus_text">Musik, Lauf und Kalender sind unten, der Rest ganz rechts. Seitlich wischen wechselt auch das Menü.</string>
     <string name="tip_goal">Ziel</string>
     <string name="tip_goal_text">Strecke, gezeichnete Route, Zeit oder freier Lauf.</string>
     <string name="tip_run_music">Musik</string>
@@ -632,7 +632,7 @@
     <string name="tip_headset">Kopfhörer</string>
     <string name="tip_headset_text">Hier wählen, was zweimal und dreimal Drücken bewirkt.</string>
     <string name="tip_views">Woche, Monat, Jahr</string>
-    <string name="tip_views_text">Läufe in drei Ansichten. Ein Tag zeigt beim Tippen seine Läufe.</string>
+    <string name="tip_views_text">Läufe in drei Ansichten. Ein Tag zeigt beim Tippen seine Läufe, seitlich wischen blättert.</string>
     <string name="tip_day">Tagesbericht</string>
     <string name="tip_day_text">Kalorien, Läufe und Wasser des gewählten Tages.</string>
     <string name="tip_more">Weitere Seiten</string>
@@ -777,6 +777,8 @@
     <string name="sound_sub">Bass, Höhen und Klang je Tag</string>
     <string name="tip_sound">Klang</string>
     <string name="tip_sound_text">Hier Bass und Höhen einstellen. Jeder Tag kann eigen klingen.</string>
+    <string name="tip_swipe">Wischen und tippen</string>
+    <string name="tip_swipe_text">Nach links wischen spielt den nächsten Titel, nach rechts den vorigen. Zweimal tippen startet von vorn, nach unten ziehen schließt den Player.</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

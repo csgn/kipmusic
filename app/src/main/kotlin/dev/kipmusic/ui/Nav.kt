@@ -26,7 +26,7 @@ val OverLock = setOf(Screen.Home, Screen.Run, Screen.Setup, Screen.Summary, Scre
 enum class Tab(val screen: Screen) { Home(Screen.Home), Music(Screen.Library), Run(Screen.Setup), Calendar(Screen.Calendar), More(Screen.More) }
 
 /** The home line leads out of these. Without it they need a back key above them. */
-val NoBack = setOf(Screen.Player, Screen.Gallery, Screen.Medals, Screen.Podcast, Screen.Water, Screen.Settings, Screen.About, Screen.Profile, Screen.Update)
+val NoBack = setOf(Screen.Gallery, Screen.Medals, Screen.Podcast, Screen.Water, Screen.Settings, Screen.About, Screen.Profile, Screen.Update)
 
 /** The open screen and the record it shows. [id] is 0 for a screen that needs no record. */
 data class Route(val screen: Screen, val id: Long = 0)
@@ -39,6 +39,9 @@ class BackStack(open: List<Route> = emptyList()) {
 
     /** The screen seen on the phone in the hand. The run screen is outside the phone. */
     val framed: Route get() = above.lastOrNull { it.screen != Screen.Run } ?: Home
+
+    /** The page the back key leads to, or `null` if it is not on the phone. */
+    val below: Route? get() = if (above.isEmpty()) null else (above.getOrNull(above.lastIndex - 1) ?: Home).takeIf { it.screen != Screen.Run }
 
     /** The menu that led to the open screen. */
     val tab: Tab
