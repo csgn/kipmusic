@@ -66,6 +66,9 @@ Automated tests cover the screens and the rules. The items below only show on a 
 | Extra | Take a very dark photo | It shows with an edge line in the gallery | |
 | Extra | Look at the run screen in every place | Trees, lamps, buildings and mountains are taller than the character | |
 | Extra | Install the new version over the installed one | Music, moods and settings are kept | |
+| Extra | Choose the Classic app style in settings | Five menus at the bottom, no first person view and no home screen mode in settings | |
+| Extra | Start a run in the Classic style, go to another menu and tap "Run" | The run goes on and its screen comes back | |
+| Extra | Turn home screen mode on and look at the app style | It cannot be changed until the mode is off | |
 | Extra | Turn on "Home screen mode" in settings and accept the Android question | kipmusic opens, the home gesture always returns to it | |
 | Extra | Do not touch the phone for 2 minutes in home screen mode | The screen dims but stays on, and brightens on touch | |
 | Extra | Turn the screen off and on in home screen mode | kipmusic shows while locked | |

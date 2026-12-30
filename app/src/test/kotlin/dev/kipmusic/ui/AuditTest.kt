@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.data.AppStyle
 import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -126,6 +127,9 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Home", bare = true) { HomeScreen(5, sky, HERE, null, week, player, { _, _ -> }, {}) },
         Case("HomeRun", bare = true) { HomeScreen(0, null, HERE, now, null, PlayerUi(), { _, _ -> }, {}) },
         Case("HomeDay", bare = true) { HomeScreen(120, sky, HERE, null, null, PlayerUi(long, ListRef.All, false), { _, _ -> }, {}, dayKcal = 2_690) },
+        Case("ClassicHome", bare = true) { ClassicHome(5, sky, HERE, null, week, player, week, {}, {}) },
+        Case("ClassicHomeRun", bare = true) { ClassicHome(120, null, HERE, now, null, PlayerUi(), week, {}, {}) },
+        Case("More", bare = true) { MoreScreen {} },
         Case("Setup") { NewRun(Goal(GoalType.Distance, 6000.0)) },
         Case("SetupTime") { NewRun(Goal(GoalType.Time, 5400.0)) },
         Case("SetupFree") { NewRun(Goal(GoalType.Free, null)) },
@@ -174,6 +178,7 @@ abstract class AuditTest : ScreenTestBase() {
         Case("Water", bleed = true) { WaterScreen(water, true, { 9 }, {}, {}, {}, {}) },
         Case("WaterEmpty", bleed = true) { WaterScreen(emptyList(), false, { 9 }, {}, {}, {}, {}) },
         Case("Settings") { SettingsScreen(true, world, {}, {}) },
+        Case("SettingsClassic") { CompositionLocalProvider(LocalFmt provides Fmt(LocalResources.current, LocalFmt.current.settings.copy(style = AppStyle.Classic), today)) { SettingsScreen(true, world, {}, {}) } },
         Case("SettingsHome") { SettingsScreen(true, world, {}, {}, isHome = true) },
         Case("ResetSettings", bare = true) { ResetSheet({}) {} },
         Case("HomeApps", bare = true) { HomeScreen(5, sky, HERE, now, week, player, { _, _ -> }, {}, isHome = true) },
@@ -198,7 +203,7 @@ abstract class AuditTest : ScreenTestBase() {
         Case("CameraClosed", bare = true) { CameraScreen(Still(true), false, false, false, null, 0, {}, { _, _ -> }, {}, {}) },
     ) + WardrobeMode.entries.map { Case("Wardrobe$it", bare = true) { WardrobeScreen(it, true, {}, {}) } }
 
-    private data class Round(val case: Int, val language: String, val size: ScreenSize, val large: Boolean, val metric: Boolean, val stage: Stage, val held: Boolean)
+    private data class Round(val case: Int, val language: String, val size: ScreenSize, val large: Boolean, val metric: Boolean, val stage: Stage, val held: Boolean, val classic: Boolean = false)
 
     private val found = sortedMapOf<String, Pair<Round, Int>>()
     private var rounds = 0
@@ -207,6 +212,8 @@ abstract class AuditTest : ScreenTestBase() {
         val list = buildList {
             for (i in cases.indices) for (language in Languages) for (size in ScreenSize.entries) for (held in if (cases[i].free) listOf(false) else listOf(true, false)) {
                 val k = this.size
+                // The bar of the menus takes the most room when everything is large.
+                if (!held && size == ScreenSize.Large && !cases[i].free) add(Round(i, language, size, true, true, Stage(), false, classic = true))
                 add(Round(i, language, size, k % 2 == 1, k % 3 != 0, Stage(Place.entries[k * 7 % Place.entries.size], Weather.entries[k * 5 % Weather.entries.size], DayPart.entries[k % DayPart.entries.size]), held))
             }
         }
@@ -219,13 +226,13 @@ abstract class AuditTest : ScreenTestBase() {
             key(at) {
                 val conf = Configuration(LocalConfiguration.current).apply { setLocale(Locale.forLanguageTag(at.language)); fontScale = if (at.large) 1.3f else 1f }
                 val context: Context = base.createConfigurationContext(conf)
-                val settings = Settings(language = at.language, mile = !at.metric, speed = !at.metric, fahrenheit = !at.metric, pound = !at.metric, ounce = !at.metric, h12 = !at.metric, size = at.size, firstPerson = at.held)
+                val settings = Settings(language = at.language, mile = !at.metric, speed = !at.metric, fahrenheit = !at.metric, pound = !at.metric, ounce = !at.metric, h12 = !at.metric, size = at.size, firstPerson = at.held, style = if (at.classic) AppStyle.Classic else AppStyle.Phone)
                 val case = cases[at.case]
                 CompositionLocalProvider(
                     LocalConfiguration provides conf, LocalResources provides context.resources, LocalDensity provides Density(LocalDensity.current.density, conf.fontScale),
                     LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(context.resources, settings, today),
                 ) {
-                    DesignSize { if (case.free) case.show() else PhoneFrame(if (case.bare) null else ({}), case.bleed) { case.show() } }
+                    DesignSize { if (case.free) case.show() else PhoneFrame(if (case.bare) null else ({}), case.bleed, Tab.Home, onBack = {}) { case.show() } }
                 }
             }
         }
@@ -234,7 +241,7 @@ abstract class AuditTest : ScreenTestBase() {
             rule.waitForIdle()
             look(r)
             if (scrolled()) look(r)
-            if (r.size == ScreenSize.Large && r.language != "de" && shape != "tablet") rule.shot("Audit-$shape-${cases[r.case].name}-${r.language}${if (r.held) "-held" else ""}")
+            if (r.size == ScreenSize.Large && r.language != "de" && shape != "tablet") rule.shot("Audit-$shape-${cases[r.case].name}-${r.language}${if (r.held) "-held" else if (r.classic) "-classic" else ""}")
             rounds++
         }
         File("build/audit").mkdirs()

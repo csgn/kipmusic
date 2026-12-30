@@ -100,12 +100,7 @@ fun MedalsScreen(runs: List<Run>, onStory: () -> Unit, onGoals: () -> Unit) {
         }
         Heading(stringResource(R.string.this_week_goals), Modifier.padding(top = 8.dp)) { TextKey(stringResource(R.string.change), onGoals) }
         val week = weekOf(facts, fmt.thisWeek)
-        val counted = week.runs.count { it.counts }
-        val s = fmt.settings
-        val burn = (kcal(s.weekMeters, s.weightKg) / 10.0).roundToInt() * 10
-        GoalLine(stringResource(R.string.distance), "${fmt.distance(week.meters)} / ${fmt.distanceUnit(s.weekMeters)}", week.meters / s.weekMeters)
-        GoalLine(stringResource(R.string.run_count), "$counted / ${s.weekRuns} ${stringResource(R.string.runs_word)}", counted.toDouble() / s.weekRuns)
-        GoalLine(stringResource(R.string.calories), "${fmt.whole(week.kcal)} / ${fmt.whole(burn)} kcal", week.kcal.toDouble() / burn)
+        WeekGoals(week)
         val all = medals(facts)
         Heading(stringResource(R.string.medals), Modifier.padding(top = 10.dp)) { KipText("${all.count { it.earned }} / ${all.size}", 15.sp, color = Kip.Dim) }
         val days = medalDays(facts)
@@ -161,6 +156,18 @@ private fun StreakCard(days: List<LocalDate>) {
             else stringResource(R.string.next_run_by, fmt.day(lastRun.plusDays(rest + 1L))), 15.sp, maxLines = 3,
         )
     }
+}
+
+/** How much of the goals of the week is done. */
+@Composable
+internal fun WeekGoals(week: Week) {
+    val fmt = LocalFmt.current
+    val s = fmt.settings
+    val counted = week.runs.count { it.counts }
+    val burn = (kcal(s.weekMeters, s.weightKg) / 10.0).roundToInt() * 10
+    GoalLine(stringResource(R.string.distance), "${fmt.distance(week.meters)} / ${fmt.distanceUnit(s.weekMeters)}", week.meters / s.weekMeters)
+    GoalLine(stringResource(R.string.run_count), "$counted / ${s.weekRuns} ${stringResource(R.string.runs_word)}", counted.toDouble() / s.weekRuns)
+    GoalLine(stringResource(R.string.calories), "${fmt.whole(week.kcal)} / ${fmt.whole(burn)} kcal", week.kcal.toDouble() / burn)
 }
 
 @Composable

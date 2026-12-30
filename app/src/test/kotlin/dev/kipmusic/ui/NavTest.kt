@@ -6,6 +6,26 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class NavTest {
+    @Test
+    fun `an open screen belongs to the menu it was opened from`() {
+        val stack = BackStack()
+        assertEquals(Tab.Home, stack.tab)
+        stack.openOnly(Screen.Library)
+        stack.open(Screen.Player)
+        stack.open(Screen.Headset)
+        assertEquals(Tab.Music, stack.tab)
+        stack.openOnly(Screen.Run)
+        stack.open(Screen.Library)
+        assertEquals(Tab.Run, stack.tab)
+        stack.openOnly(Screen.More)
+        stack.open(Screen.Settings)
+        assertEquals(Tab.More, stack.tab)
+        stack.drop(Screen.More)
+        assertTrue(stack.back())
+        assertEquals(Screen.Home, stack.current.screen)
+        for (screen in Screen.entries) BackStack(listOf(Route(screen, 1))).tab
+    }
+
     private val stack = BackStack()
     private val now get() = stack.current.screen
 

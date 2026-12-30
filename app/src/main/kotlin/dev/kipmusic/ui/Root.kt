@@ -64,6 +64,7 @@ import dev.kipmusic.core.ListRef
 import dev.kipmusic.core.Weather
 import dev.kipmusic.core.smooth
 import dev.kipmusic.core.timeText
+import dev.kipmusic.data.AppStyle
 import dev.kipmusic.data.Run
 import dev.kipmusic.data.Settings
 import dev.kipmusic.device.RunService
@@ -123,8 +124,11 @@ fun Root(graph: Graph, asked: Asked?, onAsked: () -> Unit) {
 }
 
 @Composable
-private fun App(graph: Graph, scene: SceneState, now: Settings, animated: Boolean, asked: Asked?, onAsked: () -> Unit) {
+private fun App(graph: Graph, scene: SceneState, chosen: Settings, animated: Boolean, asked: Asked?, onAsked: () -> Unit) {
     val activity = LocalActivity.current
+    val isHome by graph.home.on.collectAsStateWithLifecycle()
+    // The home screen of the phone needs the icons, whatever a backup brought back.
+    val now = if (isHome) chosen.copy(style = AppStyle.Phone) else chosen
     val phone = LocalConfiguration.current
     val base = LocalContext.current
     val words = remember(now.language, phone, activity) { activity?.words(now.language) ?: base }
@@ -193,7 +197,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
     LaunchedEffect(outside) {
         val to = if (outside) 1f else 0f
         val time = when {
-            !settings.firstPerson -> if (starting != null) START_FADE_MS else FADE_MS
+            !settings.held -> if (starting != null) START_FADE_MS else FADE_MS
             starting == null && run != null -> QUICK_TURN_MS
             else -> TURN_MS
         }
@@ -209,6 +213,8 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
         else arrive.snapTo(1f)
     }
 
+    // Only the classic style has this page.
+    LaunchedEffect(settings.classic) { if (!settings.classic) stack.drop(Screen.More) }
     SceneLife(graph, stack.current.screen == Screen.Wardrobe, starting != null || turn.isRunning)
     LaunchedEffect(Unit) { unfinished = graph.run.unfinished() }
     LaunchedEffect(asked) {
@@ -293,7 +299,7 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
             else -> {
                 val bottom = bottomBar()
                 val small = RUN_PANEL * sizeScale()
-                val held = settings.firstPerson
+                val held = settings.held
                 if (start && held) EyeView(scene, Modifier.fillMaxSize().cached())
                 else if (!start) TurnView(scene, { if (held) turn.value else 1f }, Modifier.fillMaxSize().then(if (held) Modifier else Modifier.settling { turn.value }), (bottom + small - RUN_PANEL).value)
                 val ground = @Composable {
@@ -320,8 +326,13 @@ private fun Stage(graph: Graph, settings: Settings, tools: Tools, asked: Asked?,
                     },
                 ) {
                     val screen = framed.screen
-                    PhoneFrame(if (screen in Bare) null else ({ stack.open(Screen.Home) }), bleed = screen == Screen.Water) {
-                        Apps(framed) { route, onOpen ->
+                    val shown: @Composable (@Composable (Route, (Screen, Offset?) -> Unit) -> Unit) -> Unit = { if (settings.classic) Turned(framed, it) else Apps(framed, it) }
+                    PhoneFrame(
+                        if (screen in Bare) null else ({ stack.open(Screen.Home) }), screen == Screen.Water,
+                        stack.tab.takeIf { screen == Screen.Home || screen !in Bare }, { stack.openOnly(if (it == Tab.Run && run != null) Screen.Run else it.screen) },
+                        if (screen in NoBack) ({ stack.back() }) else null,
+                    ) {
+                        shown { route, onOpen ->
                             if (locked && route.screen !in OverLock) LockedScreen({ stack.back() }) { tools.unlock {} }
                             else Page(route, graph, settings, tools, stack, run, sky, weather, shared, onOpen, does) { starting = it }
                         }

@@ -1,5 +1,6 @@
 package dev.kipmusic
 
+import dev.kipmusic.data.AppStyle
 import android.Manifest
 import android.app.Application
 import android.content.ComponentName
@@ -75,8 +76,8 @@ class WalkTest {
 
     private fun walk(seed: Long, steps: Int = 170) {
         val random = Random(seed)
-        // Half of the walks have the phone in the hand.
-        runBlocking { testContext.graph.store.change { it.copy(firstPerson = seed % 2 == 0L) } }
+        // Half of the walks have the phone in the hand, and a third the menus at the bottom.
+        runBlocking { testContext.graph.store.change { it.copy(firstPerson = seed % 2 == 0L, style = if (seed % 3 == 0L) AppStyle.Classic else AppStyle.Phone) } }
         val log = mutableListOf<String>()
         val pressed = HashMap<String, Int>()
         try {

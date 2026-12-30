@@ -21,6 +21,9 @@ import org.json.JSONObject
 /** How long the turn between the phone and the run takes, as a part of the usual time. */
 enum class TurnPace(val time: Float) { Slow(1.6f), Normal(1f), Fast(.5f) }
 
+/** [Classic] has its menus at the bottom, [Phone] a home screen with icons. */
+enum class AppStyle { Classic, Phone }
+
 /** Size of text and keys. [scale] multiplies the design's measure, the scene and the hand do not change. */
 enum class ScreenSize(val scale: Float) { Small(.78f), Medium(.88f), Large(1f) }
 
@@ -76,7 +79,13 @@ data class Settings(
     val toldDay: String = "",
     /** The report of the day is announced in the evening. */
     val dayReport: Boolean = true,
+    val style: AppStyle = AppStyle.Phone,
 ) {
+    val classic: Boolean get() = style == AppStyle.Classic
+
+    /** The phone is seen in the hand. */
+    val held: Boolean get() = firstPerson && !classic
+
     val body: Body get() = Body(heightCm, weightKg, age, sex)
 
     /** The first values. What belongs to the next run stays, and so does what was already seen, or it would be announced again. */
@@ -98,7 +107,7 @@ data class Settings(
         .put("look", look.encode()).put("theme", theme.encode()).put("stage", stage.encode())
         .put("goalType", goal.type.name).put("goalValue", goal.value)
         .put("seenWeek", seenWeek).put("toldWeek", toldWeek).put("duck", duck).put("size", size.name).put("turnPace", turnPace.name).put("firstPerson", firstPerson).put("runFolded", runFolded).put("otherApp", otherApp).put("trail", trail.text())
-        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport)
+        .put("heightCm", heightCm).put("age", age).put("sex", sex.name).put("seenDay", seenDay).put("toldDay", toldDay).put("dayReport", dayReport).put("style", style.name)
         .toString()
 
     companion object {
@@ -135,6 +144,7 @@ data class Settings(
                 ScreenSize.entries.find { it.name == j.optString("size") } ?: d.size, j.optString("toldWeek"),
                 TurnPace.entries.find { it.name == j.optString("turnPace") } ?: d.turnPace,
                 j.optBoolean("firstPerson", d.firstPerson), j.optBoolean("runFolded", d.runFolded), j.optBoolean("otherApp", d.otherApp), Trail.of(j.optString("trail")), j.optString("seenDay"), j.optString("toldDay"), j.optBoolean("dayReport", d.dayReport),
+                AppStyle.entries.find { it.name == j.optString("style") } ?: d.style,
             )
         }
 

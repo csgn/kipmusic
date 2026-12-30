@@ -1,5 +1,12 @@
 package dev.kipmusic
 
+import dev.kipmusic.data.AppStyle
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.isSelected
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.Role
 import dev.kipmusic.device.OPEN_WATER
 import dev.kipmusic.device.EXTRA_OPEN
 import org.robolectric.Robolectric
@@ -579,6 +586,52 @@ class MainActivityTest {
         val all = rule.onRoot().fetchSemanticsNode().boundsInRoot
         val app = rule.onNodeWithTag("home").fetchSemanticsNode().boundsInRoot
         assertTrue(app.width < all.width * .9f, "$app $all")
+    }
+
+    private fun classic() {
+        runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Classic, firstPerson = true) } }
+        rule.waitUntil(8_000) { rule.onAllNodes(isTab).fetchSemanticsNodes().size == 5 }
+    }
+
+    private val isTab = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+    private fun tab(name: String) {
+        rule.onNode(isTab and hasText(name)).performClick()
+        rule.waitUntil(8_000) { rule.onAllNodes(isTab and hasText(name) and isSelected()).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun `the classic style has its menus at the bottom`() {
+        classic()
+        rule.shot("ClassicHome")
+        rule.onNodeWithContentDescription("Home screen").assertDoesNotExist()
+        for ((name, seen) in listOf("Run" to "New run", "Music" to "Add music", "Calendar" to "New run", "More" to "Gallery")) {
+            tab(name)
+            see(seen)
+            rule.shot("Classic$name")
+            // The first page of a menu has nothing to go back to.
+            rule.onNodeWithContentDescription("Back").assertDoesNotExist()
+        }
+        for (name in listOf("Player", "Gallery", "Awards", "Podcast", "Water", "Settings", "About")) {
+            click(name)
+            label("Back")
+            rule.onNode(isTab and hasText("More")).assertIsSelected()
+            rule.shot("ClassicMore$name")
+            label("Back").performClick()
+            see("Podcast")
+        }
+        back()
+        home()
+    }
+
+    @Test
+    fun `the home screen of the phone keeps its icons`() {
+        // A backup may bring the other style back meanwhile.
+        asHome()
+        runBlocking { testContext.graph.store.change { it.copy(style = AppStyle.Classic) } }
+        settle("not kept") { runBlocking { testContext.graph.store.settings.first().style } == AppStyle.Classic }
+        rule.waitForIdle()
+        see("Apps")
+        assertEquals(0, rule.onAllNodes(isTab).fetchSemanticsNodes().size)
     }
 
     @Test

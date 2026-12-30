@@ -522,7 +522,14 @@
     <string name="reset_settings">Ayarları sıfırla</string>
     <string name="reset_settings_sub">İlk kurulum değerlerine döner</string>
     <string name="ask_reset">Ayarlar sıfırlansın mı?</string>
-    <string name="reset_text">Hedefler, vücut bilgileri, karakter, tema, dil, birimler, su hatırlatması ve kulaklık tuşları ilk hâline döner. Müzik, koşular, anılar ve çizili rota kalır.</string>
+    <string name="reset_text">Hedefler, vücut bilgileri, uygulama görünümü, karakter, tema, dil, birimler, su hatırlatması ve kulaklık tuşları ilk hâline döner. Müzik, koşular, anılar ve çizili rota kalır.</string>
+    <string name="app_style">Uygulama görünümü</string>
+    <string name="style_classic">Klasik</string>
+    <string name="style_phone">Telefon</string>
+    <string name="style_classic_text">Menüler altta. Birinci şahıs görünümü ve ana ekran modu Telefon görünümünde açılır</string>
+    <string name="style_phone_text">Simgeli bir ana ekran</string>
+    <string name="style_fixed">Ana ekran modu açıkken değiştirilemez</string>
+    <string name="more">Diğer</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

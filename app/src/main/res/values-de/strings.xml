@@ -522,7 +522,14 @@
     <string name="reset_settings">Einstellungen zurücksetzen</string>
     <string name="reset_settings_sub">Zurück zu den Anfangswerten</string>
     <string name="ask_reset">Einstellungen zurücksetzen?</string>
-    <string name="reset_text">Ziele, Körperdaten, Figur, Design, Sprache, Einheiten, Trinkerinnerung und Kopfhörertasten gehen auf die Anfangswerte zurück. Musik, Läufe, Erinnerungen und die gezeichnete Route bleiben.</string>
+    <string name="reset_text">Ziele, Körperdaten, App-Stil, Figur, Design, Sprache, Einheiten, Trinkerinnerung und Kopfhörertasten gehen auf die Anfangswerte zurück. Musik, Läufe, Erinnerungen und die gezeichnete Route bleiben.</string>
+    <string name="app_style">App-Stil</string>
+    <string name="style_classic">Klassisch</string>
+    <string name="style_phone">Handy</string>
+    <string name="style_classic_text">Menüs unten. Ich-Perspektive und Startbildschirm-Modus gibt es im Stil Handy</string>
+    <string name="style_phone_text">Ein Startbildschirm mit Symbolen</string>
+    <string name="style_fixed">Bei aktivem Startbildschirm-Modus nicht änderbar</string>
+    <string name="more">Mehr</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

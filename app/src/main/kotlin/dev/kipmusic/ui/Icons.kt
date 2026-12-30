@@ -73,6 +73,10 @@ object KipIcons {
         filled = true,
     )
     val Lock = icon("M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11")
+    val House = icon("M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z")
+    val Calendar = icon("M5 6h14v14H5zM5 10.5h14M9 3.5v4M15 3.5v4")
+    val Sliders = icon("M4 7.5h9M17 7.5h3M15 5.5v4M4 16.5h3M11 16.5h9M9 14.5v4")
+    val Info = icon("M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17zM12 11v5M12 8h.01")
     val Wind = icon("M3 9h11a3 3 0 1 0-3-3M3 13.5h15a3 3 0 1 1-3 3M3 18h7")
 }
 

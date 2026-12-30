@@ -86,7 +86,7 @@ fun bottomBar(): Dp = if (LocalBelow.current != null) 0.dp else WindowInsets.nav
 
 /** How much of the app the keyboard covers from below. */
 @Composable
-private fun keyboard(): Dp {
+internal fun keyboard(): Dp {
     val density = LocalDensity.current
     return with(density) { (WindowInsets.ime.getBottom(density) - (LocalBelow.current ?: 0)).coerceAtLeast(0).toDp() }
 }
@@ -105,9 +105,12 @@ fun sizeScale(): Float = LocalFmt.current.settings.size.scale
 /** Pixels of the phone's screen below the opened screen. */
 private val LocalGroundBelow = staticCompositionLocalOf { 0f }
 
+/** The menus of the classic style are at the bottom. There is no home line over the screen, and its ground is plain. */
+val LocalMenus = staticCompositionLocalOf { false }
+
 /** Background of an opened screen. It goes on in the strip of the home line below without a step. */
 @Composable
-fun Modifier.ground(): Modifier = weatherGround(LocalScene.current, below = LocalGroundBelow.current)
+fun Modifier.ground(): Modifier = if (LocalMenus.current) background(Kip.Bg) else weatherGround(LocalScene.current, below = LocalGroundBelow.current)
 
 /** Room left on each side of the phone in the hand, so it looks as slim as a real one. The hand moves in with it. */
 private val SIDE = 34.dp
@@ -116,11 +119,18 @@ private const val HAND = 18f
 /** The screens are drawn 342 units wide and shrink to the glass between the edges. */
 private val FIT = (390f - 2 * (SIDE.value + 8f)) / 342f
 
-/** The app on the phone held in the hand, or on the whole screen when the first person view is off. With [onHome] the home line is at the bottom. */
+/**
+ * The app on the phone held in the hand, or on the whole screen when the first person view is off. With [onHome] the home line is at the bottom.
+ * The classic style has its menus there, with the open [tab], and [onBack] for screens that have no such key.
+ */
 @Composable
-fun PhoneFrame(onHome: (() -> Unit)?, bleed: Boolean = false, content: @Composable () -> Unit) {
+fun PhoneFrame(
+    onHome: (() -> Unit)?, bleed: Boolean = false, tab: Tab? = null, onTab: (Tab) -> Unit = {}, onBack: (() -> Unit)? = null, content: @Composable () -> Unit,
+) {
     val scene = LocalScene.current
-    if (!LocalFmt.current.settings.firstPerson) {
+    val settings = LocalFmt.current.settings
+    if (settings.classic) return ClassicFrame(tab, onTab, onBack, content)
+    if (!settings.held) {
         Glass(onHome, bleed, bottomBar(), 1f, Modifier.fillMaxSize().weatherGround(scene).padding(top = topBar(), bottom = bottomBar()), content)
         return
     }

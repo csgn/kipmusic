@@ -1,0 +1,156 @@
+package dev.kipmusic.ui
+
+import androidx.annotation.StringRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.sp
+import dev.kipmusic.R
+import dev.kipmusic.core.Week
+import dev.kipmusic.core.World
+import dev.kipmusic.device.PlayerUi
+import dev.kipmusic.device.RunNow
+import dev.kipmusic.device.Sky
+
+private val Tab.icon: ImageVector
+    get() = when (this) {
+        Tab.Home -> KipIcons.House
+        Tab.Music -> KipIcons.Note
+        Tab.Run -> KipIcons.Runner
+        Tab.Calendar -> KipIcons.Calendar
+        Tab.More -> KipIcons.Menu
+    }
+
+@get:StringRes
+private val Tab.label: Int
+    get() = when (this) {
+        Tab.Home -> R.string.go_home
+        Tab.Music -> R.string.music
+        Tab.Run -> R.string.run
+        Tab.Calendar -> R.string.calendar
+        Tab.More -> R.string.more
+    }
+
+/** The app on the whole screen with its menus at the bottom. Without a [tab] the screen gets their room too. With [onBack] there is a back key above it. */
+@Composable
+fun ClassicFrame(tab: Tab?, onTab: (Tab) -> Unit, onBack: (() -> Unit)?, content: @Composable () -> Unit) = Sized {
+    val keyboard = keyboard()
+    val bottom = bottomBar()
+    // Nobody changes the menu while writing.
+    val bar = tab.takeIf { keyboard <= bottom }
+    Column(Modifier.fillMaxSize().background(Kip.Bg).padding(top = topBar()).consumeWindowInsets(WindowInsets.safeDrawing)) {
+        if (onBack != null) Box(Modifier.padding(start = 6.dp, top = 6.dp)) { IconKey(KipIcons.Back, stringResource(R.string.back), onBack) }
+        Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = if (bar != null) 0.dp else max(keyboard, bottom))) { CompositionLocalProvider(LocalMenus provides true, content = content) }
+        if (bar != null) Row(Modifier.fillMaxWidth().background(Kip.Card).padding(bottom = bottom).height(68.dp)) {
+            for (one in Tab.entries) TabKey(one, one == bar, Modifier.weight(1f)) { onTab(one) }
+        }
+    }
+}
+
+@Composable
+private fun TabKey(tab: Tab, on: Boolean, modifier: Modifier, onClick: () -> Unit) = Column(
+    modifier.fillMaxSize().clickable(remember { MutableInteractionSource() }, null, role = Role.Tab, onClick = onClick).semantics(true) { selected = on },
+    Arrangement.spacedBy(3.dp, Alignment.CenterVertically), Alignment.CenterHorizontally,
+) {
+    Box(Modifier.clip(CircleShape).background(if (on) Kip.Accent else Color.Transparent).padding(horizontal = 16.dp, vertical = 3.dp)) {
+        Glyph(tab.icon, 24.dp, if (on) readableOn(Kip.Accent) else Kip.Dim)
+    }
+    KipText(stringResource(tab.label), 13.sp, if (on) 700 else 500, if (on) Color.White else Kip.Dim, fit = true)
+}
+
+/** Screens take each other's place with a short fade and keep where they were scrolled to. */
+@Composable
+fun Turned(route: Route, page: @Composable (Route, (Screen, Offset?) -> Unit) -> Unit) {
+    val saved = rememberSaveableStateHolder()
+    val animated = LocalAnimated.current
+    val id = "${route.screen} ${route.id}"
+    key(id) {
+        val seen = remember { Animatable(if (animated) 0f else 1f) }
+        LaunchedEffect(Unit) { seen.animateTo(1f, tween(160)) }
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = seen.value }) { saved.SaveableStateProvider(id) { page(route) { _, _ -> } } }
+    }
+}
+
+/** The first page of the classic style: what is going on now and how the week goes. */
+@Composable
+fun ClassicHome(
+    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, week: Week, onOpen: (Screen) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null,
+) = Page(Modifier.testTag("home"), 12.dp) {
+    val fmt = LocalFmt.current
+    Title(fmt.longDay(fmt.today), size = 26.sp) { StreakKey(streak) { onOpen(Screen.Medals) } }
+    when {
+        run != null -> RunBanner(run, 170.dp) { onOpen(Screen.Run) }
+        recap != null -> RecapBanner(recap) { onOpen(Screen.WeekStory) }
+        dayKcal != null -> DayBanner(dayKcal) { onOpen(Screen.Day) }
+    }
+    if (run == null) BigPill(stringResource(R.string.new_run), { onOpen(Screen.Setup) }, icon = KipIcons.Runner)
+    NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player) }, onToggle)
+    Card(gap = 14.dp) {
+        Heading(stringResource(R.string.this_week_goals)) { TextKey(stringResource(R.string.change), { onOpen(Screen.Goals) }) }
+        WeekGoals(week)
+    }
+    SkyCard(sky, world, true) { onOpen(Screen.Time) }
+}
+
+/** Everything that has no menu of its own. */
+@Composable
+fun MoreScreen(onOpen: (Screen) -> Unit) = Page {
+    Title(stringResource(R.string.more))
+    Column(Modifier.clip(RoundedCornerShape(26.dp)), Arrangement.spacedBy(2.dp)) {
+        for ((screen, name, icon) in Others) Row(
+            Modifier.fillMaxWidth().heightIn(min = 60.dp).background(Kip.Card2).clickable(role = Role.Button) { onOpen(screen) }.padding(horizontal = 18.dp),
+            Arrangement.spacedBy(16.dp), Alignment.CenterVertically,
+        ) {
+            Glyph(icon, 24.dp, Kip.Accent)
+            KipText(stringResource(name), 17.sp, 600, modifier = Modifier.weight(1f))
+            Glyph(KipIcons.Forward, 22.dp, Kip.Dim)
+        }
+    }
+}
+
+private val Others = listOf(
+    Triple(Screen.Player, R.string.player, KipIcons.Play),
+    Triple(Screen.Gallery, R.string.gallery, KipIcons.Camera),
+    Triple(Screen.Medals, R.string.awards, KipIcons.Medal),
+    Triple(Screen.Podcast, R.string.podcast, KipIcons.Mic),
+    Triple(Screen.Water, R.string.water, KipIcons.Glass),
+    Triple(Screen.Wardrobe, R.string.character, KipIcons.Person),
+    Triple(Screen.Settings, R.string.settings, KipIcons.Sliders),
+    Triple(Screen.About, R.string.about, KipIcons.Info),
+)

@@ -113,14 +113,7 @@ fun HomeScreen(
                 Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
                     val clock = fmt.clock(fmt.now)
                     KipText(clock, if (clock.length > 5) 46.sp else 66.sp, 700, modifier = Modifier.weight(1f, false))
-                    val label = "${stringResource(R.string.awards)}: ${stringResource(R.string.streak_n, streak)}"
-                    Row(
-                        Modifier.heightIn(min = 44.dp).key(label, background = Kip.Card2) { onOpen(Screen.Medals, null) }.padding(horizontal = 14.dp),
-                        Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
-                    ) {
-                        Glyph(KipIcons.Bolt, 18.dp, YellowBright)
-                        KipText(streak.toString(), 20.sp, 700)
-                    }
+                    StreakKey(streak) { onOpen(Screen.Medals, null) }
                 }
                 KipText(fmt.longDay(fmt.today), 17.sp, 500, maxLines = 2)
             }
@@ -148,6 +141,15 @@ fun HomeScreen(
 val YellowBright = Color(0xFFFFD23F)
 
 @Composable
+internal fun StreakKey(streak: Int, onClick: () -> Unit) = Row(
+    Modifier.heightIn(min = 44.dp).key("${stringResource(R.string.awards)}: ${stringResource(R.string.streak_n, streak)}", background = Kip.Card2, onClick = onClick).padding(horizontal = 14.dp),
+    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    Glyph(KipIcons.Bolt, 18.dp, YellowBright)
+    KipText(streak.toString(), 20.sp, 700)
+}
+
+@Composable
 fun MedalRow(text: String, color: Color, onClick: () -> Unit) = Row(
     Modifier.fillMaxWidth().heightIn(min = 56.dp).key(background = Kip.Card2, onClick = onClick).padding(start = 12.dp, end = 16.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
@@ -163,7 +165,7 @@ private val HOURS = 96.dp
 
 /** The run in progress: the runner in the real scenery, the numbers and a light going round the edge. */
 @Composable
-private fun RunBanner(run: RunNow, tall: Dp, onOpen: () -> Unit) {
+internal fun RunBanner(run: RunNow, tall: Dp, onOpen: () -> Unit) {
     val fmt = LocalFmt.current
     val shape = RoundedCornerShape(30.dp)
     val moving = LocalAnimated.current && !run.paused
@@ -210,7 +212,7 @@ private val Confetti = listOf(Color.White, Color(0xFF6E97FF), Color(0xFF8B5CD6),
 
 /** Last week waiting to be looked at: a bright banner with falling confetti, a passing gleam and the days of the week. */
 @Composable
-private fun RecapBanner(week: Week, onOpen: () -> Unit) {
+internal fun RecapBanner(week: Week, onOpen: () -> Unit) {
     val fmt = LocalFmt.current
     val shape = RoundedCornerShape(26.dp)
     val time = if (!LocalAnimated.current) null else rememberInfiniteTransition("recap").animateFloat(0f, 1f, infiniteRepeatable(tween(4_000, easing = LinearEasing)), "recap")
@@ -258,7 +260,7 @@ private const val AHEAD = 24
 
 /** The place, its weather now and in the coming hours, on the colours of the scene's sky. */
 @Composable
-private fun SkyCard(sky: Sky?, world: World, ahead: Boolean, onOpen: () -> Unit) {
+internal fun SkyCard(sky: Sky?, world: World, ahead: Boolean, onOpen: () -> Unit) {
     val fmt = LocalFmt.current
     val scene = LocalScene.current
     val ink = Color(scene.skyInk)
@@ -303,7 +305,7 @@ private fun SkyIcon(weather: Weather, size: Dp) = Box(Modifier.size(size).clip(C
 }
 
 @Composable
-private fun NowCard(player: PlayerUi, onOpen: () -> Unit, onToggle: () -> Unit) {
+internal fun NowCard(player: PlayerUi, onOpen: () -> Unit, onToggle: () -> Unit) {
     val song = player.song
     val label = if (song == null) stringResource(R.string.add_music) else stringResource(R.string.open_player, song.title)
     Row(Modifier.fillMaxWidth().height(68.dp).clip(RoundedCornerShape(26.dp)).background(Kip.Card2), verticalAlignment = Alignment.CenterVertically) {

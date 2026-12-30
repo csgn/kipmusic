@@ -54,7 +54,8 @@ Some headsets do not send a triple press.
 - **Podcast:** record your voice while running.
 - **Water and calories:** a daily water goal, reminders and an evening report. Calories are estimates.
 - **Character and scene:** clothes, body measures, six places to run, weather and theme colors.
-- **Home screen mode:** use the app as the home screen of the phone. It is turned on in the settings.
+- **Two styles:** Classic has its menus in a bar at the bottom, Phone has a home screen with icons. Choose one in the settings.
+- **Home screen mode:** use the app as the home screen of the phone. It is turned on in the settings and needs the Phone style.
 - **Languages:** English, Turkish, German and Spanish.
 
 ### Data and internet

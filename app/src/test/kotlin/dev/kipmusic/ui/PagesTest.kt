@@ -1,5 +1,6 @@
 package dev.kipmusic.ui
 
+import dev.kipmusic.data.AppStyle
 import androidx.compose.ui.graphics.ImageBitmap
 import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.snapshotFlow
@@ -589,6 +590,32 @@ class PagesTest : ScreenTestBase() {
         rule.waitForIdle()
         assertEquals(listOf("reset"), said)
         rule.onNodeWithText("Reset the settings?").assertDoesNotExist()
+    }
+
+    @Test
+    fun `the classic style has no first person view and no home screen mode`() {
+        var own by mutableStateOf(Settings())
+        var isHome by mutableStateOf(false)
+        rule.setContent {
+            CompositionLocalProvider(LocalScene provides scene, LocalAnimated provides false, LocalFmt provides Fmt(LocalResources.current, own, today)) {
+                DesignSize { PhoneFrame(null) { SettingsScreen(true, worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH), { own = it(own) }, {}, isHome) } }
+            }
+        }
+        rule.onNodeWithText("Classic").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(AppStyle.Classic, own.style)
+        rule.onNodeWithContentDescription("First person view").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Home screen mode").assertDoesNotExist()
+        rule.onNodeWithText("Phone").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertEquals(AppStyle.Phone, own.style)
+        rule.onNodeWithContentDescription("First person view").assertExists()
+        rule.onNodeWithContentDescription("Home screen mode").assertExists()
+        // The style stays as it is while the phone has kipmusic as its home screen.
+        isHome = true
+        rule.waitForIdle()
+        rule.onNodeWithText("Classic").assertDoesNotExist()
+        rule.onNodeWithText("Cannot be changed while home screen mode is on").assertExists()
     }
 
     @Test

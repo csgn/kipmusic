@@ -523,7 +523,14 @@
     <string name="reset_settings">Reset settings</string>
     <string name="reset_settings_sub">Back to the first values</string>
     <string name="ask_reset">Reset the settings?</string>
-    <string name="reset_text">Goals, body data, character, theme, language, units, water reminder and headset keys go back to their first values. Music, runs, memories and the drawn route stay.</string>
+    <string name="reset_text">Goals, body data, app style, character, theme, language, units, water reminder and headset keys go back to their first values. Music, runs, memories and the drawn route stay.</string>
+    <string name="app_style">App style</string>
+    <string name="style_classic">Classic</string>
+    <string name="style_phone">Phone</string>
+    <string name="style_classic_text">Menus at the bottom. First person view and home screen mode need the Phone style</string>
+    <string name="style_phone_text">A home screen with icons</string>
+    <string name="style_fixed">Cannot be changed while home screen mode is on</string>
+    <string name="more">More</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>

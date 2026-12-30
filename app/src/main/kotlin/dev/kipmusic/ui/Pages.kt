@@ -111,14 +111,17 @@ fun Page(
             val facts = remember(runs) { allRuns.map { it.facts } }
             val ready = settings.reviewReady(facts, lastWeek)
             val (heard, keys) = heard(graph, settings)
-            HomeScreen(
-                streak(days, fmt.today, settings.maxRest), sky, world, run, if (ready) weekOf(facts, lastWeek) else null, heard,
+            val streak = streak(days, fmt.today, settings.maxRest)
+            val recap = if (ready) weekOf(facts, lastWeek) else null
+            val onSong = if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null
+            val dayKcal = (settings.body.dayKcal + allRuns.filter { it.day == fmt.today }.sumOf { it.kcal }).takeIf { fmt.now.hour >= DAY_REPORT_HOUR && settings.seenDay != fmt.today.toString() }
+            if (settings.classic) ClassicHome(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal)
+            else HomeScreen(
+                streak, sky, world, run, recap, heard,
                 { screen, at ->
                     onOpen(screen, at)
                     if (screen == Screen.Setup && run != null) stack.openOnly(Screen.Run) else open(screen)
-                }, keys::toggle, if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null,
-                (settings.body.dayKcal + allRuns.filter { it.day == fmt.today }.sumOf { it.kcal }).takeIf { fmt.now.hour >= DAY_REPORT_HOUR && settings.seenDay != fmt.today.toString() },
-                isHome,
+                }, keys::toggle, onSong, dayKcal, isHome,
             )
             Popup(settings.reviewNews(facts, lastWeek) && run == null && route.screen == Screen.Home && LocalBooted.current) {
                 val told = { change { it.copy(toldWeek = lastWeek.toString()) } }
@@ -239,6 +242,7 @@ fun Page(
         )
         Screen.Language -> LanguageScreen(change, back)
         Screen.About -> AboutScreen()
+        Screen.More -> MoreScreen(::open)
         Screen.Goals -> GoalsScreen(change, back)
         Screen.Backup -> {
             // The result of finished work does not show when the page is opened again.
