@@ -282,7 +282,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
         Column {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(picture).clip(RoundedCornerShape(bottomStart = 36.dp, bottomEnd = 36.dp))) {
-                SelfieView(LocalScene.current, 1.12f, -30f, -52f, 342f, Modifier.fillMaxSize())
+                SelfieView(LocalScene.current, 1.12f, -30f, -52f, Modifier.fillMaxSize())
                 Pill(stringResource(R.string.collage_make), onCollage, Modifier.align(Alignment.BottomEnd).padding(12.dp).tip(Tip.Collage).heightIn(min = 48.dp), Kip.Accent, KipIcons.Share, size = 16.sp)
             }
             Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(13.dp)) {

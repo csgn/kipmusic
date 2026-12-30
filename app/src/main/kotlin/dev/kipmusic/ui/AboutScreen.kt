@@ -23,6 +23,7 @@ private enum class OpenPart(val title: String, @StringRes val use: Int, val lice
     Kotlin("Kotlin", R.string.use_language, "Apache 2.0", "https://github.com/JetBrains/kotlin"),
     Compose("Jetpack Compose", R.string.use_screens, "Apache 2.0", "https://github.com/androidx/androidx"),
     Media3("Media3 ExoPlayer", R.string.use_player, "Apache 2.0", "https://github.com/androidx/media"),
+    Filament("Filament", R.string.use_figure, "Apache 2.0", "https://github.com/google/filament"),
     CameraX("CameraX", R.string.use_camera, "Apache 2.0", "https://github.com/androidx/androidx"),
     Room("Room, DataStore", R.string.use_records, "Apache 2.0", "https://github.com/androidx/androidx"),
     Coil("Coil", R.string.use_pictures, "Apache 2.0", "https://github.com/coil-kt/coil"),

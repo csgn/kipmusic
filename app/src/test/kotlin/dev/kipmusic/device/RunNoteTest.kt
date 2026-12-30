@@ -160,8 +160,8 @@ class RunNoteTest {
     fun `the goal flag stays in the picture on a narrow phone`() {
         val card = shot(open(note(now.copy(meters = 9_000.0)), width = 240), "flag")
         val density = testContext.resources.displayMetrics.density
-        // The pole is white and stands behind the runner, eight hundredths before the edge.
-        val row = (90 * density).toInt()
+        // The pole is white and stands behind the runner, seen under the shoe, eight hundredths before the edge.
+        val row = (105 * density).toInt()
         val from = (card.width * .88f).toInt()
         assertTrue((from until card.width - 6).any { card.getPixel(it, row) == Color.WHITE })
     }

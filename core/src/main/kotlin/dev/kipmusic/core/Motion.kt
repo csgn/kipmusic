@@ -136,7 +136,7 @@ public class Stride(kmh: Double) {
 }
 
 /** Size of the runner in the side camera. The ground flows by as much, so it belongs to both. */
-public const val RUNNER_SIZE: Double = .86
+public const val RUNNER_SIZE: Double = .67
 
 /** The shared clock of the character and the ground. The ground flows exactly one stride, so the foot does not slide. */
 public class Motion {

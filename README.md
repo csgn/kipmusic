@@ -63,7 +63,7 @@ Some headsets do not send a triple press.
 - **Memories:** photos and videos taken during a run, notes and a collage to share.
 - **Podcast:** record your voice while running, or download and listen to podcasts from an RSS address, an Apple Podcasts link or a YouTube playlist. An episode goes on where you left it.
 - **Water and calories:** a daily water goal, reminders and an evening report. Calories are estimates.
-- **Character and scene:** clothes, body measures, six places to run, weather and theme colors. With **Place → Automatic** the scenery follows the map during a run: beach, coast road, woods and fields, town, mountain or desert. One fades slowly into the next.
+- **Character and scene:** a runner in 3D whom you turn with a finger, clothes, body measures, six places to run, weather and theme colors. With **Place → Automatic** the scenery follows the map during a run: beach, coast road, woods and fields, town, mountain or desert. One fades slowly into the next.
 - **Weather background:** the app wears the weather outside, from the sky to the menus: sun, clouds, rain, lightning, snow or fog, by day and by night. **Vivid** and **Calm** are in the settings, and turning animations off keeps it still.
 - **Screen guide:** the first time a screen opens, its parts are explained one after another. One tap closes it, and the settings turn it off or start it over.
 - **App icon:** 12 colours for the shoes and 8 for the background under **Settings → App icon**. The phone shows the new icon once you leave the app. The icons are written by `design/source/app_icons.py`.
@@ -134,7 +134,7 @@ Use the release build to try the app on a phone. The debug build is noticeably s
 
 `app/...` stands for `app/src/main/kotlin/dev/kipmusic`. Shared objects are created in the `Graph` class in `KipApp.kt`.
 
-Main libraries: Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibre and youtubedl-android. Their versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
+Main libraries: Jetpack Compose, Media3, Room, DataStore, CameraX, Coil, MapLibre, Filament and youtubedl-android. Their versions are in [`gradle/libs.versions.toml`](gradle/libs.versions.toml).
 
 ### Background services
 

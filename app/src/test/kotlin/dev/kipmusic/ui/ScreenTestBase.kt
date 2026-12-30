@@ -34,7 +34,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.time.LocalDateTime
 
 /** The drawings are read once for all tests. */
-internal val Kit by lazy { SceneKit.load(testContext) }
+internal val Kit by lazy { SceneKit.load(testContext, kotlinx.coroutines.Dispatchers.Unconfined) }
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = PHONE)

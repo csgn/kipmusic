@@ -22,12 +22,12 @@ F cyl(V p,F r,F h,F e){F a=hypotf(p.y,p.z)-r+e,b=fabsf(p.x)-h+e;return min(max(a
 struct B3{V x,y,z,o; V in(V p)const{p=p-o;return V(dot(p,x),dot(p,y),dot(p,z));} V out(V p)const{return o+x*p.x+y*p.y+z*p.z;}};
 B3 frame(V o,V fwd,V up){B3 b;b.o=o;b.z=nrm(fwd);b.x=nrm(cross(up,b.z));b.y=cross(b.z,b.x);return b;}
 map<string,F> A; F arg(const char*k,F d){auto i=A.find(k);return i==A.end()?d:i->second;}
-enum{SKIN,SKIND,TOP,BOT,SHOE,SOLE,RUB,SOCK,HAIR,HEAD,HEADD,PHONE,PDARK,WHITE,BLACK,MOUTH,ACC,LACE,WHITE2,TRIM,GLASS,BAG,BAGD,LIPS,BLUSH,NM};
+enum{SKIN,SKIND,TOP,BOT,SHOE,SOLE,RUB,SOCK,HAIR,HEAD,HEADD,PHONE,PDARK,WHITE,BLACK,MOUTH,ACC,LACE,WHITE2,TRIM,GLASS,BAG,BAGD,LIPS,BLUSH,ACCH,TOPD,BOTD,GLOVED,LENS,PART=32,PALM=64,FINGER,CUFF,JEWEL,ACCS,ACCK,NM};
 V C[NM]; F GL[NM];
 struct H{F d;int m;}; 
 inline void u(H&h,F d,int m){if(d<h.d){h.d=d;h.m=m;}}
 struct Leg{V hip,knee,ank,toe;}; struct Arm{V sh,el,wr,dir,nor;int hand;};
-Leg L[2]; Arm R[2]; B3 HB,TB,FB[2]; F HS=1,LW=1,FS=1,HH=1; int shoe=0,phone=1,hat=1,top=0,only=0,glass=0,bag=0,hairt=0; F dome=1; thread_local bool exact=false; enum{P_SKIN=1,P_HAIR=2,P_HAT=4,P_PHONE=8,P_GLASS=16,P_EYES=32}; F look_=.012f; thread_local int hp_=31;
+Leg L[2]; Arm R[2]; B3 HB,TB,FB[2]; F HS=1,LW=1,FS=1,HH=1; int shoe=0,phone=1,top=0,only=0,bag=0,hairt=0; thread_local int hat=1,glass=0; F dome=1; thread_local bool exact=false; enum{P_SKIN=1,P_HAIR=2,P_HAT=4,P_PHONE=8,P_GLASS=16,P_EYES=32}; F look_=.012f; thread_local bool visor_=false; F brow_=1; thread_local int hp_=31;
 // a shoe: +z to the toe, y up from the ground, x to the side. One unit is about the length of the shoe.
 H shoeD(V p,F side){ H h{9,SHOE}; F z=p.z,y=p.y,x=p.x;
   // width along the length
@@ -55,16 +55,16 @@ H shoeD(V p,F side){ H h{9,SHOE}; F z=p.z,y=p.y,x=p.x;
   F in=cap(q,V(0,ch-.12f,-.235f),V(0,ch+.4f,-.235f),.105f,.112f); upc=smax(upc,-in,.03f);
   int m=SHOE; F lat=x*side; (void)lat;
   // painted panels: heel counter, toe guard, wave on the side
-  if(z<-.33f+.10f*(q.y-ub)) m=ACC; F wave=q.y-(ub+.17f+.10f*sinf((z+.18f)*7.5f)); if(fabsf(wave)<.030f&&z<.13f&&z>-.40f&&fabsf(xs)>.07f) m=ACC;
+  if(z<-.33f+.10f*(q.y-ub)) m=ACCS; F wave=q.y-(ub+.17f+.10f*sinf((z+.18f)*7.5f)); if(fabsf(wave)<.030f&&z<.13f&&z>-.40f&&fabsf(xs)>.07f) m=ACCS;
   if(shoe==1&&(q.y<ub+.075f+.05f*ss(.2f,.45f,z))) m=RUB; if(shoe==2&&z>.27f&&q.y<ub+.12f) m=SOLE;
   if(in<.028f&&q.y>ch-.12f) m=PDARK;
-  u(h,upc,m); F tg=smax(tong,q.y-ch-(.09f),.03f); u(h,tg,m==PDARK?PDARK:SHOE); if(h.d==tg) h.m=q.y>ch+.045f?ACC:SHOE;
+  u(h,upc,m); F tg=smax(tong,q.y-ch-(.09f),.03f); u(h,tg,m==PDARK?PDARK:SHOE); if(h.d==tg) h.m=q.y>ch+.045f?ACCS:SHOE;
   // laces lie on the shoe, whatever its shape
   { F z0,z1,gap,zz; if(shoe==2){zz=(z-q.y)*.72f+.10f*fabsf(x);z0=-.010f;gap=.062f;z1=z0-6*gap;} else {zz=z+.16f*fabsf(x);z0=.255f;gap=.062f;z1=z0-5*gap;}
     int n=shoe==2?6:5; F k=min(max(floorf((zz-z1)/gap),0.f),n-1.f); F c=zz-z1-(k+.5f)*gap; F d=hypotf(max(fabsf(min(upc,tg)-.012f)-.004f,0.f),max(max(fabsf(c)-.010f,fabsf(x)-.088f),0.f))-.010f; if(z>-.17f) u(h,d*.6f,LACE); }
   if(shoe!=1){ V b(0,shoe==2?ch+.075f:ch+.070f,shoe==2?-.085f:-.045f); F d=ell(q-b,V(.026f,.022f,.024f)); for(int s=-1;s<=1;s+=2){ d=min(d,cap(q,b,b+V(s*.060f,.012f,.018f),.012f,.021f)); d=min(d,cap(q,b,b+V(s*.050f,-.035f,.055f),.011f,.011f)); } u(h,d,LACE); }
   else { V b(0,ch+.085f,-.04f); u(h,ell(q-b,V(.038f,.030f,.034f)),RUB);} 
-  F tab=cap(q,V(0,ch-.02f,-.375f),V(0,ch+.075f,-.385f),.03f,.026f); u(h,tab,ACC);
+  F tab=cap(q,V(0,ch-.02f,-.375f),V(0,ch+.075f,-.385f),.03f,.026f); u(h,tab,ACCS);
   return h; }
 F brimY(F x){return -.9f*x*x;}
 H headD(V p){ H h{9,SKIN}; V a(fabsf(p.x),p.y,p.z);
@@ -80,21 +80,18 @@ H headD(V p){ H h{9,SKIN}; V a(fabsf(p.x),p.y,p.z);
   if(hp_&P_SKIN) u(h,f,m);
   // eyes
   if(hp_&(P_EYES|P_SKIN)) { V e(.135f,.015f,.302f); F d=ell(a-e,V(.074f,.096f,.058f)); int em=WHITE; F ex=(p.x>0?1:-1)*.135f; F gx=look_,gy=0; F px=p.x-ex-gx,py=p.y-.012f-gy; if(hypotf(px/.045f,py/.062f)<1) em=BLACK; if(hypotf(px-.016f,py-.026f)<.0165f) em=WHITE2; if(hp_&P_EYES) u(h,d,em);
-    F br=cap(a,V(.072f,.158f,.338f),V(.135f,.174f,.318f),.016f,.019f); br=min(br,cap(a,V(.135f,.174f,.318f),V(.205f,.146f,.272f),.019f,.012f)); if(hp_&P_SKIN) u(h,br,HAIR); }
+    F br=cap(a,V(.072f,.158f,.338f),V(.135f,.174f,.318f),.016f*brow_,.019f*brow_); br=min(br,cap(a,V(.135f,.174f,.318f),V(.205f,.146f,.272f),.019f*brow_,.012f*brow_)); if(hp_&P_SKIN) u(h,br,HAIR); }
   // hair
-  if(hp_&P_HAIR) { F d=ell(p-V(0,.075f,-.045f),V(.402f,.425f,.392f)); F line=p.z-(.12f+.02f*sinf(p.x*30)*0); d=smax(d,smin(p.z-.055f,-(p.y-.245f-.0f),.03f)*.8f,.03f); d=smax(d,-(p.y+.23f),.05f); (void)line;
-    if(hairt==1){ F b=cap(p,V(0,.10f,-.38f),V(0,-.05f,-.62f),.12f,.13f); b=smin(b,cap(p,V(0,-.05f,-.62f),V(0,-.36f,-.66f),.13f,.05f),.06f); d=smin(d,b,.04f);} 
-    if(!hat){ F tuft=ell(p-V(.04f,.42f,.10f),V(.30f,.13f,.26f)); d=smin(d,tuft,.10f); d=smin(d,ell(p-V(.12f,.40f,.27f),V(.16f,.09f,.12f)),.07f);} u(h,d,HAIR); }
   if((hp_&P_HAT)&&hat==1){ V q=p-V(0,.225f,-.03f); // a five panel cap, a little back on the head
     F ca=cosf(-.10f),sa=sinf(-.10f); q=V(q.x,q.y*ca-q.z*sa,q.y*sa+q.z*ca);
-    F d=ell(q,V(.430f,.345f,.430f)); d=smax(d,-(q.y+.005f),.02f); F inn=ell(q,V(.400f,.32f,.400f)); d=max(d,-max(inn,-(q.y-.10f)*1.f)); int m=HEAD; F an=atan2f(q.x,q.z); F seam=min(fabsf(q.x),min(fabsf(fabsf(an)-1.05f),fabsf(fabsf(an)-2.1f))*.4f); if(q.y<.055f) m=HEADD; else if(seam<.005f&&q.y<.33f) m=HEADD;
-    u(h,d,m); u(h,ell(q-V(0,.348f,0),V(.035f,.02f,.035f)),HEADD);
+    F d=ell(q,V(.430f,.345f,.430f)); d=smax(d,-(q.y+.005f),.02f); F inn=ell(q,V(.400f,.32f,.400f)); d=max(d,-max(inn,-(q.y-.10f)*1.f)); if(visor_) d=smax(d,q.y-.085f,.015f); int m=HEAD; F an=atan2f(q.x,q.z); F seam=min(fabsf(q.x),min(fabsf(fabsf(an)-1.05f),fabsf(fabsf(an)-2.1f))*.4f); if(q.y<.055f) m=HEADD; else if(seam<.005f&&q.y<.33f) m=HEADD;
+    u(h,d,m); if(!visor_) u(h,ell(q-V(0,.348f,0),V(.035f,.02f,.035f)),HEADD);
     // the peak bends down at its sides
     V b=q-V(0,.050f,.33f); b.y+=.62f*b.x*b.x+.06f*b.z; F e=hypotf(b.x/.335f,b.z/.345f); F r=(e-1)*.30f; F th=.014f; F pd=max(r,fabsf(b.y)-th); pd=hypotf(max(r+.01f,0.f),max(fabsf(b.y)-th+.01f,0.f))-.01f+min(max(r+.01f,fabsf(b.y)-th+.01f),0.f); pd=max(pd,-(ell(q,V(.418f,.345f,.418f)))); int bm=b.y<-.004f?HEADD:HEAD; if(fabsf(e-.88f)<.012f) bm=HEADD; u(h,pd*.62f,bm); 
     // mark on the front
-    if(h.m==HEAD&&h.d==d){ F mx=q.x,my=q.y-.175f; F ann=min(hypotf(mx+.040f,my+.045f)-.034f,min(hypotf(mx-.055f,my+.025f)-.034f,min(max(fabsf(mx+.012f)-.009f,fabsf(my-.022f)-.07f),min(max(fabsf(mx-.082f)-.009f,fabsf(my-.042f)-.07f),max(fabsf(mx-.035f)-.052f,fabsf(my-.095f-.2f*(mx-.035f))-.017f))))); if(q.z>0&&ann<0) h.m=ACC; } }
+    if(h.m==HEAD&&h.d==d){ F mx=q.x,my=q.y-.175f; F ann=min(hypotf(mx+.040f,my+.045f)-.034f,min(hypotf(mx-.055f,my+.025f)-.034f,min(max(fabsf(mx+.012f)-.009f,fabsf(my-.022f)-.07f),min(max(fabsf(mx-.082f)-.009f,fabsf(my-.042f)-.07f),max(fabsf(mx-.035f)-.052f,fabsf(my-.095f-.2f*(mx-.035f))-.017f))))); if(q.z>0&&ann<0&&!visor_) h.m=ACCH; } }
   if((hp_&P_HAT)&&hat==2){ V q=p-V(0,.16f,-.03f); F d=ell(q,V(.44f,.40f,.44f)); d=smax(d,-(q.y-.0f),.03f); F an=atan2f(q.x,q.z); d+=.006f*cosf(an*44)*ss(.36f,.2f,q.y); int m=HEAD; u(h,d*.8f,m); F ry=hypotf(max(fabsf(q.y-.045f)-.055f,0.f),max(fabsf(hypotf(q.x,q.z)-.436f)-.004f,0.f))-.032f; ry+=.007f*cosf(an*34); u(h,ry*.8f,HEADD); F pom=len(q-V(0,.45f,0))-.095f; pom+=.012f*sinf(q.x*90)*sinf(q.y*90)*sinf(q.z*90); u(h,pom*.6f,HEADD);} 
-  if((hp_&P_HAT)&&hat==3){ V q=p-V(0,.17f,-.02f); F y=q.y; F rr=hypotf(q.x,q.z); F d=max(fabsf(rr-(.370f-.19f*max(0.f,y-.03f)))-.012f,fabsf(y-.07f)-.055f); d-=.008f; int m=fabsf(y-.07f)<.012f?ACC:HEAD; u(h,d,m);} 
+  if((hp_&P_HAT)&&hat==3){ V q=p-V(0,.17f,-.02f); F y=q.y; F rr=hypotf(q.x,q.z); F d=max(fabsf(rr-(.370f-.19f*max(0.f,y-.03f)))-.012f,fabsf(y-.07f)-.055f); d-=.008f; int m=fabsf(y-.07f)<.012f?ACCH:HEAD; u(h,d,m);} 
   F bw=hat==0||hat==3?.445f:.460f;
   if((hp_&P_PHONE)&&(phone==1||phone==6)){ // over the ear: a flat band, slider and a cup with a soft ring
     V q=p-V(0,.09f,-.03f); F yy=q.y; F ry=hat==0||hat==3?.42f:.505f; F ang=atan2f(yy/ry,q.x/bw); F rr=hypotf(q.x/bw,yy/ry); F rad=(rr-1)*min(bw,ry); F th=yy<.02f?.0f:1.f; (void)th;(void)ang;

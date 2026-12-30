@@ -793,6 +793,8 @@
     <string name="icon_shoes">Schuhe</string>
     <string name="icon_back">Hintergrund des Symbols</string>
     <string name="icon_note">Das Telefon zeigt das neue Symbol nach dem Verlassen der App. Bei manchen ändert sich sein Platz auf dem Startbildschirm.</string>
+    <string name="turn_character">Figur drehen</string>
+    <string name="use_figure">3D-Darstellung der Figur</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>

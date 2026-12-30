@@ -10,6 +10,10 @@ import dev.kipmusic.core.Motion
 import dev.kipmusic.core.Place
 import dev.kipmusic.core.Sun
 import dev.kipmusic.core.Weather
+import dev.kipmusic.core.figure.Glow
+import dev.kipmusic.core.figure.Hand
+import dev.kipmusic.core.figure.Shot
+import dev.kipmusic.core.figure.poseOf
 import dev.kipmusic.data.Settings
 
 /** Pictures of the run notification: the scenery, the steps of the runner and the runner standing. */
@@ -60,21 +64,15 @@ class NoteArt private constructor(private val scenery: Bitmap, val steps: List<B
             val stage = settings.stage
             val weather = stage.weather ?: live
             val shown = stage.part?.let(sun::hourOf) ?: hour
-            fun vals(weather: Weather) = kit.world.vals(settings.look, settings.theme, stage.place, weather, sun, shown, settings.body)
-            val runner = vals(Weather.Clear)
+            fun vals(weather: Weather) = kit.world.vals(settings.theme, stage.place, weather, sun, shown)
             fun step(speed: Double, at: Int): Bitmap {
                 check()
                 val motion = Motion()
                 motion.snap(speed)
                 // One whole cycle of the two legs is one second long here.
                 while (motion.time < CYCLE * at / STEPS - 1e-6) motion.step(CYCLE / STEPS, speed)
-                return Bitmap.createBitmap(STEP_W, STEP_H, Bitmap.Config.ARGB_8888).also {
-                    val c = Canvas(it)
-                    c.translate(STEP_W / 2f - 190, STEP_H - 12f - 303)
-                    val pose = sidePose(motion, Weather.Clear, false)
-                    for (name in listOf("bg", "bg2")) pose.alphas[name] = 0f
-                    kit.drawings.drawFile(c, SceneKit.SIDE, runner, pose)
-                }
+                val shot = Shot.side(STEP_W, STEP_H, 1f, STEP_W / 2f, STEP_H - 12f)
+                return kit.paint(Take(settings.look, settings.body, poseOf(motion, 0f), Hand.Fist, shot, Glow())).bitmap()
             }
             return NoteArt(
                 scenery(kit, vals(weather), weather, stage.place), List(STEPS) { step(SPEED, it) }, step(0.0, 0), accentOn(settings.theme.accent),
@@ -95,7 +93,6 @@ class NoteArt private constructor(private val scenery: Bitmap, val steps: List<B
             val motion = Motion()
             for (i in 0..1) {
                 val pose = sidePose(motion, weather, place == Place.Road || place == Place.City)
-                pose.alphas["me"] = 0f
                 if (i == 1) {
                     // The second half goes on where the first one ends.
                     for (name in LAYERS) pose.moves[name]?.preTranslate(-PANEL.toFloat(), 0f)
@@ -104,7 +101,7 @@ class NoteArt private constructor(private val scenery: Bitmap, val steps: List<B
                 c.save()
                 c.clipRect(i * PANEL, 0, (i + 1) * PANEL, TALL)
                 c.translate(i * PANEL.toFloat(), -TOP)
-                kit.drawings.drawFile(c, SceneKit.SIDE, vals, pose)
+                for (layer in listOf("bg", "bg2")) kit.drawings.drawFile(c, SceneKit.SIDE, layer, vals, pose)
                 c.restore()
             }
             // White text is readable on this in every weather.

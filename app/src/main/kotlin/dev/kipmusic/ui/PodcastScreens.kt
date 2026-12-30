@@ -137,7 +137,7 @@ fun EpisodeScreen(episode: Episode, show: Show?, run: Run?, photo: Media?, now: 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth().height(252.dp).clip(RoundedCornerShape(38.dp))) {
-                if (photo != null) MediaImage(photo, Modifier.fillMaxSize()) else SelfieView(LocalScene.current, 1f, 0f, 0f, 342f, Modifier.fillMaxSize())
+                if (photo != null) MediaImage(photo, Modifier.fillMaxSize()) else SelfieView(LocalScene.current, 1f, 0f, 0f, Modifier.fillMaxSize())
                 Row(Modifier.fillMaxWidth().padding(12.dp), Arrangement.SpaceBetween) {
                     IconKey(KipIcons.Back, stringResource(R.string.back), does.back, background = Kip.Card2)
                     IconKey(KipIcons.Trash, stringResource(R.string.delete_episode), does.delete, background = Kip.Card2, iconSize = 22.dp)

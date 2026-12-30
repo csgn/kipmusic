@@ -1,6 +1,20 @@
 package dev.kipmusic.ui.scene
 
 import dev.kipmusic.core.Body
+import dev.kipmusic.core.figure.Figure
+import dev.kipmusic.core.figure.Glow
+import dev.kipmusic.core.figure.P3
+import dev.kipmusic.core.figure.Painter
+import dev.kipmusic.core.figure.Shot
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.geometry.Size
@@ -10,7 +24,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.draw.drawBehind
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Matrix
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -41,15 +54,23 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 
-/** Drawings read from disk once. */
-class SceneKit(val drawings: Drawings, val world: World) {
+/** Drawings and the model of the runner, read from disk once. [hand] is where pictures are painted that the engine does not draw. */
+class SceneKit internal constructor(val drawings: Drawings, val world: World, figure: Figure, internal val hand: CoroutineDispatcher, open: () -> Studio?) {
+    internal val painter = Painter(figure)
+    internal val stills = stills()
+
+    /** Asked for by the main thread only, the engine belongs to the thread that starts it. */
+    internal val studio: Studio? by lazy(LazyThreadSafetyMode.NONE, open)
+
     companion object {
         const val SIDE = 1
-        const val SELFIE = 2
-        fun load(context: Context): SceneKit {
+        fun load(context: Context, hand: CoroutineDispatcher = Dispatchers.Default): SceneKit {
             val assets = context.assets
-            val files = listOf("parts", "side", "selfie").map { assets.open("scene/$it.svg") }
-            return SceneKit(Drawings(files), World(assets.open("scene/world.json").use { it.reader().readText() }))
+            val figure = Figure.read(assets.open("scene/figure.bin").use { direct(it.readBytes()) })
+            return SceneKit(
+                Drawings(listOf("parts", "side").map { assets.open("scene/$it.svg") }), World(assets.open("scene/world.json").use { it.reader().readText() }),
+                figure, hand,
+            ) { Studio.open(context.applicationContext ?: context, figure) }
         }
     }
 }
@@ -99,7 +120,7 @@ class SceneState {
     val shownHour: Double get() = stage.part?.let(sun::hourOf) ?: hour
     val part: DayPart get() = sun.phase(shownHour).let { (a, b, t) -> if (t > .5) b else a }
 
-    private fun valsOf(place: Place) = kit?.world?.vals(look, theme, place, weather, sun, shownHour, body)
+    private fun valsOf(place: Place) = kit?.world?.vals(theme, place, weather, sun, shownHour)
     val vals: Vals? by derivedStateOf { valsOf(stage.place) }
     val leavingVals: Vals? by derivedStateOf { leaving?.let(::valsOf) }
 
@@ -120,6 +141,16 @@ class SceneState {
         val (a, b, t) = sun.phase(shownHour)
         // In steps too small to see, so the screens are not built anew all through a dawn.
         airOf(weather, a, b, (t * 24).roundToInt() / 24.0, calm, (stage.weather ?: liveWeather) != null)
+    }
+
+    /** The light on the runner: a little of the colour of the hour, and a shadow as strong as the sun or the moon casts. */
+    internal val glow: Glow by derivedStateOf {
+        val world = kit?.world ?: return@derivedStateOf Glow()
+        val (a, b, t) = sun.phase(shownHour)
+        val now = world.tints.getValue(a.name.lowercase()).multiply
+        val next = world.tints.getValue(b.name.lowercase()).multiply
+        fun part(i: Int) = (1 - TINTED * (1 - (now[i] + (next[i] - now[i]) * t))).toFloat()
+        Glow(P3(part(0), part(1), part(2)), (.12f + (vals?.num("shO") ?: 1f) * .75f).coerceIn(.12f, .32f))
     }
 
     /** Text colour readable on the sky. */
@@ -156,14 +187,19 @@ class SceneState {
 /** Seconds in which one place fades into the next. */
 private const val FADE_SEC = 6.0
 
-/** Draws the place, and over the one being left as much of it as has arrived. */
-private inline fun DrawScope.places(state: SceneState, draw: DrawScope.(Vals, Place) -> Unit) {
+/** How much of the colour of the hour the runner takes on. */
+private const val TINTED = .34
+
+/** Draws the place, and over the one being left as much of it as has arrived. What is [sheer] lets the picture behind through and does not cover the old one. */
+private inline fun DrawScope.places(state: SceneState, sheer: Boolean = false, draw: DrawScope.(Vals, Place) -> Unit) {
     val now = state.vals ?: return
     val old = state.leavingVals
     val leaving = state.leaving
     if (old == null || leaving == null) return draw(now, state.stage.place)
-    draw(old, leaving)
     val c = drawContext.canvas.nativeCanvas
+    val first = if (sheer) c.saveLayerAlpha(null, ((1 - state.fade) * 255).roundToInt()) else c.save()
+    draw(old, leaving)
+    c.restoreToCount(first)
     val saved = c.saveLayerAlpha(null, (state.fade * 255).roundToInt())
     draw(now, state.stage.place)
     c.restoreToCount(saved)
@@ -232,56 +268,105 @@ fun BackView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifie
 
 /** Side camera. [top] is the room the visible area leaves above, 150 on the run screen, 200 in full screen. */
 @Composable
-fun SideView(state: SceneState, top: Float, modifier: Modifier) = Canvas(modifier) {
-    val kit = state.kit ?: return@Canvas
-    state.watch()
-    places(state) { vals, place ->
-        drawRect(Color(vals.color("sky")))
-        scaled(390f) { c ->
-            c.translate(0f, top)
-            kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose(place))
-        }
-    }
-}
+fun SideView(state: SceneState, top: Float, modifier: Modifier) = Beside(state, modifier) { Frame(it.width / 390f, 0f, top) }
 
 /** The whole runner from the side in a small wide picture, right of its middle. */
 @Composable
-fun RunnerView(state: SceneState, modifier: Modifier) = Canvas(modifier) {
-    val kit = state.kit ?: return@Canvas
-    state.watch()
+fun RunnerView(state: SceneState, modifier: Modifier) = Beside(state, modifier) { size ->
     // The scenery is not wider than this. A flatter picture shows the runner without the legs.
     val width = (RUNNER_TALL * size.width / size.height).coerceAtMost(404f)
-    places(state) { vals, place ->
-        drawRect(Color(vals.color("sky")))
-        scaled(width) { c ->
-            // The scenery ends a little behind the runner.
-            c.translate((width - 128f).coerceAtMost(230f) - SIDE_FEET.x, RUNNER_TALL - 18f - SIDE_FEET.y)
-            kit.drawings.drawFile(c, SceneKit.SIDE, vals, state.sidePose(place))
+    // The scenery ends a little behind the runner.
+    Frame(size.width / width, (width - 128f).coerceAtMost(230f) - SIDE_FEET.x, RUNNER_TALL - RUNNER_LOW - SIDE_FEET.y)
+}
+
+/** The part of the side drawing that is seen: pixels for each unit and how far the drawing is moved, in units. */
+private class Frame(val unit: Float, val x: Float, val y: Float)
+
+@Composable
+private fun Beside(state: SceneState, modifier: Modifier, frame: (Size) -> Frame) {
+    val now by rememberUpdatedState(frame)
+    fun DrawScope.layer(name: String, vals: Vals, place: Place) = drawIntoCanvas {
+        val c = it.nativeCanvas
+        val f = now(size)
+        val saved = c.save()
+        c.scale(f.unit, f.unit)
+        c.translate(f.x, f.y)
+        state.kit?.drawings?.drawFile(c, SceneKit.SIDE, name, vals, sidePose(state.motion, state.weather, place == Place.Road || place == Place.City))
+        c.restoreToCount(saved)
+    }
+    Box(modifier.clipToBounds()) {
+        Canvas(Modifier.matchParentSize()) {
+            if (state.kit == null) return@Canvas
+            state.watch()
+            places(state) { vals, place ->
+                drawRect(Color(vals.color("sky")))
+                layer("bg", vals, place)
+            }
+        }
+        state.kit?.let { kit ->
+            // The engine draws only the space around the runner.
+            Live(kit, Modifier.matchParentSize().layout { child, all ->
+                val f = now(Size(all.maxWidth.toFloat(), all.maxHeight.toFloat()))
+                val drawn = child.measure(Constraints.fixed((ROOM.width * f.unit).roundToInt(), (ROOM.height * f.unit).roundToInt()))
+                layout(all.maxWidth, all.maxHeight) {
+                    drawn.place(((SIDE_FEET.x + f.x - ROOM_FEET.x) * f.unit).roundToInt(), ((SIDE_FEET.y + f.y - ROOM_FEET.y) * f.unit).roundToInt())
+                }
+            }) { size ->
+                val unit = size.width / ROOM.width
+                state.take(null, Shot.side(size.width, size.height, unit, ROOM_FEET.x * unit, ROOM_FEET.y * unit))
+            }
+        }
+        Canvas(Modifier.matchParentSize()) {
+            state.watch()
+            places(state, sheer = true) { vals, place -> layer("bg2", vals, place) }
         }
     }
 }
 
-/** Room for the tallest runner with a hat. */
-private const val RUNNER_TALL = 218f
+/** Height of the small picture, with room for the tallest runner with a hat, and the ground below the feet. */
+private const val RUNNER_TALL = 232f
+private const val RUNNER_LOW = 32f
 
 /** Where the runner stands in the side camera. */
-private val SIDE_FEET = Offset(190f, 339f)
+private val SIDE_FEET = Offset(190f, 303f)
 
-private fun SceneState.sidePose(place: Place) = sidePose(motion, weather, place == Place.Road || place == Place.City)
+/** The space around the runner and where the feet are in it. */
+private val ROOM = Size(244f, 262f)
+private val ROOM_FEET = Offset(116f, 230f)
 
-/** Picture of the front camera. [zoom], [x] and [y] are given for a width of 342 units. */
+/**
+ * Picture of the front camera. [zoom], [x] and [y] are given for a width of 342 units. [turn] tells in radians how far the
+ * character is turned, null for a picture that stands still.
+ */
 @Composable
-fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, width: Float, modifier: Modifier) = Canvas(modifier) { selfie(state, zoom, x, y, width) }
+fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, modifier: Modifier, turn: (() -> Float)? = null) = Box(modifier.clipToBounds()) {
+    Canvas(Modifier.matchParentSize()) { behindSelfie(state, zoom, x, y) }
+    val kit = state.kit ?: return@Box
+    val fill = Modifier.matchParentSize()
+    if (turn == null) {
+        val (look, body) = state.look to state.body
+        Still(kit, listOf(look, body, zoom, x, y), fill) { kit.paint(posed(look, body, selfieShot(it.width, it.height, zoom, x, y, 0f))) }
+    } else Live(kit, fill) { size -> turn().let { state.take(it, selfieShot(size.width, size.height, zoom, x, y, it)) } }
+}
 
-fun DrawScope.selfie(state: SceneState, zoom: Float, x: Float, y: Float, width: Float) {
+private fun selfieShot(width: Int, height: Int, zoom: Float, x: Float, y: Float, turn: Float): Shot {
+    val unit = width / SELFIE_WIDE
+    return Shot.selfie(width, height, zoom * unit, (x + SELFIE_MIDDLE.x * zoom) * unit, (y + SELFIE_MIDDLE.y * zoom) * unit, turn)
+}
+
+/** The runner of the front camera for a picture of the given size. Takes a moment. */
+fun SceneState.portrait(width: Int, height: Int, zoom: Float, x: Float, y: Float): ImageBitmap? =
+    kit?.run { paint(posed(look, body, selfieShot(width, height, zoom, x, y, 0f))).bitmap().asImageBitmap() }
+
+/** The scenery behind the character in the front camera. */
+fun DrawScope.behindSelfie(state: SceneState, zoom: Float, x: Float, y: Float) {
     val kit = state.kit ?: return
     state.watch()
     val m = state.motion
     places(state) { vals, place ->
-        scaled(width) { c ->
+        scaled(SELFIE_WIDE) { c ->
             c.translate(x, y)
             c.scale(zoom, zoom)
-            val saved = c.save()
             c.translate(388f, -14f)
             c.scale(-1.12f, 1.12f)
             PlacePainter(
@@ -289,36 +374,14 @@ fun DrawScope.selfie(state: SceneState, zoom: Float, x: Float, y: Float, width: 
                 m.distance, m.time, reversed = true,
             ).draw()
             kit.drawings.drawPart(c, "g0wx", vals, fallPose(m.time))
-            c.restoreToCount(saved)
-            // Shorter or taller around the feet. The arm that holds the phone still reaches past the edge.
-            val tall = state.body.tall.toFloat()
-            c.scale(tall, tall, SELFIE_FEET.x, SELFIE_FEET.y)
-            val pose = selfiePose(m)
-            kit.drawings.drawPart(c, "back", vals, pose)
-            fun tilted(part: String) {
-                val body = c.save()
-                c.concat(Tilt)
-                c.scale(4f, 4f)
-                c.translate(60f, 70f)
-                kit.drawings.drawPart(c, part, vals, pose)
-                c.restoreToCount(body)
-            }
-            // The arm that holds the phone comes out from behind the top.
-            tilted("ground")
-            kit.drawings.drawPart(c, "reach", vals, pose)
-            tilted("body")
-            kit.drawings.drawPart(c, "face", vals, pose)
         }
     }
 }
 
-/** Where the runner stands in the picture of the front camera. */
-private val SELFIE_FEET = Offset(161f, 261f)
+private const val SELFIE_WIDE = 342f
 
-/** Tilt of a lens looking down, which makes the body smaller. */
-private val Tilt = Matrix().apply {
-    setValues(floatArrayOf(.25f, .11952f, 30.47f, 0f, .29675f, 70.41f, 0f, .00072f, .545f))
-}
+/** Where the middle of the body is in the picture of the front camera. */
+private val SELFIE_MIDDLE = Offset(170f, 168f)
 
 /** One piece of the design: an icon or a picture. [box] is the drawing's own width. */
 @Composable

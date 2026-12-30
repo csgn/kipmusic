@@ -40,12 +40,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -1366,6 +1368,31 @@ class PagesTest : ScreenTestBase() {
         label("Save").performClick()
         click("Cancel")
         assertEquals(listOf("save", "cancel"), said)
+    }
+
+    @Test
+    fun `the character is turned by finger and the clothes stay open`() {
+        phone(bare = true) { WardrobeScreen(WardrobeMode.Clothes, false, {}, {}) }
+        fun shown(): IntArray { rule.waitForIdle(); return rule.onRoot().captureToImage().toPixelMap().buffer.copyOf() }
+        fun apart(a: IntArray, b: IntArray) = a.indices.count { a[it] != b[it] }
+        val front = shown()
+        label("Turn the character").performTouchInput { swipe(Offset(width * .2f, height * .5f), Offset(width * .5f, height * .5f)) }
+        val side = shown()
+        rule.shot("Turn-Side")
+        assertTrue(apart(front, side) > 20_000, "${apart(front, side)}")
+        rule.onNodeWithText("Clothes").assertIsSelected()
+        label("Turn the character").performTouchInput { swipe(Offset(width * .1f, height * .5f), Offset(width * .5f, height * .5f)) }
+        val back = shown()
+        rule.shot("Turn-Back")
+        assertTrue(apart(side, back) > 20_000)
+        // Without a finger on the picture the action turns it by a quarter.
+        label("Turn the character").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        assertTrue(apart(back, shown()) > 20_000)
+        // The scenery is not turned, there a swipe leads to the next page.
+        click("Scene")
+        rule.onRoot().performTouchInput { swipe(Offset(width * .8f, height * .3f), Offset(width * .2f, height * .3f)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Theme").assertIsSelected()
     }
 
     /** Top of the water at the left of the phone's screen, in pixels. */

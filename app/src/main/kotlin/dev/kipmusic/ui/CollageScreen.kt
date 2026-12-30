@@ -83,10 +83,12 @@ import dev.kipmusic.core.timeText
 import dev.kipmusic.data.Media
 import dev.kipmusic.data.Run
 import dev.kipmusic.ui.scene.SceneState
-import dev.kipmusic.ui.scene.selfie
+import dev.kipmusic.ui.scene.behindSelfie
+import dev.kipmusic.ui.scene.portrait
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import kotlin.math.roundToInt
 
 /** What the picture can tell about the run. */
 private enum class Told(@StringRes val label: Int) {
@@ -133,7 +135,7 @@ private inline fun DrawScope.inUnits(height: Int, block: DrawScope.() -> Unit) =
     try { block() } finally { drawContext.size = real }
 }
 
-private fun DrawScope.collage(page: Poster, plan: Plan, images: Map<Long, ImageBitmap>, pans: Map<Long, Offset>, scene: SceneState) = inUnits(page.shape.height) {
+private fun DrawScope.collage(page: Poster, plan: Plan, images: Map<Long, ImageBitmap>, pans: Map<Long, Offset>, scene: SceneState, portrait: ImageBitmap?) = inUnits(page.shape.height) {
     val ink = readableOn(page.paper)
     drawRect(page.paper)
     val area = plan.photos
@@ -141,7 +143,10 @@ private fun DrawScope.collage(page: Poster, plan: Plan, images: Map<Long, ImageB
         val hole = Path().apply { addRoundRect(RoundRect(at, CornerRadius(36f))) }
         clipPath(hole) { inset(at.left, at.top, WIDE - at.right, size.height - at.bottom) { draw() } }
     }
-    if (page.photos.isEmpty()) frame(area) { selfie(scene, 1.12f, -30f, -52f, 342f) }
+    if (page.photos.isEmpty()) frame(area) {
+        behindSelfie(scene, 1.12f, -30f, -52f)
+        if (portrait != null) drawImage(portrait, dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()))
+    }
     page.photos.zip(collageCells(page.photos.size, page.style)).forEach { (id, cell) ->
         val at = cell.on(area)
         val image = images[id]
@@ -237,10 +242,18 @@ fun CollageScreen(run: Run, photos: List<Media>, route: List<Pair<Float, Float>>
     val nowPage by rememberUpdatedState(page)
     val nowPlan by rememberUpdatedState(plan)
 
+    // Without photos the runner poses. The picture is ready before it is asked for.
+    val room = plan.photos.size.let { IntSize(it.width.roundToInt(), it.height.roundToInt()) }
+    var portrait by remember { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(scene.kit, scene.look, scene.body, room, chosen.isEmpty()) {
+        val kit = scene.kit
+        portrait = if (chosen.isEmpty() && kit != null && room.width > 0 && room.height > 0) withContext(kit.hand) { scene.portrait(room.width, room.height, 1.12f, -30f, -52f) } else null
+    }
+
     fun picture(): Bitmap {
         val bitmap = Bitmap.createBitmap(shape.width, shape.height, Bitmap.Config.ARGB_8888)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, androidx.compose.ui.graphics.Canvas(bitmap.asImageBitmap()), Size(shape.width.toFloat(), shape.height.toFloat())) {
-            collage(page, plan, images, pans, scene)
+            collage(page, plan, images, pans, scene, portrait)
         }
         return bitmap
     }
@@ -272,7 +285,7 @@ fun CollageScreen(run: Run, photos: List<Media>, route: List<Pair<Float, Float>>
                         )
                     }
                 },
-            ) { collage(page, plan, images, pans, scene) }
+            ) { collage(page, plan, images, pans, scene, portrait) }
         }
         Column(Modifier.fillMaxWidth().heightIn(max = 300.dp).weight(.9f).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
             Segments(

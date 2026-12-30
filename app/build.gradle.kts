@@ -18,7 +18,7 @@ android {
         applicationId = "dev.kipmusic"
         minSdk = 29
         targetSdk = 36
-        versionName = "0.22.0"
+        versionName = "0.23.0"
         // Only a higher number is installed over the last one. It follows the name, so every build of a version has the same.
         versionCode = versionName!!.split('.').fold(0) { all, part -> all * 1000 + part.toInt() }
         // The downloader carries Python with it. Every processor type adds more than 30 MB to the APK.
@@ -81,6 +81,7 @@ dependencies {
     implementation(libs.coil)
     implementation(libs.coil.video)
     implementation(libs.maplibre)
+    implementation(libs.filament)
 
     implementation(libs.media3.exoplayer)
     implementation(libs.media3.session)

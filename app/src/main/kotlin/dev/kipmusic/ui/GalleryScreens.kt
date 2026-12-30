@@ -254,7 +254,7 @@ fun MemoryScreen(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Box(Modifier.fillMaxWidth().height(262.dp).clip(RoundedCornerShape(38.dp))) {
             val cover = inside.firstOrNull()
-            if (cover != null) MediaImage(cover, Modifier.fillMaxSize().photoEdge(RoundedCornerShape(38.dp))) else dev.kipmusic.ui.scene.SelfieView(LocalScene.current, 1f, 0f, 0f, 342f, Modifier.fillMaxSize())
+            if (cover != null) MediaImage(cover, Modifier.fillMaxSize().photoEdge(RoundedCornerShape(38.dp))) else dev.kipmusic.ui.scene.SelfieView(LocalScene.current, 1f, 0f, 0f, Modifier.fillMaxSize())
             IconKey(KipIcons.Back, stringResource(R.string.back), onBack, Modifier.padding(12.dp), background = Kip.Card2)
         }
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp)) {

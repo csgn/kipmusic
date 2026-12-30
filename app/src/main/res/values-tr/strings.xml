@@ -793,6 +793,8 @@
     <string name="icon_shoes">Ayakkabı</string>
     <string name="icon_back">İkonun arka planı</string>
     <string name="icon_note">Yeni ikon, uygulamadan çıkınca telefonda görünür. Bazı telefonlarda ana ekrandaki yeri değişebilir.</string>
+    <string name="turn_character">Karakteri çevir</string>
+    <string name="use_figure">Karakteri üç boyutlu çizme</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>

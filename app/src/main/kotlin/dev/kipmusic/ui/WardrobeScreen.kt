@@ -67,6 +67,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
+import dev.kipmusic.ui.scene.Worn
+import kotlin.math.PI
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.Stable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animate
 import dev.kipmusic.core.DayPart
 import dev.kipmusic.core.Dye
 import dev.kipmusic.core.KeyTheme
@@ -89,12 +97,22 @@ import kotlin.math.sqrt
 
 enum class WardrobeMode { Face, Body, Clothes, Extras, Scene, Theme, Speed }
 
-private class Option(val icon: String, val name: String, val on: Boolean, val choose: () -> Unit)
+/** What stands on a key: a sign of the design, or something worn on the runner's own body. */
+private sealed interface Face {
+    class Sign(val id: String) : Face
+    class Wear(val pick: Pick, val value: Int) : Face
+}
+
+private class Option(val face: Face, val name: String, val on: Boolean, val choose: () -> Unit) {
+    constructor(sign: String, name: String, on: Boolean, choose: () -> Unit) : this(Face.Sign(sign), name, on, choose)
+}
 
 /** [names] and [colors] are in the same order. */
 private class Paint(val colors: List<Int>, val names: List<String>, val now: Int, val choose: (Int) -> Unit)
 
-private class Tool(val name: String, val icon: String, val options: List<Option>, val paint: Paint? = null, val dim: Boolean = false)
+private class Tool(val name: String, val face: Face, val options: List<Option>, val paint: Paint? = null, val dim: Boolean = false) {
+    constructor(name: String, sign: String, options: List<Option>, paint: Paint? = null) : this(name, Face.Sign(sign), options, paint)
+}
 
 private val Cloth = listOf(0xFF7A59, 0x6E97FF, 0xFFD23F, 0x2FA39A, 0xFFFFFF, 0x23304F, 0x1A1C21, 0x8E95A3, 0xE5484D, 0xF28AB2, 0x8B5CD6, 0x3FA65A)
 private val Metal = listOf(0xF2C14E, 0xDDE3EA, 0xE8A48C, 0x1A1C21, 0x6E97FF, 0xE5484D)
@@ -103,11 +121,6 @@ private val HairColors = listOf(0x2A1A14, 0x6B3A1E, 0xB5512B, 0xE3B457, 0xA9ADB5
 private val KeyColors = listOf(0xFFFFFF, 0x1A1C21, 0x6E97FF, 0xFF7A59, 0xFFD23F, 0x2FA39A)
 private val KeyNames = listOf(4, 6, 1, 0, 2, 3)
 
-private val Keys = mapOf(
-    Pick.Hair to "hair", Pick.Beard to "beard", Pick.Top to "top", Pick.Pattern to "pat", Pick.Bottom to "bot",
-    Pick.Shoe to "shoe", Pick.Sock to "sock", Pick.Glove to "glove", Pick.Head to "head", Pick.Phone to "phone", Pick.Wire to "wire", Pick.Glass to "glass",
-    Pick.Bag to "bag", Pick.Jewel to "jew",
-)
 private val Names = mapOf(
     Pick.Hair to R.array.o_Hair, Pick.Beard to R.array.o_Beard, Pick.Top to R.array.o_Top,
     Pick.Pattern to R.array.o_Pattern, Pick.Bottom to R.array.o_Bottom, Pick.Shoe to R.array.o_Shoe, Pick.Sock to R.array.o_Sock, Pick.Glove to R.array.o_Glove,
@@ -136,6 +149,7 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
     val animated = LocalAnimated.current
     val flash = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    val turntable = rememberTurntable()
     fun save() {
         if (flash.isRunning) return
         if (!animated) return onSave()
@@ -152,12 +166,16 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
         val low = maxHeight * .42f
         Column(Modifier.fillMaxSize()) {
             Box(
-                Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card).pointerInput(Unit) {
-                    var moved = 0f
-                    detectHorizontalDragGestures({ moved = 0f }, { if (moved < -44.dp.toPx()) swipe(1) else if (moved > 44.dp.toPx()) swipe(-1) }) { _, by -> moved += by }
-                },
+                Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card).then(
+                    // The character is turned by the finger, the other pictures lead to the next page.
+                    if (mode < WardrobeMode.Scene) Modifier.turning(turntable) else Modifier.pointerInput(Unit) {
+                        var moved = 0f
+                        detectHorizontalDragGestures({ moved = 0f }, { if (moved < -44.dp.toPx()) swipe(1) else if (moved > 44.dp.toPx()) swipe(-1) }) { _, by -> moved += by }
+                    },
+                ),
             ) {
-                View(mode, scene)
+                View(mode, scene, turntable)
+                if (mode < WardrobeMode.Scene) TurnHint(turntable, Modifier.align(Alignment.BottomCenter))
                 if (mode == WardrobeMode.Speed) Note(stringResource(R.string.speed_note), Modifier.padding(12.dp), Kip.Card2)
                 else if (tools.isNotEmpty()) ToolRow(tools, tool, scene) { tool = it }
                 if (mode == WardrobeMode.Scene && skyUnknown && scene.stage.weather == null) Note(stringResource(R.string.no_weather), Modifier.padding(start = 12.dp, end = 12.dp, top = 72.dp), Kip.Accent)
@@ -197,11 +215,13 @@ internal fun DressingRoom(mode: WardrobeMode, modifier: Modifier, between: @Comp
     var tool by rememberSaveable(mode) { mutableIntStateOf(0) }
     val tools = toolsOf(mode, scene)
     val now = tools[tool.coerceIn(tools.indices)]
+    val turntable = rememberTurntable()
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(30.dp)).background(Kip.Card)) {
             val tall = maxHeight / maxWidth * 342f
             val near = if (mode == WardrobeMode.Face) 1.9f else (tall / 250f).coerceIn(.7f, 1.5f)
-            SelfieView(scene, near, 171f - 185.8f * near, tall / 2 - (if (mode == WardrobeMode.Face) 125f else 162f) * near, 342f, Modifier.fillMaxSize())
+            SelfieView(scene, near, 171f - 170f * near, tall / 2 - (if (mode == WardrobeMode.Face) 112f else 162f) * near, Modifier.fillMaxSize().turning(turntable)) { turntable.at }
+            TurnHint(turntable, Modifier.align(Alignment.BottomCenter))
         }
         between()
         ToolRow(tools, tool, scene, 0.dp) { tool = it }
@@ -256,9 +276,46 @@ private fun Note(text: String, modifier: Modifier, color: Color) = Box(
     modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color).padding(horizontal = 16.dp, vertical = 11.dp),
 ) { KipText(text, 15.sp, 600, readableOn(color), 3, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
 
+/** How far the character is turned, in radians. */
+@Stable
+private class Turntable(first: Float) {
+    var at by mutableFloatStateOf(first)
+}
+
+@Composable
+private fun rememberTurntable() = rememberSaveable(saver = Saver({ it.at }, ::Turntable)) { Turntable(0f) }
+
+/** The finger turns the character, half a turn for two thirds of the picture. An action does it by a quarter. */
+@Composable
+private fun Modifier.turning(table: Turntable): Modifier {
+    val scope = rememberCoroutineScope()
+    val animated = LocalAnimated.current
+    val name = stringResource(R.string.turn_character)
+    return pointerInput(table) {
+        detectHorizontalDragGestures { change, by ->
+            change.consume()
+            table.at -= by / size.width * 1.5f * PI.toFloat()
+        }
+    }.semantics {
+        contentDescription = name
+        onClick {
+            val to = table.at - PI.toFloat() / 2
+            if (animated) scope.launch { animate(table.at, to, animationSpec = tween(420)) { value, _ -> table.at = value } } else table.at = to
+            true
+        }
+    }
+}
+
+/** Two arrows tell that the character can be turned. They go away once it was. */
+@Composable
+private fun TurnHint(table: Turntable, modifier: Modifier) {
+    val clear by animateFloatAsState(if (table.at == 0f) 1f else 0f, tween(if (LocalAnimated.current) 260 else 0), label = "")
+    if (clear > 0f) Box(modifier.padding(bottom = 10.dp).alpha(clear).clip(CircleShape).background(Color.Black.copy(alpha = .45f)).padding(horizontal = 14.dp, vertical = 5.dp)) { Glyph(KipIcons.Turn, 24.dp) }
+}
+
 /** The picture turns sideways and blurs when the camera flips. */
 @Composable
-private fun View(mode: WardrobeMode, scene: SceneState) {
+private fun View(mode: WardrobeMode, scene: SceneState, turntable: Turntable) {
     val side = when (mode) { WardrobeMode.Theme, WardrobeMode.Speed -> 2; WardrobeMode.Scene -> 1; else -> 0 }
     var shown by remember { mutableIntStateOf(side) }
     val turn = remember { Animatable(1f) }
@@ -280,7 +337,7 @@ private fun View(mode: WardrobeMode, scene: SceneState) {
         // Height for the drawing's width of 342 units.
         val tall = maxHeight / maxWidth * 342f
         when (shown) {
-            0 -> SelfieView(scene, 1.45f, -101f, -5f + (tall - 408f) * .5f, 342f, fill)
+            0 -> SelfieView(scene, 1.45f, -76f, -5f + (tall - 408f) * .5f, fill) { turntable.at }
             1 -> BackView(scene, tall / 2 - 66f, fill)
             // The runner stands right above the keys.
             else -> SideView(scene, tall * 390f / 342f - 401f, fill)
@@ -297,8 +354,17 @@ private fun View(mode: WardrobeMode, scene: SceneState) {
     }
 }
 
-/** Places and times of day are whole pictures and fill their key, the others are signs with room around them. */
-private fun String.isPicture() = startsWith("i-place-") || startsWith("i-time-") && this != "i-time-auto"
+/** What is worn, places and times of day are whole pictures and fill their key, the others are signs with room around them. */
+private fun Face.isPicture() = when (this) {
+    is Face.Wear -> true
+    is Face.Sign -> id.startsWith("i-place-") || id.startsWith("i-time-") && id != "i-time-auto"
+}
+
+@Composable
+private fun Drawn(scene: SceneState, face: Face, modifier: Modifier) = when (face) {
+    is Face.Sign -> Part(scene, face.id, ICON_BOX, modifier)
+    is Face.Wear -> Worn(scene, face.pick, face.value, modifier)
+}
 
 @Composable
 private fun ToolRow(tools: List<Tool>, chosen: Int, scene: SceneState, above: androidx.compose.ui.unit.Dp = 12.dp, onChoose: (Int) -> Unit) = Row(
@@ -309,7 +375,7 @@ private fun ToolRow(tools: List<Tool>, chosen: Int, scene: SceneState, above: an
             Modifier.size(50.dp).clip(CircleShape).background(Color(0xFF4A4F5B)).border(3.dp, if (i == chosen) Kip.Accent else Color.Transparent, CircleShape)
                 .clickable(role = Role.Tab) { onChoose(i) }.semantics { contentDescription = tool.name; selected = i == chosen },
             Alignment.Center,
-        ) { Part(scene, tool.icon, ICON_BOX, Modifier.size(if (tool.icon.isPicture()) 50.dp else 40.dp).alpha(if (tool.dim) .55f else 1f)) }
+        ) { Drawn(scene, tool.face, Modifier.size(if (tool.face.isPicture()) 50.dp else 40.dp).alpha(if (tool.dim) .55f else 1f)) }
     }
 }
 
@@ -326,7 +392,7 @@ private fun Options(tool: Tool, scene: SceneState) {
                 Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally,
             ) {
                 Box(Modifier.size(56.dp).then(if (option.on) Modifier.border(3.dp, Kip.Accent, RoundedCornerShape(17.dp)) else Modifier), Alignment.Center) {
-                    Part(scene, option.icon, ICON_BOX, Modifier.size(46.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF4A4F5B)))
+                    Drawn(scene, option.face, Modifier.size(if (option.face is Face.Wear) 50.dp else 46.dp).clip(RoundedCornerShape(12.dp)).background(Color(0xFF4A4F5B)))
                 }
                 KipText(option.name, 13.sp, 600, if (option.on) Kip.OnGround else Color.White, maxLines = 2, align = TextAlign.Center, fit = true)
             }
@@ -422,13 +488,12 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
 
     fun pick(pick: Pick): Tool? {
         if (!look.allows(pick)) return null
-        val key = Keys.getValue(pick)
         val options = if (pick == Pick.Jewel) res.getStringArray(R.array.o_Jewel).mapIndexed { i, name ->
             val bit = if (i == 0) 0 else 1 shl (i - 1)
-            Option("i-jew-$i", name, if (i == 0) look[pick] == 0 else look[pick] and bit != 0) { scene.look = scene.look.with(pick, if (i == 0) 0 else scene.look[pick] xor bit) }
+            Option(Face.Wear(pick, bit), name, if (i == 0) look[pick] == 0 else look[pick] and bit != 0) { scene.look = scene.look.with(pick, if (i == 0) 0 else scene.look[pick] xor bit) }
         } else res.getStringArray(Names.getValue(pick)).mapIndexed { i, name ->
             val value = pick.options[i]
-            Option("i-$key-$value", name, look[pick] == value) { scene.look = scene.look.with(pick, value) }
+            Option(Face.Wear(pick, value), name, look[pick] == value) { scene.look = scene.look.with(pick, value) }
         }
         val dye = Dyes[pick]
         val (colors, names) = when (pick) {
@@ -436,17 +501,16 @@ private fun toolsOf(mode: WardrobeMode, scene: SceneState): List<Tool> {
             Pick.Jewel -> Metal to res.getStringArray(R.array.metal_colors).toList()
             else -> Cloth to cloth
         }
-        val icon = if (pick == Pick.Jewel) (0..3).firstOrNull { look[pick] and (1 shl it) != 0 }?.let { it + 1 } ?: 1 else look[pick]
         val empty = look.empty(pick)
         // The tool of an empty part shows its first real option, faded.
-        val face = if (empty && pick != Pick.Jewel) pick.options.first { it != look[pick] } else icon
-        return Tool(titles[pick.ordinal], "i-$key-$face", options, dye?.let { d -> Paint(colors, names, look[d]) { scene.look = scene.look.with(d, it) } }, empty)
+        val shown = if (empty) pick.options.first { it != look[pick] } else if (pick == Pick.Jewel) look[pick].takeLowestOneBit() else look[pick]
+        return Tool(titles[pick.ordinal], Face.Wear(pick, shown), options, dye?.let { d -> Paint(colors, names, look[d]) { scene.look = scene.look.with(d, it) } }, empty)
     }
 
     val places = res.getStringArray(R.array.place_weather_time)
     return when (mode) {
         WardrobeMode.Face -> listOfNotNull(
-            Tool(res.getStringArray(R.array.skin)[0], "i-skin-0", emptyList(), Paint(Skin, res.getStringArray(R.array.skin_colors).toList(), look[Dye.Skin]) { scene.look = scene.look.with(Dye.Skin, it) }),
+            Tool(res.getStringArray(R.array.skin)[0], Face.Wear(Pick.Sex, look[Pick.Sex]), emptyList(), Paint(Skin, res.getStringArray(R.array.skin_colors).toList(), look[Dye.Skin]) { scene.look = scene.look.with(Dye.Skin, it) }),
             pick(Pick.Hair), pick(Pick.Beard),
         )
         WardrobeMode.Clothes -> listOf(Pick.Top, Pick.Pattern, Pick.Bottom, Pick.Shoe, Pick.Sock, Pick.Glove).mapNotNull(::pick)

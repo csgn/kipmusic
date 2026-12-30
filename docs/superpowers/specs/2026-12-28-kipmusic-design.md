@@ -121,6 +121,7 @@ Items marked "Proposal" are not decisions of the user and can change.
 - Clothes: T-shirt, tank, long sleeve, jacket, shorts, trousers, tights, socks, gloves, shoes and their colours.
 - Accessories: hats and bands, glasses, bag, jewellery, headphones. Headphones are over-ear or in-ear, wired or Bluetooth.
 - Every colour has ready tones and a free choice. Choices are stored on the phone.
+- The character is a 3D model in a flat drawn world: soft shading, a cast shadow and a dark spot under the feet. The light of the place falls on it.
 
 **8. Motion by speed**
 - The character follows the real speed, not the music. A person who runs is shown running even if the music stops.
@@ -145,6 +146,8 @@ Items marked "Proposal" are not decisions of the user and can change.
 **11. Editing with the camera**
 - Body, clothes and accessories: front camera, a selfie. The character holds the phone with one hand, high and tilted. The whole body shows from head to shoe.
 - In the selfie the ground is seen from above.
+- A finger on the picture turns the character, to see the clothes from the side and from behind. While it is turned the phone is put away.
+- The choices are shown on the character itself.
 - During a run the character runs in the selfie too: legs, body and arms follow the speed, the place moves away behind. Standing and during a break it poses.
 - Switching between front and back camera turns and blurs like on phones.
 - Icons for the settings are on top of the picture, choices below as thumbnails. Sections that scroll at the bottom: Body, Clothes, Accessories, Scene, Theme, Speed.

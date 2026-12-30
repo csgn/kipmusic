@@ -4,8 +4,9 @@ material {
     customSurfaceShading : true,
     requires : [ color ],
     parameters : [
-        { type : float4[32], name : palette },
-        { type : float3, name : side }
+        { type : float4[80], name : palette },
+        { type : float3, name : side },
+        { type : float3, name : tone }
     ],
     variantFilter : [ fog, vsm, ssr, stereo ]
 }
@@ -41,6 +42,6 @@ fragment {
         float rim = smoothstep(0.42, 0.52, pow(away, 2.2)) * smoothstep(0.0, 0.4, dot(n, materialParams.side)) * ao * (1.0 - lit * 0.6);
         col += vec3(0.80, 0.90, 1.0) * rim * 0.20;
         float nh = max(0.0, dot(n, normalize(light.l + v)));
-        return mix(col, vec3(1.0), smoothstep(0.958, 0.975, nh) * lit * gloss);
+        return mix(col, vec3(1.0), smoothstep(0.958, 0.975, nh) * lit * gloss) * materialParams.tone;
     }
 }

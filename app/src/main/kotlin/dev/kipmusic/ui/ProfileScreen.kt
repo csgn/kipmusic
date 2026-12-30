@@ -112,7 +112,7 @@ fun ProfileScreen(
 
 /** The face of the character in a circle. */
 @Composable
-internal fun Face(modifier: Modifier) = Box(modifier.clip(CircleShape).background(Kip.Card3)) { SelfieView(LocalScene.current, 1.6f, -104f, -128f, 342f, Modifier.fillMaxSize()) }
+internal fun Face(modifier: Modifier) = Box(modifier.clip(CircleShape).background(Kip.Card3)) { SelfieView(LocalScene.current, 2.3f, -220f, -82f, Modifier.fillMaxSize()) }
 
 /** Leads to the profile. */
 @Composable

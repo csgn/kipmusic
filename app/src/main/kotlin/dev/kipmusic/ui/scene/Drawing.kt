@@ -30,10 +30,6 @@ class Pose {
     val alphas = HashMap<String, Float>()
     val ovals = HashMap<String, RectF>()
 
-    /** Leg lines and feet of the selfie: left, right. */
-    var legs: Array<FloatArray>? = null
-    var feet: Array<Matrix>? = null
-
     fun rotate(name: String, degrees: Double) = moves.getOrPut(name, ::Matrix).setRotate(degrees.toFloat())
     fun move(name: String, x: Double, y: Double) = moves.getOrPut(name, ::Matrix).setTranslate(x.toFloat(), y.toFloat())
 }
@@ -90,8 +86,6 @@ private class Node(val tag: String) {
     var dash: FloatArray? = null
     var path: Path? = null
     val bounds = RectF()
-    var leg: IntArray? = null
-    var foot = -1
     val restyles get() = fill != null || stroke != null || width != null || cap != null || join != null
 
     /** Overlapping parts of a half transparent group are drawn as one layer. */
@@ -121,10 +115,10 @@ class Drawings(files: List<InputStream>) {
 
     fun has(id: String) = id in ids
 
-    /** Draws the numbered file from start to end. */
-    fun drawFile(canvas: Canvas, file: Int, vals: Vals, pose: Pose = Still) {
+    /** Draws the [layer] of the numbered file, the scenery behind the runner or what is in front. */
+    fun drawFile(canvas: Canvas, file: Int, layer: String, vals: Vals, pose: Pose = Still) {
         val pen = Pen(canvas, vals, pose)
-        roots[file].children.forEach { pen.draw(it, Style(), 1f) }
+        roots[file].children.forEach { if (it.name == layer) pen.draw(it, Style(), 1f) }
     }
 
     fun drawPart(canvas: Canvas, id: String, vals: Vals, pose: Pose = Still) {
@@ -142,7 +136,7 @@ class Drawings(files: List<InputStream>) {
             if (alpha <= 0.003f) return
             val style = if (n.restyles) above.over(n) else above
 
-            val moved = n.name?.let { pose.moves[it] } ?: if (n.foot >= 0) pose.feet?.get(n.foot) else null
+            val moved = n.name?.let { pose.moves[it] }
             val clip = n.clip?.let { clipPath(it) }
             val saved = if (moved != null || n.turns.isNotEmpty() || clip != null) canvas.save() else -1
             if (moved != null) canvas.concat(moved) else n.turns.forEach { canvas.concat(it.of(vals)) }
@@ -153,7 +147,7 @@ class Drawings(files: List<InputStream>) {
             val inner = if (layer) 1f else alpha
             when {
                 n.href != null -> ids[partName(n.href!!)]?.let { draw(it, style, inner) }
-                n.path != null || n.leg != null -> shape(n, style, inner)
+                n.path != null -> shape(n, style, inner)
                 else -> n.children.forEach { draw(it, style, inner) }
             }
             if (layerSave >= 0) canvas.restoreToCount(layerSave)
@@ -173,10 +167,9 @@ class Drawings(files: List<InputStream>) {
 
         private fun shape(n: Node, style: Style, alpha: Float) {
             val oval = n.name?.let { pose.ovals[it] }
-            val leg = n.leg?.let { part -> pose.legs?.get(part[0])?.let { legPath(it, part[1], part[2]) } }
-            val path = leg ?: n.path ?: return
+            val path = n.path ?: return
             val width = if (style.stroke == Ink.None) 0f else style.width.of(vals)
-            if (oval == null && leg == null) {
+            if (oval == null) {
                 area.set(n.bounds)
                 area.inset(-width / 2 - 1, -width / 2 - 1)
                 @Suppress("DEPRECATION")
@@ -286,8 +279,6 @@ class Drawings(files: List<InputStream>) {
         strokeOpacity = a["stroke-opacity"]?.toFloat() ?: 1f
         a["display"]?.let { if (it.startsWith("{{")) shown = it.trim('{', '}') else hidden = it == "none" }
         dash = a["stroke-dasharray"]?.trim()?.split(' ', ',')?.map(String::toFloat)?.toFloatArray()
-        leg = a["data-lg"]?.split(' ')?.map(String::toInt)?.toIntArray()
-        foot = a["data-fk"]?.toInt() ?: -1
         path = outline(tag, a)?.also {
             if (a["fill-rule"] == "evenodd") it.fillType = Path.FillType.EVEN_ODD
             @Suppress("DEPRECATION")
@@ -333,11 +324,6 @@ class Drawings(files: List<InputStream>) {
             val turn = Turn(call.groupValues[1], args, null)
             if (args.any { it.key != null }) turn else Turn(turn.kind, args, turn.build(Vals()))
         }.toList()
-
-        private fun legPath(points: FloatArray, from: Int, to: Int) = Path().apply {
-            moveTo(points[from * 2], points[from * 2 + 1])
-            for (i in from + 1..to) lineTo(points[i * 2], points[i * 2 + 1])
-        }
     }
 }
 

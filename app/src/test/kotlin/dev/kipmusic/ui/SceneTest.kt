@@ -9,7 +9,6 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onRoot
 import dev.kipmusic.core.DayPart
 import dev.kipmusic.core.Dye
-import dev.kipmusic.core.KeyTheme
 import dev.kipmusic.core.Look
 import dev.kipmusic.core.Pick
 import dev.kipmusic.core.Place
@@ -21,7 +20,8 @@ import dev.kipmusic.ui.scene.BackView
 import dev.kipmusic.ui.scene.SceneState
 import dev.kipmusic.ui.scene.SelfieView
 import dev.kipmusic.ui.scene.SideView
-import dev.kipmusic.ui.scene.vals
+import dev.kipmusic.ui.scene.FilmGuard
+import dev.kipmusic.ui.scene.worn
 import org.junit.Test
 import kotlin.test.assertTrue
 import kotlin.test.assertEquals
@@ -124,7 +124,7 @@ class SceneTest : ScreenTestBase() {
     fun `selfie`() {
         state.speed = 0.0
         state.motion.snap(0.0)
-        rule.setContent { SelfieView(state, 1.9f, -178f, -4f, 342f, Modifier.fillMaxSize()) }
+        rule.setContent { SelfieView(state, 1.9f, -152f, -4f, Modifier.fillMaxSize()) { 0f } }
         rule.shot("Selfie")
         state.look = Look().with(Pick.Top, 8).with(Dye.Top, 0xFFD23F).with(Pick.Hair, 3).with(Pick.Head, 0).with(Pick.Sex, 0).with(Pick.Glass, 1)
         state.stage = Stage(Place.Forest)
@@ -135,7 +135,7 @@ class SceneTest : ScreenTestBase() {
 
     @Test
     fun `every piece of clothing shows in a selfie, standing and running`() {
-        rule.setContent { SelfieView(state, 1.9f, -178f, -4f, 342f, Modifier.fillMaxSize()) }
+        rule.setContent { SelfieView(state, 1.9f, -152f, -4f, Modifier.fillMaxSize()) { 0f } }
         for (speed in listOf(0.0, 10.6)) {
             state.motion.snap(speed)
             for (pick in listOf(Pick.Top, Pick.Bottom, Pick.Shoe, Pick.Sock, Pick.Glove, Pick.Head, Pick.Bag)) {
@@ -203,7 +203,7 @@ class SceneTest : ScreenTestBase() {
         val empty = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
             "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
-            "selfie" to { SelfieView(state, 1f, 0f, 60f, 342f, Modifier.fillMaxSize()) },
+            "selfie" to { SelfieView(state, 1f, 0f, 60f, Modifier.fillMaxSize()) { 0f } },
             "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
         )) for (place in listOf(Place.Road, Place.City)) {
             camera.value = view
@@ -249,7 +249,7 @@ class SceneTest : ScreenTestBase() {
         val dark = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
             "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
-            "selfie" to { SelfieView(state, 1f, 0f, 60f, 342f, Modifier.fillMaxSize()) },
+            "selfie" to { SelfieView(state, 1f, 0f, 60f, Modifier.fillMaxSize()) { 0f } },
             "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
         )) for (place in listOf(Place.Road, Place.City)) {
             // 14 seconds in, both lanes have a car beside the runner. The other cameras look ahead or back.
@@ -336,7 +336,7 @@ class SceneTest : ScreenTestBase() {
         val still = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
             "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
-            "selfie" to { SelfieView(state, 1.9f, -178f, -4f, 342f, Modifier.fillMaxSize()) },
+            "selfie" to { SelfieView(state, 1.9f, -152f, -4f, Modifier.fillMaxSize()) { 0f } },
             "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
         )) for (weather in listOf(Weather.Rain, Weather.Storm, Weather.Snow)) {
             camera.value = view
@@ -365,19 +365,57 @@ class SceneTest : ScreenTestBase() {
         assertEquals(emptyList(), empty)
     }
 
-    /** Every option has a drawing and a small picture. */
+    /** The small pictures of the editor show the runner's own body, dressed in what is offered. */
     @Test
-    fun `every option is drawn`() {
-        val missing = Pick.entries.flatMap { pick -> pick.options.map { Look().with(pick, it) } }.flatMap { look ->
-            Kit.world.vals(look, KeyTheme(), Place.Beach, Weather.Clear, Sun(7.0, 19.0), 12.0).parts.let { p ->
-                listOf(
-                    "th" to "bt", "sn" to "bt", "fo" to "sh", "sk" to "sk", "ua" to "sl", "fa" to "sl", "gv" to "gv", "to" to "tp", "pa" to "pt",
-                    "bb" to "bb", "bf" to "bb", "hf" to "hr", "hd" to "hh", "ph" to "pn", "gl" to "gg", "be" to "be", "fs" to "sx", "sp" to "sx",
-                    "ff" to "sx", "fd" to "be", "gf" to "hr", "gb" to "hr", "fh" to "hh", "fn" to "pn", "fq" to "gg", "ft" to "tp", "fp" to "sx",
-                ).map { (a, b) -> a + p.getValue("z_$b") }.filterNot(Kit.drawings::has)
+    fun `every option has a picture of its own`() {
+        val alike = mutableListOf<String>()
+        for (pick in Pick.entries.filter { it != Pick.Sex }) {
+            // Jewellery is worn together, the editor offers each piece.
+            val offered = if (pick == Pick.Jewel) listOf(0, 1, 2, 4, 8) else pick.options
+            val seen = offered.associateWith { worn(Kit, Look(), pick, it, 96).pixels }
+            for ((a, one) in seen) {
+                assertTrue(one.count { it ushr 24 == 255 } > 1500, "$pick $a is hardly seen")
+                for ((b, other) in seen) if (a < b) {
+                    val apart = one.indices.count { (one[it] xor other[it]) and 0xF0F0F0 != 0 }
+                    if (apart < 60) alike += "$pick $a $b: $apart"
+                }
             }
         }
-        assertEquals(emptyList(), missing.distinct())
+        assertEquals(emptyList(), alike)
     }
 
+    /** The runner is drawn by the engine in a layer of its own, between the scenery behind and what falls in front. */
+    @Test
+    fun `the runner stands where the scenery has the path`() {
+        state.speed = 0.0
+        state.motion.snap(0.0)
+        state.animated = false
+        state.stage = Stage(Place.Desert, Weather.Clear, DayPart.Day)
+        state.look = Look().with(Dye.Shoe, 0xFF00FF)
+        rule.setContent { SideView(state, 200f, Modifier.fillMaxSize()) }
+        rule.waitForIdle()
+        val map = rule.onRoot().captureToImage().toPixelMap()
+        val shoe = (0 until map.height).flatMap { y -> (0 until map.width).filter { map[it, y].let { c -> c.red > .7f && c.blue > .6f && c.green < .35f } }.map { it to y } }
+        assertTrue(shoe.size > 200, "${shoe.size}")
+        val unit = map.width / 390f
+        assertEquals(503f, shoe.maxOf { it.second } / unit, 7f)
+        assertEquals(195f, shoe.map { it.first }.average().toFloat() / unit, 12f)
+    }
+
+    /** A phone that crashes in the graphics driver would crash again at every start. */
+    @Test
+    fun `an engine that crashed twice is left alone until the next version`() {
+        val file = java.io.File.createTempFile("film", null)
+        file.delete()
+        assertTrue(FilmGuard(file, "1.0").enter())
+        assertTrue(FilmGuard(file, "1.0").enter())
+        assertTrue(!FilmGuard(file, "1.0").enter())
+        assertTrue(!FilmGuard(file, "1.0").enter())
+        // Another version gets its own chance. Once frames arrive the count starts anew.
+        repeat(5) {
+            val guard = FilmGuard(file, "1.1")
+            assertTrue(guard.enter())
+            guard.steady()
+        }
+    }
 }
