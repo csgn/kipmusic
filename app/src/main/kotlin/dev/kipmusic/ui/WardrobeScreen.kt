@@ -68,13 +68,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
 import dev.kipmusic.ui.scene.Worn
-import kotlin.math.PI
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.runtime.saveable.Saver
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.Stable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.animate
 import dev.kipmusic.core.DayPart
 import dev.kipmusic.core.Dye
 import dev.kipmusic.core.KeyTheme
@@ -149,7 +143,6 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
     val animated = LocalAnimated.current
     val flash = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    val turntable = rememberTurntable()
     fun save() {
         if (flash.isRunning) return
         if (!animated) return onSave()
@@ -166,16 +159,12 @@ fun WardrobeScreen(first: WardrobeMode, skyUnknown: Boolean, onSave: () -> Unit,
         val low = maxHeight * .42f
         Column(Modifier.fillMaxSize()) {
             Box(
-                Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card).then(
-                    // The character is turned by the finger, the other pictures lead to the next page.
-                    if (mode < WardrobeMode.Scene) Modifier.turning(turntable) else Modifier.pointerInput(Unit) {
-                        var moved = 0f
-                        detectHorizontalDragGestures({ moved = 0f }, { if (moved < -44.dp.toPx()) swipe(1) else if (moved > 44.dp.toPx()) swipe(-1) }) { _, by -> moved += by }
-                    },
-                ),
+                Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(38.dp)).background(Kip.Card).pointerInput(Unit) {
+                    var moved = 0f
+                    detectHorizontalDragGestures({ moved = 0f }, { if (moved < -44.dp.toPx()) swipe(1) else if (moved > 44.dp.toPx()) swipe(-1) }) { _, by -> moved += by }
+                },
             ) {
-                View(mode, scene, turntable)
-                if (mode < WardrobeMode.Scene) TurnHint(turntable, Modifier.align(Alignment.BottomCenter))
+                View(mode, scene)
                 if (mode == WardrobeMode.Speed) Note(stringResource(R.string.speed_note), Modifier.padding(12.dp), Kip.Card2)
                 else if (tools.isNotEmpty()) ToolRow(tools, tool, scene) { tool = it }
                 if (mode == WardrobeMode.Scene && skyUnknown && scene.stage.weather == null) Note(stringResource(R.string.no_weather), Modifier.padding(start = 12.dp, end = 12.dp, top = 72.dp), Kip.Accent)
@@ -215,13 +204,11 @@ internal fun DressingRoom(mode: WardrobeMode, modifier: Modifier, between: @Comp
     var tool by rememberSaveable(mode) { mutableIntStateOf(0) }
     val tools = toolsOf(mode, scene)
     val now = tools[tool.coerceIn(tools.indices)]
-    val turntable = rememberTurntable()
     Column(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(30.dp)).background(Kip.Card)) {
             val tall = maxHeight / maxWidth * 342f
             val near = if (mode == WardrobeMode.Face) 1.9f else (tall / 250f).coerceIn(.7f, 1.5f)
-            SelfieView(scene, near, 171f - 170f * near, tall / 2 - (if (mode == WardrobeMode.Face) 112f else 162f) * near, Modifier.fillMaxSize().turning(turntable)) { turntable.at }
-            TurnHint(turntable, Modifier.align(Alignment.BottomCenter))
+            SelfieView(scene, near, 171f - 170f * near, tall / 2 - (if (mode == WardrobeMode.Face) 112f else 162f) * near, Modifier.fillMaxSize(), live = true)
         }
         between()
         ToolRow(tools, tool, scene, 0.dp) { tool = it }
@@ -276,46 +263,9 @@ private fun Note(text: String, modifier: Modifier, color: Color) = Box(
     modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(color).padding(horizontal = 16.dp, vertical = 11.dp),
 ) { KipText(text, 15.sp, 600, readableOn(color), 3, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
 
-/** How far the character is turned, in radians. */
-@Stable
-private class Turntable(first: Float) {
-    var at by mutableFloatStateOf(first)
-}
-
-@Composable
-private fun rememberTurntable() = rememberSaveable(saver = Saver({ it.at }, ::Turntable)) { Turntable(0f) }
-
-/** The finger turns the character, half a turn for two thirds of the picture. An action does it by a quarter. */
-@Composable
-private fun Modifier.turning(table: Turntable): Modifier {
-    val scope = rememberCoroutineScope()
-    val animated = LocalAnimated.current
-    val name = stringResource(R.string.turn_character)
-    return pointerInput(table) {
-        detectHorizontalDragGestures { change, by ->
-            change.consume()
-            table.at -= by / size.width * 1.5f * PI.toFloat()
-        }
-    }.semantics {
-        contentDescription = name
-        onClick {
-            val to = table.at - PI.toFloat() / 2
-            if (animated) scope.launch { animate(table.at, to, animationSpec = tween(420)) { value, _ -> table.at = value } } else table.at = to
-            true
-        }
-    }
-}
-
-/** Two arrows tell that the character can be turned. They go away once it was. */
-@Composable
-private fun TurnHint(table: Turntable, modifier: Modifier) {
-    val clear by animateFloatAsState(if (table.at == 0f) 1f else 0f, tween(if (LocalAnimated.current) 260 else 0), label = "")
-    if (clear > 0f) Box(modifier.padding(bottom = 10.dp).alpha(clear).clip(CircleShape).background(Color.Black.copy(alpha = .45f)).padding(horizontal = 14.dp, vertical = 5.dp)) { Glyph(KipIcons.Turn, 24.dp) }
-}
-
 /** The picture turns sideways and blurs when the camera flips. */
 @Composable
-private fun View(mode: WardrobeMode, scene: SceneState, turntable: Turntable) {
+private fun View(mode: WardrobeMode, scene: SceneState) {
     val side = when (mode) { WardrobeMode.Theme, WardrobeMode.Speed -> 2; WardrobeMode.Scene -> 1; else -> 0 }
     var shown by remember { mutableIntStateOf(side) }
     val turn = remember { Animatable(1f) }
@@ -337,7 +287,7 @@ private fun View(mode: WardrobeMode, scene: SceneState, turntable: Turntable) {
         // Height for the drawing's width of 342 units.
         val tall = maxHeight / maxWidth * 342f
         when (shown) {
-            0 -> SelfieView(scene, 1.45f, -76f, -5f + (tall - 408f) * .5f, fill) { turntable.at }
+            0 -> SelfieView(scene, 1.45f, -76f, -5f + (tall - 408f) * .5f, fill, live = true)
             1 -> BackView(scene, tall / 2 - 66f, fill)
             // The runner stands right above the keys.
             else -> SideView(scene, tall * 390f / 342f - 401f, fill)

@@ -313,7 +313,7 @@ private fun Beside(state: SceneState, modifier: Modifier, frame: (Size) -> Frame
                 }
             }) { size ->
                 val unit = size.width / ROOM.width
-                state.take(null, Shot.side(size.width, size.height, unit, ROOM_FEET.x * unit, ROOM_FEET.y * unit))
+                state.take(selfie = false, Shot.side(size.width, size.height, unit, ROOM_FEET.x * unit, ROOM_FEET.y * unit))
             }
         }
         Canvas(Modifier.matchParentSize()) {
@@ -335,28 +335,27 @@ private val ROOM = Size(244f, 262f)
 private val ROOM_FEET = Offset(116f, 230f)
 
 /**
- * Picture of the front camera. [zoom], [x] and [y] are given for a width of 342 units. [turn] tells in radians how far the
- * character is turned, null for a picture that stands still.
+ * Picture of the front camera. [zoom], [x] and [y] are given for a width of 342 units. The character moves only in a [live] one.
  */
 @Composable
-fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, modifier: Modifier, turn: (() -> Float)? = null) = Box(modifier.clipToBounds()) {
+fun SelfieView(state: SceneState, zoom: Float, x: Float, y: Float, modifier: Modifier, live: Boolean = false) = Box(modifier.clipToBounds()) {
     Canvas(Modifier.matchParentSize()) { behindSelfie(state, zoom, x, y) }
     val kit = state.kit ?: return@Box
     val fill = Modifier.matchParentSize()
-    if (turn == null) {
+    if (!live) {
         val (look, body) = state.look to state.body
-        Still(kit, listOf(look, body, zoom, x, y), fill) { kit.paint(posed(look, body, selfieShot(it.width, it.height, zoom, x, y, 0f))) }
-    } else Live(kit, fill) { size -> turn().let { state.take(it, selfieShot(size.width, size.height, zoom, x, y, it)) } }
+        Still(kit, listOf(look, body, zoom, x, y), fill) { kit.paint(posed(look, body, selfieShot(it.width, it.height, zoom, x, y))) }
+    } else Live(kit, fill) { size -> state.take(selfie = true, selfieShot(size.width, size.height, zoom, x, y)) }
 }
 
-private fun selfieShot(width: Int, height: Int, zoom: Float, x: Float, y: Float, turn: Float): Shot {
+private fun selfieShot(width: Int, height: Int, zoom: Float, x: Float, y: Float): Shot {
     val unit = width / SELFIE_WIDE
-    return Shot.selfie(width, height, zoom * unit, (x + SELFIE_MIDDLE.x * zoom) * unit, (y + SELFIE_MIDDLE.y * zoom) * unit, turn)
+    return Shot.selfie(width, height, zoom * unit, (x + SELFIE_MIDDLE.x * zoom) * unit, (y + SELFIE_MIDDLE.y * zoom) * unit)
 }
 
 /** The runner of the front camera for a picture of the given size. Takes a moment. */
 fun SceneState.portrait(width: Int, height: Int, zoom: Float, x: Float, y: Float): ImageBitmap? =
-    kit?.run { paint(posed(look, body, selfieShot(width, height, zoom, x, y, 0f))).bitmap().asImageBitmap() }
+    kit?.run { paint(posed(look, body, selfieShot(width, height, zoom, x, y))).bitmap().asImageBitmap() }
 
 /** The scenery behind the character in the front camera. */
 fun DrawScope.behindSelfie(state: SceneState, zoom: Float, x: Float, y: Float) {

@@ -31,7 +31,6 @@ import dev.kipmusic.core.figure.P3
 import dev.kipmusic.core.figure.Picture
 import dev.kipmusic.core.figure.Shot
 import dev.kipmusic.core.figure.poseOf
-import dev.kipmusic.core.figure.selfiePart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -44,11 +43,10 @@ internal fun SceneKit.paint(take: Take): Picture = painter.draw(take.look, take.
 
 internal fun Picture.bitmap(): Bitmap = Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
 
-/** The runner as he or she is now. With a [turn] they pose for the front camera. */
-internal fun SceneState.take(turn: Float?, shot: Shot): Take {
+/** The runner as he or she is now. In a [selfie] they pose for the front camera. */
+internal fun SceneState.take(selfie: Boolean, shot: Shot): Take {
     watch()
-    val selfie = turn?.let(::selfiePart) ?: 0f
-    return Take(look, body, poseOf(motion, selfie), if (selfie > .5f) Hand.Greeting else Hand.Fist, shot, glow, quick = animated)
+    return Take(look, body, poseOf(motion, if (selfie) 1f else 0f), if (selfie) Hand.Greeting else Hand.Fist, shot, glow, quick = animated)
 }
 
 /** The moving runner. [take] is asked for a picture of the given size whenever something it reads has changed. */

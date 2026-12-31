@@ -793,7 +793,6 @@
     <string name="icon_shoes">Zapatillas</string>
     <string name="icon_back">Fondo del icono</string>
     <string name="icon_note">El teléfono muestra el icono nuevo al salir de la app. En algunos puede cambiar de lugar en la pantalla de inicio.</string>
-    <string name="turn_character">Girar el personaje</string>
     <string name="use_figure">Dibujar el personaje en 3D</string>
     <string name="record_road">Ruta de discos</string>
     <string name="road_single">Sencillo</string>

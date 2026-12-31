@@ -118,7 +118,4 @@ private fun legTo(from: P3, foot: P3, toe: P3, up: P3, out: Float): LegPose {
     return LegPose(from, from + way * .5f + ahead * high, from + way, toe, up)
 }
 
-/** How much of the selfie pose is left when the character is turned by [turn]. Seen from elsewhere both arms hang down. */
-public fun selfiePart(turn: Float): Float = 1 - ease(.15f, 1.0f, abs(wrapped(turn)))
-
 internal fun wrapped(angle: Float): Float = (angle + PI.toFloat()).mod(TURN.toFloat()) - PI.toFloat()

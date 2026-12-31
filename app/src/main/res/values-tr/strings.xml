@@ -793,7 +793,6 @@
     <string name="icon_shoes">Ayakkabı</string>
     <string name="icon_back">İkonun arka planı</string>
     <string name="icon_note">Yeni ikon, uygulamadan çıkınca telefonda görünür. Bazı telefonlarda ana ekrandaki yeri değişebilir.</string>
-    <string name="turn_character">Karakteri çevir</string>
     <string name="use_figure">Karakteri üç boyutlu çizme</string>
     <string name="record_road">Plak yolu</string>
     <string name="road_single">Tekli</string>

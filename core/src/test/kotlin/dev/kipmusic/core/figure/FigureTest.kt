@@ -153,17 +153,10 @@ class FigureTest {
     }
 
     @Test
-    fun `the selfie turns by finger from the front to the back and the arm comes down`() {
-        val front = selfieAt(0f)
-        val back = selfieAt(3.14f)
-        assertEquals(1f, front.first)
-        assertEquals(0f, back.first)
-        assertEquals(Gaze.Ahead, front.second.gaze)
-        assertEquals(Gaze.Right, selfieAt(-1.4f).second.gaze)
-        assertEquals(Gaze.Left, selfieAt(1.4f).second.gaze)
+    fun `the runner looks into the front camera and ahead of the one beside the road`() {
+        assertEquals(Gaze.Ahead, Shot.selfie(342, 408, 1f, 170f, 165f).gaze)
+        assertEquals(Gaze.Right, Shot.side(300, 300, 1.4f, 150f, 280f).gaze)
     }
-
-    private fun selfieAt(turn: Float) = selfiePart(turn) to Shot.selfie(342, 408, 1f, 170f, 165f, turn)
 
     @Test
     fun `the painter draws a solid runner with a soft shadow`() {

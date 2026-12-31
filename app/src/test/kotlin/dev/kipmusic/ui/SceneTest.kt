@@ -124,7 +124,7 @@ class SceneTest : ScreenTestBase() {
     fun `selfie`() {
         state.speed = 0.0
         state.motion.snap(0.0)
-        rule.setContent { SelfieView(state, 1.9f, -152f, -4f, Modifier.fillMaxSize()) { 0f } }
+        rule.setContent { SelfieView(state, 1.9f, -152f, -4f, Modifier.fillMaxSize(), live = true) }
         rule.shot("Selfie")
         state.look = Look().with(Pick.Top, 8).with(Dye.Top, 0xFFD23F).with(Pick.Hair, 3).with(Pick.Head, 0).with(Pick.Sex, 0).with(Pick.Glass, 1)
         state.stage = Stage(Place.Forest)
@@ -135,7 +135,7 @@ class SceneTest : ScreenTestBase() {
 
     @Test
     fun `every piece of clothing shows in a selfie, standing and running`() {
-        rule.setContent { SelfieView(state, 1.9f, -152f, -4f, Modifier.fillMaxSize()) { 0f } }
+        rule.setContent { SelfieView(state, 1.9f, -152f, -4f, Modifier.fillMaxSize(), live = true) }
         for (speed in listOf(0.0, 10.6)) {
             state.motion.snap(speed)
             for (pick in listOf(Pick.Top, Pick.Bottom, Pick.Shoe, Pick.Sock, Pick.Glove, Pick.Head, Pick.Bag)) {
@@ -203,7 +203,7 @@ class SceneTest : ScreenTestBase() {
         val empty = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
             "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
-            "selfie" to { SelfieView(state, 1f, 0f, 60f, Modifier.fillMaxSize()) { 0f } },
+            "selfie" to { SelfieView(state, 1f, 0f, 60f, Modifier.fillMaxSize(), live = true) },
             "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
         )) for (place in listOf(Place.Road, Place.City)) {
             camera.value = view
@@ -249,7 +249,7 @@ class SceneTest : ScreenTestBase() {
         val dark = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
             "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
-            "selfie" to { SelfieView(state, 1f, 0f, 60f, Modifier.fillMaxSize()) { 0f } },
+            "selfie" to { SelfieView(state, 1f, 0f, 60f, Modifier.fillMaxSize(), live = true) },
             "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
         )) for (place in listOf(Place.Road, Place.City)) {
             // 14 seconds in, both lanes have a car beside the runner. The other cameras look ahead or back.
@@ -336,7 +336,7 @@ class SceneTest : ScreenTestBase() {
         val still = mutableListOf<String>()
         for ((name, view) in mapOf<String, @androidx.compose.runtime.Composable () -> Unit>(
             "back" to { BackView(state, 200f, Modifier.fillMaxSize()) },
-            "selfie" to { SelfieView(state, 1.9f, -152f, -4f, Modifier.fillMaxSize()) { 0f } },
+            "selfie" to { SelfieView(state, 1.9f, -152f, -4f, Modifier.fillMaxSize(), live = true) },
             "side" to { SideView(state, 200f, Modifier.fillMaxSize()) },
         )) for (weather in listOf(Weather.Rain, Weather.Storm, Weather.Snow)) {
             camera.value = view

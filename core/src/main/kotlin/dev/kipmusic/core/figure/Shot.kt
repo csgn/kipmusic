@@ -46,11 +46,9 @@ public class Shot private constructor(
         public fun side(width: Int, height: Int, scale: Float, x: Float, y: Float): Shot =
             Shot(width, height, P3(0f, 1.4f, 0f), -1.40f, .06f, 9f, scale * SIDE_SCALE.toFloat(), 0f, 0f, P3(-.42f, .70f, .95f)).with(Ground, x, y)
 
-        /** The camera in the runner's hand, or one that has gone round by [turn]. ([x], [y]) is the middle of the body and [scale] the size of a unit of the selfie. */
-        public fun selfie(width: Int, height: Int, scale: Float, x: Float, y: Float, turn: Float = 0f): Shot {
-            val part = selfiePart(turn)
-            return Shot(width, height, P3(.02f, 1.42f, 0f), .12f + turn, mix(.12f, .24f, part), mix(7f, 5.2f, part), scale * SELFIE_SCALE, x, y, Front)
-        }
+        /** The camera in the runner's hand. ([x], [y]) is the middle of the body and [scale] the size of a unit of the selfie. */
+        public fun selfie(width: Int, height: Int, scale: Float, x: Float, y: Float): Shot =
+            Shot(width, height, P3(.02f, 1.42f, 0f), .12f, .24f, 5.2f, scale * SELFIE_SCALE, x, y, Front)
 
         /** Seen from the front, standing at ([x], [y]) and [size] pixels large for each unit. */
         public fun front(width: Int, height: Int, size: Float, x: Float, y: Float): Shot =
