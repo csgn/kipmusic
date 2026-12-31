@@ -210,7 +210,7 @@ private const val ARRIVE_MS = 700
 private const val NOTICE_MS = 3_000L
 
 /** These have the whole screen for themselves, without the menus. Home shows its own. */
-private val Bare = setOf(Screen.Home, Screen.Camera, Screen.WeekStory, Screen.Wardrobe, Screen.Photo)
+private val Bare = setOf(Screen.Home, Screen.Camera, Screen.WeekStory, Screen.Wardrobe, Screen.Photo, Screen.Opening)
 
 /** The screens with their menus, or the side camera with the run. They fade into each other. */
 @Composable

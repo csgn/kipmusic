@@ -25,6 +25,7 @@ import dev.kipmusic.data.KipDatabase
 import dev.kipmusic.data.KipStore
 import dev.kipmusic.data.MediaRepository
 import dev.kipmusic.data.PodcastRepository
+import dev.kipmusic.data.RoadRepository
 import dev.kipmusic.data.RunRepository
 import dev.kipmusic.data.Settings
 import dev.kipmusic.data.SongRepository
@@ -45,6 +46,7 @@ import dev.kipmusic.device.PlaceFinder
 import dev.kipmusic.device.PlayerClient
 import dev.kipmusic.device.PodcastRecorder
 import dev.kipmusic.device.Reason
+import dev.kipmusic.device.RoadWalker
 import dev.kipmusic.device.RunRecorder
 import dev.kipmusic.device.StreetClient
 import dev.kipmusic.device.Surroundings
@@ -146,7 +148,8 @@ class Graph(private val context: Context) {
     private val finding = PlaceFinder(SystemClock::elapsedRealtime)
     val icon = AppIcon(context)
     val runs = RunRepository(db.runs(), scope)
-    val run = RunRecorder(db.runs(), scope, SystemClock::elapsedRealtime, ::utcNow) { store.settings.first().weightKg }
+    val roads = RoadRepository(db.roads(), db.runs(), db.songs())
+    val run = RunRecorder(db.runs(), scope, SystemClock::elapsedRealtime, ::utcNow, RoadWalker(roads, db.runs())) { store.settings.first().weightKg }
     val media = MediaRepository(db.media(), context.filesDir, scope)
     val podcasts = PodcastRepository(db.podcasts(), context.filesDir, scope)
     val podcast = PodcastRecorder(db.podcasts(), Microphone(context), podcasts.dir, scope, nowPlaying, clockMs = SystemClock::elapsedRealtime)

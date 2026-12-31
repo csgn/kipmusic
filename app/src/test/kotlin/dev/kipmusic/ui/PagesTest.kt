@@ -908,7 +908,7 @@ class PagesTest : ScreenTestBase() {
 
     @Test
     fun `run summary`() {
-        phone { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, { said += "memory" }, { said += "new" }, { said += "home" }) { said += "collage" } }
+        phone { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, { said += "memory" }, { said += "new" }, { said += "home" }, { said += "collage" }) }
         rule.shot("Summary")
         click("Home")
         click("Open memory")

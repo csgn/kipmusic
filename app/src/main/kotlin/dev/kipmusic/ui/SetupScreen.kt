@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kipmusic.R
+import dev.kipmusic.data.Walked
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.GoalType
 import dev.kipmusic.core.KeyTheme
@@ -264,7 +265,7 @@ private fun ThemeSwatch(theme: KeyTheme) = Box(
 
 /** Result of the finished run. [runs] is every run, streak and medals are computed from them. */
 @Composable
-fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals: () -> Unit, onMemory: () -> Unit, onNew: () -> Unit, onHome: () -> Unit, onCollage: () -> Unit) {
+fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals: () -> Unit, onMemory: () -> Unit, onNew: () -> Unit, onHome: () -> Unit, onCollage: () -> Unit, won: Walked? = null, onRecord: () -> Unit = {}) {
     val fmt = LocalFmt.current
     val before = runs.filter { it.id != run.id && it.startUtc <= run.startUtc }
     val fresh = newMedals(before.map { it.facts }, (before + run).map { it.facts })
@@ -292,6 +293,7 @@ fun SummaryScreen(run: Run, runs: List<Run>, breathers: List<Breather>, onMedals
                 }
                 if (percent != null) Bar(percent / 100f, height = 12.dp, back = Kip.Card3)
                 RunStats(run)
+                if (won != null) RecordRow(won, onRecord)
                 fresh.lastOrNull()?.let { MedalRow(stringResource(R.string.new_medal, stringResource(it.look.label)), it.look.color, onMedals) }
             }
         }

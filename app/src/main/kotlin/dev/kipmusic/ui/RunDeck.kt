@@ -156,8 +156,8 @@ private fun LargeNumbers(run: RunNow, onPause: () -> Unit) {
             if (run.paused) KipText(stringResource(R.string.time_paused), 17.sp, 700, ink)
             else Pill(stringResource(R.string.pause_run), onPause, Modifier.tip(Tip.RunPause).widthIn(max = 156.dp).heightIn(min = 52.dp), Kip.Accent, KipIcons.Hand, size = 16.sp)
         }
-        val percent = run.percent
-        Box(Modifier.padding(end = 4.dp, bottom = 10.dp)) { if (percent != null) Bar(percent / 100f, color = floorTint(), back = ink.copy(alpha = .28f)) else Box(Modifier.height(8.dp)) }
+        val percent = percentOf(run)
+        Box(Modifier.padding(end = 4.dp, bottom = 10.dp)) { GoalBar(run, ink) }
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Fact(KipIcons.Time, timeText(run.activeSec), "", stringResource(R.string.time))
             Fact(KipIcons.Pace, fmt.units.rateOf(run.kmh), fmt.rateName, stringResource(if (fmt.settings.speed) R.string.speed else R.string.pace))
@@ -183,12 +183,12 @@ private fun Fact(icon: ImageVector, value: String, unit: String, label: String) 
 private fun SmallNumbers(run: RunNow, onPause: () -> Unit) {
     val ink = LocalScene.current.floorInk
     Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 12.dp), Arrangement.spacedBy(10.dp)) {
-        val percent = run.percent
+        val percent = percentOf(run)
         Row(Modifier.fillMaxWidth().padding(end = 4.dp), Arrangement.SpaceBetween) {
             KipText(goalText(run), 16.sp, 600, ink)
             if (percent != null) KipText(stringResource(R.string.percent, percent), 16.sp, 600, ink)
         }
-        Box(Modifier.padding(end = 4.dp)) { if (percent != null) Bar(percent / 100f, color = floorTint(), back = ink.copy(alpha = .28f)) else Box(Modifier.height(8.dp)) }
+        Box(Modifier.padding(end = 4.dp)) { GoalBar(run, ink) }
         Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             RunNumbers(run, ink, floorTint(), 25)
             val text = stringResource(if (run.paused) R.string.time_paused else R.string.pause_run)
@@ -216,6 +216,20 @@ private fun keyColor(color: Color): Color {
     return if (scene.floorInk == Color.Black) Color.Black else lerp(color, scene.floorInk, .2f)
 }
 
+/** Without a goal of its own the run is about the road. */
+private fun percentOf(run: RunNow): Int? = run.percent ?: run.road?.road?.percent
+
+@Composable
+private fun GoalBar(run: RunNow, ink: Color) {
+    val percent = run.percent
+    val road = run.road?.road
+    when {
+        percent != null -> Bar(percent / 100f, color = floorTint(), back = ink.copy(alpha = .28f))
+        road != null -> RoadBar(road, color = floorTint(), back = ink.copy(alpha = .28f))
+        else -> Box(Modifier.height(8.dp))
+    }
+}
+
 @Composable
 private fun goalText(run: RunNow): String {
     val fmt = LocalFmt.current
@@ -223,7 +237,7 @@ private fun goalText(run: RunNow): String {
     return when (run.goal.type) {
         GoalType.Distance -> "${stringResource(R.string.goal)} ${fmt.distanceUnit(value)}"
         GoalType.Time -> "${stringResource(R.string.goal)} ${(value / 60).roundToInt()} ${stringResource(R.string.minutes)}"
-        GoalType.Free -> stringResource(R.string.open_run)
+        GoalType.Free -> run.road?.road?.kind?.label() ?: stringResource(R.string.open_run)
     }
 }
 

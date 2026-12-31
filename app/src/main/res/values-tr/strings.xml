@@ -795,6 +795,49 @@
     <string name="icon_note">Yeni ikon, uygulamadan çıkınca telefonda görünür. Bazı telefonlarda ana ekrandaki yeri değişebilir.</string>
     <string name="turn_character">Karakteri çevir</string>
     <string name="use_figure">Karakteri üç boyutlu çizme</string>
+    <string name="record_road">Plak yolu</string>
+    <string name="road_single">Tekli</string>
+    <string name="road_album">Albüm</string>
+    <string name="take_road">Bu yoldan git</string>
+    <string name="give_up">Pes et</string>
+    <string name="ask_give_up">Pes edilsin mi?</string>
+    <string name="give_up_text">Bu yoldaki %s sıfırlanır. Koşular ve madalyalar kalır.</string>
+    <string name="stay_on_road">Yolda kal</string>
+    <string name="road_tasks">%s görevleri</string>
+    <string name="show_tasks">%s görevlerini aç</string>
+    <string name="task_warmup">Isınma</string>
+    <string name="task_warmup_text">Bir koşunun ilk şarkısında her zamankinden yavaş koş</string>
+    <string name="task_nostop">Hiç durma</string>
+    <string name="task_nostop_text">Üç şarkı boyunca koşuyu duraklatma</string>
+    <string name="task_newsound">Yeni ses</string>
+    <string name="task_newsound_text">Koşuda hiç çalmamış bir şarkıyı sonuna kadar dinle</string>
+    <string name="task_lift">Hızlan</string>
+    <string name="task_lift_text">Bir şarkı boyunca her zamankinden hızlı koş</string>
+    <string name="task_favorite">Favori</string>
+    <string name="task_favorite_text">Favori bir şarkıyı sonuna kadar dinle</string>
+    <string name="tasks_note">Her görev plağa bir kupon ekler. Kaçan görev yolu durdurmaz.</string>
+    <string name="no_tasks">Görevler için müzik gerekir.</string>
+    <string name="task_song">Şarkı %1$d / %2$d</string>
+    <string name="task_done">Görev tamam</string>
+    <string name="task_missed">Kaçtı</string>
+    <string name="task_now">Şimdi</string>
+    <string name="road_done">%s tamamlandı</string>
+    <string name="open_record">Plağı aç</string>
+    <string name="choose_road">Sonraki plağa giden bir yol seç</string>
+    <string name="coupons">Kuponlar</string>
+    <plurals name="coupons_n"><item quantity="one">%d kupon</item><item quantity="other">%d kupon</item></plurals>
+    <plurals name="coupons_new"><item quantity="one">%d yeni</item><item quantity="other">%d yeni</item></plurals>
+    <string name="coupons_used">Kullanılan</string>
+    <string name="coupon_sample">Örnek</string>
+    <string name="coupons_note">Örnek kuponlar, hiçbir yerde geçmez. Dokununca kullanıldı sayılır.</string>
+    <string name="coupons_empty">Bir plak açılınca içindeki kuponlar buraya gelir.</string>
+    <string name="coupons_add">Kuponlara ekle</string>
+    <string name="tasks_of">Görevler %1$d / %2$d</string>
+    <string name="title_snow">Karda koşu</string>
+    <string name="title_rain">Yağmurda koşu</string>
+    <string name="the_beginning">Başlangıç</string>
+    <string name="tip_road">Üç yol, tek hedef</string>
+    <string name="tip_road_text">Yolun sonunda bir plak bekler. Uzun yolda daha çok görev ve daha iyi kuponlar var.</string>
 
     <string-array name="modes"><item>Yüz</item><item>Vücut</item><item>Giysi</item><item>Aksesuar</item><item>Sahne</item><item>Tema</item><item>Hız</item></string-array>
     <string-array name="tools"><item>Cinsiyet</item><item>Saç</item><item>Sakal</item><item>Üst</item><item>Desen</item><item>Alt</item><item>Ayakkabı</item><item>Çorap</item><item>Eldiven</item><item>Başlık</item><item>Kulaklık</item><item>Bağlantı</item><item>Gözlük</item><item>Çanta</item><item>Takı</item></string-array>
@@ -826,4 +869,6 @@
     <string-array name="metal_colors"><item>altın</item><item>gümüş</item><item>rose</item><item>siyah</item><item>mavi</item><item>kırmızı</item></string-array>
     <string-array name="weekdays_short"><item>Pt</item><item>Sa</item><item>Ça</item><item>Pe</item><item>Cu</item><item>Ct</item><item>Pz</item></string-array>
     <string-array name="point_plans"><item>Dinlen</item><item>Su iç</item><item>Hızlan</item><item>Yürü</item></string-array>
+    <string-array name="sample_names"><item>Kahve</item><item>Spor içeceği</item><item>Muz</item><item>Enerji barı</item><item>Sağlıklı öğün</item><item>Kahvaltı</item><item>Koşu çorabı</item><item>Su matarası</item><item>Koşu şapkası</item><item>Koşu ayakkabısı</item><item>Kulaklık</item><item>Koşu tişörtü</item><item>Masaj</item><item>Halk koşusu</item></string-array>
+    <string-array name="sample_amounts"><item>1 bardak</item><item>1 şişe</item><item>1 demet</item><item>1 adet</item><item>1 tabak</item><item>1 kişilik</item><item>1 çift</item><item>1 adet</item><item>1 adet</item><item>%20 indirim</item><item>%15 indirim</item><item>%25 indirim</item><item>30 dakika</item><item>1 kayıt</item></string-array>
 </resources>

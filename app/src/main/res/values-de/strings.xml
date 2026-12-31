@@ -795,6 +795,49 @@
     <string name="icon_note">Das Telefon zeigt das neue Symbol nach dem Verlassen der App. Bei manchen ändert sich sein Platz auf dem Startbildschirm.</string>
     <string name="turn_character">Figur drehen</string>
     <string name="use_figure">3D-Darstellung der Figur</string>
+    <string name="record_road">Plattenweg</string>
+    <string name="road_single">Single</string>
+    <string name="road_album">Album</string>
+    <string name="take_road">Diesen Weg nehmen</string>
+    <string name="give_up">Aufgeben</string>
+    <string name="ask_give_up">Diesen Weg aufgeben?</string>
+    <string name="give_up_text">Die %s auf diesem Weg gehen auf null zurück. Läufe und Medaillen bleiben.</string>
+    <string name="stay_on_road">Weiterlaufen</string>
+    <string name="road_tasks">%s: Aufgaben</string>
+    <string name="show_tasks">Aufgaben zeigen: %s</string>
+    <string name="task_warmup">Aufwärmen</string>
+    <string name="task_warmup_text">Den ersten Titel eines Laufs langsamer als sonst laufen</string>
+    <string name="task_nostop">Ohne Pause</string>
+    <string name="task_nostop_text">Drei Titel ohne Pause laufen</string>
+    <string name="task_newsound">Neuer Klang</string>
+    <string name="task_newsound_text">Einen Titel zu Ende hören, der noch in keinem Lauf lief</string>
+    <string name="task_lift">Schneller</string>
+    <string name="task_lift_text">Einen ganzen Titel schneller als sonst laufen</string>
+    <string name="task_favorite">Lieblingstitel</string>
+    <string name="task_favorite_text">Einen Lieblingstitel zu Ende hören</string>
+    <string name="tasks_note">Jede Aufgabe legt einen Coupon in die Platte. Eine verpasste hält den Weg nicht auf.</string>
+    <string name="no_tasks">Für Aufgaben braucht es Musik.</string>
+    <string name="task_song">Titel %1$d von %2$d</string>
+    <string name="task_done">Aufgabe geschafft</string>
+    <string name="task_missed">Verpasst</string>
+    <string name="task_now">Jetzt</string>
+    <string name="road_done">%s geschafft</string>
+    <string name="open_record">Platte öffnen</string>
+    <string name="choose_road">Einen Weg zur nächsten Platte wählen</string>
+    <string name="coupons">Coupons</string>
+    <plurals name="coupons_n"><item quantity="one">%d Coupon</item><item quantity="other">%d Coupons</item></plurals>
+    <plurals name="coupons_new"><item quantity="one">%d neu</item><item quantity="other">%d neu</item></plurals>
+    <string name="coupons_used">Benutzt</string>
+    <string name="coupon_sample">Muster</string>
+    <string name="coupons_note">Muster ohne Wert, nirgends gültig. Antippen markiert einen als benutzt.</string>
+    <string name="coupons_empty">Aus einer geöffneten Platte kommen die Coupons hierher.</string>
+    <string name="coupons_add">Coupons behalten</string>
+    <string name="tasks_of">Aufgaben %1$d von %2$d</string>
+    <string name="title_snow">Lauf im Schnee</string>
+    <string name="title_rain">Lauf im Regen</string>
+    <string name="the_beginning">Der Anfang</string>
+    <string name="tip_road">Drei Wege, ein Ziel</string>
+    <string name="tip_road_text">Am Ende wartet eine Platte. Lange Wege haben mehr Aufgaben und bessere Coupons.</string>
 
     <string-array name="modes"><item>Gesicht</item><item>Körper</item><item>Kleidung</item><item>Zubehör</item><item>Szene</item><item>Thema</item><item>Tempo</item></string-array>
     <string-array name="tools"><item>Geschlecht</item><item>Haare</item><item>Bart</item><item>Oberteil</item><item>Muster</item><item>Hose</item><item>Schuhe</item><item>Socken</item><item>Handschuhe</item><item>Kopf</item><item>Kopfhörer</item><item>Verbindung</item><item>Brille</item><item>Tasche</item><item>Schmuck</item></string-array>
@@ -826,4 +869,6 @@
     <string-array name="metal_colors"><item>Gold</item><item>Silber</item><item>Rosé</item><item>Schwarz</item><item>Blau</item><item>Rot</item></string-array>
     <string-array name="weekdays_short"><item>Mo</item><item>Di</item><item>Mi</item><item>Do</item><item>Fr</item><item>Sa</item><item>So</item></string-array>
     <string-array name="point_plans"><item>Pause</item><item>Trinken</item><item>Schneller</item><item>Gehen</item></string-array>
+    <string-array name="sample_names"><item>Kaffee</item><item>Sportgetränk</item><item>Bananen</item><item>Energieriegel</item><item>Gesundes Essen</item><item>Frühstück</item><item>Laufsocken</item><item>Trinkflasche</item><item>Laufkappe</item><item>Laufschuhe</item><item>Kopfhörer</item><item>Laufshirt</item><item>Massage</item><item>Volkslauf</item></string-array>
+    <string-array name="sample_amounts"><item>1 Tasse</item><item>1 Flasche</item><item>1 Bund</item><item>1 Stück</item><item>1 Teller</item><item>Für eine Person</item><item>1 Paar</item><item>1 Stück</item><item>1 Stück</item><item>20 % Rabatt</item><item>15 % Rabatt</item><item>25 % Rabatt</item><item>30 Minuten</item><item>1 Startplatz</item></string-array>
 </resources>

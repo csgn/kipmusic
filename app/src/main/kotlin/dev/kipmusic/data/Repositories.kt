@@ -28,6 +28,11 @@ class RunRepository(private val dao: RunDao, scope: CoroutineScope, undoMs: Long
     suspend fun points(runId: Long): List<RunPoint> = dao.points(runId)
     suspend fun setNote(runId: Long, note: String) = dao.setNote(runId, note)
 
+    /** The songs heard on these [runs] and in how many of them. */
+    suspend fun favoritesOf(runs: List<Long>, count: Int): List<Pair<Play, Int>> =
+        runs.flatMap { id -> plays(id).first().distinctBy { it.title to it.artist } }.groupBy { it.title to it.artist }.values
+            .map { it.first() to it.size }.sortedByDescending { it.second }.take(count)
+
     /** The most played songs of the range and in how many runs they played. */
     suspend fun favorites(from: Long, to: Long, count: Int): List<Pair<Play, Int>> =
         dao.playsBetween(from, to).groupBy { it.title to it.artist }.values

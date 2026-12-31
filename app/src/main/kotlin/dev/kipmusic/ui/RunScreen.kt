@@ -209,6 +209,7 @@ private fun RunOverlay(
             KipText(place, 16.sp, 600, ink)
         }
         NextPill(run, Modifier.padding(end = 72.dp))
+        TaskPill(run.road, Modifier.padding(end = 72.dp))
         // Opens whatever is missing, so the run can still be measured from here on.
         if (fix != null) Row(
             Modifier.heightIn(min = 44.dp).key(shape = Kip.KeyShape, background = Kip.Error, onClick = does.locate).padding(horizontal = 14.dp),
@@ -357,6 +358,7 @@ private fun FullKeys(
         Column(Modifier.padding(start = 20.dp, end = 20.dp, top = top + 72.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth()) { RunNumbers(run, ink, ink, 34) }
             NextPill(run)
+            TaskPill(run.road, full = true)
             if (run.paused) Box(Modifier.clip(Kip.KeyShape).background(Color.Black).padding(horizontal = 16.dp, vertical = 8.dp)) {
                 KipText(stringResource(R.string.time_paused), 18.sp, 700, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }

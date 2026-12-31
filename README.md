@@ -59,6 +59,7 @@ Some headsets do not send a triple press.
 - **Another app:** the music of apps such as Spotify and YT Music is controlled from the run screen. The song title is not shown.
 - **Calendar and awards:** week, month and year views, streaks, medals and a weekly recap.
 - **Progress:** the weeks as hills with your runner on them, how many kilometres more you run than at the beginning, and how the pace changed. For 4 weeks, 12 weeks or a year.
+- **Record road:** choose a single, an EP or an album as the next record and run its distance, over as many runs as you like. Songs on the way bring small tasks, and each done task adds a coupon to the record. Giving up sets the road back to zero. The coupons are made-up samples and not valid anywhere. Finished records stay on the road with their runs and photos.
 - **Profile:** your name and measures, totals, records, medals and the collages you shared. Touch the face on the first page.
 - **Memories:** photos and videos taken during a run, notes and a collage to share.
 - **Podcast:** record your voice while running, or download and listen to podcasts from an RSS address, an Apple Podcasts link or a YouTube playlist. An episode goes on where you left it.

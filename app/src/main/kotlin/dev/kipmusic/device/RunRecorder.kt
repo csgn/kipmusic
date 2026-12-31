@@ -45,6 +45,8 @@ data class RunNow(
     val reached: Checkpoint? = null,
     /** Where the runner was seen last, also during a break. */
     val at: Pair<Double, Double>? = null,
+    /** The way to the next record, when one was taken. */
+    val road: RoadNow? = null,
 ) {
     val percent: Int? get() = goal.percent(meters, activeSec)
 }
@@ -55,6 +57,7 @@ class RunRecorder(
     private val scope: CoroutineScope,
     private val clockMs: () -> Long,
     private val utc: () -> Long,
+    private val walker: RoadWalker? = null,
     private val weightKg: suspend () -> Double,
 ) {
     /** The countdown is running. The service stays open meanwhile, so the run starts even if the screen turns off. */
@@ -98,7 +101,9 @@ class RunRecorder(
         begin(Live(run, RunTracker(), clockMs(), trail))
     }
 
-    private fun begin(next: Live) {
+    private suspend fun begin(next: Live) {
+        // What an earlier run still has to write comes first, it may have ended the road.
+        writing.withLock { walker?.begin(next.run.id, next.run.distanceM, next.run.activeSec, next.run.elapsedSec) }
         live = next
         publish()
         playing?.let(::song)
@@ -133,13 +138,27 @@ class RunRecorder(
     fun tick() {
         val live = live ?: return
         live.tracker.tick(live.sec)
+        walk(live)
         if (live.sec - live.savedAt >= SAVE_EVERY_SEC) save(live)
         publish()
+    }
+
+    private fun walk(live: Live) {
+        if (walker?.at(live.tracker.meters, live.tracker.activeSec, live.sec) == true) write { walker.finish() }
+    }
+
+    /** Another road was taken, or the one under way given up. */
+    suspend fun rejoin() {
+        val live = live ?: return
+        writing.withLock { walker?.join() }
+        if (this.live === live) publish()
     }
 
     fun pause() {
         val live = live ?: return
         live.tracker.pause(live.sec)
+        walk(live)
+        walker?.pause()
         save(live)
         publish()
     }
@@ -148,6 +167,8 @@ class RunRecorder(
         val live = live ?: return
         if (live.tracker.pausedAt == null) return
         live.tracker.resume(live.sec)
+        walk(live)
+        walker?.resume()
         live.fixAt = live.sec
         val last = live.tracker.pauses.last()
         write { dao.insert(Breather(live.run.id, last.startSec, last.durationSec)) }
@@ -160,10 +181,14 @@ class RunRecorder(
         val live = live ?: return null
         resume()
         live.tracker.tick(live.sec)
+        walk(live)
         this.live = null
         state.value = null
         val run = live.snapshot().copy(state = RunState.Finished, endUtc = utc())
-        writing.withLock { dao.update(run.copy(kcal = kcal(run.distanceM, weightKg()))) }
+        writing.withLock {
+            walker?.end()
+            dao.update(run.copy(kcal = kcal(run.distanceM, weightKg())))
+        }
         return run.id
     }
 
@@ -185,10 +210,15 @@ class RunRecorder(
     fun song(song: Song?) {
         playing = song
         val live = live ?: return
+        walk(live)
+        walker?.song(song)
         if (song == null || song.id == live.song) return
         live.song = song.id
         val play = Play(runId = live.run.id, songId = song.id, title = song.title, artist = song.artist, startUtc = utc())
-        write { dao.insert(play) }
+        write {
+            walker?.meet(song)
+            dao.insert(play)
+        }
     }
 
     private fun Live.snapshot(): Run {
@@ -204,7 +234,11 @@ class RunRecorder(
     private fun save(live: Live) {
         live.savedAt = live.sec
         val run = live.snapshot()
-        write { if (this.live?.run?.id == run.id) dao.update(run) }
+        write {
+            if (this.live?.run?.id != run.id) return@write
+            dao.update(run)
+            walker?.save()
+        }
     }
 
     private fun publish() {
@@ -215,6 +249,7 @@ class RunRecorder(
             live.run.id, live.run.goal, live.tracker.meters, live.tracker.activeSec, sec, pausedAt != null,
             if (pausedAt == null) 0 else sec - pausedAt, live.tracker.speedKmh(sec), sec - live.fixAt,
             live.trail, live.guide?.next, live.guide?.left ?: 0.0, live.guide?.reached?.takeIf { sec - live.reachedAt < TOLD_SEC }, live.at,
+            walker?.now,
         )
     }
 

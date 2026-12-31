@@ -136,4 +136,35 @@ class MigrationTest {
         }
         db.close()
     }
+
+    @Test
+    fun `runs of the fourth version stay in the new one`() {
+        val file = testContext.getDatabasePath("fourth.db").apply { parentFile!!.mkdirs() }
+        val schema = JSONObject(File("schemas/dev.kipmusic.data.KipDatabase/4.json").readText()).getJSONObject("database")
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            val tables = schema.getJSONArray("entities").let { all -> List(all.length()) { all.getJSONObject(it) } }
+            tables.forEach { table ->
+                val name = table.getString("tableName")
+                db.execSQL(table.getString("createSql").replace("\${TABLE_NAME}", name))
+                val indices = table.optJSONArray("indices")
+                for (i in 0 until (indices?.length() ?: 0)) db.execSQL(indices!!.getJSONObject(i).getString("createSql").replace("\${TABLE_NAME}", name))
+            }
+            val setup = schema.getJSONArray("setupQueries")
+            for (i in 0 until setup.length()) db.execSQL(setup.getString(i))
+            db.execSQL(
+                "INSERT INTO run (id, startUtc, zoneId, distanceM, activeSec, elapsedSec, kcal, place, weather, goalType, note, state) " +
+                    "VALUES (6, 1798000000, 'UTC', 7200.5, 2433, 2500, 518, 'beach', 'rain', 'Free', 'Good one', 'Finished')",
+            )
+            db.version = 4
+        }
+        val db = Room.databaseBuilder<KipDatabase>(testContext, "fourth.db").setDriver(AndroidSQLiteDriver()).setQueryCoroutineContext(Dispatchers.IO).build()
+        val roads = RoadRepository(db.roads(), db.runs(), db.songs())
+        runBlocking {
+            val run = db.runs().finished().first().single()
+            assertEquals(listOf(6L, 7200.5, "Good one"), listOf(run.id, run.distanceM, run.note))
+            roads.offer()
+            assertEquals(3, roads.all.first().ahead.size)
+        }
+        db.close()
+    }
 }

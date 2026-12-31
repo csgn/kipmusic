@@ -1,6 +1,6 @@
 # Record road: design
 
-Status: waiting for approval. No code is written before that.
+Status: approved and built in 0.24.0.
 
 ## Intent
 

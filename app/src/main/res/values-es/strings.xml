@@ -795,6 +795,49 @@
     <string name="icon_note">El teléfono muestra el icono nuevo al salir de la app. En algunos puede cambiar de lugar en la pantalla de inicio.</string>
     <string name="turn_character">Girar el personaje</string>
     <string name="use_figure">Dibujar el personaje en 3D</string>
+    <string name="record_road">Ruta de discos</string>
+    <string name="road_single">Sencillo</string>
+    <string name="road_album">Álbum</string>
+    <string name="take_road">Tomar esta ruta</string>
+    <string name="give_up">Abandonar</string>
+    <string name="ask_give_up">¿Abandonar esta ruta?</string>
+    <string name="give_up_text">Los %s de esta ruta vuelven a cero. Las carreras y las medallas se quedan.</string>
+    <string name="stay_on_road">Seguir en ella</string>
+    <string name="road_tasks">%s: tareas</string>
+    <string name="show_tasks">Ver las tareas: %s</string>
+    <string name="task_warmup">Calentamiento</string>
+    <string name="task_warmup_text">Corre la primera canción más lento de lo normal</string>
+    <string name="task_nostop">Sin parar</string>
+    <string name="task_nostop_text">Corre tres canciones sin pausa</string>
+    <string name="task_newsound">Sonido nuevo</string>
+    <string name="task_newsound_text">Escucha entera una canción que nunca sonó al correr</string>
+    <string name="task_lift">Acelera</string>
+    <string name="task_lift_text">Corre una canción entera más rápido de lo normal</string>
+    <string name="task_favorite">Favorita</string>
+    <string name="task_favorite_text">Escucha entera una canción favorita</string>
+    <string name="tasks_note">Cada tarea añade un cupón al disco. Si se pierde una, la ruta sigue.</string>
+    <string name="no_tasks">Las tareas necesitan música.</string>
+    <string name="task_song">Canción %1$d de %2$d</string>
+    <string name="task_done">Tarea hecha</string>
+    <string name="task_missed">Perdida</string>
+    <string name="task_now">Ahora</string>
+    <string name="road_done">%s completado</string>
+    <string name="open_record">Abrir el disco</string>
+    <string name="choose_road">Elige una ruta al próximo disco</string>
+    <string name="coupons">Cupones</string>
+    <plurals name="coupons_n"><item quantity="one">%d cupón</item><item quantity="other">%d cupones</item></plurals>
+    <plurals name="coupons_new"><item quantity="one">%d nuevo</item><item quantity="other">%d nuevos</item></plurals>
+    <string name="coupons_used">Usados</string>
+    <string name="coupon_sample">Muestra</string>
+    <string name="coupons_note">Cupones de muestra, no valen en ningún sitio. Al tocarlos quedan como usados.</string>
+    <string name="coupons_empty">Al abrir un disco, sus cupones llegan aquí.</string>
+    <string name="coupons_add">Guardar los cupones</string>
+    <string name="tasks_of">Tareas %1$d de %2$d</string>
+    <string name="title_snow">Carrera con nieve</string>
+    <string name="title_rain">Carrera con lluvia</string>
+    <string name="the_beginning">El comienzo</string>
+    <string name="tip_road">Tres rutas, una meta</string>
+    <string name="tip_road_text">Al final espera un disco. Las rutas largas tienen más tareas y mejores cupones.</string>
 
     <string-array name="modes"><item>Cara</item><item>Cuerpo</item><item>Ropa</item><item>Accesorios</item><item>Escena</item><item>Tema</item><item>Ritmo</item></string-array>
     <string-array name="tools"><item>Sexo</item><item>Pelo</item><item>Barba</item><item>Arriba</item><item>Dibujo</item><item>Abajo</item><item>Zapatillas</item><item>Calcetines</item><item>Guantes</item><item>Cabeza</item><item>Auriculares</item><item>Conexión</item><item>Gafas</item><item>Bolsa</item><item>Joyas</item></string-array>
@@ -826,4 +869,6 @@
     <string-array name="metal_colors"><item>oro</item><item>plata</item><item>rosa</item><item>negro</item><item>azul</item><item>rojo</item></string-array>
     <string-array name="weekdays_short"><item>Lu</item><item>Ma</item><item>Mi</item><item>Ju</item><item>Vi</item><item>Sá</item><item>Do</item></string-array>
     <string-array name="point_plans"><item>Descansar</item><item>Beber agua</item><item>Acelerar</item><item>Caminar</item></string-array>
+    <string-array name="sample_names"><item>Café</item><item>Bebida deportiva</item><item>Plátanos</item><item>Barrita energética</item><item>Comida sana</item><item>Desayuno</item><item>Calcetines de correr</item><item>Botella de agua</item><item>Gorra de correr</item><item>Zapatillas de correr</item><item>Auriculares</item><item>Camiseta de correr</item><item>Masaje</item><item>Carrera popular</item></string-array>
+    <string-array name="sample_amounts"><item>1 taza</item><item>1 botella</item><item>1 racimo</item><item>1 unidad</item><item>1 plato</item><item>Para una persona</item><item>1 par</item><item>1 unidad</item><item>1 unidad</item><item>20 % menos</item><item>15 % menos</item><item>25 % menos</item><item>30 minutos</item><item>1 inscripción</item></string-array>
 </resources>

@@ -112,6 +112,7 @@ fun Page(
     val collages by graph.media.collages.collectAsStateWithLifecycle(null)
     fun open(screen: Screen, id: Long = 0) = stack.open(screen, id)
     fun newRun() = if (run != null) stack.openOnly(Screen.Run) else open(Screen.Setup)
+    val roads by graph.roads.all.collectAsStateWithLifecycle(null)
     val lastWeek = fmt.thisWeek.minusWeeks(1)
 
     when (route.screen) {
@@ -127,7 +128,7 @@ fun Page(
             val onSong = if (heard.list == ListRef.Other) ({ tools.openMusic(graph.other.now.value.app) }) else null
             val dayKcal = (settings.body.dayKcal + allRuns.filter { it.day == fmt.today }.sumOf { it.kcal }).takeIf { fmt.now.hour >= DAY_REPORT_HOUR && settings.seenDay != fmt.today.toString() }
             val update by graph.updates.now.collectAsStateWithLifecycle()
-            HomeScreen(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal, update.release?.version?.takeIf { !update.underway }, offer, progress)
+            HomeScreen(streak, sky, world, run, recap, heard, weekOf(facts, fmt.thisWeek), { if (it == Screen.Run) stack.openOnly(it) else open(it) }, keys::toggle, onSong, dayKcal, update.release?.version?.takeIf { !update.underway }, offer, progress, roads)
             Popup(settings.reviewNews(facts, lastWeek) && run == null && route.screen == Screen.Home && LocalBooted.current) {
                 val told = { change { it.copy(toldWeek = lastWeek.toString()) } }
                 RecapCard(weekOf(facts, lastWeek), { told(); open(Screen.WeekStory) }, told)
@@ -170,7 +171,8 @@ fun Page(
         }
         Screen.Summary -> Found(allRuns.find { it.id == route.id }, runs != null, back) { one ->
             val breathers by produceState(emptyList<Breather>(), one.id) { value = graph.runs.breathers(one.id) }
-            SummaryScreen(one, allRuns, breathers, { open(Screen.Medals) }, { stack.replace(Screen.Memory, one.id) }, { stack.replace(Screen.Setup) }, { stack.open(Screen.Home) }) { open(Screen.Collage, one.id) }
+            val won = roads?.past?.find { !it.opened && one.id in it.runs }
+            SummaryScreen(one, allRuns, breathers, { open(Screen.Medals) }, { stack.replace(Screen.Memory, one.id) }, { stack.replace(Screen.Setup) }, { stack.open(Screen.Home) }, { open(Screen.Collage, one.id) }, won) { won?.let { open(Screen.Opening, it.id) } }
         }
         Screen.Library -> {
             val undoable by graph.songs.undoable.collectAsStateWithLifecycle()
@@ -238,6 +240,34 @@ fun Page(
         }
         Screen.Calendar -> CalendarScreen(allRuns, allMedia, ::newRun, { open(Screen.Memory, it) }, { open(Screen.Goals) }) { open(Screen.Day, it.toEpochDay()) }
         Screen.Progress -> if (runs != null) ProgressScreen(remember(runs) { allRuns.map { it.facts } }, back)
+        Screen.Road -> {
+            LaunchedEffect(Unit) { graph.scope.launch { graph.roads.offer() } }
+            // A road taken or left in the middle of a run counts from here on.
+            fun turn(block: suspend () -> Unit) { graph.scope.launch { block(); graph.run.rejoin() } }
+            roads?.takeIf { runs != null && media != null }?.let { now ->
+                RoadScreen(
+                    now, allRuns, allMedia, run != null,
+                    RoadActions(
+                        { turn { graph.roads.choose(it) } }, { turn { graph.roads.giveUp(it) } },
+                        // The road is the goal then.
+                        { if (run == null) change { it.copy(goal = Goal(GoalType.Free, null)) }; newRun() },
+                        { open(Screen.Opening, it) }, { open(Screen.Record, it) }, { open(Screen.Coupons) }, { open(Screen.Memory, it) },
+                    ), back,
+                )
+            }
+        }
+        Screen.Record -> Found(roads?.past?.find { it.id == route.id }, roads != null && runs != null, back) { one ->
+            val record = remember(one, runs, media) { recordOf(one, allRuns, allMedia) }
+            val songs by produceState(emptyList<Pair<Play, Int>>(), record.runs) { value = graph.runs.favoritesOf(record.runs.map { it.id }, 5) }
+            RecordScreen(record, songs, { open(Screen.Memory, it) }, { open(Screen.Coupons) }, back)
+        }
+        Screen.Opening -> Found(roads?.past?.find { it.id == route.id }, roads != null, back) { one ->
+            // It becomes an opened one at the first touch, but the screen goes on.
+            val won = remember(one.id) { one }
+            val sound = remember(one.id) { OpeningPlayer(context, one.coupons.size, graph.scope) }
+            OpeningScreen(won, sound, { graph.scope.launch { graph.roads.open(one.id) } }) { stack.replace(Screen.Coupons) }
+        }
+        Screen.Coupons -> roads?.let { now -> CouponsScreen(now.coupons, { id, on -> graph.scope.launch { graph.roads.use(id, on) } }, back) }
         Screen.Day -> {
             // Without a day it is the report of today.
             val day = if (route.id == 0L) fmt.today else java.time.LocalDate.ofEpochDay(route.id)

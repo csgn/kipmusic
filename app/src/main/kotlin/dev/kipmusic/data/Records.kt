@@ -6,7 +6,10 @@ import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import dev.kipmusic.core.Goal
 import dev.kipmusic.core.GoalType
+import dev.kipmusic.core.RoadKind
 import dev.kipmusic.core.RunFacts
+import dev.kipmusic.core.Sample
+import dev.kipmusic.core.TaskKind
 import dev.kipmusic.core.localOf
 
 // Times are UTC seconds, lengths metres, water ml, temperature °C.
@@ -220,4 +223,46 @@ data class Water(
     val utc: Long,
     val zoneId: String,
     val ml: Int,
+)
+
+/** One of the three roads to a record. The three with the same [target] lead to the same place. */
+@Entity(tableName = "road", indices = [Index("target")])
+data class RoadEntry(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val target: Int,
+    val kind: RoadKind,
+    val length: Double,
+    val offeredUtc: Long,
+    val chosenUtc: Long? = null,
+    val finishedUtc: Long? = null,
+    /** The record was taken out of its sleeve. */
+    val openedUtc: Long? = null,
+)
+
+@Entity(
+    tableName = "road_task", primaryKeys = ["roadId", "position"],
+    foreignKeys = [ForeignKey(RoadEntry::class, ["id"], ["roadId"], ForeignKey.CASCADE)],
+)
+data class RoadTask(val roadId: Long, val position: Int, val kind: TaskKind, val count: Int, val done: Boolean)
+
+/** What was run on a road in one run. */
+@Entity(
+    tableName = "road_run", primaryKeys = ["roadId", "runId"], indices = [Index("runId")],
+    foreignKeys = [
+        ForeignKey(RoadEntry::class, ["id"], ["roadId"], ForeignKey.CASCADE),
+        ForeignKey(Run::class, ["id"], ["runId"], ForeignKey.CASCADE),
+    ],
+)
+data class RoadRun(val roadId: Long, val runId: Long, val meters: Double)
+
+@Entity(
+    tableName = "coupon", indices = [Index("roadId")],
+    foreignKeys = [ForeignKey(RoadEntry::class, ["id"], ["roadId"], ForeignKey.CASCADE)],
+)
+data class Coupon(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val roadId: Long,
+    val sample: Sample,
+    val wonUtc: Long,
+    val usedUtc: Long? = null,
 )

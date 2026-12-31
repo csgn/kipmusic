@@ -10,8 +10,10 @@ import androidx.room3.Query
 import androidx.room3.RenameColumn
 import androidx.room3.RenameTable
 import androidx.room3.RoomDatabase
+import androidx.room3.Transaction
 import androidx.room3.Update
 import androidx.room3.migration.AutoMigrationSpec
+import dev.kipmusic.core.Road
 import kotlinx.coroutines.flow.Flow
 
 /** Moods had another name in the first two versions. */
@@ -25,9 +27,10 @@ class MoodNames : AutoMigrationSpec
         Song::class, Tag::class, SongTag::class, Album::class, AlbumSong::class, Mood::class, MoodTag::class,
         Download::class, Run::class, RunPoint::class, Breather::class, Play::class, Media::class,
         Show::class, Episode::class, EpisodeMusic::class, Water::class, Feed::class, FeedItem::class,
+        RoadEntry::class, RoadTask::class, RoadRun::class, Coupon::class,
     ],
-    version = 4,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = MoodNames::class), AutoMigration(from = 3, to = 4)],
+    version = 5,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3, spec = MoodNames::class), AutoMigration(from = 3, to = 4), AutoMigration(from = 4, to = 5)],
 )
 abstract class KipDatabase : RoomDatabase() {
     abstract fun songs(): SongDao
@@ -38,6 +41,7 @@ abstract class KipDatabase : RoomDatabase() {
     abstract fun water(): WaterDao
     abstract fun downloads(): DownloadDao
     abstract fun feeds(): FeedDao
+    abstract fun roads(): RoadDao
 
     /** Moves pending writes into the main file. */
     suspend fun checkpoint() {
@@ -177,6 +181,16 @@ interface RunDao {
 
     @Query("SELECT * FROM play WHERE startUtc >= :from AND startUtc < :to AND runId IS NOT NULL ORDER BY startUtc, id")
     suspend fun playsBetween(from: Long, to: Long): List<Play>
+
+    /** Whether the song was played in any other run than [run]. */
+    @Query("SELECT EXISTS(SELECT 1 FROM play WHERE songId = :song AND runId IS NOT NULL AND runId != :run)")
+    suspend fun knows(song: Long, run: Long): Boolean
+
+    @Query("SELECT DISTINCT songId FROM play WHERE songId IS NOT NULL AND runId IS NOT NULL")
+    suspend fun knownSongs(): List<Long>
+
+    @Query("SELECT COUNT(*) FROM play WHERE runId = :run")
+    suspend fun playCount(run: Long): Int
 
     @Query("UPDATE run SET note = :note WHERE id = :id")
     suspend fun setNote(id: Long, note: String)
@@ -326,4 +340,76 @@ interface FeedDao {
 
     @Query("DELETE FROM feed WHERE id = :id")
     suspend fun delete(id: Long)
+}
+
+@Dao
+interface RoadDao {
+    @Query("SELECT * FROM road ORDER BY id")
+    fun all(): Flow<List<RoadEntry>>
+
+    @Query("SELECT * FROM road_task ORDER BY roadId, position")
+    fun tasks(): Flow<List<RoadTask>>
+
+    @Query("SELECT * FROM road_run ORDER BY roadId, runId")
+    fun runs(): Flow<List<RoadRun>>
+
+    @Query("SELECT * FROM coupon ORDER BY wonUtc DESC, id")
+    fun coupons(): Flow<List<Coupon>>
+
+    @Query("SELECT * FROM road WHERE id = :id")
+    suspend fun byId(id: Long): RoadEntry?
+
+    @Query("SELECT meters FROM road_run WHERE roadId = :road AND runId = :run")
+    suspend fun metersOf(road: Long, run: Long): Double?
+
+    @Insert
+    suspend fun insert(road: RoadEntry): Long
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(tasks: List<RoadTask>)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun put(run: RoadRun)
+
+    @Insert
+    suspend fun insert(coupons: List<Coupon>)
+
+    @Update
+    suspend fun update(road: RoadEntry)
+
+    @Query("DELETE FROM road_task WHERE roadId = :road")
+    suspend fun clearTasks(road: Long)
+
+    @Query("DELETE FROM road_run WHERE roadId = :road")
+    suspend fun clearRuns(road: Long)
+
+    @Query("UPDATE coupon SET usedUtc = :utc WHERE id = :id")
+    suspend fun setUsed(id: Long, utc: Long?)
+
+    @Transaction
+    suspend fun offer(roads: List<Road>, target: Int, utc: Long) = roads.forEach {
+        val id = insert(RoadEntry(target = target, kind = it.kind, length = it.length, offeredUtc = utc))
+        put(it.tasks.entries(id))
+    }
+
+    @Transaction
+    suspend fun setTasks(road: Long, tasks: List<RoadTask>) {
+        clearTasks(road)
+        put(tasks)
+    }
+
+    @Transaction
+    suspend fun giveUp(road: RoadEntry, tasks: List<RoadTask>) {
+        update(road.copy(chosenUtc = null))
+        clearRuns(road.id)
+        setTasks(road.id, tasks)
+    }
+
+    /** The record, what it holds and the way on belong together. */
+    @Transaction
+    suspend fun finish(road: RoadEntry, coupons: List<Coupon>, next: List<Road>, utc: Long) {
+        update(road.copy(finishedUtc = utc))
+        insert(coupons)
+        offer(next, road.target + 1, utc)
+    }
 }

@@ -41,7 +41,7 @@ public data class Progress(val reach: Reach, val hills: List<Hill>) {
         }
 }
 
-private fun paceOf(runs: List<RunFacts>): Pace? =
+internal fun paceOf(runs: List<RunFacts>): Pace? =
     runs.filter { it.meters >= PACE_M && it.activeSec > 0 }.takeIf { it.isNotEmpty() }?.let { long -> Pace(long.sumOf { it.meters }, long.sumOf { it.activeSec }) }
 
 public fun progressOf(all: List<RunFacts>, today: LocalDate, reach: Reach, mondayFirst: Boolean = true): Progress {

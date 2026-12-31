@@ -140,6 +140,31 @@ class KipActivityTest {
     }
 
     @Test
+    fun `a road is chosen from home and its record gives coupons`() {
+        val graph = testContext.graph
+        click("Record road")
+        click("Take this road")
+        see("Give up")
+        runBlocking {
+            val road = graph.roads.all.first().taken!!
+            graph.roads.finish(road.id, road.road.copy(meters = road.road.length))
+        }
+        see("Single finished")
+        // The key of the map, then the one below the sleeve.
+        click("Open the record")
+        rule.waitUntil(8_000) { rule.onAllNodesWithText("Record road").fetchSemanticsNodes().isEmpty() }
+        click("Open the record")
+        click("Keep the coupons")
+        see("Coupons")
+        rule.onAllNodesWithText("Sample")[0].assertExists()
+        back()
+        see("Record road")
+        // The record is opened, the next road can be chosen.
+        see("Take this road")
+        settle("the record is opened") { runBlocking { graph.roads.all.first().past.single().opened } }
+    }
+
+    @Test
     fun `the status bar is readable in a light theme`() {
         val window = rule.activity.window
         assertFalse(WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars)

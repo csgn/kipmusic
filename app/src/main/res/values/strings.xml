@@ -796,6 +796,49 @@
     <string name="icon_note">The phone shows the new icon once you leave the app. On some phones its place on the home screen may change.</string>
     <string name="turn_character">Turn the character</string>
     <string name="use_figure">Drawing the character in 3D</string>
+    <string name="record_road">Record road</string>
+    <string name="road_single">Single</string>
+    <string name="road_album">Album</string>
+    <string name="take_road">Take this road</string>
+    <string name="give_up">Give up</string>
+    <string name="ask_give_up">Give up this road?</string>
+    <string name="give_up_text">The %s on this road go back to zero. Runs and medals stay.</string>
+    <string name="stay_on_road">Stay on it</string>
+    <string name="road_tasks">%s tasks</string>
+    <string name="show_tasks">Show the tasks: %s</string>
+    <string name="task_warmup">Warm-up</string>
+    <string name="task_warmup_text">Run the first song of a run slower than usual</string>
+    <string name="task_nostop">No stop</string>
+    <string name="task_nostop_text">Run three songs without a break</string>
+    <string name="task_newsound">New sound</string>
+    <string name="task_newsound_text">Hear a song to the end that never played in a run</string>
+    <string name="task_lift">Speed up</string>
+    <string name="task_lift_text">Run one whole song faster than usual</string>
+    <string name="task_favorite">Favourite</string>
+    <string name="task_favorite_text">Hear a favourite song to the end</string>
+    <string name="tasks_note">Each task adds a coupon to the record. A missed one does not stop the road.</string>
+    <string name="no_tasks">Tasks need music.</string>
+    <string name="task_song">Song %1$d of %2$d</string>
+    <string name="task_done">Task done</string>
+    <string name="task_missed">Missed</string>
+    <string name="task_now">Now</string>
+    <string name="road_done">%s finished</string>
+    <string name="open_record">Open the record</string>
+    <string name="choose_road">Choose a road to the next record</string>
+    <string name="coupons">Coupons</string>
+    <plurals name="coupons_n"><item quantity="one">%d coupon</item><item quantity="other">%d coupons</item></plurals>
+    <plurals name="coupons_new"><item quantity="one">%d new</item><item quantity="other">%d new</item></plurals>
+    <string name="coupons_used">Used</string>
+    <string name="coupon_sample">Sample</string>
+    <string name="coupons_note">Sample coupons, not valid anywhere. A touch marks one as used.</string>
+    <string name="coupons_empty">Open a record and its coupons come here.</string>
+    <string name="coupons_add">Keep the coupons</string>
+    <string name="tasks_of">Tasks %1$d of %2$d</string>
+    <string name="title_snow">Run in the snow</string>
+    <string name="title_rain">Run in the rain</string>
+    <string name="the_beginning">The beginning</string>
+    <string name="tip_road">Three roads, one goal</string>
+    <string name="tip_road_text">A record waits at the end. Longer roads hold more tasks and better coupons.</string>
 
     <string-array name="modes"><item>Face</item><item>Body</item><item>Clothes</item><item>Accessories</item><item>Scene</item><item>Theme</item><item>Speed</item></string-array>
     <string-array name="tools"><item>Sex</item><item>Hair</item><item>Beard</item><item>Top</item><item>Pattern</item><item>Bottom</item><item>Shoes</item><item>Socks</item><item>Gloves</item><item>Headwear</item><item>Headphones</item><item>Connection</item><item>Glasses</item><item>Bag</item><item>Jewellery</item></string-array>
@@ -827,4 +870,6 @@
     <string-array name="metal_colors"><item>gold</item><item>silver</item><item>rose</item><item>black</item><item>blue</item><item>red</item></string-array>
     <string-array name="weekdays_short"><item>Mo</item><item>Tu</item><item>We</item><item>Th</item><item>Fr</item><item>Sa</item><item>Su</item></string-array>
     <string-array name="point_plans"><item>Rest</item><item>Drink water</item><item>Speed up</item><item>Walk</item></string-array>
+    <string-array name="sample_names"><item>Coffee</item><item>Sports drink</item><item>Bananas</item><item>Energy bar</item><item>Healthy meal</item><item>Breakfast</item><item>Running socks</item><item>Water bottle</item><item>Running cap</item><item>Running shoes</item><item>Headphones</item><item>Running shirt</item><item>Massage</item><item>Fun run</item></string-array>
+    <string-array name="sample_amounts"><item>1 cup</item><item>1 bottle</item><item>1 bunch</item><item>1 piece</item><item>1 plate</item><item>For one</item><item>1 pair</item><item>1 piece</item><item>1 piece</item><item>20% off</item><item>15% off</item><item>25% off</item><item>30 minutes</item><item>1 entry</item></string-array>
 </resources>

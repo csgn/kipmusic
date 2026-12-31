@@ -283,7 +283,7 @@ fun BackupScreen(state: BackupState, running: Boolean, onWrite: () -> Unit, onRe
     val busy = state == BackupState.Writing || state == BackupState.Reading
     Page(gap = 12.dp) {
         Title(stringResource(R.string.backup), onBack)
-        Hint(stringResource(R.string.backup_intro))
+        KipText(stringResource(R.string.backup_intro), 15.sp, color = Kip.OnGround, maxLines = 5, modifier = Modifier.padding(horizontal = 4.dp))
         BigPill(stringResource(R.string.create_backup), { if (!busy) onWrite() })
         BigPill(stringResource(R.string.restore_backup), { if (!busy && !running) asking = true }, background = Kip.Card2)
         val text = when (state) {

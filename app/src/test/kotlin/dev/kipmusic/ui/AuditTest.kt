@@ -48,6 +48,7 @@ import dev.kipmusic.data.FeedItem
 import dev.kipmusic.data.Found
 import dev.kipmusic.data.FoundList
 import dev.kipmusic.data.Run
+import dev.kipmusic.data.Roads
 import dev.kipmusic.device.*
 import dev.kipmusic.device.Finding
 import dev.kipmusic.device.UpdateNow
@@ -106,6 +107,8 @@ abstract class AuditTest : ScreenTestBase() {
     )
     private val plays = listOf(Play(1, 1, 1, "Morning Frost", "North Line", utc(28, 7)), Play(2, 1, 2, "Long Road", "Sea Collective", utc(28, 7) + 217))
     private val now = RunNow(1, Goal(GoalType.Distance, 6000.0), 3420.0, 1180, 1200, kmh = 10.4)
+    private val onRoad = now.copy(goal = Goal(GoalType.Free, null), road = dev.kipmusic.device.RoadNow(RoadStand.taken()[2].road))
+    private val won = RoadStand.past(9, 4, dev.kipmusic.core.RoadKind.Album, listOf(5, 6), false, dev.kipmusic.core.Sample.Shoes)
     private val week = weekOf(runs.map { it.facts }, LocalDate.of(2026, 12, 21))
     private val world = worldOf(null, Dst.Auto, ZoneId.of(ZONE), null, Instant.EPOCH)
     private val commands = SaidCommands()
@@ -219,8 +222,25 @@ abstract class AuditTest : ScreenTestBase() {
         Case("RunFar", free = true) { Running(RunNow(1, Goal(GoalType.Free, null), 142_300.0, 48_300, 50_200, kmh = 10.6), playing = PlayerUi(long, ListRef.All, true, 84_000, 7_322_000)) },
         Case("RunFull", free = true) { Running(mode = RunMode.Full) },
         Case("RunLocked", free = true) { Running(mode = RunMode.Locked) },
-        Case("Summary") { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {}, {}) {} },
-        Case("SummaryFar") { SummaryScreen(far, runs + far, emptyList(), {}, {}, {}, {}) {} },
+        Case("Summary") { SummaryScreen(runs[0], runs, listOf(Breather(1, 600, 70)), {}, {}, {}, {}, {}) },
+        Case("SummaryFar") { SummaryScreen(far, runs + far, emptyList(), {}, {}, {}, {}, {}) },
+        Case("HomeRoad") { HomeScreen(5, sky, HERE, null, null, player, week, {}, {}, roads = Roads(RoadStand.taken())) },
+        Case("HomeRoadFork") { HomeScreen(5, sky, HERE, null, null, player, week, {}, {}, roads = Roads(RoadStand.ahead())) },
+        Case("Road") { RoadScreen(Roads(RoadStand.ahead()), emptyList(), emptyList(), false, RoadActions()) {} },
+        Case("RoadTaken") { RoadScreen(Roads(RoadStand.taken(4), RoadStand.past, RoadStand.runs[2].startUtc), RoadStand.runs, emptyList(), false, RoadActions()) {} },
+        Case("RoadWaiting") { RoadScreen(Roads(RoadStand.ahead(4), listOf(won) + RoadStand.past), RoadStand.runs, emptyList(), false, RoadActions()) {} },
+        Case("RoadTasks") { TaskSheet(RoadStand.taken()[2]) {} },
+        Case("RoadGiveUp") { GiveUpSheet(RoadStand.taken()[2], {}) {} },
+        Case("Record") { RecordScreen(recordOf(RoadStand.past[0], RoadStand.runs, emptyList()), listOf(plays[0] to 3, plays[1] to 1), {}, {}) {} },
+        Case("Coupons") { CouponsScreen(dev.kipmusic.core.Sample.entries.mapIndexed { i, it -> dev.kipmusic.data.Coupon(i.toLong(), 1, it, 1, if (i % 3 == 0) 1 else null) }, { _, _ -> }) {} },
+        Case("CouponsEmpty") { CouponsScreen(emptyList(), { _, _ -> }) {} },
+        Case("Opening", free = true) { OpeningScreen(won, null, {}) {} },
+        Case("OpeningOver", free = true) { OpeningScreen(RoadStand.past[0], null, {}) {} },
+        Case("SummaryRoad") { SummaryScreen(runs[0], runs, emptyList(), {}, {}, {}, {}, {}, won) },
+        Case("RunRoad", free = true) { Running(onRoad) },
+        Case("RunRoadFolded", free = true) { Running(onRoad, folded = true) },
+        Case("RunRoadDone", free = true) { Running(onRoad.copy(road = onRoad.road!!.copy(told = dev.kipmusic.core.TaskKind.NewSound))) },
+        Case("RunRoadFull", free = true) { Running(onRoad.copy(road = onRoad.road!!.copy(told = dev.kipmusic.core.TaskKind.NewSound)), mode = RunMode.Full) },
         Case("Library") { LibraryScreen(music, null, player, commands, LibraryActions()) },
         Case("LibraryPick") {
             Column(Modifier.fillMaxSize()) {

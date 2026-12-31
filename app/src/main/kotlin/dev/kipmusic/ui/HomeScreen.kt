@@ -4,6 +4,7 @@ import dev.kipmusic.ui.scene.weathered
 import dev.kipmusic.ui.scene.LocalAir
 import androidx.compose.ui.semantics.heading
 import dev.kipmusic.core.Progress
+import dev.kipmusic.data.Roads
 import dev.kipmusic.ui.scene.RunnerView
 import kotlin.math.cos
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -80,7 +81,7 @@ fun skyText(sky: Sky?): String? = sky?.let { "${LocalFmt.current.units.temperatu
 /** The first page: what is going on now and how the week goes. */
 @Composable
 fun HomeScreen(
-    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, week: Week, onOpen: (Screen) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, update: String? = null, offer: PlayOffer? = null, progress: Progress? = null,
+    streak: Int, sky: Sky?, world: World, run: RunNow?, recap: Week?, player: PlayerUi, week: Week, onOpen: (Screen) -> Unit, onToggle: () -> Unit, onSong: (() -> Unit)? = null, dayKcal: Int? = null, update: String? = null, offer: PlayOffer? = null, progress: Progress? = null, roads: Roads? = null,
 ) = Page(Modifier.testTag("home"), 12.dp) {
     val fmt = LocalFmt.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
@@ -98,6 +99,7 @@ fun HomeScreen(
     if (run == null && update != null) LinkRow(stringResource(R.string.update_ready, update), stringResource(R.string.update_ready_note), { onOpen(Screen.Update) })
     if (run == null) BigPill(stringResource(R.string.new_run), { onOpen(Screen.Setup) }, Modifier.tip(Tip.NewRun), icon = KipIcons.Runner)
     NowCard(player, onSong ?: { onOpen(if (player.song == null) Screen.Library else Screen.Player) }, onToggle, Modifier.tip(Tip.Now).weathered(LocalAir.current), offer)
+    if (roads != null) RoadCard(roads, Modifier.weathered(LocalAir.current)) { onOpen(Screen.Road) }
     Card(Modifier.tip(Tip.WeekGoal).weathered(LocalAir.current), gap = 14.dp) {
         Heading(stringResource(R.string.this_week_goals)) { TextKey(stringResource(R.string.change), { onOpen(Screen.Goals) }, color = Kip.Accent) }
         WeekGoals(week)
